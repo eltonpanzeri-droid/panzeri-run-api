@@ -4767,3 +4767,15 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 ### 30/11/2026 — Regra do commit corrigida em todos os registros (ordem de Elton, 3ª vez)
 - **Regra final:** o título vai DENTRO do commit (`git commit -m`), feito por mim; Elton só dá o Push origin. **NÃO escrever o título no chat** nem pedir que ele o copie. Formato rastreável `dd/mm Área: o que mudou` (CLAUDE.md, 18/11), sem corpo e sem trailer.
 - **Por que repetiu:** o CLAUDE.md ainda mandava "informar o título sugerido SEMPRE" e "escrever o título no chat", e a memória `feedback_open_github_and_give_task_paths` tinha o corpo e a descrição contraditórios (a descrição dizia "NÃO commitar"). Corrigido em: `CLAUDE.md` (pasta GitHub e a cópia antiga), memória acima e este prontuário. Não existe skill do projeto com essa regra.
+
+### 30/11/2026 — Divisão da musculação por dia: a IA recebe o pedido? (auditoria, sem mudança de comportamento)
+- **Relato de Elton:** no treino dele mesmo, a musculação não seguiu a divisão por grupo muscular que ele escolheu.
+- **FATO (código):** o pedido chega ao prompt da IA na geração da semana (`preferenciaDeDivisaoDaMusculacaoPorDia`), ao regenerar um dia (`preferenciaDeDivisaoDaAlunaParaEsteDia`) e no reparo; 41 testes verdes. A resposta só vale para a REVISÃO da rotina em que foi dada (`strengthSplitForPrompt`): nova revisão sem nova resposta = `null` = IA livre. Não há conferência depois da geração.
+- **Hipóteses:** (1) rotina trocada e pergunta não respondida de novo; (2) versão sem a pergunta; (3) IA recebeu e ignorou (diretriz/dor prevalecem, sem checagem); (4) leitura falhou e o código seguiu com `null`.
+- **Ferramenta nova (só leitura):** `node dist/maintenance/strength-split-audit.js --code=NUMERO` (`apps/api/src/maintenance/strength-split-audit.ts`) — mostra revisão, resposta gravada, se vale, o pedido enviado e, no último programa, grupos entregues x pedidos por dia (OK/PARCIAL/FORA). Rodar no console da API, igual ao `data-audit`.
+- **Decisão pendente:** se a causa for a IA ignorar, propor conferência estrutural pós-geração (regerar uma vez ou sinalizar revisão humana); mexe em IA/prescrição, exige aprovação de Elton.
+
+### 30/11/2026 — Regra do commit REVERTIDA: Elton quer o título DIGITADO no Summary, sem commit
+- **Ordem final de Elton (30/11, "É PARA VOCÊ DEIXAR DIGITADO!!! EU JÁ MANDEI MUITAS VEZES"):** não commitar. As mudanças ficam em "Changes" no GitHub Desktop e o título já vem digitado na caixa "Summary (required)"; ele só clica Commit e Push. Revoga a regra de 18/11 ("eu commito com o título") e a de hoje cedo ("título só dentro do commit").
+- **Como:** abrir o GitHub Desktop, `request_access` ("GitHub Desktop"), clicar no Summary e `type`; nunca clicar Commit/Push. Se o acesso for negado: `Set-Clipboard` com o título e avisar "é só colar". Na 1ª tentativa o acesso foi negado; usei a área de transferência.
+- **Por que errei de novo:** a regra de 18/11 dizia que eu não consigo preencher o Summary — era falso (computer-use preenche). Registros corrigidos: `CLAUDE.md` (pasta GitHub e cópia antiga), memória `feedback_open_github_and_give_task_paths`, este prontuário.

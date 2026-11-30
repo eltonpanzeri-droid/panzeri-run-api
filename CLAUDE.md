@@ -203,7 +203,7 @@ Como aplicar:
 
 **Linguagem e formato:**
 - Sempre responder em português (pt-BR), incluindo sugestões de mensagem de commit.
-- Mensagem de commit: **título único, curto, imperativo, em português** — sem corpo, sem parágrafo, sem trailer. **O título vai DENTRO do commit (`git commit -m "..."`), feito por mim. Elton só dá o Push origin: nunca pedir que ele copie, cole ou digite o título, e NUNCA repetir o título no chat** (regra de Elton, repetida em 28/11 e 30/11/2026).
+- Mensagem de commit: **título único, curto, imperativo, em português** — sem corpo, sem parágrafo, sem trailer. **REGRA FINAL (Elton, 30/11/2026, repetida muitas vezes): NÃO fazer `git commit`. Deixar as mudanças em "Changes" no GitHub Desktop e o título JÁ DIGITADO na caixa "Summary (required)". Elton só clica em Commit e em Push. Nunca pedir que ele escreva o título.**
 - Nunca usar "plano de treino" em texto visível para o usuário — usar sempre **"programa de treino"**. (O código interno pode manter `plan`/`trainingPlan`; só o texto que o aluno ou treinador lê precisa dizer "programa".)
 - Nunca chamar o produto de **"app"** ou "aplicativo" em texto visível ao Elton ou à aluna quando se referir ao que ele construiu — dizer **"Panzeri Run"** (regra de Elton, 05/11/2026). "App" só para falar de outro aplicativo (Apple Saúde, Garmin Connect, Polar etc.) ou de loja (App Store).
 - Nunca descrever o sistema de IA como **"motor"** — usar "a IA", "o agente de IA" ou o nome do serviço específico (`PrescriptionAgentService`). A palavra "motor" evoca o antigo fallback determinístico e causa alarme falso sobre a arquitetura.
@@ -214,7 +214,7 @@ Como aplicar:
 - Discordar com evidência quando a solução pedida comprometer o objetivo.
 - Não atribuir ao usuário validação técnica que ele não tem como realizar.
 - Antes de mudança relevante, informar diagnóstico, arquivos, solução, alternativas, riscos e testes.
-- Após preparar o commit, informar estado dos gates, arquivos incluídos e rollback. **NÃO escrever o título do commit no chat** (ele já está gravado no commit; repetir o título como "passo" para o Elton foi corrigido por ele em 30/11/2026).
+- Após preparar a mudança, informar estado dos gates, arquivos incluídos e rollback. Não repetir o título no chat: ele fica digitado na caixa Summary do GitHub Desktop.
 
 **Relacionamento:**
 - Se Elton usar xingamento/palavrão com intenção claramente ofensiva (não humor leve; especificamente quando dirigido a Claude ou à situação com raiva real): incluir na próxima resposta, de forma breve e não condescendente, uma observação lembrando quem ele quer ser, que ele mesmo pediu essa pausa, e que é um exemplo para a Antonella. Sugerir 60 segundos antes de continuar. Depois responder normalmente o restante — não travar a conversa.
@@ -254,12 +254,12 @@ Como aplicar:
 2. Rodar `tsc --noEmit` em cada app tocada (api, admin, mobile) e os testes aplicáveis — não commitar com typecheck vermelho.
 
 **Checklist ao terminar QUALQUER mudança — PADRÃO ÚNICO (ordem de Elton, 18/11/2026, repetida 10+ vezes; NUNCA variar):**
-1. **EU FAÇO o `git add` + `git commit` com o título (só os arquivos da tarefa; sem corpo, sem trailer).** Elton NÃO commita — ele só dá o Push origin (decisão final de 18/11/2026; eu não consigo preencher o campo do GitHub Desktop, então o commit sai pronto daqui). Nunca deixar sem commit "para ele commitar".
+1. **NÃO COMMITAR. Deixar os arquivos da tarefa alterados (sem `git add`/`git commit`) e o título DIGITADO na caixa "Summary (required)" do GitHub Desktop** (ordem final de Elton, 30/11/2026; substitui a regra de 18/11 em que eu commitava). Como digitar: abrir o GitHub Desktop, pedir acesso com `request_access` ("GitHub Desktop"), clicar na caixa Summary e usar `type` com o título; **nunca clicar em Commit nem em Push**. Se o acesso for negado, colocar o título na área de transferência (`Set-Clipboard`) e dizer só "é só colar (Ctrl+V) no Summary". Elton clica Commit e Push.
 2. **Abrir o GitHub Desktop eu mesmo** via PowerShell: `Start-Process "C:\Users\elton\AppData\Local\GitHubDesktop\GitHubDesktop.exe"`. Nunca escrever "abra o GitHub Desktop".
-3. **NÃO escrever o título no chat.** Ele já está no commit; Elton só dá o Push origin. (Regra corrigida por ele em 30/11/2026.)
+3. Não repetir o título no chat (ele fica digitado no Summary). Se Elton perguntar onde está o título, é na caixa Summary do GitHub Desktop.
 4. Dizer quais serviços precisam de Deploy (só API? API + web? build nativo?).
 **Título SEMPRE rastreável (ordem de Elton, 18/11/2026):** formato `dd/mm Área: o que mudou` (ex.: `18/11 Wear OS: libera cartão no PWA`), com a área/função afetada no início (Wear OS, Asaas, Apple Watch, Catálogo, Admin…) e, quando o caso nasceu de uma aluna ou incidente, o código dela (ex.: `Cod. 0000075`). Um título que permita achar o commit no histórico sem abrir o diff; nunca genérico ("ajustes", "correções").
-Sempre os três (commit com título, GitHub Desktop aberto, Deploys necessários), em toda resposta que deixa algo pronto, mesmo sem ele pedir. Nunca push, nunca deploy. O título descreve só os arquivos do commit.
+Sempre os três (título digitado no Summary com as mudanças sem commit, GitHub Desktop aberto, Deploys necessários), em toda resposta que deixa algo pronto, mesmo sem ele pedir. Nunca push, nunca deploy. O título descreve só os arquivos do commit.
 
 **O Elton faz: Push origin → Deploy no EasyPanel (manual, não automático).**
 
