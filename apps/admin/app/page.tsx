@@ -7374,7 +7374,8 @@ function AddSessionButton({
         const response = await fetch(`${API_URL}/coach/students/${studentId}/sessions`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scheduledDate, modality }),
+          // O dia que ja tem treino chega como data-hora ISO ("2026-11-28T00:00:00.000Z"); a API exige so a data (AAAA-MM-DD). Dia sem treino ja vem so com a data.
+          body: JSON.stringify({ scheduledDate: scheduledDate.slice(0, 10), modality }),
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
