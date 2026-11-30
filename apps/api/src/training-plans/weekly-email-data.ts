@@ -6,7 +6,10 @@ import { shortObjective, type WeeklyEmailData, type WeeklyEmailLastWeek } from '
 
 const DAY_MS = 86_400_000;
 const EXTRA_ORIGINS = ['device_extra', 'student_extra'];
-const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+// ATENCAO: TrainingSession.weekday vem de getUTCDay(): 0 = DOMINGO ... 6 = SABADO. (Bug de 30/11/2026: o e-mail tratava 0 como segunda e deslocava todos os dias em um.)
+const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+// posicao no grafico "segunda..domingo": segunda = 0 ... domingo = 6
+const mondayFirstIndex = (weekday: number) => (weekday + 6) % 7;
 const pad = (n: number) => String(n).padStart(2, '0');
 const dm = (date: Date) => `${pad(date.getUTCDate())}/${pad(date.getUTCMonth() + 1)}`;
 
@@ -41,7 +44,7 @@ async function weekTotals(prisma: PrismaService, userId: string, start: Date): P
     const sessionKm = linked.length > 0 ? linked.reduce((sum, l) => sum + l.km, 0) : (session.completion?.distanceKm ?? 0);
     const sessionMin = linked.length > 0 ? linked.reduce((sum, l) => sum + l.min, 0) : (session.completion?.durationMin ?? 0);
     km += sessionKm; minutes += sessionMin; longest = Math.max(longest, sessionKm);
-    if (session.weekday >= 0 && session.weekday <= 6) kmByWeekday[session.weekday] += sessionKm;
+    if (session.weekday >= 0 && session.weekday <= 6) kmByWeekday[mondayFirstIndex(session.weekday)] += sessionKm;
   }
   const round = (value: number) => Math.round(value * 10) / 10;
   return { prescribed, done, km: round(km), minutes: Math.round(minutes), longestKm: longest > 0 ? round(longest) : null, kmByWeekday: kmByWeekday.map(round), unregistered };

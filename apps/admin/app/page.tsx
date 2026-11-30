@@ -13,7 +13,7 @@ import ProblemReports from './problem-reports';
 import StudentCalendar from './student-calendar';
 import StudentIntegrations from './student-integrations';
 import GarminMeasures from './garmin-measures';
-import WatchSummary from './watch-summary';
+import { WatchBadges, WatchDetails } from './watch-summary';
 import BestMarks from './best-marks';
 import MonthlyReport from './monthly-report';
 import StudentTrainingLoad from './student-training-load';
@@ -3856,7 +3856,7 @@ function StudentPanel({
           momento — feedback direto dele depois da 1ª versao das abas. Foi pra dentro da aba Cadastro. */}
       <div className="studentIdentityHeader">
         <p className="eyebrow">Aluno selecionado</p>
-        <h2><StudentAvatar studentId={student.id} name={student.name} accessToken={token} apiUrl={API_URL} size={52} /><span>{student.name} <small className="studentCodeTag">Cod. {student.studentCode}</small></span></h2>
+        <h2><StudentAvatar studentId={student.id} name={student.name} accessToken={token} apiUrl={API_URL} size={52} /><span>{student.name} <small className="studentCodeTag">Cod. {student.studentCode}</small></span><WatchBadges studentId={student.id} accessToken={token} apiUrl={API_URL} /></h2>
       </div>
 
       {/* 01/09: o resto do painel virou abas (pedido do treinador — antes era uma pagina so' com
@@ -4424,7 +4424,6 @@ function StudentPanel({
         <Detail icon={<AlertTriangle size={18} />} label="Diferentes" value={String(student.plan?.summary.differentSessions ?? 0)} />
       </div>
       {student.plan?.methodology ? <p className="methodologySummary">{methodologySummaryLine(student.plan.methodology)}</p> : null}
-      <WatchSummary studentId={student.id} accessToken={token} apiUrl={API_URL} />
 
       {/* 01/11/2026 (erro persistente #0012): o aviso amarelo geral de "plano desatualizado" continua fora desta tela (retirado em 19/10 a pedido), mas ESTE motivo — rotina mudou depois da geracao — volta,
           pequeno e junto do botao que o resolve, porque foi exatamente a falta dele que escondeu o caso da Duane. */}
@@ -4532,7 +4531,7 @@ function StudentPanel({
       ) : null}
 
       {detailTab === 'integracoes' ? (
-        <div className="detailFull"><StudentIntegrations studentId={student.id} accessToken={token} apiUrl={API_URL} extraCards={<GarminMeasures studentId={student.id} accessToken={token} apiUrl={API_URL} />} /></div>
+        <div className="detailFull"><WatchDetails studentId={student.id} accessToken={token} apiUrl={API_URL} /><StudentIntegrations studentId={student.id} accessToken={token} apiUrl={API_URL} extraCards={<GarminMeasures studentId={student.id} accessToken={token} apiUrl={API_URL} />} /></div>
       ) : null}
       {/* 01/11/2026: a antiga aba "Carga (própria)" foi consolidada em Evolução > Explorar > Treinos > "Carga acumulada e semanas" (uma só implementação da métrica). */}
       {detailTab === 'atividadesExternas' ? (

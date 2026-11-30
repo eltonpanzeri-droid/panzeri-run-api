@@ -93,14 +93,14 @@ describe('coleta dos numeros', () => {
     sessionExecutionLink: { findMany: jest.fn(async () => opts.links ?? []) },
     userAchievement: { findMany: jest.fn(async () => opts.medals ?? []) },
   }) as never;
-  const planned = [{ scheduledDate: d('2026-11-24'), weekday: 1, title: 'Corrida leve', durationMin: 40, distanceKm: 6, intensityZone: 'Z2', notes: 'Base aeróbica. Fácil.' }];
+  const planned = [{ scheduledDate: d('2026-11-24'), weekday: 2, title: 'Corrida leve', durationMin: 40, distanceKm: 6, intensityZone: 'Z2', notes: 'Base aeróbica. Fácil.' }];
 
   it('soma o que foi feito (atividade vinculada vale mais que o feedback), conta so os prescritos e junta o treino extra no volume', async () => {
     const prev = [
-      { id: 'a', origin: 'agent', weekday: 5, completion: { status: 'done', distanceKm: 15, durationMin: 95 } },
+      { id: 'a', origin: 'agent', weekday: 6, completion: { status: 'done', distanceKm: 15, durationMin: 95 } },
       { id: 'b', origin: 'agent', weekday: 1, completion: { status: 'missed', distanceKm: null, durationMin: null } },
       { id: 'c', origin: 'agent', weekday: 3, completion: null },
-      { id: 'x', origin: 'device_extra', weekday: 5, completion: null },
+      { id: 'x', origin: 'device_extra', weekday: 6, completion: null },
     ];
     const links = [{ trainingSessionId: 'a', activityLog: { distanceMeters: 16000, durationSec: 6000 } }, { trainingSessionId: 'x', activityLog: { distanceMeters: 14000, durationSec: 5400 } }];
     const out = await collectWeeklyEmailData(prisma({ prev, prev2: [{ id: 'z', origin: 'agent', weekday: 2, completion: { status: 'done', distanceKm: 20, durationMin: 120 } }], links, medals: [{ achievement: { name: 'Constância' } }] }),
@@ -115,5 +115,25 @@ describe('coleta dos numeros', () => {
     expect(ok!.lastWeek).toBeNull();
     const broken = { trainingSession: { findMany: jest.fn(async () => { throw new Error('banco fora'); }) }, sessionExecutionLink: { findMany: jest.fn() }, userAchievement: { findMany: jest.fn() } } as never;
     expect(await collectWeeklyEmailData(broken, { userId: 'u1', weekStart: d('2026-11-23'), sessions: planned, goal: null, appUrl: 'https://x' })).toBeNull();
+  });
+});
+
+describe('dia da semana do e-mail (bug de 30/11/2026: 0 = domingo, nao segunda)', () => {
+  const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+  const noPrisma = { trainingSession: { findMany: jest.fn(async () => []) }, sessionExecutionLink: { findMany: jest.fn(async () => []) }, userAchievement: { findMany: jest.fn(async () => []) } } as never;
+  it('o rotulo vem do dia real: segunda 30/11 = Seg, terca 01/12 = Ter, sabado 05/12 = Sáb, domingo 06/12 = Dom', async () => {
+    const sessions = ['2026-11-30', '2026-12-01', '2026-12-05', '2026-12-06'].map((iso) => ({ scheduledDate: d(iso), weekday: d(iso).getUTCDay(), title: 'Treino' }));
+    const out = await collectWeeklyEmailData(noPrisma, { userId: 'u', weekStart: d('2026-11-30'), sessions, goal: null, appUrl: 'https://x' });
+    expect(out!.days.map((day) => `${day.weekdayLabel} ${day.dateLabel}`)).toEqual(['Seg 30/11', 'Ter 01/12', 'Sáb 05/12', 'Dom 06/12']);
+  });
+  it('o grafico fica segunda..domingo: treino de sabado (weekday 6) cai na barra do sabado e o de domingo (0) na ultima', async () => {
+    const prev = [
+      { id: 's', origin: 'agent', weekday: 6, completion: { status: 'done', distanceKm: 16, durationMin: 90 } },
+      { id: 'u', origin: 'agent', weekday: 0, completion: { status: 'done', distanceKm: 5, durationMin: 30 } },
+      { id: 'm', origin: 'agent', weekday: 1, completion: { status: 'done', distanceKm: 8, durationMin: 50 } },
+    ];
+    const prisma = { trainingSession: { findMany: jest.fn(async ({ where }: any) => (where.scheduledDate.gte.getTime() === d('2026-11-23').getTime() ? prev : [])) }, sessionExecutionLink: { findMany: jest.fn(async () => []) }, userAchievement: { findMany: jest.fn(async () => []) } } as never;
+    const out = await collectWeeklyEmailData(prisma, { userId: 'u', weekStart: d('2026-11-30'), sessions: [], goal: null, appUrl: 'https://x' });
+    expect(out!.lastWeek!.kmByWeekday).toEqual([8, 0, 0, 0, 0, 16, 5]); // seg 8, sab 16, dom 5
   });
 });
