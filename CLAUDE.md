@@ -203,7 +203,7 @@ Como aplicar:
 
 **Linguagem e formato:**
 - Sempre responder em português (pt-BR), incluindo sugestões de mensagem de commit.
-- Mensagem de commit: **título único, curto, imperativo, em português** — sem corpo/parágrafo explicativo. Elton usa o texto diretamente no campo "Summary" do GitHub Desktop.
+- Mensagem de commit: **título único, curto, imperativo, em português** — sem corpo, sem parágrafo, sem trailer. **O título vai DENTRO do commit (`git commit -m "..."`), feito por mim. Elton só dá o Push origin: nunca pedir que ele copie, cole ou digite o título, e NUNCA repetir o título no chat** (regra de Elton, repetida em 28/11 e 30/11/2026).
 - Nunca usar "plano de treino" em texto visível para o usuário — usar sempre **"programa de treino"**. (O código interno pode manter `plan`/`trainingPlan`; só o texto que o aluno ou treinador lê precisa dizer "programa".)
 - Nunca chamar o produto de **"app"** ou "aplicativo" em texto visível ao Elton ou à aluna quando se referir ao que ele construiu — dizer **"Panzeri Run"** (regra de Elton, 05/11/2026). "App" só para falar de outro aplicativo (Apple Saúde, Garmin Connect, Polar etc.) ou de loja (App Store).
 - Nunca descrever o sistema de IA como **"motor"** — usar "a IA", "o agente de IA" ou o nome do serviço específico (`PrescriptionAgentService`). A palavra "motor" evoca o antigo fallback determinístico e causa alarme falso sobre a arquitetura.
@@ -214,7 +214,7 @@ Como aplicar:
 - Discordar com evidência quando a solução pedida comprometer o objetivo.
 - Não atribuir ao usuário validação técnica que ele não tem como realizar.
 - Antes de mudança relevante, informar diagnóstico, arquivos, solução, alternativas, riscos e testes.
-- Após preparar o commit, informar estado dos gates, arquivos incluídos, rollback e **título sugerido de commit — SEMPRE, sem exceção, mesmo que o Elton não peça explicitamente.**
+- Após preparar o commit, informar estado dos gates, arquivos incluídos e rollback. **NÃO escrever o título do commit no chat** (ele já está gravado no commit; repetir o título como "passo" para o Elton foi corrigido por ele em 30/11/2026).
 
 **Relacionamento:**
 - Se Elton usar xingamento/palavrão com intenção claramente ofensiva (não humor leve; especificamente quando dirigido a Claude ou à situação com raiva real): incluir na próxima resposta, de forma breve e não condescendente, uma observação lembrando quem ele quer ser, que ele mesmo pediu essa pausa, e que é um exemplo para a Antonella. Sugerir 60 segundos antes de continuar. Depois responder normalmente o restante — não travar a conversa.
@@ -256,10 +256,10 @@ Como aplicar:
 **Checklist ao terminar QUALQUER mudança — PADRÃO ÚNICO (ordem de Elton, 18/11/2026, repetida 10+ vezes; NUNCA variar):**
 1. **EU FAÇO o `git add` + `git commit` com o título (só os arquivos da tarefa; sem corpo, sem trailer).** Elton NÃO commita — ele só dá o Push origin (decisão final de 18/11/2026; eu não consigo preencher o campo do GitHub Desktop, então o commit sai pronto daqui). Nunca deixar sem commit "para ele commitar".
 2. **Abrir o GitHub Desktop eu mesmo** via PowerShell: `Start-Process "C:\Users\elton\AppData\Local\GitHubDesktop\GitHubDesktop.exe"`. Nunca escrever "abra o GitHub Desktop".
-3. **Escrever o título do commit no chat**, em linha própria, no fim da resposta.
+3. **NÃO escrever o título no chat.** Ele já está no commit; Elton só dá o Push origin. (Regra corrigida por ele em 30/11/2026.)
 4. Dizer quais serviços precisam de Deploy (só API? API + web? build nativo?).
 **Título SEMPRE rastreável (ordem de Elton, 18/11/2026):** formato `dd/mm Área: o que mudou` (ex.: `18/11 Wear OS: libera cartão no PWA`), com a área/função afetada no início (Wear OS, Asaas, Apple Watch, Catálogo, Admin…) e, quando o caso nasceu de uma aluna ou incidente, o código dela (ex.: `Cod. 0000075`). Um título que permita achar o commit no histórico sem abrir o diff; nunca genérico ("ajustes", "correções").
-Sempre os quatro, em toda resposta que deixa algo pronto, mesmo sem ele pedir. Nunca push, nunca deploy. O título descreve só os arquivos do commit.
+Sempre os três (commit com título, GitHub Desktop aberto, Deploys necessários), em toda resposta que deixa algo pronto, mesmo sem ele pedir. Nunca push, nunca deploy. O título descreve só os arquivos do commit.
 
 **O Elton faz: Push origin → Deploy no EasyPanel (manual, não automático).**
 

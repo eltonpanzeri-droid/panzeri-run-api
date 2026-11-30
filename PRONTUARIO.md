@@ -4763,3 +4763,7 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 - **Sintoma (Elton):** ao adicionar treino extra num dia com treino (sábado), o painel dizia "scheduledDate deve estar no formato AAAA-MM-DD".
 - **Causa:** `AddSessionButton` recebia `dayDate = sessions[0].date` (data-hora ISO, ex.: `2026-11-28T00:00:00.000Z`) quando o dia já tinha treino, e `dateForWeekday` (AAAA-MM-DD) quando não tinha; o DTO `CreateManualSessionDto` exige só AAAA-MM-DD. Só dias SEM treino funcionavam.
 - **Correção:** admin envia `scheduledDate.slice(0, 10)` (a data de calendário é meia-noite UTC, então o corte é exato). Sem mudança de API. Nenhum outro chamador do admin envia `scheduledDate`.
+
+### 30/11/2026 — Regra do commit corrigida em todos os registros (ordem de Elton, 3ª vez)
+- **Regra final:** o título vai DENTRO do commit (`git commit -m`), feito por mim; Elton só dá o Push origin. **NÃO escrever o título no chat** nem pedir que ele o copie. Formato rastreável `dd/mm Área: o que mudou` (CLAUDE.md, 18/11), sem corpo e sem trailer.
+- **Por que repetiu:** o CLAUDE.md ainda mandava "informar o título sugerido SEMPRE" e "escrever o título no chat", e a memória `feedback_open_github_and_give_task_paths` tinha o corpo e a descrição contraditórios (a descrição dizia "NÃO commitar"). Corrigido em: `CLAUDE.md` (pasta GitHub e a cópia antiga), memória acima e este prontuário. Não existe skill do projeto com essa regra.
