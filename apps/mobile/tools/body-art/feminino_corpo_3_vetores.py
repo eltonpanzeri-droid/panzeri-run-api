@@ -76,8 +76,11 @@ for view, v in views.items():
     strict = (img[:, :, 2].astype(np.int32) > 33).astype(np.uint8) * 255
     feet = np.zeros_like(base_m); feet[868:, :] = 255
     base_m = np.where(feet > 0, cv2.bitwise_and(base_m, strict), base_m).astype(np.uint8)
-    outline_mask = smooth(base_m, 3.2, 9)
-    result[view] = {'outline': bezier_path(outline_mask, cx, 2.2), 'regions': []}
+    # costas: o topo do vao entre as coxas vinha serrilhado (sombra sob os gluteos); fecha a regiao ate onde as pernas realmente se separam (y=568), o vao comeca ali
+    if view == 'back':
+        base_m[515:568, int(cx) - 48:int(cx) + 48] = 255
+    outline_mask = smooth(base_m, 3.6, 9)
+    result[view] = {'outline': bezier_path(outline_mask, cx, 2.6), 'regions': []}
 
 def add(view, rid, label, group, mask_d, mask_e, eps=1.2, sigma=1.6, opening=0, hull=False):
     cx = views[view]['cx']
