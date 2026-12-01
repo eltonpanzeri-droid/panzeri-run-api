@@ -403,6 +403,16 @@ describe('publicador Zepp (reconciliacao da janela)', () => {
     expect(status).not.toHaveProperty('onWatch');
   });
 
+  it('treino montado pela PROPRIA aluna (Estruturar treino extra, 01/12/2026) vai ao relogio; o extra comum dela continua fora', async () => {
+    const t = makePublisher();
+    t.addSession('montado', '2026-10-24', { ...continuous, source: 'student' }, { origin: 'student_extra', distanceKm: 8 });
+    t.addSession('registro', '2026-10-25', { type: 'extra', source: 'student', modality: 'corrida' }, { origin: 'student_extra' });
+    t.addSession('sem-marca', '2026-10-26', continuous, { origin: 'student_extra', distanceKm: 8 });
+    const result = await t.service.reconcile('u1');
+    expect(result).toMatchObject({ status: 'published', workouts: 1 });
+    expect((await t.service.status('u1')).skipped.map((x) => x.reason).sort()).toEqual(['sessao_extra', 'sessao_extra']);
+  });
+
   it('sessao ja realizada, extra do relogio e distancia inconsistente nao sao enviadas', async () => {
     const t = makePublisher();
     t.addSession('feita', '2026-10-21', continuous, { executionLinks: [{ id: 'l' }] });

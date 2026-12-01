@@ -78,6 +78,12 @@ export class TrainingPlansController {
     return this.trainingPlansService.rescheduleSession(user.sub, sessionId, Number(dto?.targetWeekday));
   }
 
+  // Treino de corrida montado pela propria aluna (Estruturar treino extra), hoje ate os proximos 7 dias; pode seguir para o relogio.
+  @Post('structured-extra')
+  createStructuredExtra(@CurrentUser() user: CurrentUserPayload, @Body() dto: { date: string; title?: string | null; structure: unknown }) {
+    return this.trainingPlansService.createStructuredExtraSession(user.sub, dto);
+  }
+
   // Registro de treino extra pelo proprio aluno (corrida alem do plano, etc.).
   // Cria sessao + completion atomicamente. Aceita qualquer data passada, bloqueia futuro.
   @Post('extra-session')

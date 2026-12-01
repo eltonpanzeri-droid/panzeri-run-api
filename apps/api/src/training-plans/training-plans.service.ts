@@ -1,5 +1,6 @@
 import { BadRequestException, HttpException, Injectable, InternalServerErrorException, Logger, NotFoundException, OnApplicationBootstrap, Optional } from '@nestjs/common';
 import { requestZeppWorkoutSync } from '../zepp/zepp-workout-trigger';
+import { sanitizeStructuredExtra } from './structured-extra';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseStrengthSplitRecord, strengthSplitForPrompt } from '../common/strength-split';
@@ -2817,6 +2818,33 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
   //   • Aceita qualquer data passada (sem limite de lookback)
   //   • Bloqueia apenas datas futuras
   //   • Cria completion imediatamente com status 'done'
+  // Treino de corrida MONTADO PELA PROPRIA ALUNA para hoje ou os proximos 7 dias (01/12/2026, "Estruturar treino extra"). Fica como treino EXTRA dela (origem student_extra, estrutura marcada source=student), entra na semana
+  // e segue para o relogio pelos mesmos caminhos dos treinos da semana (COROS, Garmin, Zepp, Apple Watch, Wear OS). So' exige programa ATIVO para ter onde morar; nao altera o programa nem a geracao. Sem limite de volume ou intensidade.
+  async createStructuredExtraSession(userId: string, input: { date: string; title?: string | null; structure: unknown }): Promise<{ sessionId: string; isoDate: string; distanceKm: number }> {
+    const parsed = sanitizeStructuredExtra(input.structure);
+    if (!parsed.ok) throw new BadRequestException(parsed.message);
+    if (typeof input.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new BadRequestException('Data invalida.');
+    const [year, month, day] = input.date.split('-').map(Number);
+    const scheduledDate = new Date(Date.UTC(year, month - 1, day));
+    if (Number.isNaN(scheduledDate.getTime())) throw new BadRequestException('Data invalida.');
+    const today = todayInSaoPaulo();
+    const last = new Date(today);
+    last.setUTCDate(last.getUTCDate() + 6);
+    if (scheduledDate.getTime() < today.getTime() || scheduledDate.getTime() > last.getTime()) throw new BadRequestException('Escolha uma data de hoje até os próximos 7 dias.');
+    const activePlan = await this.prisma.trainingPlan.findFirst({ where: { userId, status: 'active' }, orderBy: { createdAt: 'desc' } });
+    if (!activePlan) throw new BadRequestException('Gere o treino da semana antes de agendar um treino estruturado. Você ainda pode iniciá-lo agora, sem enviar ao relógio.');
+    const title = (typeof input.title === 'string' && input.title.trim() ? input.title.trim() : 'Treino extra estruturado').slice(0, 60);
+    const session = await this.prisma.trainingSession.create({
+      data: {
+        planId: activePlan.id, userId, scheduledDate, weekday: scheduledDate.getUTCDay(), modality: 'corrida', title, distanceKm: parsed.distanceKm,
+        locationSuggestion: 'Livre', structure: parsed.structure as unknown as Prisma.InputJsonObject, origin: 'student_extra',
+        notes: 'Treino montado por você. Não foi gerado pelos nossos treinadores de IA; a execução dele será considerada no seu histórico.',
+      },
+    });
+    requestZeppWorkoutSync(userId, 'session_edited'); // COROS, Garmin e Zepp verificam o que enviar; o Apple Watch envia quando a aluna abre o Panzeri Run
+    return { sessionId: session.id, isoDate: input.date, distanceKm: parsed.distanceKm };
+  }
+
   async addStudentExtraSession(
     userId: string,
     input: {

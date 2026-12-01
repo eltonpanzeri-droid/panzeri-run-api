@@ -6260,7 +6260,7 @@ ${message}`)) void runCancelCompletion(session);
         </Pressable>
       ) : null}
       <Modal visible={showExtraBuilder} animationType="slide" onRequestClose={() => setShowExtraBuilder(false)}>
-        {showExtraBuilder ? <ExtraWorkoutBuilder onClose={() => setShowExtraBuilder(false)} onStart={(custom) => { setShowExtraBuilder(false); onStartRun?.(custom); }} /> : null}
+        {showExtraBuilder ? <ExtraWorkoutBuilder apiUrl={API_URL} accessToken={accessToken} onSaved={() => { setShowExtraBuilder(false); void loadPlan(); }} onClose={() => setShowExtraBuilder(false)} onStart={(custom) => { setShowExtraBuilder(false); onStartRun?.(custom); }} /> : null}
       </Modal>
 
       {extraModalNode}
@@ -11200,9 +11200,9 @@ function AppMenu({ visible, activeTab, notificationsCount, onChange, onLogout, o
               <Ionicons name="log-out-outline" size={21} color="#64748b" />
               <Text style={styles.menuItemText}>Sair</Text>
             </Pressable>
-            {/* (01/11/2026) Versão do app no fim do menu (pedido de Elton). Vem do app.json em tempo de build; no PWA mostra a versão do app.json no momento do deploy. */}
+            {/* (01/11/2026) Versão do app no fim do menu (pedido de Elton). 01/12/2026: com a plataforma ("1.0.7 ios", "1.0.7 android" ou "1.0.7 pwa") para o treinador confirmar com a aluna o que ela realmente usa. Vem do app.json em tempo de build; no PWA mostra a versão do app.json no momento do deploy. */}
             <Text style={[styles.copyTight, { textAlign: 'center', marginTop: 12, marginBottom: 4 }]}>
-              Panzeri Run · versão {Constants.expoConfig?.version ?? '—'}
+              Panzeri Run · versão {Constants.expoConfig?.version ?? '—'} {Platform.OS === 'web' ? 'pwa' : Platform.OS}
             </Text>
           </ScrollView>
         </Pressable>

@@ -1,4 +1,5 @@
 import { isRunModality } from '../activity-execution/canonical-modality';
+import { isStudentStructuredSession } from '../training-plans/structured-extra';
 import { buildCanonicalWorkout, paceBoundForWatch, type CanonicalStep, type CanonicalWorkoutItem } from '../training-plans/canonical-workout';
 
 // Treino da semana para o relogio (17/11/2026, fase 1 do Wear OS): so' LEITURA, formato enxuto para a tela pequena e para guardar no relogio (funciona sem internet). Nada de texto livre da aluna,
@@ -64,7 +65,7 @@ export function wearSessionOf(row: WearSessionRow): WearSession {
 // Treinos "extra" (atividade que o relogio ou a aluna registrou sem prescricao) nao sao treino a seguir: ficam fora da lista do relogio.
 export function wearSessionsOf(rows: WearSessionRow[]): WearSession[] {
   return rows
-    .filter((row) => row.origin !== 'device_extra' && row.origin !== 'student_extra')
+    .filter((row) => row.origin !== 'device_extra' && (row.origin !== 'student_extra' || isStudentStructuredSession(row)))
     .map(wearSessionOf)
     .sort((a, b) => (a.date === b.date ? a.title.localeCompare(b.title) : a.date < b.date ? -1 : 1));
 }

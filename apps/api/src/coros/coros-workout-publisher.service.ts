@@ -1,4 +1,5 @@
 import { Injectable, Logger, Optional, Inject } from '@nestjs/common';
+import { isStudentStructuredSession } from '../training-plans/structured-extra';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -239,7 +240,7 @@ export class CorosWorkoutPublisherService {
     for (const session of sessions) {
       const skip = (reason: string) => skipped.push({ sessionId: session.id, reason });
       const structure = (session.structure && typeof session.structure === 'object' ? session.structure : {}) as { type?: unknown };
-      if (session.origin === 'device_extra' || session.origin === 'student_extra' || structure.type === 'extra') { skip('sessao_extra'); continue; }
+      if (session.origin === 'device_extra' || (session.origin === 'student_extra' && !isStudentStructuredSession(session)) || structure.type === 'extra') { skip('sessao_extra'); continue; } // treino montado pela aluna (Estruturar treino extra) vai ao relogio
       if (!isRunModality(session.modality)) { skip('modalidade_nao_suportada'); continue; }
       if (structure.type !== 'run') { skip('estrutura_nao_suportada'); continue; }
       if (session.completion || session.executionLinks.length > 0) { skip('sessao_ja_realizada'); continue; }

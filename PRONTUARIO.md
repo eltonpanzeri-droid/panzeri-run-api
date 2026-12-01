@@ -4801,3 +4801,6 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 
 ### 01/12/2026 — Estruturar treino extra + divisão da musculação visível para a aluna (feitos; aguardam build)
 - `ExtraWorkoutBuilder`/`extraWorkout.ts` (conversão pura testada) + `StrengthSplitCard` na Rotina. Registro completo, limites (envio ao relógio NÃO feito) e roteiro de teste na FILA (seção 01/12/2026). A causa de a divisão do Elton não ter sido seguida segue sendo "a aluna ainda não respondeu para a revisão atual" (a geração não depende da resposta); o cartão novo torna isso visível para ela.
+
+### 01/12/2026 — Treino estruturado da aluna segue ao relógio; versão com plataforma no menu
+- `POST /training-plans/structured-extra` + publicadores (COROS/Garmin/Zepp/Wear OS) aceitando só a marca `student_extra` + `source:'student'`; builder com dia e "Salvar na semana e enviar ao relógio". Menu: "versão X ios/android/pwa". Detalhes e riscos na FILA (seção 01/12/2026). Pendente: validar com aluna que use COROS/Garmin; decidir a versão (1.0.7?) no build.
