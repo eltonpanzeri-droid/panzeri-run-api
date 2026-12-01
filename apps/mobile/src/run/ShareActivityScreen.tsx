@@ -5,7 +5,7 @@ import * as Sharing from 'expo-sharing';
 import { Text } from '../PtText';
 import { RouteMap, ROUTE_COLOR } from './RouteMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { RouteData, cardStats, formatDurationSec, replayPosition, replayStats } from './route';
+import { RouteData, RouteSplit, cardStats, formatDurationSec, replayPosition, replayStats, splitsFromRoute } from './route';
 
 // Cartao de compartilhamento e replay do trajeto (21/11/2026, Elton): qualquer treino com percurso (gravado no Panzeri Run ou vindo de um relogio) vira um cartao com a marca do Panzeri Run para a aluna
 // postar onde quiser. O mapa mostra o percurso do inicio ao fim, exatamente como foi (nenhum trecho e' escondido). Credito do fabricante so' onde ele exige (Garmin: "Garmin [modelo]"; Polar), em toda imagem.
@@ -19,12 +19,23 @@ export const sourceLine = (route: Pick<RouteData, 'sourceLabel' | 'attribution'>
 
 export type ShareSource = { activityLogId: string; route?: undefined } | { route: RouteData; activityLogId?: undefined };
 type Variant = 'map' | 'clear';
+// Modelos de cartao (01/12/2026, ordem de Elton: varios modelos ORIGINAIS do Panzeri Run). 'map' = mapa do percurso; 'pace' = ritmo de cada km; 'plan' = prescrito x realizado (so' quando o treino esta ligado a um prescrito).
+type Template = 'map' | 'pace' | 'plan';
+type PlanSummary = {
+  distance?: { prescribedKm: number | null; realizedKm: number | null; deltaKm: number | null };
+  duration?: { prescribedSec: number | null; realizedSec: number | null; deltaSec: number | null };
+  pace?: { prescribedFastSecondsKm: number | null; prescribedSlowSecondsKm: number | null; realizedSecondsKm: number | null };
+};
+type ActivityDetailLite = { executionSummary: PlanSummary | null; report: { lines: string[] } | null };
+const paceText = (sec: number | null | undefined) => (sec == null || !Number.isFinite(sec) ? '--' : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`);
 const CARD_WIDTH = 340;
 
 export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { apiUrl: string; accessToken: string; source: ShareSource; onClose: () => void }) {
   const [route, setRoute] = useState<RouteData | null>(source.route ?? null);
   const [loading, setLoading] = useState(!source.route);
   const [variant, setVariant] = useState<Variant>('map');
+  const [template, setTemplate] = useState<Template>('map');
+  const [detail, setDetail] = useState<ActivityDetailLite | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [mode, setMode] = useState<'card' | 'replay'>('card');
   const [canShare, setCanShare] = useState(false);
@@ -54,6 +65,18 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
     return () => { alive = false; };
   }, [accessToken, apiUrl, source.activityLogId, source.route]);
 
+  // Prescrito x realizado e a faixa de ritmo vem do detalhe do treino; so' existe para treino que ja esta no servidor e ligado a um prescrito. Falha aqui nunca impede os demais modelos.
+  useEffect(() => {
+    if (!source.activityLogId) return undefined;
+    let alive = true;
+    void (async () => {
+      try {
+        const response = await fetch(`${apiUrl}/me/activity-reconciliation/${source.activityLogId}/detail`, { headers: { Authorization: `Bearer ${accessToken}` } });
+        if (alive && response.ok) setDetail((await response.json()) as ActivityDetailLite);
+      } catch { /* sem o detalhe, o modelo "Prescrito x realizado" fica indisponivel */ }
+    })();
+    return () => { alive = false; };
+  }, [accessToken, apiUrl, source.activityLogId]);
   const onMapReady = useCallback(() => setMapReady(true), []);
   const share = async () => {
     if (!cardRef.current || busy) return;
@@ -77,15 +100,24 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   }
   if (mode === 'replay') return <Replay route={route} onClose={() => setMode('card')} top={insets.top} />;
 
-  const ready = variant === 'clear' || mapReady;
+  const planAvailable = Boolean(detail?.executionSummary);
+  const ready = template !== 'map' || variant === 'clear' || mapReady;
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.row}>
         <Pressable style={[styles.chip, variant === 'map' && styles.chipOn]} onPress={() => setVariant('map')}><Text style={[styles.chipText, variant === 'map' && styles.chipTextOn]}>COM FUNDO</Text></Pressable>
         <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
       </View>
+      <View style={[styles.row, { flexWrap: 'wrap' }]}>
+        <Pressable style={[styles.chip, template === 'map' && styles.chipOn]} onPress={() => setTemplate('map')}><Text style={[styles.chipText, template === 'map' && styles.chipTextOn]}>MAPA</Text></Pressable>
+        <Pressable style={[styles.chip, template === 'pace' && styles.chipOn]} onPress={() => setTemplate('pace')}><Text style={[styles.chipText, template === 'pace' && styles.chipTextOn]}>RITMO POR KM</Text></Pressable>
+        <Pressable style={[styles.chip, template === 'plan' && styles.chipOn, !planAvailable && styles.disabled]} disabled={!planAvailable} onPress={() => setTemplate('plan')}><Text style={[styles.chipText, template === 'plan' && styles.chipTextOn]}>PRESCRITO × REALIZADO</Text></Pressable>
+      </View>
+      {!planAvailable ? <Text style={styles.hint}>“Prescrito × realizado” aparece quando o treino está ligado a um treino prescrito.</Text> : null}
       <View style={variant === 'clear' ? styles.checker : undefined}>
-        <ShareCard ref={cardRef} route={route} variant={variant} onMapReady={onMapReady} />
+        {template === 'map' ? <ShareCard ref={cardRef} route={route} variant={variant} onMapReady={onMapReady} /> : null}
+        {template === 'pace' ? <PaceCard ref={cardRef} route={route} variant={variant} band={detail?.executionSummary?.pace ?? null} /> : null}
+        {template === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
       </View>
       {canShare ? (
         <Pressable style={[styles.primary, (!ready || busy) && styles.disabled]} disabled={!ready || busy} onPress={() => void share()} accessibilityRole="button">
@@ -122,6 +154,92 @@ const ShareCard = React.forwardRef<View, { route: RouteData; variant: Variant; o
         <View><Text style={[styles.statValue, clear && styles.onClearShadow]}>{stats.pace}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>RITMO</Text></View>
         <View><Text style={[styles.statValue, clear && styles.onClearShadow]}>{stats.elevation}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>ELEVAÇÃO</Text></View>
       </View>
+      {sourceLine(route) ? <Text style={[styles.attribution, clear && styles.onClearMuted]}>{sourceLine(route)}</Text> : null}
+    </View>
+  );
+});
+
+// Cabecalho comum dos cartoes novos: marca, data e o numero grande.
+function CardHeader({ route, clear }: { route: RouteData; clear: boolean }) {
+  const stats = cardStats(route);
+  return (
+    <>
+      <View style={styles.cardHead}>
+        <View style={styles.brand}>
+          <Image source={require('../../assets/brand/icone-panzeri-run-para-cartao.webp')} style={styles.logo} />
+          <Text style={[styles.brandText, clear && styles.onClearShadow]}>PANZERI RUN</Text>
+        </View>
+        <Text style={[styles.cardDate, clear && styles.onClearMuted]}>{stats.date}</Text>
+      </View>
+      <Text style={[styles.bigNumber, clear && styles.onClearShadow]}>{stats.distance}<Text style={[styles.bigUnit, clear && styles.onClearMuted]}> km</Text></Text>
+    </>
+  );
+}
+
+// Modelo "Ritmo por km": uma barra por quilometro (barra maior = ritmo mais rapido). Com faixa prescrita (treino ligado a um prescrito com um unico ritmo), km dentro da faixa fica verde-agua e fora fica ambar; sem faixa, tudo verde-agua.
+const PaceCard = React.forwardRef<View, { route: RouteData; variant: Variant; band: PlanSummary['pace'] | null }>(function PaceCard({ route, variant, band }, ref) {
+  const clear = variant === 'clear';
+  const splits: RouteSplit[] = splitsFromRoute(route).slice(0, 14);
+  const paces = splits.map((split) => split.paceSecPerKm).filter((value): value is number => value != null);
+  const fastest = paces.length > 0 ? Math.min(...paces) : 0;
+  const slowest = paces.length > 0 ? Math.max(...paces) : 0;
+  const widthOf = (pace: number | null) => (pace == null || slowest === fastest ? 100 : 45 + ((slowest - pace) / (slowest - fastest)) * 55);
+  const hasBand = band?.prescribedFastSecondsKm != null && band.prescribedSlowSecondsKm != null;
+  const stats = cardStats(route);
+  return (
+    <View ref={ref} collapsable={false} style={[styles.card, clear ? styles.cardClear : styles.cardDark]}>
+      <CardHeader route={route} clear={clear} />
+      <Text style={[styles.statLabel, clear && styles.onClearMuted]}>RITMO DE CADA KM{hasBand ? ` · FAIXA ${paceText(band!.prescribedFastSecondsKm)}–${paceText(band!.prescribedSlowSecondsKm)}/KM` : ''}</Text>
+      {splits.length === 0 ? <Text style={[styles.statValue, clear && styles.onClearShadow]}>Percurso curto demais para as parciais.</Text> : (
+        <View style={{ gap: 6 }}>
+          {splits.map((split) => {
+            const outside = hasBand && split.paceSecPerKm != null && (split.paceSecPerKm < (band!.prescribedFastSecondsKm as number) || split.paceSecPerKm > (band!.prescribedSlowSecondsKm as number));
+            return (
+              <View key={split.index} style={styles.splitRow}>
+                <Text style={[styles.splitKm, clear && styles.onClearMuted]}>{split.partial ? `${split.km.toFixed(1).replace('.', ',')}` : split.index}</Text>
+                <View style={styles.splitTrack}><View style={[styles.splitBar, { width: `${widthOf(split.paceSecPerKm)}%`, backgroundColor: outside ? '#F59E0B' : ROUTE_COLOR }]} /></View>
+                <Text style={[styles.splitPace, clear && styles.onClearShadow]}>{paceText(split.paceSecPerKm)}</Text>
+              </View>
+            );
+          })}
+        </View>
+      )}
+      <View style={styles.stats}>
+        <View><Text style={[styles.statValue, clear && styles.onClearShadow]}>{stats.time}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>TEMPO</Text></View>
+        <View><Text style={[styles.statValue, clear && styles.onClearShadow]}>{stats.pace}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>RITMO MÉDIO</Text></View>
+      </View>
+      {sourceLine(route) ? <Text style={[styles.attribution, clear && styles.onClearMuted]}>{sourceLine(route)}</Text> : null}
+    </View>
+  );
+});
+
+// Modelo "Prescrito × realizado": o que o treino pedia e o que foi feito, lado a lado (distancia, tempo e ritmo), mais a primeira frase do relatorio do treino quando existe. Sem julgamento: so' mostra os dois numeros e a diferenca.
+const PlanCard = React.forwardRef<View, { route: RouteData; variant: Variant; summary: PlanSummary; report: string | null }>(function PlanCard({ route, variant, summary, report }, ref) {
+  const clear = variant === 'clear';
+  const km = (value: number | null | undefined) => (value == null ? '--' : `${value.toFixed(2).replace('.', ',')} km`);
+  const dur = (value: number | null | undefined) => (value == null ? '--' : formatDurationSec(value));
+  const signed = (value: number | null | undefined, unit: string, format: (n: number) => string) => (value == null || Math.abs(value) < 0.005 ? '' : ` (${value > 0 ? '+' : '−'}${format(Math.abs(value))}${unit})`);
+  const prescribedPace = summary.pace?.prescribedFastSecondsKm != null && summary.pace?.prescribedSlowSecondsKm != null ? `${paceText(summary.pace.prescribedFastSecondsKm)}–${paceText(summary.pace.prescribedSlowSecondsKm)}/km` : null;
+  const rows: Array<{ label: string; asked: string; done: string }> = [
+    { label: 'DISTÂNCIA', asked: km(summary.distance?.prescribedKm), done: `${km(summary.distance?.realizedKm)}${signed(summary.distance?.deltaKm, ' km', (n) => n.toFixed(2).replace('.', ','))}` },
+    { label: 'TEMPO', asked: dur(summary.duration?.prescribedSec), done: `${dur(summary.duration?.realizedSec)}${signed(summary.duration?.deltaSec, '', (n) => formatDurationSec(n))}` },
+    { label: 'RITMO', asked: prescribedPace ?? '--', done: `${paceText(summary.pace?.realizedSecondsKm)}/km` },
+  ];
+  return (
+    <View ref={ref} collapsable={false} style={[styles.card, clear ? styles.cardClear : styles.cardDark]}>
+      <CardHeader route={route} clear={clear} />
+      <View style={{ gap: 10 }}>
+        {rows.map((row) => (
+          <View key={row.label} style={{ gap: 2 }}>
+            <Text style={[styles.statLabel, clear && styles.onClearMuted]}>{row.label}</Text>
+            <View style={[styles.row, { justifyContent: 'space-between' }]}>
+              <Text style={[styles.planAsked, clear && styles.onClearMuted]}>pedido {row.asked}</Text>
+              <Text style={[styles.statValue, clear && styles.onClearShadow]}>{row.done}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+      {report ? <Text style={[styles.planReport, clear && styles.onClearMuted]}>{report}</Text> : null}
       {sourceLine(route) ? <Text style={[styles.attribution, clear && styles.onClearMuted]}>{sourceLine(route)}</Text> : null}
     </View>
   );
@@ -219,6 +337,13 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   statValue: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
   tabular: { fontVariant: ['tabular-nums'] },
+  splitRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  splitKm: { width: 26, color: '#CBD5E1', fontSize: 12, fontWeight: '800', textAlign: 'right' },
+  splitTrack: { flex: 1, height: 14, justifyContent: 'center' },
+  splitBar: { height: 14, borderRadius: 7 },
+  splitPace: { width: 44, color: '#FFFFFF', fontSize: 13, fontWeight: '800', textAlign: 'right' },
+  planAsked: { color: '#CBD5E1', fontSize: 13, fontWeight: '700' },
+  planReport: { color: '#E2E8F0', fontSize: 13, fontWeight: '600', lineHeight: 18 },
   statLabel: { color: '#CBD5E1', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   // figurinha SEM FUNDO (28/11/2026): vai sobre qualquer foto ou video, entao os textos cinzas ficam claros e com contorno de sombra
   onClearMuted: { color: '#F1F5F9', textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },

@@ -1,4 +1,4 @@
-import { boundsOf, cardStats, cumulativeDistances, formatDurationSec, projectToBox, replayPosition, replayStats, routeFromRecording, type RouteData, type RoutePoint } from '../../mobile/src/run/route';
+import { boundsOf, cardStats, cumulativeDistances, formatDurationSec, projectToBox, replayPosition, replayStats, routeFromRecording, splitsFromRoute, type RouteData, type RoutePoint } from '../../mobile/src/run/route';
 import { applyPoints, finishRun, startRun } from '../../mobile/src/run/engine';
 import type { TrackPoint } from '../../mobile/src/run/activity';
 
@@ -114,5 +114,30 @@ describe('relogio do replay (28/11/2026): tempo, distancia, ritmo e frequencia c
   });
   it('percurso com menos de 2 pontos nao quebra', () => {
     expect(replayStats(base({ points: [] }), 0.5)).toEqual({ elapsedSec: 0, distanceKm: null, paceSecondsKm: null, heartRate: null });
+  });
+});
+
+describe('parciais por km do percurso (cartao "Ritmo por km", 01/12/2026)', () => {
+  // 3,5 km em linha reta a velocidade constante: 1 km a cada 300 s (5:00/km), pontos a cada 30 s com distancia do relogio
+  const pts: RoutePoint[] = Array.from({ length: 36 }, (_, i) => ({ t: i * 30, lat: -19.9 + (i * 100) * 0.000009, lon: -43.9, alt: null, hr: null, d: i * 100 }));
+  const route = base({ distanceKm: 3.5, durationSec: 1050, points: pts });
+  it('um km fecha a cada 300 s e a parcial final de 500 m entra com o ritmo proporcional', () => {
+    const splits = splitsFromRoute(route);
+    expect(splits.map((s) => [s.index, s.paceSecPerKm, s.partial])).toEqual([[1, 300, false], [2, 300, false], [3, 300, false], [4, 300, true]]);
+    expect(splits[3].km).toBeCloseTo(0.5, 2);
+  });
+  it('km de ritmos diferentes saem separados (1o km a 5:00, 2o a 6:00)', () => {
+    const slow: RoutePoint[] = [...Array.from({ length: 11 }, (_, i) => ({ t: i * 30, lat: -19.9 + i * 100 * 0.000009, lon: -43.9, alt: null, d: i * 100 })), ...Array.from({ length: 10 }, (_, i) => ({ t: 300 + (i + 1) * 36, lat: -19.9 + (1000 + (i + 1) * 100) * 0.000009, lon: -43.9, alt: null, d: 1000 + (i + 1) * 100 }))];
+    const splits = splitsFromRoute(base({ distanceKm: 2, points: slow }));
+    expect(splits.map((s) => s.paceSecPerKm)).toEqual([300, 360]);
+  });
+  it('percurso curto (menos de 100 m) ou sem pontos nao inventa parciais; parcial final abaixo de 100 m e descartada', () => {
+    expect(splitsFromRoute(base({ points: [] }))).toEqual([]);
+    expect(splitsFromRoute(base({ distanceKm: 0.05, points: pts.slice(0, 2) }))).toEqual([]);
+    const justOver = Array.from({ length: 12 }, (_, i) => ({ t: i * 30, lat: -19.9 + i * 100 * 0.000009, lon: -43.9, alt: null, d: i * 100 }));
+    expect(splitsFromRoute(base({ distanceKm: 1.1, points: justOver })).map((s) => s.partial)).toEqual([false, true]);
+    const tiny = Array.from({ length: 11 }, (_, i) => ({ t: i * 30, lat: -19.9 + i * 100 * 0.000009, lon: -43.9, alt: null, d: i * 100 }));
+    tiny.push({ t: 303, lat: -19.9 + 1050 * 0.000009, lon: -43.9, alt: null, d: 1050 } as never);
+    expect(splitsFromRoute(base({ distanceKm: 1.05, points: tiny })).map((s) => s.partial)).toEqual([false]); // 50 m restantes nao viram parcial
   });
 });

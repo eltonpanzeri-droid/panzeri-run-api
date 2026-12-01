@@ -335,6 +335,17 @@ describe('blocos do desenho de Elton: indicador e área (14/11/2026)', () => {
     expect(g.limitations.join(' ')).toContain('únicos dados que olhamos');
     expect(how).not.toContain('não é diagnóstico');
   });
+
+  it('"Como você está?" da área em 4 partes: situação, como isso interfere, listas agrupadas por tema (sono) e os números numa frase só', async () => {
+    const reader = { getObservations: jest.fn(async (_u: string, v: string) => (v.startsWith('workout.pre') || v.startsWith('workout.sleep') ? nights(repeat(2, 60)) : [])), getManualPaceObservations: jest.fn(async () => []) };
+    const out = await new EvolutionSummaryService(reader as never, math).forStudent('u1');
+    const lines = out.areas.find((a) => a.id === 'sleep')!.guide.howYouAre;
+    expect(lines[0]).toMatch(/^Situação: /); // 1) situacao
+    expect(lines[1]).toMatch(/^Como isso interfere no seu treino e na sua recuperação: /); // 2) como interfere
+    expect(lines).toContain('Seus horários e a sua percepção do sono:'); // 3) lista agrupada por tema
+    expect(lines.findIndex((line) => line.startsWith('Seus números em resumo'))).toBeGreaterThan(lines.indexOf('Seus horários e a sua percepção do sono:')); // 4) numeros em uma frase
+    expect(lines.filter((line) => line.startsWith('Seus números em resumo'))).toHaveLength(1);
+  });
 });
 
 // 15/11/2026 — textos de Elton para a Evolução do treinamento (molde do "Como você está?", contagem da área e textos próprios por indicador).

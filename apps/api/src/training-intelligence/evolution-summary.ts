@@ -407,6 +407,52 @@ export function groupedIndicatorLines(indicators: IndicatorResult[]): string[] {
   return lines;
 }
 
+// "Como você está?" da ÁREA em 4 partes (01/12/2026, formato proposto a Elton): (1) SITUAÇÃO em uma frase; (2) COMO ISSO INTERFERE no treino e na recuperação; (3) os indicadores em listas, agrupadas por tema quando a área
+// tem muitos (sono: horários e percepção / medido pelo relógio / recuperação); (4) os números numa frase só. Só descreve o que já foi calculado; os textos de (2) são RASCUNHO a revisar por Elton e pelo jurídico (tema saúde).
+const AREA_INTERFERES: Record<AreaId, string> = {
+  training: 'O volume, o ritmo e a regularidade dos seus treinos mostram se a carga está sendo construída do jeito planejado; é a base para decidir quanto aumentar, manter ou aliviar nas próximas semanas.',
+  load: 'A carga de treino que o seu corpo recebeu, comparada com o que ele costuma suportar, ajuda a ver se a semana foi leve, adequada ou pesada demais; isso orienta o quanto exigir de você no programa seguinte.',
+  adherence: 'Quando você cumpre o que foi prescrito, o treino consegue construir a adaptação planejada; quando falta, o programa seguinte precisa ser ajustado, e isso muda a carga das próximas semanas.',
+  sleep: 'Dormir pouco ou mal costuma reduzir a capacidade de absorver o treino e de se recuperar entre as sessões; por isso cruzamos o seu sono com a carga e com o esforço percebido antes de decidir quanto exigir.',
+  wellbeing: 'Estresse, motivação e cansaço mudam como o corpo responde ao treino; quando pioram, pesamos a carga com mais cuidado, e quando melhoram ficamos mais confortáveis para exigir.',
+};
+const AREA_SUBGROUPS: Partial<Record<AreaId, Array<{ title: string; ids: string[] }>>> = {
+  sleep: [
+    { title: 'Seus horários e a sua percepção do sono:', ids: ['workout.preSleepQuality', 'workout.sleepInterruption', 'workout.sleepDifficulty', 'workout.sleepDurationHoursEstimate', 'workout.bedtimeShiftScore', 'workout.wakeTimeShiftScore', 'wearable.bedtimeDeviationMin', 'wearable.wakeDeviationMin'] },
+    { title: 'Sono medido pelo relógio:', ids: ['wearable.sleepScore', 'wearable.sleepDurationMin', 'wearable.sleepLightMin', 'wearable.sleepDeepMin', 'wearable.sleepRemMin'] },
+    { title: 'Recuperação (variabilidade da frequência cardíaca e frequência cardíaca de repouso):', ids: ['wearable.hrvLastNightAvg', 'wearable.restingHeartRateBpm'] },
+  ],
+};
+function situationLine(counts: AreaSummary['counts'], text: string): string {
+  if (counts.evaluated === 0) return `Situação: ${text}`;
+  const verdict = counts.attention > 0 && counts.attention >= counts.good ? 'esta área precisa de atenção' : counts.good > 0 && counts.attention === 0 ? 'esta área está boa' : 'esta área está em nível intermediário, com pontos a observar';
+  return `Situação: ${verdict}. ${text}`;
+}
+function areaIndicatorLists(id: AreaId, ok: IndicatorResult[]): string[] {
+  const groups = AREA_SUBGROUPS[id];
+  if (!groups) return groupedIndicatorLines(ok);
+  const lines: string[] = [];
+  const used = new Set<string>();
+  for (const group of groups) {
+    const members = ok.filter((indicator) => group.ids.includes(indicator.variableId));
+    members.forEach((indicator) => used.add(indicator.variableId));
+    if (members.length === 0) continue;
+    lines.push(group.title, ...groupedIndicatorLines(members));
+  }
+  const rest = ok.filter((indicator) => !used.has(indicator.variableId));
+  if (rest.length > 0) lines.push('Outros indicadores:', ...groupedIndicatorLines(rest));
+  return lines;
+}
+function numbersSentence(ok: IndicatorResult[]): string | null {
+  const parts = ok.map((indicator) => {
+    const row = (label: string) => indicator.guide.numbers.find((item) => item.label === label)?.value;
+    const mean = row('Sua média');
+    const short = row('Tendência de curto prazo');
+    return mean ? `${indicator.name} ${mean}${short && short !== '—' ? ` (recente ${short})` : ''}` : null;
+  }).filter((part): part is string => !!part);
+  return parts.length > 0 ? `Seus números em resumo (média e, entre parênteses, a média recente): ${parts.join('; ')}.` : null;
+}
+
 // Card da ÁREA (14/11/2026, desenho de Elton): "O que é?", "Como interpretar?", "Quais são os seus números?", "Como você está?" (análise detalhada e CRUZADA dos indicadores) e "Limitações".
 function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[], text: string, meaning: string | null, counts: AreaSummary['counts']): AreaGuide {
   const info = AREA_INFO[id];
@@ -428,7 +474,8 @@ function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[], text: stri
   const tracked = ok.filter((indicator) => indicator.bucket === 'tracked');
   const missing = indicators.filter((indicator) => indicator.status !== 'ok').map((indicator) => indicator.name);
 
-  const howYouAre: string[] = [text, ...groupedIndicatorLines(ok)];
+  const summaryNumbers = numbersSentence(ok);
+  const howYouAre: string[] = [situationLine(counts, text), `Como isso interfere no seu treino e na sua recuperação: ${AREA_INTERFERES[id]}`, ...areaIndicatorLists(id, ok), ...(summaryNumbers ? [summaryNumbers] : [])];
   // cruzamento entre indicadores (regra): o que vários sinais juntos dizem
   if (counts.evaluated >= 2 && attention.length >= 2) {
     howYouAre.push(`Lendo em conjunto: ${joinNames(attention)} apontam para a mesma direção de atenção. Quando mais de um sinal aponta para o mesmo lado, a leitura ganha peso: não é um número isolado, é um padrão.`);

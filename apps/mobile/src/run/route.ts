@@ -132,6 +132,40 @@ export function replayStats(route: RouteData, fraction: number): ReplayStats {
   return { elapsedSec: f * (route.durationSec ?? total), distanceKm: meters / 1000, paceSecondsKm: pace, heartRate };
 }
 
+// Parciais por km calculadas do PERCURSO (01/12/2026): para os cartoes de compartilhar "Ritmo por km", em qualquer origem (gravado no Panzeri Run ou vindo do relogio). Cada km fecha no instante em que a distancia
+// acumulada passa pelo marco (interpolado entre dois pontos); a parcial final so' entra com 100 m ou mais. Sem percurso suficiente (menos de 100 m) = lista vazia. Nao inventa dado.
+export type RouteSplit = { index: number; km: number; seconds: number; paceSecPerKm: number | null; partial: boolean };
+export function splitsFromRoute(route: Pick<RouteData, 'points' | 'distanceKm'>): RouteSplit[] {
+  const pts = route.points;
+  if (pts.length < 2) return [];
+  const cum = cumulativeDistances(route);
+  const totalM = cum[cum.length - 1] ?? 0;
+  if (!(totalM >= 100)) return [];
+  const timeAt = (meters: number): number => {
+    for (let i = 1; i < pts.length; i += 1) {
+      if (cum[i] < meters) continue;
+      const span = cum[i] - cum[i - 1];
+      return span <= 0 ? pts[i].t : pts[i - 1].t + ((meters - cum[i - 1]) / span) * (pts[i].t - pts[i - 1].t);
+    }
+    return pts[pts.length - 1].t;
+  };
+  const out: RouteSplit[] = [];
+  let previousT = pts[0].t;
+  const fullKm = Math.floor(totalM / 1000);
+  for (let k = 1; k <= fullKm; k += 1) {
+    const t = timeAt(k * 1000);
+    const seconds = Math.max(0, t - previousT);
+    out.push({ index: k, km: 1, seconds, paceSecPerKm: seconds > 0 ? Math.round(seconds) : null, partial: false });
+    previousT = t;
+  }
+  const restM = totalM - fullKm * 1000;
+  if (restM >= 100) {
+    const seconds = Math.max(0, pts[pts.length - 1].t - previousT);
+    out.push({ index: fullKm + 1, km: restM / 1000, seconds, paceSecPerKm: seconds > 0 ? Math.round(seconds / (restM / 1000)) : null, partial: true });
+  }
+  return out;
+}
+
 // Percurso do treino recem-gravado no Panzeri Run (ainda no celular), no mesmo formato do que o servidor devolve.
 export function routeFromRecording(state: RunState, points: RecordedPoint[], utcOffsetMinutes: number): RouteData {
   const duration = Math.round(timerMs(state, state.endedAt ?? state.startedAt) / 1000);
