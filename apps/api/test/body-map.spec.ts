@@ -1,5 +1,5 @@
 import { gymExerciseLibrary } from '../src/training-plans/gym-exercise-library';
-import { BACK_OUTLINE, BACK_REGIONS, BODY_GROUPS, BODY_HEIGHT, BODY_WIDTH, FRONT_OUTLINE, FRONT_REGIONS, GROUP_REGIONS, LUNGE_HEAD, LUNGE_SEGMENTS, activationsFromCounts, bodySvgString, groupParticipation, levelOf, mirrorPath, regionActivations, regionPath, sideValue } from '../../mobile/src/run/bodyMap';
+import { BACK_OUTLINE, BACK_REGIONS, BODY_GROUPS, BODY_HEIGHT, BODY_WIDTH, FRONT_OUTLINE, FRONT_REGIONS, GROUP_REGIONS, RUNNER_PARTS, blobPath, limbPath, activationsFromCounts, bodySvgString, groupParticipation, levelOf, mirrorPath, regionActivations, regionPath, sideValue } from '../../mobile/src/run/bodyMap';
 import { GYM_EXERCISE_GROUP } from '../../mobile/src/run/gymGroups';
 import { strengthShareData } from '../../mobile/src/run/strengthShare';
 
@@ -128,17 +128,39 @@ describe('strengthShareData', () => {
   });
 });
 
-describe('silhueta de afundo (Fortalecimento para corredores)', () => {
-  it('todo segmento cabe na figura (300 x 290) e so a perna da frente e destacada', () => {
-    for (const segment of LUNGE_SEGMENTS) {
-      for (const [x, y] of [segment.from, segment.to]) {
-        expect(x - segment.width / 2).toBeGreaterThanOrEqual(0);
-        expect(x + segment.width / 2).toBeLessThanOrEqual(300);
-        expect(y).toBeGreaterThanOrEqual(0);
-        expect(y).toBeLessThanOrEqual(290);
+describe('silhueta do corredor (Fortalecimento para corredores)', () => {
+  const numbers = (d: string) => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  it('toda peca e um caminho fechado de curvas, dentro da figura (300 x 290), sem comandos relativos', () => {
+    expect(RUNNER_PARTS.length).toBeGreaterThanOrEqual(12);
+    const ids = RUNNER_PARTS.map((part) => part.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const part of RUNNER_PARTS) {
+      expect(part.d.startsWith('M ')).toBe(true);
+      expect(part.d.endsWith('Z')).toBe(true);
+      expect(/[a-z]/.test(part.d)).toBe(false);
+      expect(/L/.test(part.d)).toBe(false);
+      const values = numbers(part.d.replace(/[MCZ]/g, ' '));
+      for (let i = 0; i < values.length; i += 2) {
+        expect(values[i]).toBeGreaterThanOrEqual(0);
+        expect(values[i]).toBeLessThanOrEqual(300);
+        expect(values[i + 1]).toBeGreaterThanOrEqual(0);
+        expect(values[i + 1]).toBeLessThanOrEqual(290);
       }
     }
-    expect(LUNGE_HEAD.cx + LUNGE_HEAD.r).toBeLessThanOrEqual(300);
-    expect(LUNGE_SEGMENTS.filter((segment) => segment.work)).toHaveLength(2);
+  });
+  it('so as pernas ficam em destaque (coxa e canela dos dois lados) e ha um lado de la apagado', () => {
+    const work = RUNNER_PARTS.filter((part) => part.work).map((part) => part.id).sort();
+    expect(work).toEqual(['canela_frente', 'canela_tras', 'coxa_frente', 'coxa_tras']);
+    expect(RUNNER_PARTS.some((part) => part.far)).toBe(true);
+    expect(RUNNER_PARTS.some((part) => !part.far)).toBe(true);
+  });
+  it('limbPath: membro afilado e simetrico em torno do eixo; blobPath: elipse fechada', () => {
+    const horizontal = limbPath([0, 100], [100, 100], 10, 10, 0);
+    const ys = numbers(horizontal.replace(/[MCZ]/g, ' ')).filter((_, i) => i % 2 === 1);
+    expect(Math.min(...ys)).toBeCloseTo(90, 0);
+    expect(Math.max(...ys)).toBeCloseTo(110, 0);
+    const blob = blobPath(50, 50, 10, 20);
+    expect(blob.endsWith('Z')).toBe(true);
+    expect(blob.match(/C/g)).toHaveLength(4);
   });
 });

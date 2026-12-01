@@ -128,19 +128,61 @@ export function bodySvgString(activations: MuscleActivations, options: { theme?:
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 ${options.showLogo ? 590 : 556}" width="460" height="${options.showLogo ? 590 : 556}">${defs}${options.background ? `<rect width="460" height="600" fill="${options.background}"/>` : ''}${logo}${layer('front', 10)}${layer('back', 250)}</svg>`;
 }
 
-// ---------- AFUNDO (cartao do Fortalecimento para corredores) ----------
-// silhueta de lado, ARTE ORIGINAL feita de segmentos com ponta redonda. `work` = perna da frente, em verde-limao. viewBox 0 0 300 290.
-export type LungeSegment = { from: [number, number]; to: [number, number]; width: number; work: boolean };
-export const LUNGE_HEAD = { cx: 152, cy: 46, r: 21 };
-export const LUNGE_FLOOR_Y = 268;
-export const LUNGE_SEGMENTS: LungeSegment[] = [
-  { from: [152, 84], to: [148, 156], width: 34, work: false }, // tronco
-  { from: [152, 96], to: [182, 126], width: 17, work: false }, // braco
-  { from: [182, 126], to: [152, 152], width: 15, work: false }, // antebraco (mao no quadril)
-  { from: [148, 160], to: [212, 182], width: 32, work: true }, // coxa da frente
-  { from: [212, 182], to: [208, 246], width: 22, work: true }, // canela da frente
-  { from: [208, 246], to: [238, 252], width: 14, work: false }, // pe da frente
-  { from: [146, 160], to: [104, 238], width: 28, work: false }, // coxa de tras
-  { from: [104, 238], to: [58, 232], width: 19, work: false }, // canela de tras
-  { from: [58, 232], to: [46, 256], width: 13, work: false }, // pe de tras (ponta no chao)
+// ---------- CORREDOR (cartao do Fortalecimento para corredores) ----------
+// Silhueta de um corredor de lado, ARTE ORIGINAL do Panzeri Run: cada membro e' uma forma afilada (mais larga na raiz, com a barriga do musculo) em curvas de Bezier, no mesmo estilo translucido do corpo. viewBox 0 0 300 290.
+// Funcao pura: `limbPath` desenha um membro entre duas articulacoes. Os bracos/pernas do lado de la' ficam mais apagados (`far`). As pernas ficam em verde-limao (`work`).
+export type RunnerPart = { id: string; d: string; far: boolean; work: boolean };
+const fx = (n: number): string => n.toFixed(1);
+export function limbPath(a: [number, number], b: [number, number], w0: number, w1: number, bulge = 0): string {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy) || 1;
+  const t: [number, number] = [dx / len, dy / len];
+  const n: [number, number] = [-t[1], t[0]];
+  const p0: [number, number] = [a[0] + n[0] * w0, a[1] + n[1] * w0];
+  const p1: [number, number] = [b[0] + n[0] * w1, b[1] + n[1] * w1];
+  const q0: [number, number] = [b[0] - n[0] * w1, b[1] - n[1] * w1];
+  const q1: [number, number] = [a[0] - n[0] * w0, a[1] - n[1] * w0];
+  const k = len / 3;
+  const c = (x: number, y: number) => `${fx(x)} ${fx(y)}`;
+  return [
+    `M ${c(p0[0], p0[1])}`,
+    `C ${c(p0[0] + t[0] * k + n[0] * bulge, p0[1] + t[1] * k + n[1] * bulge)} ${c(p1[0] - t[0] * k + n[0] * bulge, p1[1] - t[1] * k + n[1] * bulge)} ${c(p1[0], p1[1])}`,
+    `C ${c(p1[0] + t[0] * w1 * 1.35, p1[1] + t[1] * w1 * 1.35)} ${c(q0[0] + t[0] * w1 * 1.35, q0[1] + t[1] * w1 * 1.35)} ${c(q0[0], q0[1])}`,
+    `C ${c(q0[0] - t[0] * k - n[0] * bulge, q0[1] - t[1] * k - n[1] * bulge)} ${c(q1[0] + t[0] * k - n[0] * bulge, q1[1] + t[1] * k - n[1] * bulge)} ${c(q1[0], q1[1])}`,
+    `C ${c(q1[0] - t[0] * w0 * 1.35, q1[1] - t[1] * w0 * 1.35)} ${c(p0[0] - t[0] * w0 * 1.35, p0[1] - t[1] * w0 * 1.35)} ${c(p0[0], p0[1])}`,
+    'Z',
+  ].join(' ');
+}
+// elipse (cabeca, maos) como caminho de Bezier; `tilt` em graus
+export function blobPath(cx: number, cy: number, rx: number, ry: number, tilt = 0): string {
+  const k = 0.5523;
+  const rot = (tilt * Math.PI) / 180;
+  const cosA = Math.cos(rot);
+  const sinA = Math.sin(rot);
+  const pt = (x: number, y: number) => `${fx(cx + x * cosA - y * sinA)} ${fx(cy + x * sinA + y * cosA)}`;
+  return `M ${pt(rx, 0)} C ${pt(rx, ry * k)} ${pt(rx * k, ry)} ${pt(0, ry)} C ${pt(-rx * k, ry)} ${pt(-rx, ry * k)} ${pt(-rx, 0)} C ${pt(-rx, -ry * k)} ${pt(-rx * k, -ry)} ${pt(0, -ry)} C ${pt(rx * k, -ry)} ${pt(rx, -ry * k)} ${pt(rx, 0)} Z`;
+}
+const part = (id: string, d: string, far: boolean, work: boolean): RunnerPart => ({ id, d, far, work });
+export const RUNNER_PARTS: RunnerPart[] = [
+  // lado de la' (apagado): braco para a frente e perna de impulso para tras
+  part('braco_longe_1', limbPath([170, 90], [200, 116], 8, 6.5, 1.5), true, false),
+  part('braco_longe_2', limbPath([200, 116], [226, 98], 6.5, 5, 1), true, false),
+  part('mao_longe', blobPath(231, 94, 6, 6.5), true, false),
+  part('coxa_tras', limbPath([146, 152], [112, 204], 16, 10, 4), true, true),
+  part('canela_tras', limbPath([112, 204], [62, 188], 9.5, 6, 3), true, true),
+  part('pe_tras', limbPath([62, 188], [44, 200], 6, 4.5), true, false),
+  // tronco e cabeca
+  part('tronco', limbPath([166, 90], [146, 152], 24, 17, 3), false, false),
+  part('pescoco', limbPath([172, 58], [168, 74], 7, 8), false, false),
+  part('cabeca', blobPath(178, 40, 15, 18, 12), false, false),
+  // lado de ca': braco para tras, perna da frente com o joelho alto
+  part('braco_perto_1', limbPath([164, 90], [140, 118], 9, 7, 2), false, false),
+  part('braco_perto_2', limbPath([140, 118], [126, 96], 7, 5, 1), false, false),
+  part('mao_perto', blobPath(122, 90, 6.5, 7), false, false),
+  part('coxa_frente', limbPath([146, 152], [202, 174], 17, 11, 4), false, true),
+  part('canela_frente', limbPath([202, 174], [184, 232], 10, 6.5, 3), false, true),
+  part('pe_frente', limbPath([184, 232], [208, 240], 6.5, 5), false, false),
 ];
+export const RUNNER_GROUND_Y = 268;
+export const RUNNER_SPEED_LINES: Array<[number, number, number, number]> = [[18, 104, 66, 104], [10, 124, 58, 124], [22, 144, 62, 144]];
