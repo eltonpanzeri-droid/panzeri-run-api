@@ -54,6 +54,7 @@ import { RunScreen, type RunSessionInput } from './src/run/RunScreen';
 import { ExtraWorkoutBuilder } from './src/run/ExtraWorkoutBuilder';
 import { ShareActivityScreen } from './src/run/ShareActivityScreen';
 import { StrengthShareScreen } from './src/run/StrengthShareScreen';
+import { BodySexContext, bodySexOf } from './src/run/bodySex';
 import { strengthShareData } from './src/run/strengthShare';
 import { RecordingChoiceCard, type RecordingChoiceView } from './src/run/RecordingChoiceCard';
 import type { StoredRunStructure } from './src/run/prescription';
@@ -1826,6 +1827,7 @@ function AppInner() {
   }
 
   return (
+    <BodySexContext.Provider value={bodySexOf(savedMe?.sex)}>
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
       {screen === 'login' && (
@@ -2093,6 +2095,7 @@ function AppInner() {
         </View>
       )}
     </SafeAreaView>
+    </BodySexContext.Provider>
   );
 }
 

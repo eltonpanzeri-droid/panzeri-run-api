@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../PtText';
+import { BodySexContext } from './bodySex';
 import { MuscleBodyMap, RunnerFigure } from './MuscleBodyMap';
 import { BRAND_SYMBOL } from './bodyMap';
 import { ShareExercise, strengthShareData } from './strengthShare';
@@ -24,6 +25,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
   const [message, setMessage] = useState<string | null>(null);
   const cardRef = useRef<View>(null);
   const insets = useSafeAreaInsets();
+  const sex = useContext(BodySexContext); // versao da figura: feminina ou masculina, conforme o que a pessoa informou
   const data = strengthShareData(exercises);
   useEffect(() => { void Sharing.isAvailableAsync().then(setCanShare).catch(() => setCanShare(false)); }, []);
 
@@ -55,7 +57,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
           </View>
           <Text style={[styles.kind, shadow]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{kind === 'runner' ? 'FORTALECIMENTO' : 'MUSCULAÇÃO'}</Text>
           <Text style={[styles.title, clear && styles.onClearMuted]} numberOfLines={2}>{title}</Text>
-          <View style={styles.bodyWrap}>{kind === 'runner' ? <RunnerFigure theme={clear ? 'light' : 'dark'} width={200} /> : <MuscleBodyMap activations={data.activations} theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} />}</View>
+          <View style={styles.bodyWrap}>{kind === 'runner' ? <RunnerFigure theme={clear ? 'light' : 'dark'} width={200} sex={sex} /> : <MuscleBodyMap activations={data.activations} theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} sex={sex} />}</View>
           {kind === 'runner'
             ? <Text style={[styles.groups, shadow]}>{exercises.slice(0, 4).map((exercise) => exercise.name).join(' · ').toUpperCase()}{exercises.length > 4 ? ` · +${exercises.length - 4}` : ''}</Text>
             : data.labels.length > 0 ? <Text style={[styles.groups, shadow]}>{data.labels.join(' · ').toUpperCase()}</Text> : null}

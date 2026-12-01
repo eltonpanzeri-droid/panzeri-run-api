@@ -5,6 +5,7 @@
 
 import { BODY_ART } from './bodyArt';
 import { RUNNER_ART } from './runnerArt';
+import type { BodySex } from './bodySex';
 
 export type BodyGroup = 'quadriceps' | 'posterior' | 'gluteos' | 'panturrilha' | 'quadril' | 'peito' | 'costas' | 'ombros' | 'biceps' | 'triceps' | 'core';
 export const BODY_GROUPS: BodyGroup[] = ['peito', 'costas', 'ombros', 'biceps', 'triceps', 'core', 'quadril', 'gluteos', 'quadriceps', 'posterior', 'panturrilha'];
@@ -91,6 +92,9 @@ export const BODY_VIEWS = {
   back: { outline: BACK_OUTLINE, regions: BACK_REGIONS },
 } as const;
 export type BodyView = keyof typeof BODY_VIEWS;
+export type BodyViews = typeof BODY_VIEWS;
+// Arte por sexo. A masculina e' a ilustracao ja vetorizada; a FEMININA ainda nao existe (null): sem ela o cartao mostra so' o texto, nunca um corpo do outro sexo.
+export const BODY_VIEWS_BY_SEX: Record<BodySex, BodyViews | null> = { male: BODY_VIEWS, female: null };
 export const regionGroupsInView = (view: BodyView): Set<BodyGroup> => new Set(BODY_VIEWS[view].regions.map((region) => region.group));
 
 // ---------- Cores (identidade Panzeri Run) ----------
@@ -134,3 +138,5 @@ export function bodySvgString(activations: MuscleActivations, options: { theme?:
 export const RUNNER_VIEW = { width: RUNNER_ART.width, height: RUNNER_ART.height };
 export const RUNNER_OUTLINE = RUNNER_ART.outline;
 export const RUNNER_REGIONS: string[] = RUNNER_ART.regions;
+export type RunnerArt = { view: { width: number; height: number }; outline: string; regions: string[] };
+export const RUNNER_BY_SEX: Record<BodySex, RunnerArt | null> = { male: { view: RUNNER_VIEW, outline: RUNNER_OUTLINE, regions: RUNNER_REGIONS }, female: null };

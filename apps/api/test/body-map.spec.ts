@@ -1,5 +1,7 @@
 import { gymExerciseLibrary } from '../src/training-plans/gym-exercise-library';
 import { BACK_OUTLINE, BACK_REGIONS, BODY_GROUPS, BODY_HEIGHT, BODY_WIDTH, FRONT_OUTLINE, FRONT_REGIONS, GROUP_REGIONS, RUNNER_OUTLINE, RUNNER_REGIONS, RUNNER_VIEW, activationsFromCounts, bodySvgString, groupParticipation, levelOf, mirrorPath, regionActivations, regionPath, sideValue } from '../../mobile/src/run/bodyMap';
+import { BODY_VIEWS_BY_SEX, RUNNER_BY_SEX } from '../../mobile/src/run/bodyMap';
+import { bodySexOf } from '../../mobile/src/run/bodySex';
 import { GYM_EXERCISE_GROUP } from '../../mobile/src/run/gymGroups';
 import { strengthShareData } from '../../mobile/src/run/strengthShare';
 
@@ -147,5 +149,18 @@ describe('silhueta do corredor (Fortalecimento para corredores)', () => {
         expect(values[i + 1]).toBeLessThanOrEqual(RUNNER_VIEW.height);
       }
     }
+  });
+});
+
+describe('versao da figura por sexo', () => {
+  it('bodySexOf: so "Feminino" (qualquer caixa, com espacos) vira feminina; o resto cai na masculina', () => {
+    expect(['Feminino', ' feminino ', 'FEMININO'].map(bodySexOf)).toEqual(['female', 'female', 'female']);
+    expect(['Masculino', 'prefiro_nao_informar', '', null, undefined, 'outro'].map((v) => bodySexOf(v as string))).toEqual(['male', 'male', 'male', 'male', 'male', 'male']);
+  });
+  it('a arte masculina existe; a feminina ainda nao (null), e nunca cai para a do outro sexo', () => {
+    expect(BODY_VIEWS_BY_SEX.male).not.toBeNull();
+    expect(RUNNER_BY_SEX.male).not.toBeNull();
+    expect(BODY_VIEWS_BY_SEX.female).toBeNull();
+    expect(RUNNER_BY_SEX.female).toBeNull();
   });
 });
