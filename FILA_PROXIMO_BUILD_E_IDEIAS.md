@@ -428,3 +428,7 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Pacote de Elton/Codex: base + camada transparente por músculo (masculino, feminino, corredor, corredora), 48 imagens WebP (1,1 MB) em apps/mobile/assets/muscle-maps. Opacidade da camada = intensidade (30/55/80/100 → 0,4/0,62/0,85/1). Inclui músculos que faltavam: trapézio, eretores, sóleo, antebraço (nunca acende: sem grupo na biblioteca), adutores.
 - Código: muscleLayers.ts (puro, testado), MuscleLayerMap.tsx, muscleMapAssets.ts (gerado por tools/body-art/camadas_converter.py). StrengthShareScreen usa as camadas; arte vetorial antiga (bodyArt*.ts, MuscleBodyMap.tsx) ficou sem uso nos cartões, a remover depois da validação em aparelho.
 - Limite conhecido: a cabeça dos corredores está cortada na borda da imagem do pacote; no corredor masculino há um retângulo escuro no canto superior direito.
+
+## 01/12/2026 (noite) — BUILD 1.0.7 (iPhone + Android) DISPARADO por ordem de Elton
+- `app.json` em **1.0.7** (mesmo código JavaScript e mesma versão nos dois; `buildNumber`/`versionCode` sobem pelo EAS). Perfil `production`; sem envio automático às lojas. Depois do Android: rodar o script de 16 KB no `.aab`.
+- Suíte da API: 374 de 384 suítes passam. As 10 que falham NÃO são deste build: 5 são testes de texto de código antigos (admin sem WatchSummary desde 30/11, agente da prova de 19/11, Central de provedores x Wahoo, resumo de dor, mais 2 de landing) e `physiology-di` cai por falha de processo do Jest. Registrar e corrigir em lote próprio.
