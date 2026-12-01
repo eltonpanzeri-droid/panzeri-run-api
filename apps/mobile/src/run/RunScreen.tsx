@@ -11,11 +11,13 @@ import { UploadOutcome, uploadAllPending, uploadRun } from './upload';
 import { RunConsentCard } from './RunConsentCard';
 import { ShareActivityScreen } from './ShareActivityScreen';
 import { routeFromRecording } from './route';
+import { EXTRA_WORKOUT_NOTICE } from './extraWorkout';
 
 // Tela do INICIAR TREINO (21/11/2026, decisao de Elton): a aluna toca em "Iniciar treino" na prescricao (ou comeca um treino livre), corre guiada e o resultado volta ao Panzeri Run. A IA prescreve; esta tela so'
 // executa e mede. A comparacao prescrito x realizado compara o medido com o que a prescricao pediu (sem julgamento). Localizacao so' durante o treino. A tela depende do aparelho (GPS) e deve ser validada no iPhone.
 
-export type RunSessionInput = { id: string; title: string; structure: StoredRunStructure } | null;
+// custom = treino montado pela propria aluna (Estruturar treino extra): NAO esta ligado a nenhum treino prescrito (id so' identifica a estrutura) e entra no historico como treino extra.
+export type RunSessionInput = { id: string; title: string; structure: StoredRunStructure; custom?: boolean } | null;
 
 type Stage = 'loading' | 'consent' | 'ready' | 'countdown' | 'recording' | 'summary';
 type Summary = { state: RunState; points: RecordedPoint[] };
@@ -106,7 +108,7 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
 
   const beginRecording = async () => {
     try {
-      const result = await beginRun({ program, prescribedSessionId: session?.id ?? null });
+      const result = await beginRun({ program, prescribedSessionId: session && !session.custom ? session.id : null });
       if ('error' in result) {
         setMessage(result.error === 'permission_denied' ? 'Para gravar o treino, permita a localização para o Panzeri Run nos Ajustes do celular.' : 'Já existe um treino em andamento.');
         setStage('ready');
@@ -283,6 +285,7 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text style={styles.h1}>{session ? 'Iniciar treino' : 'Treino livre'}</Text>
+      {session?.custom ? <Text style={styles.hint}>{EXTRA_WORKOUT_NOTICE}</Text> : null}
       {session ? <Text style={styles.text}>{session.title}</Text> : <Text style={styles.text}>Um treino sem etapas: o Panzeri Run grava o tempo, a distância, o ritmo e o percurso.</Text>}
       {interrupted ? (
         <View style={styles.card}>
@@ -298,7 +301,7 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
           <Text style={styles.h2}>Etapas do treino</Text>
           {program.map((step) => <Text key={step.executionId} style={styles.text}>{step.ordinal}. {stepLabel(step)}</Text>)}
         </View>
-      ) : session ? <Text style={styles.hint}>Este treino será gravado sem o guia de etapas: o tempo, a distância e o percurso ficam vinculados a ele.</Text> : null}
+      ) : session && !session.custom ? <Text style={styles.hint}>Este treino será gravado sem o guia de etapas: o tempo, a distância e o percurso ficam vinculados a ele.</Text> : null}
       <View style={styles.row}>
         <Text style={styles.text}>Avisos por voz</Text>
         <Switch value={settings.voice} onValueChange={(voice) => changeSettings({ voice })} />

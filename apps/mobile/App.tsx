@@ -51,6 +51,7 @@ import { EquipmentScreen } from './src/equipment/EquipmentScreen';
 import { ProblemReportScreen } from './src/problemReport/ProblemReportScreen';
 import { NotificationPreferencesScreen } from './src/notificationPreferences/NotificationPreferencesScreen';
 import { RunScreen, type RunSessionInput } from './src/run/RunScreen';
+import { ExtraWorkoutBuilder } from './src/run/ExtraWorkoutBuilder';
 import { ShareActivityScreen } from './src/run/ShareActivityScreen';
 import { RecordingChoiceCard, type RecordingChoiceView } from './src/run/RecordingChoiceCard';
 import type { StoredRunStructure } from './src/run/prescription';
@@ -1920,6 +1921,7 @@ function AppInner() {
             )}
             {activeTab === 'routine' && routineConfigured && !routineSetupMode && (
               <RoutineOverviewScreen
+                accessToken={accessToken}
                 availability={savedMe?.availability ?? savedMe?.weeklyAvailability ?? []}
                 onSetup={() => setRoutineSetupMode(true)}
                 onBack={() => setActiveTab('week')}
@@ -4385,6 +4387,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
   }
   // Estado do modal de treino extra
   const [showExtraModal, setShowExtraModal] = useState(false);
+  const [showExtraBuilder, setShowExtraBuilder] = useState(false);
   const EXTRA_FORM_DEFAULTS = {
     modality: 'corrida', date: '', reason: '', distanceKm: '', durationMin: '', notes: '', perceivedEffort: '',
     // Nota (01/10/2026): o formulario de treino extra usa um endpoint/DTO proprio e SEPARADO
@@ -6249,6 +6252,17 @@ ${message}`)) void runCancelCompletion(session);
         </Pressable>
       ) : null}
 
+      {/* Estruturar treino extra (01/12/2026): a propria aluna monta um treino com blocos e executa guiado; so' no aplicativo (precisa de GPS), nunca na web. */}
+      {plan && !plan.requiresOnboarding && !plan.locked && onStartRun ? (
+        <Pressable style={[styles.secondaryButton, { marginTop: 8, alignSelf: 'center' }]} onPress={() => setShowExtraBuilder(true)} accessibilityRole="button">
+          <Ionicons name="construct-outline" size={18} color={PRColors.ocean} />
+          <Text style={styles.secondaryButtonText}>Estruturar treino extra</Text>
+        </Pressable>
+      ) : null}
+      <Modal visible={showExtraBuilder} animationType="slide" onRequestClose={() => setShowExtraBuilder(false)}>
+        {showExtraBuilder ? <ExtraWorkoutBuilder onClose={() => setShowExtraBuilder(false)} onStart={(custom) => { setShowExtraBuilder(false); onStartRun?.(custom); }} /> : null}
+      </Modal>
+
       {extraModalNode}
 
     </View>
@@ -7388,10 +7402,12 @@ function RoutineTable({ availability }: { availability: SavedAvailabilityDay[] }
 // Layout: coluna fixa de labels à esquerda + ScrollView horizontal com as 7 colunas de dias.
 // Fonte de dados: SavedAvailabilityDay[] da WA canônica (passada como prop).
 function RoutineOverviewScreen({
+  accessToken,
   availability,
   onSetup,
   onBack,
 }: {
+  accessToken: string;
   availability: SavedAvailabilityDay[];
   onSetup: () => void;
   onBack: () => void;
@@ -7408,6 +7424,8 @@ function RoutineOverviewScreen({
       </Text>
 
       <RoutineTable availability={availability} />
+
+      <StrengthSplitCard accessToken={accessToken} />
 
       {/* Botão principal */}
       <Pressable style={styles.primaryButton} onPress={onSetup}>
@@ -7503,6 +7521,78 @@ function StrengthSplitForm({ strengthDays, value, onChange }: { strengthDays: Ar
 }
 
 // Antes de gerar a semana: so' aparece para quem tem musculacao na rotina atual e ainda nao respondeu para ela (ex.: rotina cadastrada antes desta pergunta existir).
+// Divisao da musculacao na tela de Rotina (01/12/2026, pedido de Elton): a aluna ve o que marcou e pode conferir/alterar quando quiser (antes so' aparecia dentro da edicao da rotina ou no aviso antes de gerar).
+// A resposta vale para a rotina ATUAL e para os proximos treinos gerados (ou ao refazer um dia); nao muda o programa da semana que ja foi gerado. Fortalecimento para corredores fica de fora.
+const SPLIT_DAY_LABEL: Record<number, string> = { 0: 'Domingo', 1: 'Segunda-feira', 2: 'Terça-feira', 3: 'Quarta-feira', 4: 'Quinta-feira', 5: 'Sexta-feira', 6: 'Sábado' };
+
+function StrengthSplitCard({ accessToken }: { accessToken: string }) {
+  const [status, setStatus] = React.useState<StrengthSplitStatus | null>(null);
+  const [open, setOpen] = React.useState(false);
+  const [value, setValue] = React.useState<StrengthSplitValue>({ hasPreference: null, days: {} });
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const [notice, setNotice] = React.useState('');
+  const reload = React.useCallback(async () => { setStatus(await loadStrengthSplitStatus(accessToken)); }, [accessToken]);
+  React.useEffect(() => { void reload(); }, [reload]);
+  if (!status || !status.applies) return null;
+  const strengthDays = status.strengthDays.map((weekday) => ({ weekday, label: SPLIT_DAY_LABEL[weekday] ?? String(weekday) }));
+  const groupLabel = (id: string) => STRENGTH_SPLIT_OPTIONS.find((option) => option.id === id)?.label ?? id;
+  const lines: string[] = status.current
+    ? status.current.hasPreference
+      ? strengthDays.map((day) => `${day.label}: ${(status.current?.days[String(day.weekday)] ?? []).map(groupLabel).join(' + ') || 'sem preferência'}`)
+      : ['Você disse que não tem preferência: o Panzeri Run divide os grupos musculares livremente.']
+    : ['Você ainda não respondeu para a sua rotina atual: até lá, o Panzeri Run divide os grupos musculares livremente.'];
+
+  const openEditor = () => { setValue(initialStrengthSplit(status)); setError(''); setNotice(''); setOpen(true); };
+  const save = async () => {
+    const payload = strengthSplitPayload(value, status.strengthDays);
+    if (!payload) { setError('Responda se você tem preferência de divisão.'); return; }
+    setSaving(true); setError('');
+    try {
+      const response = await fetch(`${API_URL}/me/strength-split`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expectedRevision: status.revision, ...payload }),
+      });
+      if (!response.ok) {
+        setError(response.status === 409 ? 'Sua rotina mudou. Feche e abra esta tela de novo.' : `Não consegui salvar agora: ${await readApiError(response)}`);
+        return;
+      }
+      setOpen(false);
+      setNotice('Divisão salva. Vale para os próximos treinos que forem gerados (ou ao refazer um dia); o programa já gerado desta semana não muda sozinho.');
+      await reload();
+    } catch {
+      setError('Não consegui conectar agora. Verifique a internet e tente de novo.');
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <View style={[styles.formSection, { marginTop: 16 }]}>
+      <Text style={styles.formSectionTitle}>Divisão da musculação por dia</Text>
+      {lines.map((line) => <Text key={line} style={styles.copyTight}>{line}</Text>)}
+      {notice ? <Text style={[styles.statusMessage, { color: '#15803d' }]}>{notice}</Text> : null}
+      <Pressable style={[styles.secondaryButton, { marginTop: 8 }]} onPress={openEditor} accessibilityRole="button">
+        <Text style={styles.secondaryButtonText}>{status.current ? 'Conferir ou alterar a divisão' : 'Responder a divisão'}</Text>
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 16 }}>
+          <View style={{ backgroundColor: '#FFFFFF', borderRadius: 12, padding: 16, maxHeight: '90%' }}>
+            <ScrollView keyboardShouldPersistTaps="handled">
+              <Text style={styles.titleSmall}>Divisão da musculação</Text>
+              <StrengthSplitForm strengthDays={strengthDays} value={value} onChange={setValue} />
+              {error ? <Text style={[styles.statusMessage, { color: '#b42318' }]}>{error}</Text> : null}
+              <Pressable style={[styles.primaryButton, (saving || value.hasPreference == null) && styles.disabledButton, { marginTop: 12 }]} disabled={saving || value.hasPreference == null} onPress={() => void save()}>
+                <Text style={styles.primaryButtonText}>{saving ? 'Salvando...' : 'Salvar divisão'}</Text>
+              </Pressable>
+              <Pressable style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => setOpen(false)}><Text style={styles.secondaryButtonText}>Cancelar</Text></Pressable>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
 function StrengthSplitGateModal({ gate, saving, error, onChange, onConfirm, onCancel }: { gate: { strengthDays: Array<{ weekday: number; label: string }>; value: StrengthSplitValue } | null; saving: boolean; error: string; onChange: (value: StrengthSplitValue) => void; onConfirm: () => void; onCancel: () => void }) {
   return (
     <Modal visible={gate !== null} transparent animationType="fade" onRequestClose={onCancel}>

@@ -48,7 +48,8 @@ export function prescriptionToWorkout(input: { id: string; title: string; revisi
 // conhecida ou com formato inesperado torna o treino "nao guiado" (null): ele continua podendo ser gravado como treino livre vinculado a esta sessao, sem etapas.
 export type StoredRunStep = { label?: string; distanceValue?: string | number; distanceUnit?: string; paceRange?: string | null; durationType?: string };
 export type StoredRunBlock = StoredRunStep & { repeatCount?: number; steps?: StoredRunStep[] };
-export type StoredRunStructure = { type?: string; blocks?: StoredRunBlock[] } | null | undefined;
+// source: 'student' = treino montado pela PROPRIA aluna (Estruturar treino extra); a etapa continua leva o nome que ela deu (Aquecimento, Principal...). Na prescricao da IA o nome segue 'Continuo'.
+export type StoredRunStructure = { type?: string; source?: string; blocks?: StoredRunBlock[] } | null | undefined;
 
 const PACE_RANGE = /^\s*(\d{1,2}):([0-5]\d)(?:\s*\/\s*km)?\s*(?:a|–|-|—)\s*(\d{1,2}):([0-5]\d)/i;
 
@@ -97,7 +98,7 @@ export function structureToWorkout(input: { id: string; title: string; revision?
     } else {
       const meters = distanceMetersOf(block);
       if (meters === null) return null;
-      nodes.push({ kind: 'step', id: `b${index + 1}`, name: 'Contínuo', phase: 'continuous', completion: { kind: 'distance', meters }, targets: pace(block) });
+      nodes.push({ kind: 'step', id: `b${index + 1}`, name: input.structure?.source === 'student' && block.label ? block.label : 'Contínuo', phase: 'continuous', completion: { kind: 'distance', meters }, targets: pace(block) });
     }
   }
   const workout: WorkoutDefinition = { schema: RUN_WORKOUT_SCHEMA, schemaVersion: 1, id: input.id, revision: input.revision ?? 1, title: input.title, nodes };

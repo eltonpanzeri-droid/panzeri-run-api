@@ -4798,3 +4798,6 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 ### 01/12/2026 — Iniciar treino: observações dos testes implementadas (aguardam build e teste no iPhone)
 - km em vez de metros; escolha regressiva/progressiva; voz e vibração dentro da gravação; lista de etapas; permissão antes + contagem de 3 s; aviso de ritmo por média na janela da etapa (decisão de Elton 26/11: 5/10/15 s por distância) e ritmo atual pela mesma média; voz com `useApplicationAudioSession:false` para a tela bloqueada (a validar); contraste e ícone oficial no cartão. Detalhes e roteiro de teste na FILA (seção 01/12/2026, "Iniciar treino e cartão").
 - Aprendizado: a 1ª versão da espera somava "janela + espera" (≈20 s de atraso); o teste revelou e a regra ficou: a média da janela É a espera.
+
+### 01/12/2026 — Estruturar treino extra + divisão da musculação visível para a aluna (feitos; aguardam build)
+- `ExtraWorkoutBuilder`/`extraWorkout.ts` (conversão pura testada) + `StrengthSplitCard` na Rotina. Registro completo, limites (envio ao relógio NÃO feito) e roteiro de teste na FILA (seção 01/12/2026). A causa de a divisão do Elton não ter sido seguida segue sendo "a aluna ainda não respondeu para a revisão atual" (a geração não depende da resposta); o cartão novo torna isso visível para ela.
