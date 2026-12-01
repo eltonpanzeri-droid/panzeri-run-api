@@ -1,0 +1,65 @@
+import { RouteData } from './route';
+
+// Dados dos cartoes de compartilhar corrida (01/12/2026). Funcoes puras (testaveis fora do celular). So' usam o que o treino realmente tem: o que nao existe vira null (o cartao mostra "--"); nada e' estimado.
+const WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const pad = (n: number) => String(n).padStart(2, '0');
+
+// Hora local de inicio, usando o fuso gravado no treino (o mesmo criterio da data do cartao).
+function localStart(route: Pick<RouteData, 'startedAt' | 'utcOffsetMinutes'>): Date | null {
+  const local = new Date(new Date(route.startedAt).getTime() + (route.utcOffsetMinutes ?? 0) * 60_000);
+  return Number.isFinite(local.getTime()) ? local : null;
+}
+
+export function startClock(route: Pick<RouteData, 'startedAt' | 'utcOffsetMinutes'>): string | null {
+  const local = localStart(route);
+  return local ? `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}` : null;
+}
+
+export function weekdayLabel(route: Pick<RouteData, 'startedAt' | 'utcOffsetMinutes'>): { weekday: string; dayMonth: string } | null {
+  const local = localStart(route);
+  if (!local) return null;
+  return { weekday: WEEKDAYS[local.getUTCDay()], dayMonth: `${local.getUTCDate()} de ${MONTHS[local.getUTCMonth()]}.` };
+}
+
+// FC media dos pontos que tem frequencia cardiaca; sem nenhum ponto com FC, null (nunca 0).
+export function averageHeartRate(route: Pick<RouteData, 'points'>): number | null {
+  const values = route.points.map((point) => point.hr).filter((value): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0);
+  return values.length > 0 ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null;
+}
+
+// "5:13" a partir de segundos por km (arredondado); null/invalido = "--".
+export function paceShort(sec: number | null | undefined): string {
+  if (sec == null || !Number.isFinite(sec) || sec <= 0) return '--';
+  const total = Math.round(sec);
+  return `${Math.floor(total / 60)}:${pad(total % 60)}`;
+}
+
+// Caminho do trajeto em coordenadas de uma caixa width x height (sem mapa), mantendo a proporcao real do percurso. Pontos repetidos/colados sao descartados; menos de 2 pontos = null.
+export function routeSketchPoints(points: Array<{ lat: number; lon: number }>, width: number, height: number, padding = 8, maxPoints = 240): Array<{ x: number; y: number }> | null {
+  if (points.length < 2) return null;
+  const meanLat = points.reduce((sum, p) => sum + p.lat, 0) / points.length;
+  const kx = Math.cos((meanLat * Math.PI) / 180);
+  const xs = points.map((p) => p.lon * kx);
+  const ys = points.map((p) => -p.lat);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const spanX = maxX - minX, spanY = maxY - minY;
+  if (spanX === 0 && spanY === 0) return null;
+  const scale = Math.min((width - padding * 2) / (spanX || 1e-9), (height - padding * 2) / (spanY || 1e-9));
+  const offX = (width - spanX * scale) / 2, offY = (height - spanY * scale) / 2;
+  const step = Math.max(1, Math.ceil(points.length / maxPoints));
+  const out: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i < points.length; i += step) out.push({ x: offX + (xs[i] - minX) * scale, y: offY + (ys[i] - minY) * scale });
+  const last = points.length - 1;
+  if ((last % step) !== 0) out.push({ x: offX + (xs[last] - minX) * scale, y: offY + (ys[last] - minY) * scale });
+  return out.length >= 2 ? out : null;
+}
+
+// Exercicio da lista do cartao de forca: "Supino reto · 4×10". Sem series, mostra so' o nome; reps vem como texto (ex.: "8-12", "40s").
+export function exerciseLine(exercise: { name: string; sets?: number; reps?: string | null }): string {
+  const sets = Number.isFinite(exercise.sets) && (exercise.sets as number) > 0 ? Math.round(exercise.sets as number) : null;
+  const reps = exercise.reps?.toString().trim() || null;
+  if (sets && reps) return `${exercise.name} · ${sets}×${reps}`;
+  if (sets) return `${exercise.name} · ${sets} séries`;
+  return exercise.name;
+}

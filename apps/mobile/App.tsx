@@ -6217,7 +6217,7 @@ ${message}`)) void runCancelCompletion(session);
           endpoint continuam existindo, so o convite pra fazer o teste ficou escondido daqui. */}
 
       <View style={styles.weekList}>
-        <ExecutionReportCard title="Relatório da semana anterior" lines={plan?.weeklyExecutionReport?.lines} />
+        <ExecutionReportCard title="Relatório da semana anterior" lines={plan?.weeklyExecutionReport?.lines} collapsible />
         {plan?.recommendation ? (
           <View style={styles.coachBox}>
             <Pressable style={styles.collapseHeader} onPress={() => setRecommendationOpen((open) => !open)}>
@@ -11642,14 +11642,22 @@ function SessionCard({
 }
 
 // Etapa 2.1: relatorio deterministico (sem IA) — texto montado dos indicadores calculados; some quando nao ha linhas.
-function ExecutionReportCard({ title, lines, updating }: { title: string; lines?: string[] | null; updating?: boolean }) {
+function ExecutionReportCard({ title, lines, updating, collapsible = false }: { title: string; lines?: string[] | null; updating?: boolean; collapsible?: boolean }) {
+  // 01/12/2026 (Elton): o relatorio da semana anterior na tela TREINOS pode ser recolhido (comeca aberto).
+  const [collapsed, setCollapsed] = useState(false);
   const hasLines = Boolean(lines && lines.length > 0);
   if (!hasLines && !updating) return null;
+  const hidden = collapsible && collapsed;
   return (
     <View style={{ gap: 4, padding: 12, borderRadius: 10, backgroundColor: '#eff6ff', marginVertical: 6 }}>
-      <Text style={{ fontSize: 12, fontWeight: '700', color: '#1e3a8a' }}>{title.toUpperCase()}</Text>
-      {updating ? <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400e' }}>Em atualização, uma correção recente ainda está sendo processada.</Text> : null}
-      {hasLines ? lines!.map((line, index) => <Text key={index} style={{ fontSize: 14, color: '#0f172a' }}>{line}</Text>) : null}
+      {collapsible ? (
+        <Pressable onPress={() => setCollapsed((value) => !value)} accessibilityRole="button" accessibilityState={{ expanded: !collapsed }} accessibilityLabel={`${title}, ${collapsed ? 'mostrar' : 'recolher'}`} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 12, fontWeight: '700', color: '#1e3a8a' }}>{title.toUpperCase()}</Text>
+          <Text style={{ fontSize: 12, fontWeight: '700', color: '#1e3a8a' }}>{collapsed ? 'Mostrar ▾' : 'Recolher ▴'}</Text>
+        </Pressable>
+      ) : <Text style={{ fontSize: 12, fontWeight: '700', color: '#1e3a8a' }}>{title.toUpperCase()}</Text>}
+      {updating && !hidden ? <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400e' }}>Em atualização, uma correção recente ainda está sendo processada.</Text> : null}
+      {hasLines && !hidden ? lines!.map((line, index) => <Text key={index} style={{ fontSize: 14, color: '#0f172a' }}>{line}</Text>) : null}
     </View>
   );
 }

@@ -1,0 +1,255 @@
+import React from 'react';
+import { Image, ImageBackground, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Polyline } from 'react-native-svg';
+import { Text } from '../PtText';
+import { ROUTE_COLOR } from './RouteMap';
+import { RouteData, cardStats } from './route';
+import { averageHeartRate, paceShort, routeSketchPoints, startClock, weekdayLabel } from './shareCardData';
+
+// Modelos extras de cartao de corrida (01/12/2026, ordem de Elton: todos disponiveis, a aluna escolhe no dia). Layouts proprios do Panzeri Run, inspirados na IDEIA de cartoes de estatistica sobre foto; nada de marca de terceiros.
+// COM FUNDO = cartao azul-marinho; SEM FUNDO = figurinha transparente com sombra nos textos, para por sobre foto ou video. So' mostra dado que o treino tem; ausente vira "--".
+export type RunCardTemplate = 'stats' | 'seals' | 'routeNums' | 'bigDist' | 'routeOnly' | 'startTime' | 'weekday' | 'vertical' | 'photo';
+export const RUN_CARD_TEMPLATES: Array<{ id: RunCardTemplate; label: string }> = [
+  { id: 'stats', label: 'LISTA' },
+  { id: 'seals', label: 'SELOS' },
+  { id: 'routeNums', label: 'TRAJETO + NÚMEROS' },
+  { id: 'bigDist', label: 'DISTÂNCIA GRANDE' },
+  { id: 'routeOnly', label: 'SÓ O TRAJETO' },
+  { id: 'startTime', label: 'HORA DE INÍCIO' },
+  { id: 'weekday', label: 'DIA DA SEMANA' },
+  { id: 'vertical', label: 'VERTICAL' },
+  { id: 'photo', label: 'FOTO + NÚMEROS' },
+];
+
+const NAVY = '#071827';
+const CARD_WIDTH = 340;
+const LIME = '#B8F23A';
+
+type Props = { route: RouteData; clear: boolean; photoUri?: string | null };
+
+function useFacts(route: RouteData) {
+  const s = cardStats(route);
+  const hr = averageHeartRate(route);
+  return {
+    date: s.date,
+    distance: route.distanceKm !== null ? `${s.distance} km` : '--',
+    distanceNumber: s.distance,
+    pace: route.avgPaceSecondsKm !== null ? `${paceShort(route.avgPaceSecondsKm)} /km` : '--',
+    time: s.time,
+    elevation: s.elevation,
+    hr: hr != null ? `${hr} bpm` : '--',
+  };
+}
+
+function Brand({ clear }: { clear: boolean }) {
+  return (
+    <View style={styles.brand}>
+      <Image source={require('../../assets/brand/icone-panzeri-run-para-cartao.webp')} style={styles.logo} />
+      <Text style={[styles.brandText, clear && styles.shadow]}>PANZERI RUN</Text>
+    </View>
+  );
+}
+
+function Stat({ label, value, clear, big = false }: { label: string; value: string; clear: boolean; big?: boolean }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={[styles.label, clear && styles.mutedShadow]}>{label}</Text>
+      <Text style={[big ? styles.valueBig : styles.value, clear && styles.shadow]}>{value}</Text>
+    </View>
+  );
+}
+
+// Trajeto desenhado sem mapa (proporcao real do percurso). Sem pontos suficientes, mostra um aviso curto em vez de um desenho inventado.
+function RouteLine({ route, width, height, color, strokeWidth = 5, clear }: { route: RouteData; width: number; height: number; color: string; strokeWidth?: number; clear: boolean }) {
+  const pts = routeSketchPoints(route.points, width, height);
+  if (!pts) return <Text style={[styles.label, clear && styles.mutedShadow]}>Sem percurso para desenhar.</Text>;
+  const first = pts[0];
+  return (
+    <Svg width={width} height={height}>
+      {clear ? <Polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="rgba(0,0,0,0.55)" strokeWidth={strokeWidth + 3} strokeLinecap="round" strokeLinejoin="round" /> : null}
+      <Polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx={first.x} cy={first.y} r={strokeWidth + 1} fill="#FFFFFF" />
+    </Svg>
+  );
+}
+
+export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTemplate }>(function ExtraRunCard({ template, route, clear, photoUri }, ref) {
+  const f = useFacts(route);
+  const frame = [styles.card, clear ? styles.cardClear : styles.cardDark];
+  const attribution = route.sourceLabel?.trim() || route.attribution?.trim();
+  const source = attribution ? <Text style={[styles.attribution, clear && styles.mutedShadow]}>{`FONTE: ${attribution.toUpperCase()}`}</Text> : null;
+
+  if (template === 'stats') {
+    return (
+      <View ref={ref} collapsable={false} style={[...frame, styles.centered]}>
+        <Brand clear={clear} />
+        <Text style={[styles.date, clear && styles.mutedShadow]}>{f.date}</Text>
+        <Stat label="DISTÂNCIA" value={f.distance} clear={clear} big />
+        <Stat label="RITMO" value={f.pace} clear={clear} big />
+        <Stat label="TEMPO" value={f.time} clear={clear} big />
+        <Stat label="ELEVAÇÃO" value={f.elevation} clear={clear} big />
+        <Stat label="FC MÉDIA" value={f.hr} clear={clear} big />
+        {source}
+      </View>
+    );
+  }
+  if (template === 'seals') {
+    const seals = [`DISTÂNCIA ${f.distance}`, `RITMO ${f.pace}`, `TEMPO ${f.time}`, `ELEVAÇÃO ${f.elevation}`, `FC MÉD ${f.hr}`].map((text) => text.toUpperCase());
+    return (
+      <View ref={ref} collapsable={false} style={[...frame, styles.centered]}>
+        <Brand clear={clear} />
+        <View style={styles.sealRow}>
+          <View style={[styles.seal, clear && styles.sealShadow]}><Text style={[styles.sealText, clear && styles.shadow]}>{f.date}</Text></View>
+          {seals.map((text) => <View key={text} style={[styles.seal, clear && styles.sealShadow]}><Text style={[styles.sealText, clear && styles.shadow]}>{text}</Text></View>)}
+        </View>
+        {source}
+      </View>
+    );
+  }
+  if (template === 'routeNums') {
+    return (
+      <View ref={ref} collapsable={false} style={[...frame, styles.centered]}>
+        <RouteLine route={route} width={CARD_WIDTH - 60} height={210} color={ROUTE_COLOR} strokeWidth={6} clear={clear} />
+        <View style={styles.statsRow}>
+          <Stat label="DIST." value={f.distance} clear={clear} />
+          <Stat label="RITMO" value={paceShort(route.avgPaceSecondsKm)} clear={clear} />
+          <Stat label="TEMPO" value={f.time} clear={clear} />
+        </View>
+        <Brand clear={clear} />
+        {source}
+      </View>
+    );
+  }
+  if (template === 'bigDist') {
+    return (
+      <View ref={ref} collapsable={false} style={[...frame, styles.centered]}>
+        <Brand clear={clear} />
+        <Text style={[styles.huge, clear && styles.shadow]}>{f.distanceNumber}<Text style={[styles.hugeUnit, clear && styles.mutedShadow]}> km</Text></Text>
+        <RouteLine route={route} width={170} height={120} color={LIME} strokeWidth={5} clear={clear} />
+        <View style={styles.statsRow}>
+          <Stat label="RITMO" value={f.pace} clear={clear} />
+          <Stat label="TEMPO" value={f.time} clear={clear} />
+        </View>
+        <Text style={[styles.date, clear && styles.mutedShadow]}>{f.date}</Text>
+        {source}
+      </View>
+    );
+  }
+  if (template === 'routeOnly') {
+    return (
+      <View ref={ref} collapsable={false} style={[...frame, styles.centered]}>
+        <RouteLine route={route} width={CARD_WIDTH - 50} height={280} color={ROUTE_COLOR} strokeWidth={8} clear={clear} />
+        <Brand clear={clear} />
+        {source}
+      </View>
+    );
+  }
+  if (template === 'startTime') {
+    const clock = startClock(route);
+    return (
+      <View ref={ref} collapsable={false} style={[...frame, styles.centered, { paddingVertical: 48 }]}>
+        <Text style={[styles.label, clear && styles.mutedShadow]}>HORA DE INÍCIO</Text>
+        <View style={[styles.clockPill, clear && styles.sealShadow]}><Text style={[styles.clock, clear && styles.shadow]}>{clock ?? '--:--'}</Text></View>
+        <Text style={[styles.date, clear && styles.mutedShadow]}>{f.date}</Text>
+        <Brand clear={clear} />
+        {source}
+      </View>
+    );
+  }
+  if (template === 'weekday') {
+    const day = weekdayLabel(route);
+    return (
+      <View ref={ref} collapsable={false} style={[...frame, styles.centered, { paddingVertical: 48 }]}>
+        <View style={[styles.ticket, clear && styles.sealShadow]}>
+          <Image source={require('../../assets/brand/icone-panzeri-run-para-cartao.webp')} style={styles.logo} />
+          <Text style={[styles.weekday, clear && styles.shadow]}>{day?.weekday ?? '--'}</Text>
+          <Text style={[styles.date, clear && styles.mutedShadow]}>{day?.dayMonth ?? ''}</Text>
+        </View>
+        <Text style={[styles.brandText, clear && styles.shadow]}>PANZERI RUN</Text>
+        {source}
+      </View>
+    );
+  }
+  if (template === 'vertical') {
+    return (
+      <View ref={ref} collapsable={false} style={[...frame, { height: 360, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
+        <View style={{ flex: 1, gap: 14 }}>
+          <Brand clear={clear} />
+          <RouteLine route={route} width={CARD_WIDTH - 130} height={220} color={ROUTE_COLOR} strokeWidth={6} clear={clear} />
+          <Text style={[styles.date, clear && styles.mutedShadow]}>{f.date}</Text>
+        </View>
+        <View style={styles.verticalCol}>
+          {[['DISTÂNCIA', f.distance], ['TEMPO', f.time], ['RITMO', paceShort(route.avgPaceSecondsKm)]].map(([label, value]) => (
+            <View key={label} style={styles.verticalItem}>
+              <Text style={[styles.verticalText, clear && styles.shadow]} numberOfLines={1}><Text style={[styles.label, clear && styles.mutedShadow]}>{label}  </Text>{value}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  }
+  // photo: a foto escolhida da galeria ao fundo (a imagem compartilhada inclui a foto); sem foto ainda, pede para escolher.
+  return (
+    <View ref={ref} collapsable={false} style={[styles.card, styles.photoCard]}>
+      {photoUri ? <ImageBackground source={{ uri: photoUri }} resizeMode="cover" style={styles.photoFill}><PhotoOverlay f={f} source={source} /></ImageBackground> : (
+        <View style={[styles.photoFill, styles.photoEmpty]}><Text style={styles.label}>ESCOLHA UMA FOTO ABAIXO</Text></View>
+      )}
+    </View>
+  );
+});
+
+function PhotoOverlay({ f, source }: { f: ReturnType<typeof useFacts>; source: React.ReactNode }) {
+  return (
+    <View style={styles.photoOverlay}>
+      <View style={styles.photoTop}><Brand clear /></View>
+      <View style={styles.photoBottom}>
+        <Text style={[styles.date, styles.shadow]}>{f.date}</Text>
+        <View style={styles.statsRow}>
+          <Stat label="DISTÂNCIA" value={f.distance} clear />
+          <Stat label="RITMO" value={f.pace} clear />
+          <Stat label="TEMPO" value={f.time} clear />
+        </View>
+        {source}
+      </View>
+    </View>
+  );
+}
+
+const SHADOW = { textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 } as const;
+const styles = StyleSheet.create({
+  card: { width: CARD_WIDTH, borderRadius: 24, padding: 22, gap: 14 },
+  cardDark: { backgroundColor: NAVY, borderWidth: 1, borderColor: '#1E3A5F' },
+  cardClear: { backgroundColor: 'transparent' },
+  centered: { alignItems: 'center' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  logo: { width: 26, height: 26, borderRadius: 7 },
+  brandText: { color: ROUTE_COLOR, fontSize: 14, fontWeight: '800', letterSpacing: 3 },
+  date: { color: '#CBD5E1', fontSize: 13, fontWeight: '700' },
+  label: { color: '#CBD5E1', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
+  value: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
+  valueBig: { color: '#FFFFFF', fontSize: 26, fontWeight: '800' },
+  stat: { alignItems: 'center' },
+  statsRow: { flexDirection: 'row', gap: 22, justifyContent: 'center' },
+  huge: { color: '#FFFFFF', fontSize: 72, fontWeight: '800' },
+  hugeUnit: { fontSize: 28, color: '#CBD5E1' },
+  sealRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
+  seal: { borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 18, paddingVertical: 6, paddingHorizontal: 12 },
+  sealShadow: { backgroundColor: 'rgba(0,0,0,0.25)' },
+  sealText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
+  clockPill: { borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 40, paddingVertical: 10, paddingHorizontal: 28 },
+  clock: { color: '#FFFFFF', fontSize: 44, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  ticket: { alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: '#FFFFFF', paddingVertical: 22, paddingHorizontal: 30, minWidth: 190 },
+  weekday: { color: '#FFFFFF', fontSize: 28, fontWeight: '800' },
+  verticalCol: { width: 90, height: 316, justifyContent: 'space-around', alignItems: 'center' },
+  verticalItem: { width: 30, height: 100, alignItems: 'center', justifyContent: 'center' },
+  verticalText: { width: 160, textAlign: 'center', color: '#FFFFFF', fontSize: 15, fontWeight: '800', transform: [{ rotate: '-90deg' }] },
+  photoCard: { padding: 0, height: 480, overflow: 'hidden', backgroundColor: '#1E293B' },
+  photoFill: { flex: 1 },
+  photoEmpty: { alignItems: 'center', justifyContent: 'center' },
+  photoOverlay: { flex: 1, justifyContent: 'space-between' },
+  photoTop: { padding: 18 },
+  photoBottom: { padding: 18, paddingTop: 60, gap: 10, backgroundColor: 'rgba(0,0,0,0.45)' },
+  attribution: { color: '#E2E8F0', fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  shadow: SHADOW,
+  mutedShadow: { color: '#F1F5F9', ...SHADOW },
+});

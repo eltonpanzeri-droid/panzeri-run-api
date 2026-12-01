@@ -3,7 +3,7 @@ import { GYM_EXERCISE_GROUP } from './gymGroups';
 
 // Dados do cartao de compartilhar da musculacao (01/12/2026). Funcao pura: conta quantos exercicios do treino tocam cada grupo muscular (pela biblioteca de exercicios) e soma series.
 // Nao avalia o treino, nao calcula carga e nao inventa musculo: exercicio fora da biblioteca (sem id conhecido) simplesmente nao destaca nada.
-export type ShareExercise = { id?: string; name: string; sets?: number };
+export type ShareExercise = { id?: string; name: string; sets?: number; reps?: string | null };
 
 export function strengthShareData(exercises: ShareExercise[]): { counts: Partial<Record<BodyGroup, number>>; activations: MuscleActivations; groups: BodyGroup[]; labels: string[]; totalSets: number; exerciseCount: number } {
   const counts: Partial<Record<BodyGroup, number>> = {};

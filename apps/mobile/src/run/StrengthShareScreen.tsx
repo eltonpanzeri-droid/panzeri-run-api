@@ -9,6 +9,7 @@ import { BodySexContext } from './bodySex';
 import { MuscleBodyMap, RunnerFigure } from './MuscleBodyMap';
 import { BRAND_SYMBOL } from './bodyMap';
 import { ShareExercise, strengthShareData } from './strengthShare';
+import { exerciseLine } from './shareCardData';
 
 // Cartao de compartilhar da MUSCULACAO (01/12/2026, ordem de Elton): corpo (frente e costas, arte original do Panzeri Run) com os musculos trabalhados em verde-limao, vindos da biblioteca de exercicios do proprio treino.
 // COM FUNDO (azul-marinho) e SEM FUNDO (figurinha, contorno forte para ler sobre foto). Compartilhar e' um ato da aluna; nada e' publicado pelo Panzeri Run.
@@ -16,10 +17,14 @@ const LIME = '#B8F23A';
 const NAVY = '#071827';
 const CARD_WIDTH = 340;
 type Variant = 'dark' | 'clear';
+// Modelos do cartao de forca (01/12/2026, ordem de Elton: todos disponiveis, a aluna escolhe): corpo + dados; lista de exercicios; series em destaque; so' o corpo.
+type Template = 'body' | 'list' | 'sets' | 'bodyOnly';
+const TEMPLATES: Array<{ id: Template; label: string }> = [{ id: 'body', label: 'CORPO + DADOS' }, { id: 'list', label: 'LISTA DE EXERCÍCIOS' }, { id: 'sets', label: 'SÉRIES EM DESTAQUE' }, { id: 'bodyOnly', label: 'SÓ O CORPO' }];
 
 // kind 'gym' = musculacao (corpo com os musculos do treino); 'runner' = Fortalecimento para corredores (silhueta de um corredor e a lista dos exercicios).
 export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, kind = 'gym', onClose }: { title: string; dateLabel: string; exercises: ShareExercise[]; durationMin?: number | null; kind?: 'gym' | 'runner'; onClose: () => void }) {
   const [variant, setVariant] = useState<Variant>('dark');
+  const [template, setTemplate] = useState<Template>('body');
   const [canShare, setCanShare] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -46,6 +51,11 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
         <Pressable style={[styles.chip, variant === 'dark' && styles.chipOn]} onPress={() => setVariant('dark')}><Text style={[styles.chipText, variant === 'dark' && styles.chipTextOn]}>COM FUNDO</Text></Pressable>
         <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
       </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, alignSelf: 'stretch' }} contentContainerStyle={{ gap: 10, paddingHorizontal: 2 }}>
+        {TEMPLATES.map((item) => (
+          <Pressable key={item.id} style={[styles.chip, template === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, template === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
+        ))}
+      </ScrollView>
       <View style={clear ? styles.checker : undefined}>
         <View ref={cardRef} collapsable={false} style={[styles.card, clear ? styles.cardClear : styles.cardDark]}>
           <View style={styles.cardHead}>
@@ -57,15 +67,33 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
           </View>
           <Text style={[styles.kind, shadow]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{kind === 'runner' ? 'FORTALECIMENTO' : 'MUSCULAÇÃO'}</Text>
           <Text style={[styles.title, clear && styles.onClearMuted]} numberOfLines={2}>{title}</Text>
-          <View style={styles.bodyWrap}>{kind === 'runner' ? <RunnerFigure theme={clear ? 'light' : 'dark'} width={200} sex={sex} /> : <MuscleBodyMap activations={data.activations} theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} sex={sex} />}</View>
-          {kind === 'runner'
+          {template === 'list' ? (
+            <View style={{ gap: 8 }}>
+              {exercises.length === 0 ? <Text style={[styles.groups, shadow]}>SEM EXERCÍCIOS NESTE TREINO</Text> : exercises.slice(0, 12).map((exercise, index) => (
+                <Text key={`${exercise.name}-${index}`} style={[styles.listLine, clear && styles.onClearShadow]} numberOfLines={1}>{exerciseLine(exercise)}</Text>
+              ))}
+              {exercises.length > 12 ? <Text style={[styles.groups, shadow]}>+{exercises.length - 12} EXERCÍCIOS</Text> : null}
+            </View>
+          ) : null}
+          {template === 'sets' ? (
+            <View style={{ alignItems: 'center', gap: 4, paddingVertical: 12 }}>
+              <Text style={[styles.hugeNumber, shadow]}>{data.totalSets > 0 ? data.totalSets : '--'}</Text>
+              <Text style={[styles.statLabel, clear && styles.onClearMuted]}>SÉRIES</Text>
+              <View style={[styles.stats, { gap: 28, marginTop: 10 }]}>
+                <View style={{ alignItems: 'center' }}><Text style={[styles.statValue, shadow]}>{data.exerciseCount}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>EXERCÍCIOS</Text></View>
+                <View style={{ alignItems: 'center' }}><Text style={[styles.statValue, shadow]}>{durationMin ? `${durationMin} min` : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>DURAÇÃO</Text></View>
+              </View>
+            </View>
+          ) : null}
+          <View style={[styles.bodyWrap, (template === 'list' || template === 'sets') && { display: 'none' }]}>{kind === 'runner' ? <RunnerFigure theme={clear ? 'light' : 'dark'} width={200} sex={sex} /> : <MuscleBodyMap activations={data.activations} theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} sex={sex} />}</View>
+          {template === 'bodyOnly' || template === 'list' || template === 'sets' ? null : kind === 'runner'
             ? <Text style={[styles.groups, shadow]}>{exercises.slice(0, 4).map((exercise) => exercise.name).join(' · ').toUpperCase()}{exercises.length > 4 ? ` · +${exercises.length - 4}` : ''}</Text>
             : data.labels.length > 0 ? <Text style={[styles.groups, shadow]}>{data.labels.join(' · ').toUpperCase()}</Text> : null}
-          <View style={styles.stats}>
+          {template === 'body' ? <View style={styles.stats}>
             <View><Text style={[styles.statValue, shadow]}>{data.exerciseCount}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>EXERCÍCIOS</Text></View>
             <View><Text style={[styles.statValue, shadow]}>{data.totalSets > 0 ? data.totalSets : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>SÉRIES</Text></View>
             <View><Text style={[styles.statValue, shadow]}>{durationMin ? `${durationMin} min` : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>DURAÇÃO</Text></View>
-          </View>
+          </View> : null}
         </View>
       </View>
       {canShare ? (
@@ -106,6 +134,8 @@ const styles = StyleSheet.create({
   kind: { color: LIME, fontSize: 26, fontWeight: '800', letterSpacing: 1.5 },
   title: { color: '#E2E8F0', fontSize: 15, fontWeight: '700' },
   bodyWrap: { alignItems: 'center' },
+  listLine: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', borderBottomWidth: 1, borderBottomColor: 'rgba(203,213,225,0.35)', paddingBottom: 5 },
+  hugeNumber: { color: '#FFFFFF', fontSize: 96, fontWeight: '800' },
   groups: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 1.5, textAlign: 'center' },
   stats: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   statValue: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },

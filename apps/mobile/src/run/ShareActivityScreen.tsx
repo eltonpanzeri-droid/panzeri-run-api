@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
+import * as ImagePicker from 'expo-image-picker';
 import { Text } from '../PtText';
+import { ExtraRunCard, RUN_CARD_TEMPLATES, RunCardTemplate } from './ShareRunCards';
 import { RouteMap, ROUTE_COLOR, hasNativeMap } from './RouteMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayPosition, replayStats, splitsFromRoute } from './route';
@@ -20,7 +22,7 @@ export const sourceLine = (route: Pick<RouteData, 'sourceLabel' | 'attribution'>
 export type ShareSource = { activityLogId: string; route?: undefined } | { route: RouteData; activityLogId?: undefined };
 type Variant = 'map' | 'clear';
 // Modelos de cartao (01/12/2026, ordem de Elton: varios modelos ORIGINAIS do Panzeri Run). 'map' = mapa do percurso; 'pace' = ritmo de cada km; 'plan' = prescrito x realizado (so' quando o treino esta ligado a um prescrito).
-type Template = 'map' | 'pace' | 'plan';
+type Template = 'map' | 'pace' | 'plan' | RunCardTemplate;
 type PlanSummary = {
   distance?: { prescribedKm: number | null; realizedKm: number | null; deltaKm: number | null };
   duration?: { prescribedSec: number | null; realizedSec: number | null; deltaSec: number | null };
@@ -37,6 +39,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const [template, setTemplate] = useState<Template>('map');
   const [detail, setDetail] = useState<ActivityDetailLite | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [mode, setMode] = useState<'card' | 'replay'>('card');
   const [canShare, setCanShare] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,6 +81,13 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
     return () => { alive = false; };
   }, [accessToken, apiUrl, source.activityLogId]);
   const onMapReady = useCallback(() => setMapReady(true), []);
+  // Cartao "Foto + numeros": a aluna escolhe a foto na galeria (seletor do sistema; o Panzeri Run nao le o resto da galeria nem envia a foto a lugar nenhum: ela so' entra na imagem que a aluna compartilha).
+  const pickPhoto = async () => {
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [17, 24], quality: 1, exif: false });
+      if (!picked.canceled && picked.assets[0]?.uri) setPhotoUri(picked.assets[0].uri);
+    } catch { setMessage('Não consegui abrir suas fotos agora.'); }
+  };
   const share = async () => {
     if (!cardRef.current || busy) return;
     setBusy(true); setMessage(null);
@@ -101,7 +111,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   if (mode === 'replay') return <Replay route={route} onClose={() => setMode('card')} top={insets.top} />;
 
   const planAvailable = Boolean(detail?.executionSummary);
-  const ready = template !== 'map' || variant === 'clear' || mapReady;
+  const ready = template === 'photo' ? photoUri !== null : template !== 'map' || variant === 'clear' || mapReady;
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.row}>
@@ -113,12 +123,19 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         <Pressable style={[styles.chip, template === 'pace' && styles.chipOn]} onPress={() => setTemplate('pace')}><Text style={[styles.chipText, template === 'pace' && styles.chipTextOn]}>RITMO POR KM</Text></Pressable>
         <Pressable style={[styles.chip, template === 'plan' && styles.chipOn, !planAvailable && styles.disabled]} disabled={!planAvailable} onPress={() => setTemplate('plan')}><Text style={[styles.chipText, template === 'plan' && styles.chipTextOn]}>PRESCRITO × REALIZADO</Text></Pressable>
       </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, alignSelf: 'stretch' }} contentContainerStyle={{ gap: 10, paddingHorizontal: 2 }}>
+        {RUN_CARD_TEMPLATES.map((item) => (
+          <Pressable key={item.id} style={[styles.chip, template === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, template === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
+        ))}
+      </ScrollView>
       {!planAvailable ? <Text style={styles.hint}>“Prescrito × realizado” aparece quando o treino está ligado a um treino prescrito.</Text> : null}
       <View style={variant === 'clear' ? styles.checker : undefined}>
         {template === 'map' ? <ShareCard ref={cardRef} route={route} variant={variant} onMapReady={onMapReady} /> : null}
         {template === 'pace' ? <PaceCard ref={cardRef} route={route} variant={variant} band={detail?.executionSummary?.pace ?? null} /> : null}
         {template === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
+        {RUN_CARD_TEMPLATES.some((item) => item.id === template) ? <ExtraRunCard ref={cardRef} template={template as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} /> : null}
       </View>
+      {template === 'photo' ? <Pressable style={styles.secondary} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.secondaryText}>{photoUri ? 'Trocar a foto' : 'Escolher foto da galeria'}</Text></Pressable> : null}
       {canShare ? (
         <Pressable style={[styles.primary, (!ready || busy) && styles.disabled]} disabled={!ready || busy} onPress={() => void share()} accessibilityRole="button">
           {busy || !ready ? <ActivityIndicator color="#0B3D5C" /> : null}

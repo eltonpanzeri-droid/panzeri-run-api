@@ -72,7 +72,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "O Panzeri Run acessa suas fotos apenas para você escolher a foto do seu perfil.",
+          "photosPermission": "O Panzeri Run acessa suas fotos apenas para você escolher a foto do seu perfil ou uma foto para o cartão de compartilhar seu treino.",
           "cameraPermission": false,
           "microphonePermission": false
         }
