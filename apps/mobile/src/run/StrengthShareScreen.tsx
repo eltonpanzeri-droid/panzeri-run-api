@@ -53,7 +53,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
             </View>
             <Text style={[styles.cardDate, clear && styles.onClearMuted]}>{dateLabel}</Text>
           </View>
-          <Text style={[styles.kind, shadow]}>{kind === 'runner' ? 'FORTALECIMENTO' : 'MUSCULAÇÃO'}</Text>
+          <Text style={[styles.kind, shadow]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{kind === 'runner' ? 'FORTALECIMENTO' : 'MUSCULAÇÃO'}</Text>
           <Text style={[styles.title, clear && styles.onClearMuted]} numberOfLines={2}>{title}</Text>
           <View style={styles.bodyWrap}>{kind === 'runner' ? <LungeFigure theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} /> : <MuscleBodyMap activations={data.activations} theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} />}</View>
           {kind === 'runner'
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   brandText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800', fontStyle: 'italic', letterSpacing: 1 },
   brandLime: { color: LIME },
   cardDate: { color: '#CBD5E1', fontSize: 13, fontWeight: '700' },
-  kind: { color: LIME, fontSize: 30, fontWeight: '800', letterSpacing: 2 },
+  kind: { color: LIME, fontSize: 26, fontWeight: '800', letterSpacing: 1.5 },
   title: { color: '#E2E8F0', fontSize: 15, fontWeight: '700' },
   bodyWrap: { alignItems: 'center' },
   groups: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 1.5, textAlign: 'center' },
