@@ -4787,3 +4787,7 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 
 ### 01/12/2026 — Pedido novo para o próximo build: semana sempre com 7 dias e "Adicionar treino"
 - Elton (print do iPhone): treinou antes de a semana ser gerada e a tela não mostrava calendário nem como registrar; quer sempre todos os dias e a opção de adicionar treino, mesmo sem semana gerada e em dia que não é de rotina (ex.: domingo). Registrado com causa, plano e cuidados em `FILA_PROXIMO_BUILD_E_IDEIAS.md` (seção 01/12/2026). Nada implementado.
+
+### 01/12/2026 — Regra do commit: volta a ser "eu commito pelo git" (e SEM controlar a tela)
+- **Ordem de Elton (01/12):** "você não precisa usar o computador para usar o git; você usou o git há meses". Vale: EU faço `git add` + `git commit -m "título"` pelo git e ele só dá o Push origin. NUNCA usar computer-use no GitHub Desktop. Revoga a ideia de 30/11 de deixar o título digitado no Summary (a tentativa por controle de tela falhou duas vezes: janela mascarada, texto não confirmado). A caixa Summary vazia é normal (é só para commit novo); o título fica no último commit, aba History.
+- **Histórico da regra (para não repetir):** 18/11 eu commito → 28/11 "você coloca o título no git e eu dou o push" → 30/11 ele esperava ver o título na caixa Summary e pediu "deixar digitado" → 01/12 "não precisa usar o computador, é só usar o git". Resolução estável: commit pelo git; se ele quiser ver o título, é a aba History.
