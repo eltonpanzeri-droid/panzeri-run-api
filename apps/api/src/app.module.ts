@@ -21,6 +21,7 @@ import { ZeppModule } from './zepp/zepp.module';
 import { CorosModule } from './coros/coros.module';
 import { GarminModule } from './garmin/garmin.module';
 import { BestMarksModule } from './best-marks/best-marks.module';
+import { KnowledgeCardsModule } from './knowledge/knowledge-cards.module';
 import { MonthlyReportModule } from './monthly-report/monthly-report.module';
 import { BroadcastEmailModule } from './broadcast-email/broadcast-email.module';
 import { ProblemReportsModule } from './problem-reports/problem-reports.module';
@@ -80,6 +81,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     CorosModule,
     GarminModule,
     BestMarksModule,
+    KnowledgeCardsModule,
     MonthlyReportModule,
     BroadcastEmailModule,
     ProblemReportsModule,

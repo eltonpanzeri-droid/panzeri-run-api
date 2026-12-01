@@ -21,8 +21,9 @@ import AiCostSection from './ai-cost';
 import { EXCLUSION_REASON_LABEL } from './exclusion-reasons';
 import EquipmentArea from './equipment-area';
 import TestAccounts from './test-accounts';
-import { FlaskConical } from 'lucide-react';
+import { BookOpen, FlaskConical } from 'lucide-react';
 import Observatory from './observatory';
+import KnowledgeCards from './knowledge-cards';
 import StudentAvatar from './student-avatar';
 import type { CalendarSession } from './student-calendar';
 import type { ExportProfile } from './ti/anonymous-export';
@@ -77,7 +78,7 @@ interface FunnelReport {
   }>;
 }
 
-type AdminView = 'dashboard' | 'students' | 'prospects' | 'exStudents' | 'weeks' | 'coupons' | 'finance' | 'notifications' | 'funnel' | 'raceCalendar' | 'equipment' | 'testAccounts' | 'observatory' | 'trainingIntelligence' | 'tools' | 'ai' | 'problemReports';
+type AdminView = 'dashboard' | 'students' | 'prospects' | 'exStudents' | 'weeks' | 'coupons' | 'finance' | 'notifications' | 'funnel' | 'raceCalendar' | 'equipment' | 'testAccounts' | 'observatory' | 'knowledge' | 'trainingIntelligence' | 'tools' | 'ai' | 'problemReports';
 
 // 15/10/2026: visao por papel (plano de revitalizacao). Por enquanto so organiza o menu; o conteudo das
 // telas por papel vem nas proximas fases. 'tudo' mostra todas as areas.
@@ -1449,7 +1450,7 @@ export default function AdminHome() {
             ) : null}
             <div>
               <p className="eyebrow">Painel do treinador</p>
-              <h1>{activeView === 'dashboard' ? 'Visao geral' : activeView === 'students' ? 'Alunos' : activeView === 'prospects' ? 'Prospectos' : activeView === 'exStudents' ? 'Ex-alunos' : activeView === 'weeks' ? 'Planejamento semanal' : activeView === 'coupons' ? 'Cupons' : activeView === 'notifications' ? 'Notificacoes' : activeView === 'funnel' ? 'Funil de cadastro' : activeView === 'raceCalendar' ? 'Calendario de provas' : activeView === 'equipment' ? 'Equipamentos' : activeView === 'testAccounts' ? 'Alunas de teste' : activeView === 'observatory' ? 'Observatório Panzeri Run' : activeView === 'trainingIntelligence' ? 'Training Intelligence' : activeView === 'tools' ? 'Ferramentas' : activeView === 'ai' ? 'Programas e IA' : activeView === 'problemReports' ? 'Relatos de problema' : 'Financeiro'}</h1>
+              <h1>{activeView === 'dashboard' ? 'Visao geral' : activeView === 'students' ? 'Alunos' : activeView === 'prospects' ? 'Prospectos' : activeView === 'exStudents' ? 'Ex-alunos' : activeView === 'weeks' ? 'Planejamento semanal' : activeView === 'coupons' ? 'Cupons' : activeView === 'notifications' ? 'Notificacoes' : activeView === 'funnel' ? 'Funil de cadastro' : activeView === 'raceCalendar' ? 'Calendario de provas' : activeView === 'equipment' ? 'Equipamentos' : activeView === 'testAccounts' ? 'Alunas de teste' : activeView === 'observatory' ? 'Observatório Panzeri Run' : activeView === 'knowledge' ? 'Conteúdos' : activeView === 'trainingIntelligence' ? 'Training Intelligence' : activeView === 'tools' ? 'Ferramentas' : activeView === 'ai' ? 'Programas e IA' : activeView === 'problemReports' ? 'Relatos de problema' : 'Financeiro'}</h1>
               <small className="apiVersion">API {apiVersion}</small>
             </div>
           </div>
@@ -1492,6 +1493,7 @@ export default function AdminHome() {
             { area: 'Alunas', view: 'raceCalendar', label: 'Provas', icon: <Flag size={19} />, papeis: ['treinador', 'coordenador'] },
             { area: 'Alunas', view: 'equipment', label: 'Equipamentos', icon: <Footprints size={19} />, papeis: ['treinador', 'coordenador', 'empresario'] },
             { area: 'Alunas', view: 'observatory', label: 'Observatório', icon: <Gauge size={19} />, papeis: ['treinador', 'coordenador', 'empresario'] },
+            { area: 'Alunas', view: 'knowledge', label: 'Conteúdos', icon: <BookOpen size={19} />, papeis: ['treinador', 'coordenador', 'marketing'] },
             // 15/10/2026 (Fase 4 lote 4.7, decisao de Elton): o Training Intelligence saiu do menu — agora vive dentro da
             // Evolucao de cada aluna. A view 'trainingIntelligence' e o componente foram mantidos (sem botao) para reverter:
             // basta recolocar o item abaixo.
@@ -2146,6 +2148,7 @@ export default function AdminHome() {
         {activeView === 'equipment' ? <EquipmentArea accessToken={token} apiUrl={API_URL} /> : null}
         {activeView === 'testAccounts' ? <TestAccounts accessToken={token} apiUrl={API_URL} /> : null}
         {activeView === 'observatory' ? <Observatory accessToken={token} apiUrl={API_URL} /> : null}
+        {activeView === 'knowledge' ? <KnowledgeCards accessToken={token} apiUrl={API_URL} /> : null}
 
         {activeView === 'raceCalendar' ? <RaceCalendarView races={raceCalendar} loading={loadingRaceCalendar} onRefresh={() => loadRaceCalendar()} /> : null}
 

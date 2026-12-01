@@ -4813,3 +4813,6 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 
 ### 01/12/2026 — Replay em 3D (iPhone) feito; vídeo do replay, Apple Saúde e GPS apurados
 - Replay 3D com câmera inclinada seguindo o corredor (Apple Maps; Android depende da chave do Google Maps). Vídeo do replay: adiado por exigir biblioteca nativa nova (risco de build e de 16 KB). Percurso do Apple Saúde: já implementado (só validar). GPS: precisa de pista medida. Detalhes na FILA.
+
+### 01/12/2026 — Carrossel "Conhecimento para evoluir" (v1) feito
+- Tabela `KnowledgeCard` (migração aditiva), API `/me/knowledge-cards` e `/coach/knowledge-cards`, tela **Conteúdos** no painel e carrossel na tela inicial (sem IA, sem dado por aluna, cliques agregados). Deploy da API antes de cadastrar; mobile precisa de build. Detalhes e pendências na FILA.

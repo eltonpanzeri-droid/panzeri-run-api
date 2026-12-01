@@ -2876,3 +2876,25 @@ model WearDevice {
 
   @@index([userId])
 }
+
+// Conteudos do carrossel "Conhecimento para evoluir" da tela inicial (01/12/2026, pedido de Elton). Cadastrados no painel pelo treinador; a aluna so' le e abre. Sem IA e SEM dado por aluna:
+// os cliques sao so' CONTADORES AGREGADOS (nenhum id de aluna e' guardado). Imagens: so' URLs que o proprio Elton informa (nunca banco de imagens externo).
+model KnowledgeCard {
+  id              String   @id @default(uuid())
+  category        String
+  title           String
+  subtitle        String?
+  imageUrl        String?
+  instagramUrl    String?
+  youtubeUrl      String?
+  siteUrl         String?
+  active          Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  clicksInstagram Int      @default(0)
+  clicksYoutube   Int      @default(0)
+  clicksSite      Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([active, sortOrder])
+}

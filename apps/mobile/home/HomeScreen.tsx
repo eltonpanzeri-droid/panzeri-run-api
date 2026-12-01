@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { saoPauloDateString } from '../src/weekWindow';
 import { SummaryPanel } from './SummaryPanel';
 import { ThisWeekCard } from './ThisWeekCard';
+import { KnowledgeCarousel } from './KnowledgeCarousel';
 import { PendingIdentityNotice } from './PendingIdentity';
 import { EvolutionAreaGrid, EvolutionAreaId } from './EvolutionAreaGrid';
 import { FeelingDomain, FEELING_DOMAINS, SnapshotLite, rangeChip, trendChip, trendSentence } from './insights';
@@ -284,6 +285,9 @@ export function HomeScreen({
 
       {/* Esta semana (14/11/2026, pedido de Elton): a semana em curso fica FORA dos números gerais e ganha área própria, junto com o antigo "Seu acompanhamento". */}
       <ThisWeekCard accessToken={accessToken} firstName={firstName} extraLines={extraWeekLines} />
+
+      {/* Conhecimento para evoluir (01/12/2026, pedido de Elton): conteúdos do treinador logo abaixo do treino do dia e da semana; some se não houver conteúdo cadastrado. */}
+      <KnowledgeCarousel accessToken={accessToken} />
 
       {/* Bloco 3 — Seu progresso */}
       <ProgressSection
