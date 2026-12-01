@@ -194,6 +194,11 @@ export function computeBestMarks(activities: MarkActivity[], limitPerDistance = 
   });
 }
 
+// "Depois de comecar conosco" (01/12/2026, pedido de Elton): so' as atividades a partir do dia em que a aluna comecou no Panzeri Run. Importacoes de historico (ex.: treinos antigos do Apple Saude) ficam de fora desta visao.
+export function computeBestMarksSince(activities: MarkActivity[], sinceIso: string, limitPerDistance = 200): DistanceMarks[] {
+  return computeBestMarks(activities.filter((activity) => activity.localDate >= sinceIso), limitPerDistance);
+}
+
 // Relato da entrevista (3 maiores distancias dos ultimos 6 meses). Mostrado a parte, SEMPRE rotulado como relato; nunca entra no ranking registrado.
 export interface SelfReportedRun { rank: 1 | 2 | 3; distanceKm: number | null; distanceRaw: string | null; timesRun: number | null; timeSeconds: number | null }
 

@@ -15,6 +15,8 @@ function build() {
       { id: 'c2', status: 'done', completedAt: new Date('2026-10-04T10:00:00Z'), distanceKm: 21.1, durationMin: 97, session: { scheduledDate: new Date('2026-10-04T00:00:00Z'), origin: null, executionLinks: [{ id: 'l' }] } }, // ligado a atividade do relogio: nao entra
     ]) },
     fitnessTest: { findMany: jest.fn(async () => [{ id: 't1', totalSeconds: 780, performedAt: null, createdAt: new Date('2026-09-01T10:00:00Z') }]) },
+    trainingPlan: { findFirst: jest.fn(async () => ({ startDate: new Date('2026-10-02T00:00:00Z') })) },
+    user: { findUnique: jest.fn(async () => ({ createdAt: new Date('2026-09-20T00:00:00Z') })) },
     onboardingInterview: { findUnique: jest.fn(async () => ({ answers: { longest_distance: 12, longest_distance_recent_count: 4, longest_distance_recent_time: '1:10:00' } })) },
   };
   return { service: new BestMarksService(prisma), prisma };
@@ -77,5 +79,24 @@ describe('decisao de um registro manual de corrida', () => {
     expect(reviewManualCompletion({ ...base, distanceKm: null }).reason).toContain('sem distância');
     expect(reviewManualCompletion({ ...base, durationMin: 0 }).reason).toContain('sem tempo');
     expect(reviewManualCompletion({ ...base, distanceKm: 0.8 }).reason).toContain('menos de 1 km');
+  });
+});
+
+describe('BestMarksService: marcas DEPOIS de comecar no Panzeri Run (01/12/2026)', () => {
+  it('"desde o inicio" fica como estava e "depois de comecar" so conta o que veio a partir do dia do primeiro programa (02/10): o teste de 3 km de 01/09 e a corrida de 01/10 ficam de fora', async () => {
+    const { service } = build();
+    const result = await service.forUser('u1');
+    expect(result.sinceStart.since).toBe('2026-10-02');
+    const all = Object.fromEntries(result.marks.map((m) => [m.distanceId, m]));
+    const since = Object.fromEntries(result.sinceStart.marks.map((m) => [m.distanceId, m]));
+    expect(all['3km'].best).toMatchObject({ source: 'test' }); // antes do primeiro programa
+    expect(since['3km'].best).not.toMatchObject({ source: 'test' }); // fora da visao "depois de comecar"
+    expect(since['5km'].ranking.map((r) => r.activityId)).toEqual(['manual:c1']); // 03/10, manual; a esteira e a corrida de 01/10 ficaram antes
+    expect(since['10km'].best).toBeNull();
+  });
+  it('sem primeiro programa usa o dia do cadastro', async () => {
+    const { service, prisma } = build();
+    prisma.trainingPlan.findFirst.mockResolvedValueOnce(null);
+    expect((await service.forUser('u1')).sinceStart.since).toBe('2026-09-20');
   });
 });

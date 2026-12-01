@@ -56,11 +56,15 @@ export interface PolarProviderMetrics {
 // modalidade especifica" e so' o detailed-sport-info diz que e' musculacao. Olhar sport sozinho
 // (como o codigo fazia antes desta normalizacao, gravando o enum bruto direto em ActivityLog.sport)
 // classificaria incorretamente todo treino de forca como modalidade "OTHER".
+const POLAR_RUN_SPORTS = new Set(['RUNNING', 'TREADMILL_RUNNING', 'TRAIL_RUNNING']);
+
 export function normalizePolarModality(summary: PolarNormalizerInput): string {
   const sport = typeof summary.sport === 'string' ? summary.sport.toUpperCase() : '';
   const detailedSportInfo = typeof summary['detailed-sport-info'] === 'string' ? summary['detailed-sport-info'].toUpperCase() : '';
 
-  if (sport === 'RUNNING') return 'corrida';
+  // 01/12/2026 (revisao das Melhores marcas): corrida na esteira e na trilha tambem sao CORRIDA (ordem de Elton, 09/11/2026: so' existe corrida). Antes so' 'RUNNING' valia e esses treinos viravam 'outra', ficando de
+  // fora das marcas, do volume e das medalhas. Os dois nomes vem da tabela de tipos de exercicio da Polar usada pelos integradores (Validic); o apendice oficial da AccessLink continua nao conferido, entao so' estes.
+  if (POLAR_RUN_SPORTS.has(sport)) return 'corrida';
   if (sport === 'OTHER' && detailedSportInfo === 'STRENGTH_TRAINING') return 'forca';
 
   return 'outra';

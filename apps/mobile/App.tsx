@@ -1522,7 +1522,7 @@ function AppInner() {
   // Melhores marcas: atividade do relogio aberta no "Treino completo" (09/11/2026).
   const [marksActivityId, setMarksActivityId] = useState<string | null>(null);
   const [feelingDomain, setFeelingDomain] = useState<FeelingDomain>('sleep');
-  const [evolutionArea, setEvolutionArea] = useState<EvolutionAreaId | undefined>(undefined);
+  const [evolutionArea, setEvolutionArea] = useState<EvolutionAreaId | 'marks' | undefined>(undefined);
   // Sair da Evolução apaga a área escolhida: voltar pelo menu abre a grade, não a última área.
   useEffect(() => { if (activeTab !== 'progress') setEvolutionArea(undefined); }, [activeTab]);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1876,6 +1876,7 @@ function AppInner() {
                 onOpenArea={(area) => { setEvolutionArea(area); setActiveTab('progress'); }}
                 onOpenMedalsAll={() => setActiveTab('medals')}
                 onOpenTargetRace={() => setActiveTab('targetRace')}
+                onOpenBestMarks={() => { setEvolutionArea('marks'); setActiveTab('progress'); }}
               />
             )}
             {activeTab === 'feelings' && (

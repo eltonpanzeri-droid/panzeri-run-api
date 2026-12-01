@@ -7,6 +7,7 @@ import { saoPauloDateString } from '../src/weekWindow';
 import { SummaryPanel } from './SummaryPanel';
 import { ThisWeekCard } from './ThisWeekCard';
 import { KnowledgeCarousel } from './KnowledgeCarousel';
+import { BestMarksHome } from './BestMarksHome';
 import { PendingIdentityNotice } from './PendingIdentity';
 import { EvolutionAreaGrid, EvolutionAreaId } from './EvolutionAreaGrid';
 import { FeelingDomain, FEELING_DOMAINS, SnapshotLite, rangeChip, trendChip, trendSentence } from './insights';
@@ -122,6 +123,7 @@ export function HomeScreen({
   onOpenArea,
   onOpenMedalsAll,
   onOpenTargetRace,
+  onOpenBestMarks,
 }: {
   accessToken: string;
   userName: string;
@@ -135,6 +137,7 @@ export function HomeScreen({
   onOpenArea: (area: EvolutionAreaId) => void;
   onOpenMedalsAll: () => void;
   onOpenTargetRace: () => void;
+  onOpenBestMarks: () => void;
 }) {
   const todayIso = useMemo(() => saoPauloDateString(new Date()), []);
 
@@ -285,6 +288,9 @@ export function HomeScreen({
 
       {/* Esta semana (14/11/2026, pedido de Elton): a semana em curso fica FORA dos números gerais e ganha área própria, junto com o antigo "Seu acompanhamento". */}
       <ThisWeekCard accessToken={accessToken} firstName={firstName} extraLines={extraWeekLines} />
+
+      {/* Melhores marcas na tela inicial (01/12/2026, pedido de Elton): marcas feitas depois de comecar no Panzeri Run. */}
+      <BestMarksHome accessToken={accessToken} onOpenAll={onOpenBestMarks} />
 
       {/* Conhecimento para evoluir (01/12/2026, pedido de Elton): conteúdos do treinador logo abaixo do treino do dia e da semana; some se não houver conteúdo cadastrado. */}
       <KnowledgeCarousel accessToken={accessToken} />

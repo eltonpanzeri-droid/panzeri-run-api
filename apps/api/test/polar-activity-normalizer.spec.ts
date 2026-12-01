@@ -7,6 +7,12 @@ describe('normalizePolarModality', () => {
     expect(normalizePolarModality({ sport: 'RUNNING' })).toBe('corrida');
   });
 
+  it('corrida na esteira e na trilha tambem sao corrida (so existe corrida; revisao de 01/12/2026)', () => {
+    expect(normalizePolarModality({ sport: 'TREADMILL_RUNNING' })).toBe('corrida');
+    expect(normalizePolarModality({ sport: 'trail_running' })).toBe('corrida');
+    expect(normalizePolarModality({ sport: 'WALKING' })).toBe('outra');
+  });
+
   it('sport=OTHER + detailed-sport-info=STRENGTH_TRAINING -> forca (sport sozinho nao e suficiente)', () => {
     expect(normalizePolarModality({ sport: 'OTHER', ['detailed-sport-info']: 'STRENGTH_TRAINING' })).toBe('forca');
   });

@@ -67,7 +67,7 @@ function EvolutionHubInner({
 }: {
   accessToken: string;
   /** Área aberta ao entrar (toque numa das seis áreas da tela principal). Sem ela, abre a grade. */
-  initialArea?: EvolutionAreaId;
+  initialArea?: EvolutionAreaId | 'marks';
   /** A tela "Evolução objetiva" atual (App.tsx), com o recorte pedido: so' treinamento ou so' aderencia. */
   renderProgress: (focus: ProgressFocus) => React.ReactNode;
   onOpenRecovery: () => void;

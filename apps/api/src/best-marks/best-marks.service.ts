@@ -7,7 +7,7 @@ import { activityLocalDate } from '../common/local-date';
 import { Roles } from '../common/roles.decorator';
 import { RolesGuard } from '../common/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
-import { computeBestMarks, DistanceMarks, MarkActivity, selfReportedRuns, SelfReportedRun } from './best-marks';
+import { computeBestMarks, computeBestMarksSince, DistanceMarks, MarkActivity, selfReportedRuns, SelfReportedRun } from './best-marks';
 
 // Melhores marcas (09/11/2026): leitura somente-leitura. Fonte: atividades do relogio (ActivityLog, ja' sem excluidas/ignoradas pelo filtro central do Prisma), registros manuais e teste de 3 km.
 // Nada e' guardado: a marca e' recalculada a cada leitura (excluir/ignorar uma atividade corrige a marca sozinho). Lote 1 = API; telas e bloco do prontuario vem nos proximos lotes.
@@ -16,6 +16,8 @@ export interface ManualReviewRow { localDate: string; distanceKm: number | null;
 
 export interface BestMarksResult {
   marks: DistanceMarks[];
+  // Marcas feitas DEPOIS de a aluna comecar no Panzeri Run (a partir de `since`): e' o que a tela inicial mostra.
+  sinceStart: { since: string; marks: DistanceMarks[] };
   selfReported: SelfReportedRun[];
   manualReview: ManualReviewRow[];
   notes: string[];
@@ -70,8 +72,16 @@ export class BestMarksService {
     const interview = await this.prisma.onboardingInterview.findUnique({ where: { userId }, select: { answers: true } });
     const answers = interview?.answers && typeof interview.answers === 'object' && !Array.isArray(interview.answers) ? (interview.answers as Record<string, unknown>) : {};
 
+    // Dia em que a aluna comecou conosco: o inicio do primeiro programa; sem programa, o dia do cadastro.
+    const [firstPlan, account] = await Promise.all([
+      this.prisma.trainingPlan.findFirst({ where: { userId }, orderBy: { startDate: 'asc' }, select: { startDate: true } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } }),
+    ]);
+    const since = (firstPlan?.startDate ?? account?.createdAt ?? new Date(0)).toISOString().slice(0, 10);
+
     return {
       marks: computeBestMarks(activities),
+      sinceStart: { since, marks: computeBestMarksSince(activities, since) },
       selfReported: selfReportedRuns(answers),
       manualReview: manualReview.sort((a, b) => b.localDate.localeCompare(a.localDate)).slice(0, 60),
       notes: [

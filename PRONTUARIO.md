@@ -4816,3 +4816,5 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 
 ### 01/12/2026 — Carrossel "Conhecimento para evoluir" (v1) feito
 - Tabela `KnowledgeCard` (migração aditiva), API `/me/knowledge-cards` e `/coach/knowledge-cards`, tela **Conteúdos** no painel e carrossel na tela inicial (sem IA, sem dado por aluna, cliques agregados). Deploy da API antes de cadastrar; mobile precisa de build. Detalhes e pendências na FILA.
+
+- 01/12/2026 — Melhores marcas: cartão na tela inicial (`home/BestMarksHome.tsx`) com marcas desde o início na Panzeri Run (`sinceStart` em GET /me/best-marks, `computeBestMarksSince`); Polar TREADMILL_RUNNING/TRAIL_RUNNING agora mapeiam para corrida. Pendente: Strava nas marcas; reprocesso de Polar antigo.

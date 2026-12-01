@@ -379,3 +379,8 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - **Arquivos:** API `src/knowledge/*`, `app.module.ts`; admin `knowledge-cards.tsx`, `page.tsx`; mobile `home/KnowledgeCarousel.tsx`, `home/HomeScreen.tsx`. Testes: `knowledge-cards.spec.ts` (9).
 - **Fora da v1 (decisão de Elton pendente):** botão "Ver todos" e nova aba "Conteúdos" (a barra ficaria com 5), ícone de SALVAR, recomendação por interesse (cliques por aluna = dado pessoal; temas de saúde podem ser dado sensível; exige política de privacidade e revisão jurídica). Perguntas abertas: onde ficam os conteúdos (Instagram, YouTube, blog) e quem publica e atualiza.
 - **Cuidado jurídico:** títulos com tom de recomendação de saúde ("o que a ciência recomenda", quanto comer) pedem revisão de redação antes de publicar (o painel avisa).
+
+## Melhores marcas na tela inicial (01/12/2026)
+- Cartão "Suas melhores marcas" na tela inicial (5 km, 10 km, meia, maratona; "Ver todas" abre Evolução > Melhores marcas), só com marcas feitas DEPOIS de começar no Panzeri Run (início = primeiro programa; senão, criação da conta). Exige Deploy da API (campo sinceStart) e build nativo/PWA.
+- Correção: Polar esteira/trilha agora entram como corrida (só dali pra frente; atividades Polar antigas já gravadas como "outra" não foram reprocessadas).
+- Decisão pendente de Elton: atividades vindas do Strava entram nas marcas?
