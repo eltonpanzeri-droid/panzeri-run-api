@@ -384,3 +384,5 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Cartão "Suas melhores marcas" na tela inicial (5 km, 10 km, meia, maratona; "Ver todas" abre Evolução > Melhores marcas), só com marcas feitas DEPOIS de começar no Panzeri Run (início = primeiro programa; senão, criação da conta). Exige Deploy da API (campo sinceStart) e build nativo/PWA.
 - Correção: Polar esteira/trilha agora entram como corrida (só dali pra frente; atividades Polar antigas já gravadas como "outra" não foram reprocessadas).
 - Decisão pendente de Elton: atividades vindas do Strava entram nas marcas?
+- 01/12/2026 decisão de Elton: atividades do Strava ENTRAM nas melhores marcas (nada a mudar; o cálculo não exclui origem).
+- Reparo Polar: `node dist/maintenance/polar-run-sport-repair.js` (só mostra) e `--apply` (troca "outra" -> "corrida" pelo payload bruto das atividades Polar antigas de esteira/trilha). Rodar no console da API após o Deploy.
