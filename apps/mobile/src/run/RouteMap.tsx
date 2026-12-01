@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
 import { NativeMap } from './NativeMap';
 import Svg, { Circle, Polyline as SvgPolyline } from 'react-native-svg';
 import { RoutePoint, projectToBox } from './route';
@@ -19,7 +20,9 @@ type Props = {
   camera3d?: { lat: number; lon: number; heading: number } | null; // replay em 3D (so' com o mapa nativo)
 };
 
-const useNativeMap = Platform.OS === 'ios';
+// iPhone: Apple Maps. Android: Google Maps SO' se o build foi gerado com a chave (app.config.js poe extra.googleMapsAndroid=true); sem a chave, so' o desenho do trajeto.
+export const hasNativeMap = Platform.OS === 'ios' || (Platform.OS === 'android' && (Constants.expoConfig?.extra as { googleMapsAndroid?: boolean } | undefined)?.googleMapsAndroid === true);
+const useNativeMap = hasNativeMap;
 
 export function RouteMap({ points, height, upTo = 1, marker = null, onReady, forceSketch = false, lineColor = ROUTE_COLOR, camera3d = null }: Props) {
   const drawn = useMemo(() => points.slice(0, Math.max(2, Math.ceil(points.length * Math.min(1, Math.max(0, upTo))))), [points, upTo]);

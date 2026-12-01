@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { Text } from '../PtText';
-import { RouteMap, ROUTE_COLOR } from './RouteMap';
+import { RouteMap, ROUTE_COLOR, hasNativeMap } from './RouteMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayPosition, replayStats, splitsFromRoute } from './route';
 
@@ -298,7 +298,7 @@ function Replay({ route, onClose, top }: { route: RouteData; onClose: () => void
       {sourceLine(route) ? <Text style={styles.attribution}>{sourceLine(route)}</Text> : null}
       {!running ? (
         <View style={styles.controls}>
-          {Platform.OS === 'ios' ? (
+          {hasNativeMap ? (
             <View style={styles.row}>
               <Pressable style={[styles.chip, !view3d && styles.chipOn]} onPress={() => setView3d(false)}><Text style={[styles.chipText, !view3d && styles.chipTextOn]}>DE CIMA</Text></Pressable>
               <Pressable style={[styles.chip, view3d && styles.chipOn]} onPress={() => setView3d(true)}><Text style={[styles.chipText, view3d && styles.chipTextOn]}>VISTA 3D</Text></Pressable>
