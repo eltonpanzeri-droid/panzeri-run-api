@@ -423,3 +423,8 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Tela TREINOS: "Relatório da semana anterior" tem Recolher/Mostrar (começa aberto).
 - Corpo feminino: contorno mais liso e sem serrilhado entre as coxas (costas). Faltam na arte feminina: trapézio, eretores, sóleo, antebraço e adutores (a ilustração de referência não desenha esses músculos); precisa de nova ilustração para entrar.
 - Sem calorias, temperatura, cidade, flyover 3D nem vídeo (dados/replay inexistentes).
+
+## 01/12/2026 (noite) — Mapa muscular em camadas (substitui os bonecos vetorizados nos cartões de força)
+- Pacote de Elton/Codex: base + camada transparente por músculo (masculino, feminino, corredor, corredora), 48 imagens WebP (1,1 MB) em apps/mobile/assets/muscle-maps. Opacidade da camada = intensidade (30/55/80/100 → 0,4/0,62/0,85/1). Inclui músculos que faltavam: trapézio, eretores, sóleo, antebraço (nunca acende: sem grupo na biblioteca), adutores.
+- Código: muscleLayers.ts (puro, testado), MuscleLayerMap.tsx, muscleMapAssets.ts (gerado por tools/body-art/camadas_converter.py). StrengthShareScreen usa as camadas; arte vetorial antiga (bodyArt*.ts, MuscleBodyMap.tsx) ficou sem uso nos cartões, a remover depois da validação em aparelho.
+- Limite conhecido: a cabeça dos corredores está cortada na borda da imagem do pacote; no corredor masculino há um retângulo escuro no canto superior direito.
