@@ -1,5 +1,5 @@
 import { gymExerciseLibrary } from '../src/training-plans/gym-exercise-library';
-import { BACK_OUTLINE, BACK_REGIONS, BODY_GROUPS, BODY_HEIGHT, BODY_WIDTH, FRONT_OUTLINE, FRONT_REGIONS, GROUP_REGIONS, RUNNER_OUTLINE, RUNNER_REGIONS, RUNNER_VIEW, activationsFromCounts, bodySvgString, groupParticipation, levelOf, mirrorPath, regionActivations, regionPath, sideValue } from '../../mobile/src/run/bodyMap';
+import { BACK_OUTLINE, BACK_REGIONS, BACK_REGIONS_FEMALE, FRONT_REGIONS_FEMALE, BODY_GROUPS, BODY_HEIGHT, BODY_WIDTH, FRONT_OUTLINE, FRONT_REGIONS, GROUP_REGIONS, RUNNER_OUTLINE, RUNNER_REGIONS, RUNNER_VIEW, activationsFromCounts, bodySvgString, groupParticipation, levelOf, mirrorPath, regionActivations, regionPath, sideValue } from '../../mobile/src/run/bodyMap';
 import { BODY_VIEWS_BY_SEX, RUNNER_BY_SEX } from '../../mobile/src/run/bodyMap';
 import { bodySexOf } from '../../mobile/src/run/bodySex';
 import { GYM_EXERCISE_GROUP } from '../../mobile/src/run/gymGroups';
@@ -15,7 +15,7 @@ describe('tabela de grupos do aplicativo x biblioteca de exercicios', () => {
 
 describe('desenho do corpo', () => {
   const numbers = (d: string) => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
-  const allRegions = [...FRONT_REGIONS, ...BACK_REGIONS];
+  const allRegions = [...FRONT_REGIONS, ...BACK_REGIONS, ...FRONT_REGIONS_FEMALE, ...BACK_REGIONS_FEMALE];
   it('espelhar duas vezes devolve o caminho original e o eixo central fica fixo', () => {
     const d = 'M 130 92 C 146 88 165 96 167 116 L 100 84 Z';
     expect(mirrorPath(mirrorPath(d))).toBe(d);
@@ -23,7 +23,7 @@ describe('desenho do corpo', () => {
     expect(mirrorPath('M 130 92')).toBe('M 70 92');
   });
   it('cada vista tem um contorno continuo e fechado, dentro da figura', () => {
-    for (const outline of [FRONT_OUTLINE, BACK_OUTLINE]) {
+    for (const outline of [FRONT_OUTLINE, BACK_OUTLINE, BODY_VIEWS_BY_SEX.female!.front.outline, BODY_VIEWS_BY_SEX.female!.back.outline]) {
       expect(outline.startsWith('M ')).toBe(true);
       expect(outline.endsWith('Z')).toBe(true);
       expect(outline.match(/M/g)).toHaveLength(1);
@@ -32,11 +32,11 @@ describe('desenho do corpo', () => {
     }
   });
   it('toda regiao e todo contorno cabe na figura; ids sao unicos por vista; so ha comandos absolutos', () => {
-    for (const regions of [FRONT_REGIONS, BACK_REGIONS]) {
+    for (const regions of [FRONT_REGIONS, BACK_REGIONS, FRONT_REGIONS_FEMALE, BACK_REGIONS_FEMALE]) {
       const ids = regions.map((region) => region.id);
       expect(new Set(ids).size).toBe(ids.length);
     }
-    const paths = [FRONT_OUTLINE, BACK_OUTLINE];
+    const paths = [FRONT_OUTLINE, BACK_OUTLINE, ...[BODY_VIEWS_BY_SEX.female!.front.outline, BODY_VIEWS_BY_SEX.female!.back.outline]];
     for (const region of allRegions) for (const side of ['d', 'e'] as const) { const d = regionPath(region, side); if (d) paths.push(d); }
     for (const d of paths) {
       expect(/[a-z]/.test(d)).toBe(false);
@@ -131,6 +131,21 @@ describe('strengthShareData', () => {
 });
 
 describe('silhueta do corredor (Fortalecimento para corredores)', () => {
+  it('a corredora tambem cabe na figura e e um caminho fechado de curvas', () => {
+    const art = RUNNER_BY_SEX.female!;
+    const nums = (d: string) => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    for (const d of [art.outline, ...art.regions]) {
+      expect(d.startsWith('M ') && d.endsWith('Z')).toBe(true);
+      expect(/[a-z]/.test(d)).toBe(false);
+      const values = nums(d.replace(/[MCZ]/g, ' '));
+      for (let i = 0; i < values.length; i += 2) {
+        expect(values[i]).toBeGreaterThanOrEqual(0);
+        expect(values[i]).toBeLessThanOrEqual(art.view.width);
+        expect(values[i + 1]).toBeGreaterThanOrEqual(0);
+        expect(values[i + 1]).toBeLessThanOrEqual(art.view.height);
+      }
+    }
+  });
   const numbers = (d: string) => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
   it('contorno e musculos sao caminhos fechados de curvas, dentro da figura, sem comandos relativos', () => {
     expect(RUNNER_REGIONS.length).toBeGreaterThanOrEqual(10);
@@ -157,10 +172,16 @@ describe('versao da figura por sexo', () => {
     expect(['Feminino', ' feminino ', 'FEMININO'].map(bodySexOf)).toEqual(['female', 'female', 'female']);
     expect(['Masculino', 'prefiro_nao_informar', '', null, undefined, 'outro'].map((v) => bodySexOf(v as string))).toEqual(['male', 'male', 'male', 'male', 'male', 'male']);
   });
-  it('a arte masculina existe; a feminina ainda nao (null), e nunca cai para a do outro sexo', () => {
+  it('as duas artes existem e sao DIFERENTES (a feminina nunca e a masculina reaproveitada)', () => {
     expect(BODY_VIEWS_BY_SEX.male).not.toBeNull();
-    expect(RUNNER_BY_SEX.male).not.toBeNull();
-    expect(BODY_VIEWS_BY_SEX.female).toBeNull();
-    expect(RUNNER_BY_SEX.female).toBeNull();
+    expect(BODY_VIEWS_BY_SEX.female).not.toBeNull();
+    expect(BODY_VIEWS_BY_SEX.female!.front.outline).not.toBe(BODY_VIEWS_BY_SEX.male!.front.outline);
+    expect(BODY_VIEWS_BY_SEX.female!.back.outline).not.toBe(BODY_VIEWS_BY_SEX.male!.back.outline);
+    expect(RUNNER_BY_SEX.male!.outline).not.toBe(RUNNER_BY_SEX.female!.outline);
+    expect(RUNNER_BY_SEX.female!.regions.length).toBeGreaterThanOrEqual(10);
+  });
+  it('a arte feminina tem peito, abdomen, gluteo, coxa e panturrilha; ids do abdomen seguem o padrao', () => {
+    const ids = new Set([...FRONT_REGIONS_FEMALE, ...BACK_REGIONS_FEMALE].map((region) => region.id));
+    for (const id of ['peitoral', 'deltoide', 'biceps', 'reto_abdominal_1', 'reto_abdominal_4', 'obliquos', 'reto_femoral', 'tibial_anterior', 'deltoide_posterior', 'latissimo', 'triceps', 'gluteo_maximo', 'isquiotibiais', 'gastrocnemio']) expect(ids.has(id)).toBe(true);
   });
 });

@@ -4,6 +4,8 @@
 // Intensidade = PARTICIPACAO ESTIMADA pelos exercicios prescritos (quantos exercicios do treino tocam o grupo), nunca ativacao eletromiografica medida.
 
 import { BODY_ART } from './bodyArt';
+import { BODY_ART_FEMALE } from './bodyArtFemale';
+import { RUNNER_ART_FEMALE } from './runnerArtFemale';
 import { RUNNER_ART } from './runnerArt';
 import type { BodySex } from './bodySex';
 
@@ -27,6 +29,9 @@ export type MuscleRegion = { id: string; label: string; group: BodyGroup; d: str
 const asRegions = (list: typeof BODY_ART.front.regions): MuscleRegion[] => list.map((region) => ({ id: region.id, label: region.label, group: region.group as BodyGroup, d: region.d, e: region.e }));
 export const FRONT_REGIONS: MuscleRegion[] = asRegions(BODY_ART.front.regions);
 export const BACK_REGIONS: MuscleRegion[] = asRegions(BODY_ART.back.regions);
+// versao FEMININA (ilustracao de Elton vetorizada): mesmas regioes onde a imagem as mostra; algumas (trapezio, eretores, soleo, antebraco) nao existem nessa arte
+export const FRONT_REGIONS_FEMALE: MuscleRegion[] = asRegions(BODY_ART_FEMALE.front.regions);
+export const BACK_REGIONS_FEMALE: MuscleRegion[] = asRegions(BODY_ART_FEMALE.back.regions);
 export const FRONT_OUTLINE = BODY_ART.front.outline;
 export const BACK_OUTLINE = BODY_ART.back.outline;
 // caminho de uma regiao em um lado ('d' = direita da vista, 'e' = esquerda); null quando aquele lado nao existe no desenho
@@ -39,10 +44,10 @@ export const GROUP_REGIONS: Record<BodyGroup, string[]> = {
   ombros: ['deltoide', 'deltoide_posterior'],
   biceps: ['biceps'],
   triceps: ['triceps'],
-  core: ['reto_abdominal_1', 'reto_abdominal_2', 'reto_abdominal_3', 'obliquos', 'eretores'],
+  core: ['reto_abdominal_1', 'reto_abdominal_2', 'reto_abdominal_3', 'reto_abdominal_4', 'obliquos', 'eretores'],
   quadril: ['adutores'],
   gluteos: ['gluteo_maximo'],
-  quadriceps: ['reto_femoral', 'vasto_lateral'],
+  quadriceps: ['reto_femoral', 'vasto_lateral', 'vasto_medial'],
   posterior: ['isquiotibiais'],
   panturrilha: ['tibial_anterior', 'gastrocnemio', 'soleo'],
 };
@@ -93,8 +98,9 @@ export const BODY_VIEWS = {
 } as const;
 export type BodyView = keyof typeof BODY_VIEWS;
 export type BodyViews = typeof BODY_VIEWS;
-// Arte por sexo. A masculina e' a ilustracao ja vetorizada; a FEMININA ainda nao existe (null): sem ela o cartao mostra so' o texto, nunca um corpo do outro sexo.
-export const BODY_VIEWS_BY_SEX: Record<BodySex, BodyViews | null> = { male: BODY_VIEWS, female: null };
+// Arte por sexo: as duas sao ilustracoes de Elton vetorizadas. Se algum dia faltar a de um sexo (null), o cartao mostra so' o texto, nunca um corpo do outro sexo.
+export const BODY_VIEWS_FEMALE: BodyViews = { front: { outline: BODY_ART_FEMALE.front.outline, regions: FRONT_REGIONS_FEMALE }, back: { outline: BODY_ART_FEMALE.back.outline, regions: BACK_REGIONS_FEMALE } };
+export const BODY_VIEWS_BY_SEX: Record<BodySex, BodyViews | null> = { male: BODY_VIEWS, female: BODY_VIEWS_FEMALE };
 export const regionGroupsInView = (view: BodyView): Set<BodyGroup> => new Set(BODY_VIEWS[view].regions.map((region) => region.group));
 
 // ---------- Cores (identidade Panzeri Run) ----------
@@ -113,12 +119,13 @@ export const BRAND_SYMBOL: string[] = [
 ];
 
 // SVG completo (frente + costas) para previa e testes. `activations` por regiao (0..100). `idPrefix` evita choque de ids de gradiente quando ha varios SVGs na mesma pagina.
-export function bodySvgString(activations: MuscleActivations, options: { theme?: BodyThemeName; background?: string; idPrefix?: string; showLogo?: boolean } = {}): string {
+export function bodySvgString(activations: MuscleActivations, options: { theme?: BodyThemeName; background?: string; idPrefix?: string; showLogo?: boolean; sex?: BodySex } = {}): string {
   const t = BODY_THEME[options.theme ?? 'dark'];
+  const views = BODY_VIEWS_BY_SEX[options.sex ?? 'male'] ?? BODY_VIEWS;
   const p = options.idPrefix ?? 'mb';
-  const defs = `<defs><linearGradient id="${p}-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.bodyTop}"/><stop offset="1" stop-color="${t.bodyBottom}"/></linearGradient><clipPath id="${p}-clip-front"><path d="${FRONT_OUTLINE}"/></clipPath><clipPath id="${p}-clip-back"><path d="${BACK_OUTLINE}"/></clipPath><radialGradient id="${p}-lime" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#E6FF8A"/><stop offset="0.45" stop-color="${t.lime}"/><stop offset="1" stop-color="${t.limeDeep}"/></radialGradient></defs>`;
+  const defs = `<defs><linearGradient id="${p}-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.bodyTop}"/><stop offset="1" stop-color="${t.bodyBottom}"/></linearGradient><clipPath id="${p}-clip-front"><path d="${views.front.outline}"/></clipPath><clipPath id="${p}-clip-back"><path d="${views.back.outline}"/></clipPath><radialGradient id="${p}-lime" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#E6FF8A"/><stop offset="0.45" stop-color="${t.lime}"/><stop offset="1" stop-color="${t.limeDeep}"/></radialGradient></defs>`;
   const layer = (name: BodyView, offsetX: number) => {
-    const view = BODY_VIEWS[name];
+    const view = views[name];
     const draw = (cb: (d: string, level: MuscleLevel) => string) => view.regions.map((region) => (['d', 'e'] as const).map((side) => { const d = regionPath(region, side); return d ? cb(d, levelOf(sideValue(activations, region.id, side))) : ''; }).join('')).join('');
     return `<g transform="translate(${offsetX},${options.showLogo ? 52 : 14})">`
       + `<path d="${view.outline}" fill="none" stroke="${t.edge}" stroke-opacity="${t.edgeOpacity * 0.45}" stroke-width="6" stroke-linejoin="round"/>`
@@ -139,4 +146,4 @@ export const RUNNER_VIEW = { width: RUNNER_ART.width, height: RUNNER_ART.height 
 export const RUNNER_OUTLINE = RUNNER_ART.outline;
 export const RUNNER_REGIONS: string[] = RUNNER_ART.regions;
 export type RunnerArt = { view: { width: number; height: number }; outline: string; regions: string[] };
-export const RUNNER_BY_SEX: Record<BodySex, RunnerArt | null> = { male: { view: RUNNER_VIEW, outline: RUNNER_OUTLINE, regions: RUNNER_REGIONS }, female: null };
+export const RUNNER_BY_SEX: Record<BodySex, RunnerArt | null> = { male: { view: RUNNER_VIEW, outline: RUNNER_OUTLINE, regions: RUNNER_REGIONS }, female: { view: { width: RUNNER_ART_FEMALE.width, height: RUNNER_ART_FEMALE.height }, outline: RUNNER_ART_FEMALE.outline, regions: RUNNER_ART_FEMALE.regions } };
