@@ -1,4 +1,4 @@
-import { boundsOf, cardStats, cumulativeDistances, formatDurationSec, projectToBox, replayPosition, replayStats, routeFromRecording, splitsFromRoute, type RouteData, type RoutePoint } from '../../mobile/src/run/route';
+import { boundsOf, cardStats, cumulativeDistances, formatDurationSec, projectToBox, replayPosition, bearingDeg, replayCamera, replayStats, routeFromRecording, splitsFromRoute, type RouteData, type RoutePoint } from '../../mobile/src/run/route';
 import { applyPoints, finishRun, startRun } from '../../mobile/src/run/engine';
 import type { TrackPoint } from '../../mobile/src/run/activity';
 
@@ -139,5 +139,34 @@ describe('parciais por km do percurso (cartao "Ritmo por km", 01/12/2026)', () =
     const tiny = Array.from({ length: 11 }, (_, i) => ({ t: i * 30, lat: -19.9 + i * 100 * 0.000009, lon: -43.9, alt: null, d: i * 100 }));
     tiny.push({ t: 303, lat: -19.9 + 1050 * 0.000009, lon: -43.9, alt: null, d: 1050 } as never);
     expect(splitsFromRoute(base({ distanceKm: 1.05, points: tiny })).map((s) => s.partial)).toEqual([false]); // 50 m restantes nao viram parcial
+  });
+});
+
+describe('camera do replay em 3D (01/12/2026)', () => {
+  const origin = { lat: -19.9, lon: -43.9 };
+  it('a direcao entre dois pontos: norte 0, leste 90, sul 180, oeste 270', () => {
+    expect(Math.round(bearingDeg(origin, { lat: -19.89, lon: -43.9 }))).toBe(0);
+    expect(Math.round(bearingDeg(origin, { lat: -19.9, lon: -43.89 }))).toBe(90);
+    expect(Math.round(bearingDeg(origin, { lat: -19.91, lon: -43.9 }))).toBe(180);
+    expect(Math.round(bearingDeg(origin, { lat: -19.9, lon: -43.91 }))).toBe(270);
+  });
+  it('segue a direcao dos proximos 15 s: corrida para o norte aponta 0; depois da curva para o leste aponta 90', () => {
+    // t 0..60 s: 1 ponto a cada 5 s; ate 30 s para o norte, depois para o leste
+    const pts: RoutePoint[] = Array.from({ length: 13 }, (_, i) => (i <= 6 ? { t: i * 5, lat: origin.lat + i * 0.00005, lon: origin.lon, alt: null } : { t: i * 5, lat: origin.lat + 6 * 0.00005, lon: origin.lon + (i - 6) * 0.00005, alt: null }));
+    expect(Math.round(replayCamera(pts, 0.1)!.heading!)).toBe(0); // t = 6 s: ainda indo para o norte
+    expect(Math.round(replayCamera(pts, 0.8)!.heading!)).toBe(90); // t = 48 s: so' leste pela frente
+  });
+  it('a media suaviza: perto da curva a direcao fica entre as duas, nunca gira de uma vez', () => {
+    const pts: RoutePoint[] = Array.from({ length: 13 }, (_, i) => (i <= 6 ? { t: i * 5, lat: origin.lat + i * 0.00005, lon: origin.lon, alt: null } : { t: i * 5, lat: origin.lat + 6 * 0.00005, lon: origin.lon + (i - 6) * 0.00005, alt: null }));
+    const heading = replayCamera(pts, 0.4)!.heading!; // t = 24 s: 6 s de norte e 9 s de leste pela frente
+    expect(heading).toBeGreaterThan(20);
+    expect(heading).toBeLessThan(80);
+  });
+  it('parado (pontos a menos de 2 m) ou no fim do percurso nao define direcao: heading null (quem chama mantem a ultima)', () => {
+    const still: RoutePoint[] = Array.from({ length: 6 }, (_, i) => ({ t: i * 5, lat: origin.lat, lon: origin.lon, alt: null }));
+    expect(replayCamera(still, 0.5)!.heading).toBeNull();
+    const run: RoutePoint[] = Array.from({ length: 6 }, (_, i) => ({ t: i * 5, lat: origin.lat + i * 0.0001, lon: origin.lon, alt: null }));
+    expect(replayCamera(run, 1)!.heading).toBeNull();
+    expect(replayCamera([], 0.5)).toBeNull();
   });
 });

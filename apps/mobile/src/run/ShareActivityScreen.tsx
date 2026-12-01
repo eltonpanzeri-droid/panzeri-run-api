@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { Text } from '../PtText';
 import { RouteMap, ROUTE_COLOR } from './RouteMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { RouteData, RouteSplit, cardStats, formatDurationSec, replayPosition, replayStats, splitsFromRoute } from './route';
+import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayPosition, replayStats, splitsFromRoute } from './route';
 
 // Cartao de compartilhamento e replay do trajeto (21/11/2026, Elton): qualquer treino com percurso (gravado no Panzeri Run ou vindo de um relogio) vira um cartao com a marca do Panzeri Run para a aluna
 // postar onde quiser. O mapa mostra o percurso do inicio ao fim, exatamente como foi (nenhum trecho e' escondido). Credito do fabricante so' onde ele exige (Garmin: "Garmin [modelo]"; Polar), em toda imagem.
@@ -250,6 +250,9 @@ function Replay({ route, onClose, top }: { route: RouteData; onClose: () => void
   const [seconds, setSeconds] = useState<15 | 30>(15);
   const [fraction, setFraction] = useState(0);
   const [running, setRunning] = useState(false);
+  // Vista 3D (01/12/2026): so' onde ha' mapa nativo (iPhone; no Android depende da chave do Google Maps). Padrao: de cima.
+  const [view3d, setView3d] = useState(false);
+  const lastHeading = useRef(0);
   const startedAt = useRef(0);
   const stats = cardStats(route);
 
@@ -267,6 +270,11 @@ function Replay({ route, onClose, top }: { route: RouteData; onClose: () => void
   const position = replayPosition(route.points, fraction);
   // Relogio ao vivo: enquanto o replay anda, tempo, distancia, ritmo do momento e frequencia cardiaca acompanham a posicao no trajeto. Parado no inicio ou no fim, mostra o resumo do treino.
   const live = replayStats(route, fraction);
+  // camera atualizada a cada ~0,4 s (nao a cada 50 ms): mais suave e mais leve no aparelho
+  const steppedFraction = Math.round(fraction * seconds * 2.5) / (seconds * 2.5);
+  const camera = view3d && running ? replayCamera(route.points, steppedFraction) : null;
+  if (camera?.heading != null) lastHeading.current = camera.heading;
+  const camera3d = camera ? { lat: camera.lat, lon: camera.lon, heading: lastHeading.current } : null;
   const showLive = fraction > 0 && fraction < 1;
   const paceText = (sec: number | null) => (sec == null ? '--' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}/km`);
   const hrValues = route.points.filter((p) => typeof p.hr === 'number').map((p) => p.hr as number);
@@ -281,7 +289,7 @@ function Replay({ route, onClose, top }: { route: RouteData; onClose: () => void
         <Text style={styles.cardDate}>{stats.date}</Text>
       </View>
       <Text style={[styles.bigNumber, styles.tabular]}>{showLive ? (live.distanceKm ?? 0).toFixed(2).replace('.', ',') : stats.distance}<Text style={styles.bigUnit}> km</Text></Text>
-      <RouteMap points={route.points} height={420} upTo={fraction} marker={position && fraction > 0 && fraction < 1 ? { lat: position.lat, lon: position.lon } : null} />
+      <RouteMap points={route.points} height={420} camera3d={camera3d} upTo={fraction} marker={position && fraction > 0 && fraction < 1 ? { lat: position.lat, lon: position.lon } : null} />
       <View style={styles.stats}>
         <View><Text style={[styles.statValue, styles.tabular]}>{showLive ? formatDurationSec(live.elapsedSec) : stats.time}</Text><Text style={styles.statLabel}>TEMPO</Text></View>
         <View><Text style={[styles.statValue, styles.tabular]}>{showLive ? paceText(live.paceSecondsKm) : stats.pace}</Text><Text style={styles.statLabel}>RITMO</Text></View>
@@ -290,6 +298,12 @@ function Replay({ route, onClose, top }: { route: RouteData; onClose: () => void
       {sourceLine(route) ? <Text style={styles.attribution}>{sourceLine(route)}</Text> : null}
       {!running ? (
         <View style={styles.controls}>
+          {Platform.OS === 'ios' ? (
+            <View style={styles.row}>
+              <Pressable style={[styles.chip, !view3d && styles.chipOn]} onPress={() => setView3d(false)}><Text style={[styles.chipText, !view3d && styles.chipTextOn]}>DE CIMA</Text></Pressable>
+              <Pressable style={[styles.chip, view3d && styles.chipOn]} onPress={() => setView3d(true)}><Text style={[styles.chipText, view3d && styles.chipTextOn]}>VISTA 3D</Text></Pressable>
+            </View>
+          ) : null}
           <View style={styles.row}>
             <Pressable style={[styles.chip, seconds === 15 && styles.chipOn]} onPress={() => setSeconds(15)}><Text style={[styles.chipText, seconds === 15 && styles.chipTextOn]}>15 SEG</Text></Pressable>
             <Pressable style={[styles.chip, seconds === 30 && styles.chipOn]} onPress={() => setSeconds(30)}><Text style={[styles.chipText, seconds === 30 && styles.chipTextOn]}>30 SEG</Text></Pressable>

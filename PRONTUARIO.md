@@ -4810,3 +4810,6 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 
 ### 01/12/2026 — Bloco B: "Como você está?" em 4 partes (feito) e modelos de cartão (parcial)
 - Áreas Sono/Bem-estar/Aderência com situação, como interfere, listas por tema e números numa frase; cartões "Ritmo por km" e "Prescrito × realizado" no Compartilhar (exigem build). Restam: cartões de musculação/fortalecimento (arte), replay 3D, vídeo do replay, Apple Saúde, GPS, carrossel, chave do Google Maps (por último). Detalhes na FILA.
+
+### 01/12/2026 — Replay em 3D (iPhone) feito; vídeo do replay, Apple Saúde e GPS apurados
+- Replay 3D com câmera inclinada seguindo o corredor (Apple Maps; Android depende da chave do Google Maps). Vídeo do replay: adiado por exigir biblioteca nativa nova (risco de build e de 16 KB). Percurso do Apple Saúde: já implementado (só validar). GPS: precisa de pista medida. Detalhes na FILA.

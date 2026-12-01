@@ -16,15 +16,16 @@ type Props = {
   onReady?: () => void; // mapa carregado (o cartao so' pode ser capturado depois disso)
   forceSketch?: boolean; // desenho sem mapa (cartao "sem fundo")
   lineColor?: string;
+  camera3d?: { lat: number; lon: number; heading: number } | null; // replay em 3D (so' com o mapa nativo)
 };
 
 const useNativeMap = Platform.OS === 'ios';
 
-export function RouteMap({ points, height, upTo = 1, marker = null, onReady, forceSketch = false, lineColor = ROUTE_COLOR }: Props) {
+export function RouteMap({ points, height, upTo = 1, marker = null, onReady, forceSketch = false, lineColor = ROUTE_COLOR, camera3d = null }: Props) {
   const drawn = useMemo(() => points.slice(0, Math.max(2, Math.ceil(points.length * Math.min(1, Math.max(0, upTo))))), [points, upTo]);
   if (points.length === 0) return <View style={[styles.empty, { height }]} />;
   if (!useNativeMap || forceSketch) return <Sketch points={points} drawn={drawn} marker={marker} height={height} lineColor={lineColor} onReady={onReady} />;
-  return <NativeMap points={points} drawn={drawn} marker={marker} height={height} lineColor={lineColor} onReady={onReady} />;
+  return <NativeMap points={points} drawn={drawn} marker={marker} height={height} lineColor={lineColor} onReady={onReady} camera3d={camera3d} />;
 }
 
 function Sketch({ points, drawn, marker, height, lineColor, onReady }: { points: RoutePoint[]; drawn: RoutePoint[]; marker: { lat: number; lon: number } | null; height: number; lineColor: string; onReady?: () => void }) {

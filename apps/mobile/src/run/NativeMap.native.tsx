@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { RoutePoint } from './route';
 
 // Mapa nativo (Apple Mapas no iPhone). 22/11/2026: separado em arquivo `.native` porque `react-native-maps` nao existe na web e quebrava a compilacao do PWA (deploys do panzeri-run-app falharam). Na web vale NativeMap.tsx (nunca usado).
 const ROUTE_DOT = '#2DD4BF';
 
-export function NativeMap({ points, drawn, marker, height, lineColor, onReady }: { points: RoutePoint[]; drawn: RoutePoint[]; marker: { lat: number; lon: number } | null; height: number; lineColor: string; onReady?: () => void }) {
+export function NativeMap({ points, drawn, marker, height, lineColor, onReady, camera3d = null }: { points: RoutePoint[]; drawn: RoutePoint[]; marker: { lat: number; lon: number } | null; height: number; lineColor: string; onReady?: () => void; camera3d?: { lat: number; lon: number; heading: number } | null }) {
   const ref = useRef<MapView>(null);
   const coordinates = useMemo(() => points.map((p) => ({ latitude: p.lat, longitude: p.lon })), [points]);
   const drawnCoordinates = useMemo(() => drawn.map((p) => ({ latitude: p.lat, longitude: p.lon })), [drawn]);
@@ -14,6 +15,18 @@ export function NativeMap({ points, drawn, marker, height, lineColor, onReady }:
     ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: 40, right: 40, bottom: 40, left: 40 }, animated: false });
   }, [coordinates]);
   useEffect(() => { fit(); }, [fit]);
+  // Replay em 3D (01/12/2026): camera inclinada seguindo o corredor (altitude para o Apple Maps, zoom para o Google Maps). Ao sair do 3D (ou ao fim do replay), volta ao enquadramento do percurso inteiro.
+  const was3d = useRef(false);
+  useEffect(() => {
+    if (camera3d) {
+      was3d.current = true;
+      ref.current?.animateCamera({ center: { latitude: camera3d.lat, longitude: camera3d.lon }, heading: camera3d.heading, pitch: 60, altitude: 450, zoom: 17 }, { duration: 450 });
+    } else if (was3d.current) {
+      was3d.current = false;
+      ref.current?.animateCamera({ pitch: 0, heading: 0 }, { duration: 300 });
+      setTimeout(fit, 350);
+    }
+  }, [camera3d, fit]);
   return (
     <View style={{ height, borderRadius: 16, overflow: 'hidden' }} pointerEvents="none" collapsable={false}>
       <MapView
@@ -22,12 +35,12 @@ export function NativeMap({ points, drawn, marker, height, lineColor, onReady }:
         initialRegion={{ latitude: coordinates[0].latitude, longitude: coordinates[0].longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }}
       >
         <Polyline coordinates={drawnCoordinates} strokeColor={lineColor} strokeWidth={5} lineCap="round" lineJoin="round" />
-        {marker ? <Marker coordinate={{ latitude: marker.lat, longitude: marker.lon }} anchor={{ x: 0.5, y: 0.5 }}><View style={styles.dot} /></Marker> : null}
+        {marker ? <Marker coordinate={{ latitude: marker.lat, longitude: marker.lon }} anchor={{ x: 0.5, y: 0.5 }}><View style={styles.runner}><Ionicons name="walk" size={16} color="#052E2B" /></View></Marker> : null}
       </MapView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  dot: { width: 16, height: 16, borderRadius: 8, backgroundColor: ROUTE_DOT, borderWidth: 3, borderColor: '#FFFFFF' },
+  runner: { width: 28, height: 28, borderRadius: 14, backgroundColor: ROUTE_DOT, borderWidth: 3, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
 });

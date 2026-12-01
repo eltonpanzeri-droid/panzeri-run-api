@@ -166,6 +166,32 @@ export function splitsFromRoute(route: Pick<RouteData, 'points' | 'distanceKm'>)
   return out;
 }
 
+// Camera do replay em 3D (01/12/2026): onde a camera olha e PARA ONDE (direcao). A direcao e' a media circular dos trechos dos proximos 15 s do treino, para a camera nao girar bruscamente em curva ou em ruido de GPS.
+// Sem trecho suficiente a frente (parado, fim do percurso) devolve heading null: quem chama mantem a ultima direcao. Funcao pura.
+export const bearingDeg = (from: { lat: number; lon: number }, to: { lat: number; lon: number }): number => {
+  const rad = Math.PI / 180;
+  const dLon = (to.lon - from.lon) * rad;
+  const y = Math.sin(dLon) * Math.cos(to.lat * rad);
+  const x = Math.cos(from.lat * rad) * Math.sin(to.lat * rad) - Math.sin(from.lat * rad) * Math.cos(to.lat * rad) * Math.cos(dLon);
+  return (Math.atan2(y, x) / rad + 360) % 360;
+};
+export function replayCamera(points: RoutePoint[], fraction: number): { lat: number; lon: number; heading: number | null } | null {
+  const position = replayPosition(points, fraction);
+  if (!position) return null;
+  const start = points[0].t;
+  const total = points[points.length - 1].t - start;
+  const target = start + Math.min(1, Math.max(0, fraction)) * total;
+  const ahead = points.filter((point) => point.t >= target && point.t <= target + 15);
+  let sx = 0; let sy = 0; let used = 0;
+  for (let i = 1; i < ahead.length; i += 1) {
+    if (distanceMetersBetween(ahead[i - 1], ahead[i]) < 2) continue; // trecho parado/ruido nao define direcao
+    const angle = bearingDeg(ahead[i - 1], ahead[i]) * (Math.PI / 180);
+    sx += Math.cos(angle); sy += Math.sin(angle); used += 1;
+  }
+  return { lat: position.lat, lon: position.lon, heading: used > 0 ? (Math.atan2(sy, sx) * (180 / Math.PI) + 360) % 360 : null };
+}
+const distanceMetersBetween = (a: { lat: number; lon: number }, b: { lat: number; lon: number }): number => haversine(a, b);
+
 // Percurso do treino recem-gravado no Panzeri Run (ainda no celular), no mesmo formato do que o servidor devolve.
 export function routeFromRecording(state: RunState, points: RecordedPoint[], utcOffsetMinutes: number): RouteData {
   const duration = Math.round(timerMs(state, state.endedAt ?? state.startedAt) / 1000);
