@@ -1,0 +1,113 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { captureRef } from 'react-native-view-shot';
+import * as Sharing from 'expo-sharing';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from '../PtText';
+import { BodyMapSvg, LungeFigure } from './BodyMapSvg';
+import { BRAND_SYMBOL } from './bodyMap';
+import { ShareExercise, strengthShareData } from './strengthShare';
+
+// Cartao de compartilhar da MUSCULACAO (01/12/2026, ordem de Elton): corpo (frente e costas, arte original do Panzeri Run) com os musculos trabalhados em verde-limao, vindos da biblioteca de exercicios do proprio treino.
+// COM FUNDO (azul-marinho) e SEM FUNDO (figurinha, contorno forte para ler sobre foto). Compartilhar e' um ato da aluna; nada e' publicado pelo Panzeri Run.
+const LIME = '#B8F23A';
+const NAVY = '#071827';
+const CARD_WIDTH = 340;
+type Variant = 'dark' | 'clear';
+
+// kind 'gym' = musculacao (corpo com os musculos do treino); 'runner' = Fortalecimento para corredores (silhueta de afundo e a lista dos exercicios).
+export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, kind = 'gym', onClose }: { title: string; dateLabel: string; exercises: ShareExercise[]; durationMin?: number | null; kind?: 'gym' | 'runner'; onClose: () => void }) {
+  const [variant, setVariant] = useState<Variant>('dark');
+  const [canShare, setCanShare] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const cardRef = useRef<View>(null);
+  const insets = useSafeAreaInsets();
+  const data = strengthShareData(exercises);
+  useEffect(() => { void Sharing.isAvailableAsync().then(setCanShare).catch(() => setCanShare(false)); }, []);
+
+  const share = async () => {
+    if (!cardRef.current || busy) return;
+    setBusy(true); setMessage(null);
+    try {
+      const uri = await captureRef(cardRef, { format: 'png', quality: 1, result: 'tmpfile' });
+      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Compartilhar treino' });
+    } catch { setMessage('Não consegui gerar a imagem agora. Tente de novo.'); } finally { setBusy(false); }
+  };
+
+  const clear = variant === 'clear';
+  const shadow = clear ? styles.onClearShadow : undefined;
+  return (
+    <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
+      <View style={styles.row}>
+        <Pressable style={[styles.chip, variant === 'dark' && styles.chipOn]} onPress={() => setVariant('dark')}><Text style={[styles.chipText, variant === 'dark' && styles.chipTextOn]}>COM FUNDO</Text></Pressable>
+        <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
+      </View>
+      <View style={clear ? styles.checker : undefined}>
+        <View ref={cardRef} collapsable={false} style={[styles.card, clear ? styles.cardClear : styles.cardDark]}>
+          <View style={styles.cardHead}>
+            <View style={styles.brand}>
+              <Svg width={26} height={26} viewBox="20 20 200 200">{BRAND_SYMBOL.map((d) => <Path key={d} d={d} fill={LIME} />)}</Svg>
+              <Text style={[styles.brandText, shadow]}>PANZERI <Text style={styles.brandLime}>RUN</Text></Text>
+            </View>
+            <Text style={[styles.cardDate, clear && styles.onClearMuted]}>{dateLabel}</Text>
+          </View>
+          <Text style={[styles.kind, shadow]}>{kind === 'runner' ? 'FORTALECIMENTO' : 'MUSCULAÇÃO'}</Text>
+          <Text style={[styles.title, clear && styles.onClearMuted]} numberOfLines={2}>{title}</Text>
+          <View style={styles.bodyWrap}>{kind === 'runner' ? <LungeFigure theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} /> : <BodyMapSvg intensity={data.intensity} theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} />}</View>
+          {kind === 'runner'
+            ? <Text style={[styles.groups, shadow]}>{exercises.slice(0, 4).map((exercise) => exercise.name).join(' · ').toUpperCase()}{exercises.length > 4 ? ` · +${exercises.length - 4}` : ''}</Text>
+            : data.labels.length > 0 ? <Text style={[styles.groups, shadow]}>{data.labels.join(' · ').toUpperCase()}</Text> : null}
+          <View style={styles.stats}>
+            <View><Text style={[styles.statValue, shadow]}>{data.exerciseCount}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>EXERCÍCIOS</Text></View>
+            <View><Text style={[styles.statValue, shadow]}>{data.totalSets > 0 ? data.totalSets : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>SÉRIES</Text></View>
+            <View><Text style={[styles.statValue, shadow]}>{durationMin ? `${durationMin} min` : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>DURAÇÃO</Text></View>
+          </View>
+        </View>
+      </View>
+      {canShare ? (
+        <Pressable style={[styles.primary, busy && styles.disabled]} disabled={busy} onPress={() => void share()} accessibilityRole="button">
+          {busy ? <ActivityIndicator color="#0B3D5C" /> : null}
+          <Text style={styles.primaryText}>Compartilhar</Text>
+        </Pressable>
+      ) : null}
+      {message ? <Text style={styles.hint}>{message}</Text> : null}
+      <Pressable style={styles.link} onPress={onClose}><Text style={styles.linkText}>Fechar</Text></Pressable>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: NAVY },
+  pageContent: { padding: 16, gap: 14, alignItems: 'center' },
+  hint: { color: '#94A3B8', fontSize: 12, textAlign: 'center' },
+  row: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
+  chip: { borderWidth: 1, borderColor: '#475569', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 16 },
+  chipOn: { backgroundColor: LIME, borderColor: LIME },
+  chipText: { color: '#CBD5E1', fontSize: 12, fontWeight: '800', letterSpacing: 1 },
+  chipTextOn: { color: '#1F2D05' },
+  primary: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: LIME, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 32, alignSelf: 'stretch' },
+  primaryText: { color: '#1F2D05', fontWeight: '800', fontSize: 16 },
+  link: { paddingVertical: 8 },
+  linkText: { color: '#93C5FD', fontWeight: '700', fontSize: 15 },
+  disabled: { opacity: 0.5 },
+  checker: { backgroundColor: '#475569', borderRadius: 24, padding: 6 },
+  card: { width: CARD_WIDTH, borderRadius: 24, padding: 22, gap: 10 },
+  cardDark: { backgroundColor: NAVY, borderWidth: 1, borderColor: '#1E3A5F' },
+  cardClear: { backgroundColor: 'transparent' },
+  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800', fontStyle: 'italic', letterSpacing: 1 },
+  brandLime: { color: LIME },
+  cardDate: { color: '#CBD5E1', fontSize: 13, fontWeight: '700' },
+  kind: { color: LIME, fontSize: 30, fontWeight: '800', letterSpacing: 2 },
+  title: { color: '#E2E8F0', fontSize: 15, fontWeight: '700' },
+  bodyWrap: { alignItems: 'center' },
+  groups: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 1.5, textAlign: 'center' },
+  stats: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  statValue: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
+  statLabel: { color: '#CBD5E1', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
+  onClearMuted: { color: '#F1F5F9', textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  onClearShadow: { textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+});

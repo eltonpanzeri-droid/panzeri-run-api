@@ -53,6 +53,8 @@ import { NotificationPreferencesScreen } from './src/notificationPreferences/Not
 import { RunScreen, type RunSessionInput } from './src/run/RunScreen';
 import { ExtraWorkoutBuilder } from './src/run/ExtraWorkoutBuilder';
 import { ShareActivityScreen } from './src/run/ShareActivityScreen';
+import { StrengthShareScreen } from './src/run/StrengthShareScreen';
+import { strengthShareData } from './src/run/strengthShare';
 import { RecordingChoiceCard, type RecordingChoiceView } from './src/run/RecordingChoiceCard';
 import type { StoredRunStructure } from './src/run/prescription';
 import { formatCpfInput, formatPhoneInput, onlyDigits, shortSignupProblem } from './src/signup/shortSignup';
@@ -12288,6 +12290,7 @@ function SessionPrescription({
       <StrengthExerciseList
         category={structure.category}
         exercises={structure.exercises ?? []}
+        shareInfo={{ title: session.title, dateLabel: session.date, durationMin: session.durationMin ?? null }}
         exerciseFeedback={exerciseFeedback}
         onExerciseFeedbackChange={onExerciseFeedbackChange}
         feedbackLocked={feedbackLocked}
@@ -12412,12 +12415,15 @@ function SessionPrescription({
 function StrengthExerciseList({
   category,
   exercises,
+  shareInfo,
   exerciseFeedback,
   onExerciseFeedbackChange,
   feedbackLocked,
 }: {
   category?: string;
   exercises: NonNullable<Extract<SessionStructure, { type: 'strength' }>['exercises']>;
+  // 01/12/2026: cartao de compartilhar da musculacao (corpo com os musculos do treino); so' aparece quando algum exercicio tem grupo conhecido na biblioteca.
+  shareInfo?: { title: string; dateLabel: string; durationMin: number | null };
   // 08/09: feedback inline por exercicio — kg + Otimo/Ok/Dificil aparecem dentro do proprio
   // exercicio expandido, nao numa secao separada la embaixo do formulario (pedido do treinador).
   exerciseFeedback?: Array<{ name: string; loadKg: string; satisfaction: string }>;
@@ -12425,6 +12431,9 @@ function StrengthExerciseList({
   feedbackLocked?: boolean;
 }) {
   const [openExercise, setOpenExercise] = useState<number | null>(null);
+  const [sharingStrength, setSharingStrength] = useState(false);
+  const isRunnerStrength = category === 'Fortalecimento para corredores';
+  const canShareStrength = Boolean(shareInfo) && (isRunnerStrength ? exercises.length > 0 : strengthShareData(exercises).groups.length > 0);
   const hasFeedback = Boolean(onExerciseFeedbackChange);
   return (
     <View style={styles.prescriptionBox}>
@@ -12433,6 +12442,16 @@ function StrengthExerciseList({
         <Text style={styles.strengthHeaderText}>Exercícios</Text>
         <Text style={styles.strengthHeaderText}>{exercises.length} itens</Text>
       </View>
+      {canShareStrength ? (
+        <Pressable onPress={() => setSharingStrength(true)} style={{ alignSelf: 'flex-start', paddingVertical: 6 }} accessibilityRole="button" accessibilityLabel="Compartilhar este treino de musculação">
+          <Text style={{ fontSize: 13, fontWeight: '700', color: '#1769AA' }}>Compartilhar treino ›</Text>
+        </Pressable>
+      ) : null}
+      {shareInfo ? (
+        <Modal visible={sharingStrength} animationType="slide" onRequestClose={() => setSharingStrength(false)}>
+          {sharingStrength ? <StrengthShareScreen title={shareInfo.title} dateLabel={shareInfo.dateLabel} durationMin={shareInfo.durationMin} exercises={exercises} kind={isRunnerStrength ? 'runner' : 'gym'} onClose={() => setSharingStrength(false)} /> : null}
+        </Modal>
+      ) : null}
       {exercises.map((exercise, index) => {
         const isOpen = openExercise === index;
         const fb = hasFeedback
