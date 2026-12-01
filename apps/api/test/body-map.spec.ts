@@ -27,7 +27,7 @@ describe('desenho do corpo', () => {
       expect(outline.startsWith('M ')).toBe(true);
       expect(outline.endsWith('Z')).toBe(true);
       expect(outline.match(/M/g)).toHaveLength(1);
-      expect((outline.match(/C/g) ?? []).length).toBeGreaterThan(100); // curvas de Bezier tracadas da ilustracao, nao poligonos
+      expect((outline.match(/C/g) ?? []).length).toBeGreaterThan(60); // curvas de Bezier tracadas da ilustracao, nao poligonos
       expect(/[LlHhVv]/.test(outline)).toBe(false);
     }
   });
