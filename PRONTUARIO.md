@@ -4804,3 +4804,6 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 
 ### 01/12/2026 — Treino estruturado da aluna segue ao relógio; versão com plataforma no menu
 - `POST /training-plans/structured-extra` + publicadores (COROS/Garmin/Zepp/Wear OS) aceitando só a marca `student_extra` + `source:'student'`; builder com dia e "Salvar na semana e enviar ao relógio". Menu: "versão X ios/android/pwa". Detalhes e riscos na FILA (seção 01/12/2026). Pendente: validar com aluna que use COROS/Garmin; decidir a versão (1.0.7?) no build.
+
+### 01/12/2026 — Ordem de Elton: build ÚNICO, TUDO junto, iPhone = Android
+- Lista fechada registrada na FILA (seção "BUILD ÚNICO iPhone + Android: LISTA FECHADA"), com A) pronto, B) a fazer antes do build, C) paridade e D) dependências externas. Decisão: nada fica para trás; diferenças entre iPhone e Android só as por natureza (Apple Saúde/Watch × Health Connect/Wear OS, cobrança, vibração com tela bloqueada) ou por falta da chave do Google Maps (mapa/3D no Android).
