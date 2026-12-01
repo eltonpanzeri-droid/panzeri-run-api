@@ -2,3 +2,5 @@ Vetorizacao da ilustracao de referencia do mapa muscular (criada por Elton, 01/1
 Ordem: 1_mascaras.py -> 2_segmentos.py -> 3_vetores.py -> 4_gerar_bodyArt.py (gera apps/mobile/src/run/bodyArt.ts).
 Os scripts foram escritos com caminhos absolutos da pasta temporaria da sessao; ajuste a variavel sp e o caminho da imagem (referencia-mapa-muscular.webp, nesta pasta) antes de rodar. Precisa de Python com opencv-python, numpy e scipy.
 Os numeros dos segmentos (seg(29) etc.) em 3_vetores.py dependem da saida de 2_segmentos.py: se mudar a imagem ou os limiares, conferir a numeracao pelas imagens de apoio antes de gerar.
+
+Corredor (cartao do Fortalecimento): referencia-corredor.webp -> corredor_1_inspecao.py, corredor_2_mascaras.py, corredor_3_vetores_e_ts.py (gera src/run/runnerArt.ts). Mesmos cuidados de caminhos acima.

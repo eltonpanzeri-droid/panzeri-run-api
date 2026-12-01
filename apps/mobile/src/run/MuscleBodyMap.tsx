@@ -1,6 +1,6 @@
 import React from 'react';
-import Svg, { ClipPath, Defs, G, Line, LinearGradient, Path, RadialGradient, Stop, Text as SvgText, TSpan } from 'react-native-svg';
-import { BACK_OUTLINE, BODY_THEME, BODY_VIEWS, BRAND_SYMBOL, BodyThemeName, BodyView, FRONT_OUTLINE, MuscleActivations, RUNNER_GROUND_Y, RUNNER_PARTS, RUNNER_SPEED_LINES, levelOf, regionPath, sideValue } from './bodyMap';
+import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Stop, Text as SvgText, TSpan } from 'react-native-svg';
+import { BACK_OUTLINE, BODY_THEME, BODY_VIEWS, BRAND_SYMBOL, BodyThemeName, BodyView, FRONT_OUTLINE, MuscleActivations, RUNNER_OUTLINE, RUNNER_REGIONS, RUNNER_VIEW, levelOf, regionPath, sideValue } from './bodyMap';
 
 // MuscleBodyMap (01/12/2026): mapa muscular do Panzeri Run, frente e costas. O desenho e' a ilustracao de referencia de Elton VETORIZADA (bodyArt.ts): contorno e regioes musculares independentes (direita e esquerda).
 // Muda so' preenchimento, opacidade e brilho conforme o treino. `activations`: id da regiao (as duas laterais) ou id + '_d' / '_e' (so' um lado) -> participacao estimada 0..100 (nunca ativacao eletromiografica medida).
@@ -50,22 +50,23 @@ export function MuscleBodyMap({ activations, theme = 'dark', width, showLogo = f
   );
 }
 
-// Corredor de lado (cartao do Fortalecimento para corredores): mesma paleta do corpo; pernas em verde-limao. Contorno por tras e preenchimento por cima, para as pecas formarem uma silhueta so.
+// Corredor (cartao do Fortalecimento para corredores): a ilustracao de Elton vetorizada. Contorno e corpo translucido; os musculos acesos em verde-limao, com brilho em camada.
 export function RunnerFigure({ theme, width }: { theme: BodyThemeName; width: number }) {
   const t = BODY_THEME[theme];
-  const height = (width * 290) / 300;
+  const height = (width * RUNNER_VIEW.height) / RUNNER_VIEW.width;
   return (
-    <Svg width={width} height={height} viewBox="0 0 300 290" accessibilityLabel="Silhueta de um corredor com as pernas em destaque">
+    <Svg width={width} height={height} viewBox={`0 0 ${RUNNER_VIEW.width} ${RUNNER_VIEW.height}`} accessibilityLabel="Corredor em plena passada com os músculos das pernas e do tronco em destaque">
       <Defs>
         <LinearGradient id="runner-body" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={t.bodyTop} /><Stop offset="1" stopColor={t.bodyBottom} /></LinearGradient>
         <RadialGradient id="runner-lime" cx="0.4" cy="0.35" r="0.8"><Stop offset="0" stopColor="#E6FF8A" /><Stop offset="0.45" stopColor={t.lime} /><Stop offset="1" stopColor={t.limeDeep} /></RadialGradient>
+        <ClipPath id="runner-clip"><Path d={RUNNER_OUTLINE} clipRule="evenodd" /></ClipPath>
       </Defs>
-      {RUNNER_SPEED_LINES.map((line, i) => <Line key={`v${i}`} x1={line[0]} y1={line[1]} x2={line[2]} y2={line[3]} stroke={t.lime} strokeOpacity={0.55 - i * 0.12} strokeWidth={3} strokeLinecap="round" />)}
-      <Line x1={24} y1={RUNNER_GROUND_Y} x2={282} y2={RUNNER_GROUND_Y} stroke={t.edge} strokeOpacity={0.5} strokeWidth={2} strokeLinecap="round" />
-      {RUNNER_PARTS.map((p) => <Path key={`h${p.id}`} d={p.d} fill="none" stroke={t.edge} strokeOpacity={t.edgeOpacity * (p.far ? 0.3 : 0.45)} strokeWidth={6} strokeLinejoin="round" />)}
-      {RUNNER_PARTS.map((p) => <Path key={`b${p.id}`} d={p.d} fill="url(#runner-body)" fillOpacity={t.bodyOpacity * (p.far ? 0.75 : 1) + 0.2} stroke={t.edge} strokeOpacity={t.edgeOpacity * (p.far ? 0.6 : 1)} strokeWidth={1.6} strokeLinejoin="round" />)}
-      {RUNNER_PARTS.filter((p) => p.work).map((p) => <Path key={`g${p.id}`} d={p.d} fill="none" stroke={t.glow} strokeOpacity={p.far ? 0.12 : 0.28} strokeWidth={p.far ? 4 : 7} strokeLinejoin="round" />)}
-      {RUNNER_PARTS.filter((p) => p.work).map((p) => <Path key={`l${p.id}`} d={p.d} fill="url(#runner-lime)" fillOpacity={p.far ? 0.55 : 0.95} stroke={t.lime} strokeOpacity={p.far ? 0.6 : 1} strokeWidth={0.9} strokeLinejoin="round" />)}
+      <Path d={RUNNER_OUTLINE} fill="none" stroke={t.edge} strokeOpacity={t.edgeOpacity * 0.45} strokeWidth={5} strokeLinejoin="round" />
+      <Path d={RUNNER_OUTLINE} fillRule="evenodd" fill="url(#runner-body)" fillOpacity={t.bodyOpacity + 0.1} stroke={t.edge} strokeOpacity={t.edgeOpacity} strokeWidth={1.4} strokeLinejoin="round" />
+      <G clipPath="url(#runner-clip)">
+        {RUNNER_REGIONS.map((d, i) => <Path key={`g${i}`} d={d} fill="none" stroke={t.glow} strokeOpacity={0.28} strokeWidth={5} strokeLinejoin="round" />)}
+        {RUNNER_REGIONS.map((d, i) => <Path key={`l${i}`} d={d} fill="url(#runner-lime)" fillOpacity={0.95} stroke={t.lime} strokeWidth={0.8} strokeLinejoin="round" />)}
+      </G>
     </Svg>
   );
 }
