@@ -80,6 +80,21 @@ export function currentSpeedMps(points: TrackPoint[], now: number, windowMs = 15
   return speed < 0.45 ? 0 : speed;
 }
 
+// Ritmo atual do Iniciar treino (26/11/2026, decisao de Elton): MEDIA numa janela (a mesma da espera do aviso de ritmo), somando os trechos ponto a ponto. A velocidade instantanea do GPS oscila e gerava
+// "Acelere" com a aluna no ritmo; por isso nao e' usada aqui. Sem pelo menos dois pontos na janela, nao ha ritmo (0).
+export function windowedSpeedMps(points: TrackPoint[], now: number, windowMs: number): number {
+  const latest = points.at(-1);
+  if (!latest || now - latest.timestamp > 10_000) return 0;
+  const inWindow = points.filter((point) => latest.timestamp - point.timestamp <= windowMs);
+  if (inWindow.length < 2) return 0;
+  let meters = 0;
+  for (let i = 1; i < inWindow.length; i += 1) meters += distanceBetween(inWindow[i - 1], inWindow[i]);
+  const seconds = (latest.timestamp - inWindow[0].timestamp) / 1000;
+  if (seconds <= 0) return 0;
+  const speed = meters / seconds;
+  return speed < 0.45 ? 0 : speed;
+}
+
 export function formatCurrentPace(points: TrackPoint[], now: number) {
   const speed = currentSpeedMps(points, now);
   if (speed <= 0) return '--:--';

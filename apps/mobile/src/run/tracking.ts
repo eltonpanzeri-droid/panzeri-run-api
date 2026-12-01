@@ -7,7 +7,7 @@ import * as TaskManager from 'expo-task-manager';
 import * as Speech from 'expo-speech';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
+import { Platform, Vibration } from 'react-native';
 import { TrackPoint } from './activity';
 import { Announcement, RecordedPoint, RunState, applyPoints, finishRun, pauseRun, resumeAfterInterruption, resumeRun, startRun } from './engine';
 import { RunStorage } from './storage';
@@ -16,9 +16,10 @@ import { ExecutableStep } from './workout';
 export const RUN_LOCATION_TASK = 'PANZERI_RUN_LOCATION';
 export const runStorage = new RunStorage(AsyncStorage);
 
-export type RunSettings = { voice: boolean; vibration: boolean };
+// countdown: como mostrar o que falta da etapa — 'regressive' (FALTAM x) ou 'progressive' (FEITO x de y). Escolha da aluna, muda ate durante o treino.
+export type RunSettings = { voice: boolean; vibration: boolean; countdown: 'regressive' | 'progressive' };
 const SETTINGS_KEY = 'panzeri-run:run:settings';
-const DEFAULT_SETTINGS: RunSettings = { voice: true, vibration: true };
+const DEFAULT_SETTINGS: RunSettings = { voice: true, vibration: true, countdown: 'regressive' };
 
 export async function loadRunSettings(): Promise<RunSettings> {
   try {
@@ -56,11 +57,15 @@ async function announce(items: Announcement[]): Promise<void> {
   try {
     if (settings.voice) {
       Speech.stop();
-      Speech.speak(items.map((item) => item.text).join(' '), { language: 'pt-BR', rate: 1.0, pitch: 1.0 });
+      // 28/11/2026 (teste de Elton: com a tela bloqueada nao soava): `useApplicationAudioSession: false` faz o iPhone tocar a voz numa sessao de audio propria do sistema (com "audio" em UIBackgroundModes),
+      // que continua com a tela bloqueada e abaixa a musica em vez de ser calada. DEPENDE DO APARELHO: validar no iPhone com a tela bloqueada.
+      Speech.speak(items.map((item) => item.text).join(' '), { language: 'pt-BR', rate: 1.0, pitch: 1.0, useApplicationAudioSession: false });
     }
     if (settings.vibration) {
       const zone = items.some((item) => item.kind === 'zone');
       await Haptics.notificationAsync(zone ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success);
+      // o motor de toque do iPhone (Haptics) so' funciona com a tela ligada; a vibracao simples do sistema pode funcionar com o aplicativo em segundo plano gravando. Melhor esforco, validar no aparelho.
+      Vibration.vibrate(zone ? [0, 300, 150, 300] : 400);
     }
   } catch { /* sem voz ou vibracao disponivel */ }
 }
@@ -139,6 +144,11 @@ export async function stopTracking(): Promise<void> {
 function newRunId(): string {
   const hex = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('');
   return `${hex(8)}-${hex(4)}-4${hex(3)}-${['8', '9', 'a', 'b'][Math.floor(Math.random() * 4)]}${hex(3)}-${hex(12)}`;
+}
+
+// Pede a permissao de localizacao ANTES da contagem de 3 s (as perguntas do sistema nao atrasam mais o inicio do treino). Nao liga o GPS.
+export async function ensureRunPermission(): Promise<RunPermission> {
+  return requestRunPermission();
 }
 
 export async function beginRun(input: { program?: ExecutableStep[]; prescribedSessionId?: string | null }): Promise<{ state: RunState; mode: TrackingMode } | { error: 'permission_denied' | 'already_recording' }> {

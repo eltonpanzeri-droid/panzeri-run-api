@@ -108,21 +108,21 @@ const ShareCard = React.forwardRef<View, { route: RouteData; variant: Variant; o
     <View ref={ref} collapsable={false} style={[styles.card, clear ? styles.cardClear : styles.cardDark]}>
       <View style={styles.cardHead}>
         <View style={styles.brand}>
-          <Image source={require('../../assets/brand/icon-ios.png')} style={styles.logo} />
-          <Text style={styles.brandText}>PANZERI RUN</Text>
+          <Image source={require('../../assets/brand/icone-panzeri-run-para-cartao.webp')} style={styles.logo} />
+          <Text style={[styles.brandText, clear && styles.onClearShadow]}>PANZERI RUN</Text>
         </View>
-        <Text style={styles.cardDate}>{stats.date}</Text>
+        <Text style={[styles.cardDate, clear && styles.onClearMuted]}>{stats.date}</Text>
       </View>
-      <Text style={styles.bigNumber}>{stats.distance}<Text style={styles.bigUnit}> km</Text></Text>
+      <Text style={[styles.bigNumber, clear && styles.onClearShadow]}>{stats.distance}<Text style={[styles.bigUnit, clear && styles.onClearMuted]}> km</Text></Text>
       <View style={styles.mapWrap}>
         <RouteMap points={route.points} height={260} forceSketch={clear} lineColor={ROUTE_COLOR} onReady={onMapReady} />
       </View>
       <View style={styles.stats}>
-        <View><Text style={styles.statValue}>{stats.time}</Text><Text style={styles.statLabel}>TEMPO</Text></View>
-        <View><Text style={styles.statValue}>{stats.pace}</Text><Text style={styles.statLabel}>RITMO</Text></View>
-        <View><Text style={styles.statValue}>{stats.elevation}</Text><Text style={styles.statLabel}>ELEVAÇÃO</Text></View>
+        <View><Text style={[styles.statValue, clear && styles.onClearShadow]}>{stats.time}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>TEMPO</Text></View>
+        <View><Text style={[styles.statValue, clear && styles.onClearShadow]}>{stats.pace}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>RITMO</Text></View>
+        <View><Text style={[styles.statValue, clear && styles.onClearShadow]}>{stats.elevation}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>ELEVAÇÃO</Text></View>
       </View>
-      {sourceLine(route) ? <Text style={styles.attribution}>{sourceLine(route)}</Text> : null}
+      {sourceLine(route) ? <Text style={[styles.attribution, clear && styles.onClearMuted]}>{sourceLine(route)}</Text> : null}
     </View>
   );
 });
@@ -157,7 +157,7 @@ function Replay({ route, onClose, top }: { route: RouteData; onClose: () => void
     <View style={[styles.replay, { paddingTop: top + 12 }]}>
       <View style={styles.cardHead}>
         <View style={styles.brand}>
-          <Image source={require('../../assets/brand/icon-ios.png')} style={styles.logo} />
+          <Image source={require('../../assets/brand/icone-panzeri-run-para-cartao.webp')} style={styles.logo} />
           <Text style={styles.brandText}>PANZERI RUN</Text>
         </View>
         <Text style={styles.cardDate}>{stats.date}</Text>
@@ -212,15 +212,18 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 26, height: 26, borderRadius: 7 },
   brandText: { color: ROUTE_COLOR, fontSize: 14, fontWeight: '800', letterSpacing: 3 },
-  cardDate: { color: '#94A3B8', fontSize: 13, fontWeight: '700' },
+  cardDate: { color: '#CBD5E1', fontSize: 13, fontWeight: '700' },
   bigNumber: { color: '#FFFFFF', fontSize: 64, fontWeight: '800' },
   bigUnit: { fontSize: 28, color: '#CBD5E1' },
   mapWrap: { borderRadius: 16, overflow: 'hidden' },
   stats: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   statValue: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
   tabular: { fontVariant: ['tabular-nums'] },
-  statLabel: { color: '#94A3B8', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
-  attribution: { color: '#CBD5E1', fontSize: 11, fontWeight: '700', letterSpacing: 1, marginTop: 2 },
+  statLabel: { color: '#CBD5E1', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
+  // figurinha SEM FUNDO (28/11/2026): vai sobre qualquer foto ou video, entao os textos cinzas ficam claros e com contorno de sombra
+  onClearMuted: { color: '#F1F5F9', textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  onClearShadow: { textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  attribution: { color: '#E2E8F0', fontSize: 11, fontWeight: '700', letterSpacing: 1, marginTop: 2 },
   replay: { flex: 1, backgroundColor: NAVY, padding: 22, gap: 12 },
   controls: { gap: 12, alignItems: 'center' },
 });

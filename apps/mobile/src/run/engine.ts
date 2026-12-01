@@ -2,7 +2,7 @@
 // Recebe pontos de GPS e comandos da aluna (iniciar, pausar, retomar, encerrar) e devolve o novo estado, os pontos aceitos (com a distancia acumulada) e os avisos falados que devem soar. Quem chama (a tarefa
 // em segundo plano e a tela) so' persiste o estado e fala os avisos. Nao calcula nem altera conteudo de treino: so' mede o que aconteceu e compara o ritmo medido com a faixa prescrita pela IA.
 import { TrackPoint } from './activity';
-import { currentSpeedMps, distanceBetween, shouldAcceptPoint } from './track';
+import { distanceBetween, shouldAcceptPoint, windowedSpeedMps } from './track';
 import { ExecutableStep, PaceZone, completionReached, paceZoneFor } from './workout';
 import { transitionAnnouncement } from './announcements';
 
@@ -44,7 +44,7 @@ export interface RunState {
 export type Announcement = { kind: 'transition' | 'zone' | 'finished'; text: string };
 
 export const ENGINE = {
-  zoneCooldownMs: 30_000, // intervalo minimo entre dois avisos de ritmo
+  zoneCooldownMs: 30_000, // intervalo minimo entre dois avisos de ritmo (depois do primeiro)
   movingMinSpeedMps: 0.5, // abaixo disso o trecho nao conta como "em movimento"
   maxSegmentGapMs: 15_000, // lacuna maior que isso nao conta como tempo em movimento (sinal perdido)
   recentWindow: 8,
@@ -74,7 +74,7 @@ export function timerMs(state: RunState, now: number): number {
 export type ApplyResult = { state: RunState; accepted: RecordedPoint[]; announcements: Announcement[] };
 
 // Aplica um lote de pontos (do GPS em primeiro plano ou da tarefa em segundo plano). Pontos fora de ordem ou antes do inicio sao descartados; durante pausa ou depois de encerrar nada e' somado.
-export function applyPoints(input: RunState, points: TrackPoint[], now: number): ApplyResult {
+export function applyPoints(input: RunState, points: TrackPoint[], _now: number): ApplyResult {
   let state = input;
   const accepted: RecordedPoint[] = [];
   const announcements: Announcement[] = [];
@@ -93,9 +93,11 @@ export function applyPoints(input: RunState, points: TrackPoint[], now: number):
     const advanced = advanceSteps(state, point.timestamp);
     state = advanced.state;
     announcements.push(...advanced.announcements);
+    // aviso de ritmo avaliado em CADA ponto (no instante do ponto): o resultado nao depende de quantos pontos chegam juntos da tarefa em segundo plano
+    const zone = evaluateZone(state, point.timestamp);
+    state = zone.state;
+    if (zone.announcement) announcements.push(zone.announcement);
   }
-  const zone = zoneAnnouncement(state, now);
-  if (zone) { state = { ...state, lastZoneAnnouncedAt: now }; announcements.push(zone); }
   return { state, accepted, announcements };
 }
 
@@ -137,8 +139,16 @@ export function currentStep(state: RunState): ExecutableStep | null {
   return state.program[state.stepIndex] ?? null;
 }
 
+// Espera antes de avisar "Reduza/Acelere o ritmo" (decisao de Elton, 26/11/2026; a prescricao e' POR DISTANCIA): fora da faixa, seguido, por 5 s em etapa de ate 100 m, 10 s de 100 m a 1 km e 15 s acima de 1 km.
+// Etapa por tempo (a prescricao nao gera, mas o gravador aceita) e treino sem etapa: 10 s. A mesma janela e' usada para a media do "ritmo atual".
+export function zoneWaitMs(step: ExecutableStep | null): number {
+  if (!step || step.completion.kind !== 'distance') return 10_000;
+  const meters = step.completion.meters;
+  return meters <= 100 ? 5_000 : meters <= 1_000 ? 10_000 : 15_000;
+}
+
 export function currentPaceSecPerKm(state: RunState, now: number): number | null {
-  const speed = currentSpeedMps(state.recent, now);
+  const speed = windowedSpeedMps(state.recent, now, zoneWaitMs(currentStep(state)));
   if (speed <= 0) return null;
   const pace = 1000 / speed;
   return pace > 3600 ? null : pace;
@@ -148,12 +158,18 @@ export function currentZone(state: RunState, now: number): PaceZone {
   return paceZoneFor(currentStep(state), currentPaceSecPerKm(state, now));
 }
 
-function zoneAnnouncement(state: RunState, now: number): Announcement | null {
-  if (state.phase !== 'recording' || now - state.lastZoneAnnouncedAt < ENGINE.zoneCooldownMs) return null;
-  const zone = currentZone(state, now);
-  if (zone === 'too-fast') return { kind: 'zone', text: 'Reduza o ritmo.' };
-  if (zone === 'too-slow') return { kind: 'zone', text: 'Acelere o ritmo.' };
-  return null;
+// Avalia a faixa no instante `at`. A espera de Elton e' a JANELA da media: o ritmo e' a media dos ultimos X s (X = zoneWaitMs da etapa) e so' conta quando a janela tem pelo menos 75% do tempo coberto por pontos;
+// fora da faixa nessa media = fora da faixa por X s seguidos. Um ponto isolado de GPS nao avisa. Depois de avisar, 30 s ate o proximo aviso.
+function evaluateZone(state: RunState, at: number): { state: RunState; announcement: Announcement | null } {
+  if (state.phase !== 'recording') return { state, announcement: null };
+  const zone = currentZone(state, at);
+  if (zone !== 'too-fast' && zone !== 'too-slow') return { state, announcement: null };
+  const windowMs = zoneWaitMs(currentStep(state));
+  const latest = state.recent.at(-1);
+  const inWindow = state.recent.filter((point) => latest && latest.timestamp - point.timestamp <= windowMs);
+  const covered = latest && inWindow.length >= 2 ? latest.timestamp - inWindow[0].timestamp : 0;
+  if (covered < windowMs * 0.75 || at - state.lastZoneAnnouncedAt < ENGINE.zoneCooldownMs) return { state, announcement: null };
+  return { state: { ...state, lastZoneAnnouncedAt: at }, announcement: { kind: 'zone', text: zone === 'too-fast' ? 'Reduza o ritmo.' : 'Acelere o ritmo.' } };
 }
 
 export function pauseRun(state: RunState, now: number): RunState {

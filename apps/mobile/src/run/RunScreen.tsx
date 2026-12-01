@@ -6,7 +6,7 @@ import { bestEfforts, gpsQuality, kilometerSplits } from './analysis';
 import { formatDuration, formatPace } from './track';
 import { ExecutableStep, WorkoutDefinition, compileWorkout, formatMinuteSecond } from './workout';
 import { StoredRunStructure, structureToWorkout } from './prescription';
-import { RunSettings, TrackingMode, beginRun, discardRun, finishCurrent, findInterruptedRun, loadRunSettings, pauseCurrent, resumeCurrent, resumeInterrupted, runStorage, saveRunSettings, subscribeRun } from './tracking';
+import { RunSettings, TrackingMode, beginRun, discardRun, ensureRunPermission, finishCurrent, findInterruptedRun, loadRunSettings, pauseCurrent, resumeCurrent, resumeInterrupted, runStorage, saveRunSettings, subscribeRun } from './tracking';
 import { UploadOutcome, uploadAllPending, uploadRun } from './upload';
 import { RunConsentCard } from './RunConsentCard';
 import { ShareActivityScreen } from './ShareActivityScreen';
@@ -17,7 +17,7 @@ import { routeFromRecording } from './route';
 
 export type RunSessionInput = { id: string; title: string; structure: StoredRunStructure } | null;
 
-type Stage = 'loading' | 'consent' | 'ready' | 'recording' | 'summary';
+type Stage = 'loading' | 'consent' | 'ready' | 'countdown' | 'recording' | 'summary';
 type Summary = { state: RunState; points: RecordedPoint[] };
 
 const secToPace = (sec: number | null) => (sec === null || !Number.isFinite(sec) ? '--:--' : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`);
@@ -31,7 +31,7 @@ function stepLabel(step: ExecutableStep): string {
 
 export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: string; accessToken: string; session: RunSessionInput; onClose: () => void }) {
   const [stage, setStage] = useState<Stage>('loading');
-  const [settings, setSettings] = useState<RunSettings>({ voice: true, vibration: true });
+  const [settings, setSettings] = useState<RunSettings>({ voice: true, vibration: true, countdown: 'regressive' });
   const [interrupted, setInterrupted] = useState<RunState | null>(null);
   const [mode, setMode] = useState<TrackingMode | null>(null);
   const [snapshot, setSnapshot] = useState<RunSnapshot | null>(null);
@@ -39,6 +39,7 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
   const [upload, setUpload] = useState<UploadOutcome | 'sending' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [count, setCount] = useState(3); // contagem de 3 s antes de comecar a gravar
   const stateRef = useRef<RunState | null>(null);
 
   const workout: WorkoutDefinition | null = session ? structureToWorkout({ id: session.id, title: session.title, structure: session.structure }) : null;
@@ -90,20 +91,41 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
     void saveRunSettings(next);
   };
 
+  // 28/11/2026 (teste de Elton): as perguntas de permissao do sistema apareciam com o treino ja rodando. Agora: 1) pede a permissao, 2) contagem de 3 s, 3) so' entao comeca a gravar.
   const start = async () => {
     if (busy) return;
     setBusy(true); setMessage(null);
     try {
+      const permission = await ensureRunPermission();
+      if (permission === 'denied') { setMessage('Para gravar o treino, permita a localização para o Panzeri Run nos Ajustes do celular.'); return; }
+      setCount(3); setStage('countdown');
+    } catch {
+      setMessage('Não consegui preparar o GPS agora. Tente de novo.');
+    } finally { setBusy(false); }
+  };
+
+  const beginRecording = async () => {
+    try {
       const result = await beginRun({ program, prescribedSessionId: session?.id ?? null });
       if ('error' in result) {
         setMessage(result.error === 'permission_denied' ? 'Para gravar o treino, permita a localização para o Panzeri Run nos Ajustes do celular.' : 'Já existe um treino em andamento.');
+        setStage('ready');
         return;
       }
       stateRef.current = result.state; setMode(result.mode); setStage('recording');
     } catch {
       setMessage('Não consegui iniciar o GPS agora. Tente de novo.');
-    } finally { setBusy(false); }
+      setStage('ready');
+    }
   };
+  const beginRecordingRef = useRef(beginRecording);
+  beginRecordingRef.current = beginRecording;
+  useEffect(() => {
+    if (stage !== 'countdown') return undefined;
+    if (count <= 0) { void beginRecordingRef.current(); return undefined; }
+    const timer = setTimeout(() => setCount((current) => current - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [stage, count]);
 
   const resumeAfterClose = async () => {
     if (busy) return;
@@ -178,6 +200,16 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
     );
   }
 
+  if (stage === 'countdown') {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.hint}>PREPARE-SE · O GPS começa a gravar quando chegar em zero</Text>
+        <Text style={styles.countNumber}>{count > 0 ? count : 'JÁ!'}</Text>
+        <Pressable style={styles.secondary} onPress={() => setStage('ready')} accessibilityRole="button"><Text style={styles.secondaryText}>Cancelar</Text></Pressable>
+      </View>
+    );
+  }
+
   if (stage === 'recording' && snapshot) {
     const paused = snapshot.phase === 'paused';
     const zoneColor = snapshot.zone === 'in-zone' ? '#15803D' : snapshot.zone === 'unavailable' ? '#475569' : '#B45309';
@@ -192,8 +224,23 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
           <View style={[styles.stepCard, { borderColor: zoneColor }]}>
             <Text style={styles.stepName}>{step.name.toUpperCase()} · {snapshot.stepIndex + 1}/{snapshot.stepCount}</Text>
             <Text style={styles.stepMain}>
-              {snapshot.stepRemainingM !== null ? `FALTAM ${Math.ceil(snapshot.stepRemainingM)} m` : snapshot.stepRemainingMs !== null ? `FALTAM ${formatDuration(snapshot.stepRemainingMs)}` : 'ETAPA LIVRE'}
+              {(() => {
+                // km (nunca metros) e, a escolha da aluna, regressiva (FALTAM) ou progressiva (FEITO x de y)
+                const progressive = settings.countdown === 'progressive';
+                if (snapshot.stepRemainingM !== null && step.completion.kind === 'distance') {
+                  const total = step.completion.meters;
+                  return progressive ? `FEITO ${km(Math.max(0, total - snapshot.stepRemainingM))} de ${km(total)} km` : `FALTAM ${km(snapshot.stepRemainingM)} km`;
+                }
+                if (snapshot.stepRemainingMs !== null && step.completion.kind === 'duration') {
+                  const total = step.completion.seconds * 1000;
+                  return progressive ? `FEITO ${formatDuration(Math.max(0, total - snapshot.stepRemainingMs))} de ${formatDuration(total)}` : `FALTAM ${formatDuration(snapshot.stepRemainingMs)}`;
+                }
+                return 'ETAPA LIVRE';
+              })()}
             </Text>
+            <Pressable onPress={() => changeSettings({ countdown: settings.countdown === 'progressive' ? 'regressive' : 'progressive' })} accessibilityRole="button" accessibilityLabel="Trocar entre mostrar o que falta e o que já foi feito">
+              <Text style={styles.hint}>Mostrando: {settings.countdown === 'progressive' ? 'o que já foi feito' : 'o que falta'} · toque para trocar</Text>
+            </Pressable>
             {target && target.metric === 'pace' ? <Text style={[styles.stepTarget, { color: zoneColor }]}>{secToPace(target.minSecPerKm)}–{secToPace(target.maxSecPerKm)}/km {snapshot.zone === 'too-fast' ? '· mais rápido que a faixa' : snapshot.zone === 'too-slow' ? '· mais lento que a faixa' : snapshot.zone === 'in-zone' ? '· dentro da faixa' : ''}</Text> : null}
           </View>
         ) : snapshot.finishedProgram ? <Text style={styles.done}>Programa concluído. Pode encerrar o treino.</Text> : null}
@@ -202,6 +249,24 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
           <View style={styles.metric}><Text style={styles.metricLabel}>RITMO ATUAL</Text><Text style={styles.metricValue}>{paused ? 'PAUSADO' : secToPace(snapshot.currentPaceSecPerKm)}</Text></View>
           <View style={styles.metric}><Text style={styles.metricLabel}>RITMO MÉDIO</Text><Text style={styles.metricValue}>{secToPace(snapshot.avgPaceSecPerKm)}/km</Text></View>
           <View style={styles.metric}><Text style={styles.metricLabel}>EM MOVIMENTO</Text><Text style={styles.metricValue}>{formatDuration(snapshot.movingMs)}</Text></View>
+        </View>
+        {(stateRef.current?.program.length ?? 0) > 0 ? (
+          <View style={styles.card}>
+            <Text style={styles.h2}>Etapas do treino</Text>
+            {(stateRef.current?.program ?? []).map((item, index) => {
+              const done = index < snapshot.stepIndex;
+              const now = index === snapshot.stepIndex;
+              return <Text key={item.executionId} style={[styles.text, now && styles.stepNow, done && styles.stepDone]}>{done ? '✓' : now ? '▶' : '○'} {item.ordinal}. {stepLabel(item)}</Text>;
+            })}
+          </View>
+        ) : null}
+        <View style={styles.row}>
+          <Text style={styles.text}>Avisos por voz</Text>
+          <Switch value={settings.voice} onValueChange={(voice) => changeSettings({ voice })} />
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.text}>Vibração</Text>
+          <Switch value={settings.vibration} onValueChange={(vibration) => changeSettings({ vibration })} />
         </View>
         <Pressable style={styles.primary} onPress={() => { void (paused ? resumeCurrent().then((result) => { if (result) setMode(result.mode); }) : pauseCurrent()); }} accessibilityRole="button">
           <Text style={styles.primaryText}>{paused ? 'Retomar' : 'Pausar'}</Text>
@@ -242,7 +307,14 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
         <Text style={styles.text}>Vibração</Text>
         <Switch value={settings.vibration} onValueChange={(vibration) => changeSettings({ vibration })} />
       </View>
-      <Text style={styles.hint}>O GPS só é ligado quando você iniciar o treino e desliga quando você encerrar ou pausar. Você pode bloquear a tela ou usar outro aplicativo; não feche o Panzeri Run.</Text>
+      <View style={styles.row}>
+        <Text style={styles.text}>Mostrar na etapa</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable style={[styles.chip, settings.countdown !== 'progressive' && styles.chipOn]} onPress={() => changeSettings({ countdown: 'regressive' })} accessibilityRole="button"><Text style={[styles.chipText, settings.countdown !== 'progressive' && styles.chipTextOn]}>O que falta</Text></Pressable>
+          <Pressable style={[styles.chip, settings.countdown === 'progressive' && styles.chipOn]} onPress={() => changeSettings({ countdown: 'progressive' })} accessibilityRole="button"><Text style={[styles.chipText, settings.countdown === 'progressive' && styles.chipTextOn]}>O que já fez</Text></Pressable>
+        </View>
+      </View>
+      <Text style={styles.hint}>Ao tocar em iniciar, o Panzeri Run pede a permissão de localização (se ainda não tiver) e faz uma contagem de 3 segundos antes de gravar. O GPS só é ligado quando você iniciar o treino e desliga quando você encerrar ou pausar. Você pode bloquear a tela ou usar outro aplicativo; não feche o Panzeri Run.</Text>
       {!interrupted ? (
         <Pressable style={[styles.primary, busy && styles.disabled]} disabled={busy} onPress={() => void start()} accessibilityRole="button">
           {busy ? <ActivityIndicator color="#FFFFFF" /> : null}
@@ -346,4 +418,11 @@ const styles = StyleSheet.create({
   danger: { alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
   dangerText: { color: '#B42318', fontWeight: '800', fontSize: 15 },
   disabled: { opacity: 0.5 },
+  countNumber: { fontSize: 120, fontWeight: '800', color: '#0B3D5C', marginVertical: 24 },
+  stepNow: { fontWeight: '800', color: '#0F172A' },
+  stepDone: { color: '#15803D' },
+  chip: { borderWidth: 1, borderColor: '#0B3D5C', borderRadius: 16, paddingVertical: 6, paddingHorizontal: 12 },
+  chipOn: { backgroundColor: '#0B3D5C' },
+  chipText: { color: '#0B3D5C', fontWeight: '700', fontSize: 12 },
+  chipTextOn: { color: '#FFFFFF' },
 });

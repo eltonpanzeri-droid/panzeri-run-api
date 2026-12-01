@@ -1,4 +1,4 @@
-import { applyPoints, clockMs, currentZone, finishRun, pauseRun, resumeAfterInterruption, resumeRun, snapshotOf, startRun, timerMs, type RecordedPoint, type RunState } from '../../mobile/src/run/engine';
+import { applyPoints, clockMs, currentZone, zoneWaitMs, finishRun, pauseRun, resumeAfterInterruption, resumeRun, snapshotOf, startRun, timerMs, type RecordedPoint, type RunState } from '../../mobile/src/run/engine';
 import { buildRunUploadBody, RUN_PAYLOAD_LIMITS } from '../../mobile/src/run/payload';
 import { RunStorage, RUN_STORAGE, type KeyValueStore } from '../../mobile/src/run/storage';
 import { compileWorkout } from '../../mobile/src/run/workout';
@@ -339,5 +339,42 @@ describe('envio ao servidor e fila de pendentes', () => {
     const results = await uploadAllPending({ apiUrl: 'https://api.exemplo', accessToken: 'jwt', storage, fetchImpl: reply(201, { stored: true }) });
     expect(results).toEqual({ [RUN_ID]: 'sent' });
     expect(await storage.listPending()).toEqual([]);
+  });
+});
+
+describe('espera antes do aviso de ritmo (ordem de Elton, 26/11/2026; implementado em 28/11)', () => {
+  const stepOf = (meters: number) => program([{ kind: 'continua', distanceKm: meters / 1000, paceSecondsPerKmMin: 330, paceSecondsPerKmMax: 360 }])[0];
+  it('a espera e a janela da media dependem do tamanho da etapa: 5 s ate 100 m, 10 s ate 1 km, 15 s acima; sem etapa 10 s', () => {
+    expect([zoneWaitMs(stepOf(100)), zoneWaitMs(stepOf(101)), zoneWaitMs(stepOf(1000)), zoneWaitMs(stepOf(1001)), zoneWaitMs(null)]).toEqual([5_000, 10_000, 10_000, 15_000, 10_000]);
+  });
+  it('so avisa quando a MEDIA da janela da etapa (0,5 km = 10 s) esta fora da faixa e a janela esta coberta: com poucos pontos fica quieto', () => {
+    const s0 = startRun({ runId: 'w1', now: T0, program: rich });
+    const short = applyPoints(s0, line(0, 2, 290), T0 + 4_000); // so 4 s de dados: janela de 10 s nao esta coberta
+    expect(short.announcements.filter((a) => a.kind === 'zone')).toHaveLength(0);
+    const covered = applyPoints(s0, line(0, 6, 290), T0 + 20_000); // a partir de 8 s de dados (75% da janela) a media vale
+    expect(covered.announcements.filter((a) => a.kind === 'zone')).toHaveLength(1);
+    expect(covered.state.lastZoneAnnouncedAt).toBe(T0 + 8_000);
+  });
+  it('a velocidade instantanea do GPS nao decide: ponto com "speed" absurdo mas posicao no ritmo da faixa nao gera aviso', () => {
+    const inZoneButNoisySpeed = line(0, 8, 345).map((point) => ({ ...point, speed: 6 })); // posicoes a 5:45/km (dentro de 5:30-6:00), campo speed de 6 m/s (2:46/km)
+    const r = applyPoints(startRun({ runId: 'w2', now: T0, program: rich }), inZoneButNoisySpeed, T0 + 28_000);
+    expect(r.announcements.filter((a) => a.kind === 'zone')).toHaveLength(0);
+    expect(currentZone(r.state, T0 + 28_000)).toBe('in-zone');
+  });
+  it('um trecho curto rapido no meio de uma corrida no ritmo e diluido pela media e nao avisa', () => {
+    // 5:45/km, com um unico intervalo de 4 s a 5:20/km (um pouco fora da faixa 5:30-6:00): a media dos 10 s continua dentro da faixa
+    const pts: TrackPoint[] = []; let meters = 0;
+    for (let t = 0; t <= 40; t += 4) { pts.push({ latitude: -19.93 + meters / M_PER_DEG, longitude: -44.05, altitude: 800, accuracy: 5, speed: 2.9, timestamp: T0 + t * 1000 }); meters += 4 * (1000 / (t === 20 ? 320 : 345)); }
+    const r = applyPoints(startRun({ runId: 'w3', now: T0, program: rich }), pts, T0 + 44_000);
+    expect(r.announcements.filter((a) => a.kind === 'zone')).toHaveLength(0);
+  });
+  it('depois de avisar, so avisa de novo apos 30 s mesmo seguindo fora da faixa', () => {
+    const s0 = startRun({ runId: 'w4', now: T0, program: rich });
+    const first = applyPoints(s0, line(0, 6, 290), T0 + 20_000);
+    expect(first.state.lastZoneAnnouncedAt).toBe(T0 + 8_000);
+    const next = applyPoints(first.state, line(24, 12, 290, { fromM: first.state.distanceM }), T0 + 70_000);
+    const times = next.announcements.filter((a) => a.kind === 'zone');
+    expect(times).toHaveLength(1);
+    expect(next.state.lastZoneAnnouncedAt).toBe(T0 + 40_000); // 8 s + 30 s = 38 s; primeiro ponto >= 38 s e' o de 40 s
   });
 });

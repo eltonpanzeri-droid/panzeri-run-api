@@ -4794,3 +4794,7 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 
 ### 01/12/2026 — Semana sempre com 7 dias e "Adicionar treino" (feito; falta validar em aparelho)
 - API: `extrasOfWeekWithoutProgram` (semana sem programa devolve os extras/atividades já registrados) e `addStudentExtraSession` sem programa ativo usa o mais recente. Mobile: `renderDayGroup`/`extraModalNode` extraídos em `App.tsx`; grade de 7 dias com "Dia livre" e "＋ Adicionar treino" (hoje/passado). Detalhes, limites e roteiro de validação na FILA (seção 01/12/2026). Risco a conferir: treino registrado antes da geração não duplicar depois que a semana é gerada.
+
+### 01/12/2026 — Iniciar treino: observações dos testes implementadas (aguardam build e teste no iPhone)
+- km em vez de metros; escolha regressiva/progressiva; voz e vibração dentro da gravação; lista de etapas; permissão antes + contagem de 3 s; aviso de ritmo por média na janela da etapa (decisão de Elton 26/11: 5/10/15 s por distância) e ritmo atual pela mesma média; voz com `useApplicationAudioSession:false` para a tela bloqueada (a validar); contraste e ícone oficial no cartão. Detalhes e roteiro de teste na FILA (seção 01/12/2026, "Iniciar treino e cartão").
+- Aprendizado: a 1ª versão da espera somava "janela + espera" (≈20 s de atraso); o teste revelou e a regra ficou: a média da janela É a espera.
