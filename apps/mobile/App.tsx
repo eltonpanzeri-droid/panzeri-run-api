@@ -4402,7 +4402,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
   const [extraForm, setExtraForm] = useState(EXTRA_FORM_DEFAULTS);
   const [extraSaving, setExtraSaving] = useState(false);
   const [extraMessage, setExtraMessage] = useState('');
-  const [notGeneratedRange, setNotGeneratedRange] = useState<{ startDate: string; endDate: string; hasSubscriptionAccess: boolean; hasEverHadPlan: boolean } | null>(null);
+  const [notGeneratedRange, setNotGeneratedRange] = useState<{ startDate: string; endDate: string; hasSubscriptionAccess: boolean; hasEverHadPlan: boolean; sessions: WeekPlanSession[]; alternativeActivities: AlternativeActivity[]; pendingActivities: PendingActivity[] } | null>(null);
   // 07/09: true enquanto a geracao da semana esta em andamento — exibe um banner bem visivel
   // para que o aluno saiba que o treino esta sendo montado e vai demorar alguns minutos.
   const [isGeneratingWeek, setIsGeneratingWeek] = useState(false);
@@ -4505,7 +4505,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
       const data = (await response.json()) as WeekByOffsetResponse;
       if (data.notGenerated) {
         setPlan(null);
-        setNotGeneratedRange({ startDate: data.startDate ?? '', endDate: data.endDate ?? '', hasSubscriptionAccess: Boolean(data.hasSubscriptionAccess), hasEverHadPlan: Boolean(data.hasEverHadPlan) });
+        setNotGeneratedRange({ startDate: data.startDate ?? '', endDate: data.endDate ?? '', hasSubscriptionAccess: Boolean(data.hasSubscriptionAccess), hasEverHadPlan: Boolean(data.hasEverHadPlan), sessions: data.sessions ?? [], alternativeActivities: data.alternativeActivities ?? [], pendingActivities: data.pendingActivities ?? [] });
         return;
       }
 
@@ -4618,7 +4618,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
         // semana agora e sempre sob demanda, via o botao explicito "Gerar treino da semana"
         // (ver generateCurrentWeekNow) — nunca automatica so por abrir o app.
         setPlan(null);
-        setNotGeneratedRange({ startDate: data.startDate ?? '', endDate: data.endDate ?? '', hasSubscriptionAccess: Boolean(data.hasSubscriptionAccess), hasEverHadPlan: Boolean(data.hasEverHadPlan) });
+        setNotGeneratedRange({ startDate: data.startDate ?? '', endDate: data.endDate ?? '', hasSubscriptionAccess: Boolean(data.hasSubscriptionAccess), hasEverHadPlan: Boolean(data.hasEverHadPlan), sessions: data.sessions ?? [], alternativeActivities: data.alternativeActivities ?? [], pendingActivities: data.pendingActivities ?? [] });
         setStatus('');
         return;
       }
@@ -5345,10 +5345,10 @@ ${message}`)) void runCancelCompletion(session);
       setBillingMessage(error instanceof Error ? error.message : 'Cupom inválido.');
     }
   }
-  const sessions = plan?.sessions.length ? plan.sessions : [];
+  const sessions = plan?.sessions.length ? plan.sessions : (!plan ? (notGeneratedRange?.sessions ?? []) : []);
   const weekRange = plan ? planWeekRange(plan) : currentWeekRange();
-  const alternativeActivities = plan?.alternativeActivities ?? [];
-  const pendingActivities = plan?.pendingActivities ?? [];
+  const alternativeActivities = plan?.alternativeActivities ?? (!plan ? (notGeneratedRange?.alternativeActivities ?? []) : []);
+  const pendingActivities = plan?.pendingActivities ?? (!plan ? (notGeneratedRange?.pendingActivities ?? []) : []);
   // 'DD/MM' a partir de 'YYYY-MM-DD' — mesma convencao de exibicao que o backend ja usa pra
   // session.date, pra atividade alternativa/pendente cair no MESMO grupo visual do dia da sessao.
   const dateLabelFromIso = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -5415,9 +5415,429 @@ ${message}`)) void runCancelCompletion(session);
     if (group) group.pending.push(activity);
     else dayGroups.push({ key, isoDate: activity.isoDate, day: weekdayAbbrevFromIso(activity.isoDate), date: key, sessions: [], alternatives: [], pending: [activity] });
   }
+  // 01/12/2026 (pedido de Elton): SEMPRE aparecem os 7 dias da semana mostrada — com programa gerado ou nao, e inclusive dia fora da rotina (ex.: domingo de quem nao treina domingo).
+  const weekStartIso = (plan?.startDate ?? notGeneratedRange?.startDate ?? '').slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(weekStartIso)) {
+    for (let offset = 0; offset < 7; offset += 1) {
+      const iso = new Date(Date.UTC(Number(weekStartIso.slice(0, 4)), Number(weekStartIso.slice(5, 7)) - 1, Number(weekStartIso.slice(8, 10)) + offset)).toISOString().slice(0, 10);
+      const key = dateLabelFromIso(iso);
+      if (!dayGroups.some((item) => item.key === key)) dayGroups.push({ key, isoDate: iso, day: weekdayAbbrevFromIso(iso), date: key, sessions: [], alternatives: [], pending: [] });
+    }
+  }
   const groupedSessions = dayGroups
     .sort((left, right) => left.isoDate.localeCompare(right.isoDate))
     .map((group) => ({ ...group, sessions: group.sessions.slice().sort((left, right) => modalityOrderRank(left.modality) - modalityOrderRank(right.modality)) }));
+
+  // Desenho de um dia da semana (extraido em 01/12/2026 para servir tambem a semana SEM programa gerado) e o modal de treino extra.
+  const todayIsoBR = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const openExtraForIso = (iso: string) => {
+    setExtraForm({ ...EXTRA_FORM_DEFAULTS, date: isoDateToInputValue(iso) });
+    setExtraMessage('');
+    setShowExtraModal(true);
+  };
+  // Treino extra so' vale para hoje ou dia que ja passou (a API recusa dia futuro); a aluna precisa ter acesso e ja ter tido algum programa.
+  const canAddExtra = plan ? !plan.requiresOnboarding && !plan.locked : Boolean(notGeneratedRange?.hasSubscriptionAccess && notGeneratedRange.hasEverHadPlan);
+  const renderDayGroup = (group: (typeof groupedSessions)[number]) => (
+          <View style={styles.weekItem} key={group.key}>
+            <View style={styles.weekDate}>
+              <Text style={styles.weekDay}>{group.day}</Text>
+              <Text style={styles.weekNumber}>{group.date}</Text>
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+              {group.sessions.map((session) => {
+                const sessionExpanded = Boolean(expandedDays[session.id]);
+                // Prova marcada pela aluna (19/11/2026): carimbo no cartao da prova e alerta de descanso nos outros treinos do mesmo dia.
+                const raceOfCard = raceOfSession(session);
+                const raceDayNotice = raceDayNoticeFor(session, group.sessions);
+                const sessionStatus = session.completion?.status ?? null;
+                // 09/09: sistema de cores por estado do treino
+                // Verde = feito/ajustado | Vermelho = não feito (confirmado) | Amarelo = sem registro (passado)
+                // Amarelo aplica somente após meia-noite do dia seguinte ao treino — "sem registro" ≠ "não feito"
+                const nowBR = new Date(Date.now() - 3 * 60 * 60 * 1000);
+                const todayBR = nowBR.toISOString().slice(0, 10);
+                // isoDate = 'YYYY-MM-DD' (campo adicionado na API); date = 'DD/MM' (so exibicao).
+                // A comparacao de strings so funciona corretamente com formato ISO.
+                const sessionIsoDate = session.isoDate ?? ''; // fallback vazio: nao aplica amarelo
+                // Prescrito x Realizado (02/10/2026): session.realized vem do Motor de
+                // Reconciliacao (SessionExecutionLink ATIVO) — e' evidencia OBJETIVA de que a
+                // sessao foi realizada, independente de feedback subjetivo (completion) ter sido
+                // preenchido. "Sem registro" nunca se aplica quando ja existe atividade correspondente.
+                const hasRealized = Boolean(session.realized);
+                const isPastUnregistered = !session.isAlternative && !session.completion && !hasRealized && sessionIsoDate < todayBR && sessionIsoDate !== '';
+                // Atividade alternativa (Feedback de Atividade Alternativa, 02/10/2026) usa cor
+                // neutra, NUNCA vermelho/amarelo de "erro"/"nao feito" — e' so' uma classificacao
+                // objetiva, nao um veredito sobre o aluno.
+                // Atividade alternativa JA com feedback de "treino extra" feito: verde escuro (feito, mas fora da rotina planejada).
+                const alternativeDone = Boolean(session.isAlternative && (session.completion?.status === 'done' || session.completion?.status === 'adjusted'));
+                const cardStatusStyle = alternativeDone
+                  ? { backgroundColor: '#dcfce7', borderColor: '#15803d', borderWidth: 2 }
+                  : session.isAlternative
+                  ? { backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }
+                  : isExtraSession(session) && (sessionStatus === 'done' || sessionStatus === 'adjusted' || (hasRealized && sessionStatus !== 'missed'))
+                  ? { backgroundColor: '#dcfce7', borderColor: '#15803d', borderWidth: 2 } // verde escuro: feito, mas fora da rotina planejada
+                  : sessionStatus === 'done' || sessionStatus === 'adjusted' || (hasRealized && sessionStatus !== 'missed')
+                  ? { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }
+                  : sessionStatus === 'missed'
+                  ? { backgroundColor: '#fef2f2', borderColor: '#fecaca' }
+                  : isPastUnregistered
+                  ? { backgroundColor: '#fefce8', borderColor: '#fde047' }
+                  : {};
+                return (
+                  <View ref={(node) => { sessionCardRefs.current[session.id] = node; }} style={[styles.weekSessionCard, cardStatusStyle]} key={session.id}>
+                    <SwipeMoveHandle session={session} planStartDate={plan?.startDate} onMove={rescheduleSession}>
+                    <Pressable
+                      style={styles.collapseHeader}
+                      onPress={() => {
+                        setExpandedDays((current) => ({ ...current, [session.id]: !current[session.id] }));
+                        // Autoload (01/10/2026): busca sono/estresse so ao abrir, nao pra semana
+                        // inteira de uma vez — mesmo padrao de "so o que o aluno esta olhando agora".
+                        if (!expandedDays[session.id]) {
+                          void loadSleepNightForDate(session.isoDate ?? '');
+                          void loadRecentStressCheckin();
+                        }
+                      }}
+                    >
+                      <View style={styles.weekSessionTitleBlock}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <Ionicons name={iconForModality(session.modality)} size={18} color="#111827" />
+                          <Text style={styles.sessionTitle}>{session.title}</Text>
+                        </View>
+                        {raceOfCard ? (
+                          <Text accessibilityLabel={RACE_STAMP_TEXT} style={{ alignSelf: 'flex-start', marginTop: 4, fontSize: 20 }}>🏁</Text>
+                        ) : null}
+                        {raceDayNotice ? (
+                          <Text style={{ marginTop: 4, color: '#92400e', fontSize: 12, fontWeight: '700' }}>🏁 Dia de prova: sugerimos descansar</Text>
+                        ) : null}
+                        {/* 12/09: exibe tempo e distancia no cabecalho colapsado.
+                            17/09: prefere valores realizados (completion) sobre prescrição —
+                            essencial para sessões extras sem prescrição (durationMin=0/null). */}
+                        {!sessionExpanded ? (() => {
+                          // Prescrito x Realizado: prefere o dado OBJETIVO (realized) sobre o
+                          // feedback manual (completion) sobre o prescrito, so pro resumo compacto.
+                          const dur = session.realized?.durationMin ?? session.completion?.durationMin ?? session.durationMin;
+                          const dist = session.realized?.distanceKm ?? session.completion?.distanceKm ?? session.distanceKm;
+                          if (!dur && !dist) return null;
+                          return (
+                            <Text style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                              {[dur ? `${Math.round(dur)} min` : null, dist ? `${Math.round(dist * 100) / 100} km` : null].filter(Boolean).join(' · ')}
+                            </Text>
+                          );
+                        })() : null}
+                        <Text style={styles.sessionDetail}>{sessionExpanded ? 'Toque para recolher' : 'Toque para ver o treino'}</Text>
+                        {session.isAlternative ? (
+                          <>
+                            <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>Atividade alternativa</Text>
+                            {session.completion ? (
+                              <Text style={[styles.sessionStatusDone, alternativeDone && { color: '#14532d', fontWeight: '800' }]}>{alternativeDone ? '✓ Treino extra realizado' : '✓ Feedback registrado'}</Text>
+                            ) : (
+                              <Text style={{ fontSize: 12, color: '#1769AA', fontWeight: '600' }}>Registrar feedback</Text>
+                            )}
+                            <ProviderLabel provider={session.alternativeProvider ?? null} />
+                          </>
+                        ) : sessionStatus === 'missed' ? (
+                          <Text style={styles.sessionStatusMissed}>✗ Não feito</Text>
+                        ) : sessionStatus === 'done' || sessionStatus === 'adjusted' || hasRealized ? (
+                          <Text style={[styles.sessionStatusDone, isExtraSession(session) && { color: '#14532d', fontWeight: '800' }]}>{isExtraSession(session) ? '✓ Treino extra realizado' : '✓ Realizado'}</Text>
+                        ) : isPastUnregistered ? (
+                          <Text style={{ fontSize: 12, color: '#92400e', fontWeight: '600' }}>⚠ Sem registro</Text>
+                        ) : null}
+                        <FeedbackBadgeView state={feedbackBadge({ hasRealized, isAlternative: Boolean(session.isAlternative), completion: session.completion })} />
+                      </View>
+                      <Ionicons name={sessionExpanded ? 'chevron-up' : 'chevron-down'} size={22} color={PRColors.ocean} />
+                    </Pressable>
+                    </SwipeMoveHandle>
+
+                    {sessionExpanded ? (
+                      <View style={[styles.formSection, { borderLeftWidth: 4, borderLeftColor: modalityAccentColor(session.modality) }]}>
+                        <View style={styles.weekSessionHeader}>
+                          <View style={styles.weekSessionTitleBlock}>
+                            <Text style={styles.sessionDetail}>{session.detail}</Text>
+                            {session.prescribedIsoDate ? <Text style={styles.sessionDetail}>Este treino foi prescrito para ser realizado em {session.prescribedIsoDate.split('-').reverse().join('/')}.</Text> : null}
+                          </View>
+                        </View>
+                        {/* 04/09: aviso de desvio de rotina util so pro treinador (vai pro Telegram) —
+                            nao exibe mais pro aluno aqui. O campo continua salvo no banco. */}
+                        {/* 12/09: session.notes (texto IA: aquecimento/resfriamento) agora aparece dentro
+                            do colapsivel da SessionPrescription em vez de sempre visivel aqui */}
+                        {raceDayNotice ? (
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400e', backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#f59e0b', padding: 8, borderRadius: 8 }}>{raceDayNotice}</Text>
+                        ) : null}
+                        <RealizedComparisonCard realized={session.realized} prescribedDistanceKm={session.distanceKm} prescribedDurationMin={session.durationMin} />
+                        <ExecutionReportCard title="Relatório do treino" lines={plan?.sessionReports?.[session.id]?.lines} updating={Boolean(plan?.sessionReportsUpdating?.includes(session.id))} />
+                        {onStartRun && isRunSession(session) && !session.isAlternative && !session.realized ? (
+                          <Pressable style={styles.secondaryOutlineButton} onPress={() => onStartRun({ id: session.id, title: session.title, structure: session.structure as unknown as StoredRunStructure })} accessibilityRole="button">
+                            <Text style={styles.secondaryOutlineButtonText}>Iniciar treino</Text>
+                          </Pressable>
+                        ) : null}
+                        {session.realized ? <ActivityDetailButton activityLogId={session.realized.activityLogId} accessToken={accessToken} /> : null}
+                        {session.realized && plan?.recordingChoices?.[session.realized.activityLogId] ? (
+                          <RecordingChoiceCard apiUrl={API_URL} accessToken={accessToken} activityLogId={session.realized.activityLogId} choice={plan.recordingChoices[session.realized.activityLogId]} onChanged={loadPlan} />
+                        ) : null}
+                        {session.realized ? <ActivityLinkControls activityLogId={session.realized.activityLogId} linked accessToken={accessToken} onChanged={loadPlan} /> : null}
+                        {session.isAlternative && session.alternativeActivityLogId ? <ActivityLinkControls activityLogId={session.alternativeActivityLogId} linked={false} accessToken={accessToken} onChanged={loadPlan} /> : null}
+                        <SessionPrescription
+                          session={session}
+                          sessionNotes={'notes' in session && session.notes ? session.notes : undefined}
+                          exerciseFeedback={completionDrafts[session.id]?.exerciseFeedback}
+                          onExerciseFeedbackChange={(name, patch) => {
+                            const draft = getSessionDraft(session);
+                            const existing = draft.exerciseFeedback.find((item) => item.name === name) ?? { name, loadKg: '', satisfaction: '' };
+                            const merged = { ...existing, ...patch };
+                            const updated = draft.exerciseFeedback.filter((item) => item.name !== name);
+                            updateCompletionDraft(session, {
+                              exerciseFeedback: merged.loadKg || merged.satisfaction ? [...updated, merged] : updated,
+                            });
+                          }}
+                          feedbackLocked={!!(session.completion && !(expandedDays[`edit:${session.id}`]))}
+                        />
+                        <CompletionForm
+                          session={session}
+                          draft={getSessionDraft(session)}
+                          onChange={(patch) => updateCompletionDraft(session, patch)}
+                          onSave={() => saveCompletion(session)}
+                          onCancelFeedback={session.isAlternative ? undefined : () => cancelCompletion(session)}
+                          message={completionMessages[session.id]}
+                          onOpenPainReport={onOpenPainReport}
+                          onCollapse={() => setExpandedDays((cur) => ({ ...cur, [session.id]: false }))}
+                          sleepAlreadyRegistered={!completionDrafts[session.id] && Boolean(sleepNightByDate[session.isoDate ?? ''])}
+                          stressAlreadyRegistered={!completionDrafts[session.id] && Boolean(recentStressCheckin)}
+                          accessToken={accessToken}
+                        />
+                        {/* Reagendar nao faz sentido pra uma atividade alternativa: ela ja aconteceu
+                            numa data real do relogio/provedor, nao e uma prescricao a mover. */}
+                        {!session.isAlternative ? (
+                          <RescheduleControl session={session} planStartDate={plan?.startDate} onReschedule={rescheduleSession} />
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+              {group.alternatives.map((activity) => (
+                <AlternativeActivityCard activity={activity} accessToken={accessToken} onMaterialized={loadPlan} highlighted={highlightActivityId === activity.activityLogId} key={activity.activityLogId ?? activity.startedAt} />
+              ))}
+              {group.pending.map((activity) => (
+                <PendingActivityCard activity={activity} accessToken={accessToken} onConfirmed={loadPlan} highlighted={highlightActivityId === activity.activityLogId} key={activity.activityLogId} />
+              ))}
+              {group.sessions.length === 0 && group.alternatives.length === 0 && group.pending.length === 0 ? <Text style={styles.metaText}>Dia livre</Text> : null}
+              {canAddExtra && group.isoDate !== '' && group.isoDate <= todayIsoBR ? (
+                <Pressable style={{ paddingVertical: 6 }} onPress={() => openExtraForIso(group.isoDate)} accessibilityRole="button" accessibilityLabel={`Adicionar treino em ${group.date}`}>
+                  <Text style={{ color: PRColors.ocean, fontWeight: '700', fontSize: 13 }}>＋ Adicionar treino</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+  );
+  const extraModalNode = (
+      <Modal visible={showExtraModal} transparent animationType="slide" onRequestClose={() => setShowExtraModal(false)}>
+        <Pressable style={styles.appMenuOverlay} onPress={() => setShowExtraModal(false)}>
+          <Pressable style={[styles.appMenuSheet, { maxHeight: '90%' }]} onPress={(e) => e.stopPropagation()}>
+            <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 32, gap: 16 }}>
+              <Text style={styles.sectionLabel}>Registrar treino extra</Text>
+              <Text style={styles.formHint}>Fez um treino fora do programa? Registre aqui, os km contam na sua evolução.</Text>
+
+              <Text style={styles.inputLabel}>Por que você esta adicionando este treino?</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {[
+                  { label: 'Me senti bem e quis treinar mais', value: 'disposicao_extra' },
+                  { label: 'Repor treino que perdi', value: 'reposicao' },
+                  { label: 'Atividade complementar', value: 'complementar' },
+                  { label: 'Indicação do treinador', value: 'indicacao_treinador' },
+                ].map((opt) => (
+                  <Pressable
+                    key={opt.value}
+                    style={[styles.completionChip, extraForm.reason === opt.value && styles.completionChipActive]}
+                    onPress={() => setExtraForm((f) => ({ ...f, reason: opt.value }))}
+                  >
+                    <Text style={[styles.completionChipText, extraForm.reason === opt.value && styles.completionChipTextActive]}>{opt.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <Text style={styles.inputLabel}>Modalidade</Text>
+              <View style={styles.completionStatusRow}>
+                {[
+                  { label: 'Corrida', value: 'corrida' },
+                  { label: 'Musculação', value: 'forca' },
+                  { label: 'Fortalecimento', value: 'fortalecimento_corredores' },
+                ].map((opt) => (
+                  <Pressable
+                    key={opt.value}
+                    style={[styles.completionChip, extraForm.modality === opt.value && styles.completionChipActive]}
+                    onPress={() => setExtraForm((f) => ({ ...f, modality: opt.value }))}
+                  >
+                    <Text style={[styles.completionChipText, extraForm.modality === opt.value && styles.completionChipTextActive]}>{opt.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <Text style={styles.inputLabel}>Data do treino</Text>
+              <TextInput
+                style={styles.compactInput}
+                value={extraForm.date}
+                onChangeText={(v) => setExtraForm((f) => ({ ...f, date: formatDateInputText(v) }))}
+                placeholder="DD/MM/AAAA"
+                keyboardType="numeric"
+                maxLength={10}
+              />
+
+              {(extraForm.modality === 'corrida' || extraForm.modality === 'esteira') && (
+                <>
+                  <View style={styles.completionGrid}>
+                    <View style={styles.completionWheelGroup}>
+                      <Text style={styles.inputLabel}>Distancia (km)</Text>
+                      <TextInput
+                        style={styles.compactInput}
+                        value={extraForm.distanceKm}
+                        onChangeText={(v) => setExtraForm((f) => ({ ...f, distanceKm: v }))}
+                        placeholder="ex: 8.5"
+                        keyboardType="decimal-pad"
+                      />
+                    </View>
+                    <View style={styles.completionWheelGroup}>
+                      <Text style={styles.inputLabel}>Tempo (min)</Text>
+                      <TextInput
+                        style={styles.compactInput}
+                        value={extraForm.durationMin}
+                        onChangeText={(v) => setExtraForm((f) => ({ ...f, durationMin: v }))}
+                        placeholder="ex: 55"
+                        keyboardType="number-pad"
+                      />
+                    </View>
+                  </View>
+                </>
+              )}
+
+              <Text style={styles.inputLabel}>Nota (opcional)</Text>
+              <TextInput
+                style={[styles.compactInput, styles.multilineInput]}
+                value={extraForm.notes}
+                onChangeText={(v) => setExtraForm((f) => ({ ...f, notes: v }))}
+                multiline
+                placeholder="Como foi? Algo a registrar?"
+              />
+
+              <Text style={styles.inputLabel}>RPE, percepção de esforço (opcional)</Text>
+              <View style={styles.completionStatusRow}>
+                {['1','2','3','4','5','6','7','8','9','10'].map((v) => (
+                  <Pressable
+                    key={v}
+                    style={[styles.completionChip, extraForm.perceivedEffort === v && styles.completionChipActive]}
+                    onPress={() => setExtraForm((f) => ({ ...f, perceivedEffort: f.perceivedEffort === v ? '' : v }))}
+                  >
+                    <Text style={[styles.completionChipText, extraForm.perceivedEffort === v && styles.completionChipTextActive]}>{v}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {/* Feedback v2 (24/09/2026) — mesmo questionario de 16 perguntas do feedback normal */}
+              <View style={{ height: 1, backgroundColor: '#E2DDD5', marginVertical: 12 }} />
+              <FeedbackSection title="Sono" defaultExpanded>
+              <QuestionLabel n={1} total={16} />
+              <Text style={styles.formHint}>Como foi a qualidade do seu sono na última noite?</Text>
+              <LabeledScale value={extraForm.preSleepQuality} onChange={(v) => setExtraForm((f) => ({ ...f, preSleepQuality: v }))} options={SLEEP_QUALITY_OPTIONS} />
+              <QuestionLabel n={2} total={16} />
+              <Text style={styles.formHint}>Quanto tempo você dormiu aproximadamente?</Text>
+              <OptionChips options={SLEEP_DURATION_OPTIONS} selected={extraForm.sleepDurationCategory} onSelect={(v) => setExtraForm((f) => ({ ...f, sleepDurationCategory: v }))} />
+              <QuestionLabel n={3} total={16} />
+              <Text style={styles.formHint}>O quanto seu horário de dormir foi diferente do seu horário habitual?</Text>
+              <LabeledScale value={extraForm.sleepScheduleIrregularity} onChange={(v) => setExtraForm((f) => ({ ...f, sleepScheduleIrregularity: v }))} options={SLEEP_IRREGULARITY_OPTIONS} />
+              <QuestionLabel n={4} total={16} />
+              <Text style={styles.formHint}>Quanto seu sono foi interrompido durante a noite?</Text>
+              <LabeledScale value={extraForm.sleepInterruption} onChange={(v) => setExtraForm((f) => ({ ...f, sleepInterruption: v }))} options={SLEEP_INTERRUPTION_OPTIONS} />
+              <QuestionLabel n={5} total={16} />
+              <Text style={styles.formHint}>Quanta dificuldade você teve para pegar no sono?</Text>
+              <LabeledScale value={extraForm.sleepDifficulty} onChange={(v) => setExtraForm((f) => ({ ...f, sleepDifficulty: v }))} options={SLEEP_DIFFICULTY_OPTIONS} />
+              </FeedbackSection>
+
+              <View style={{ height: 1, backgroundColor: '#E2DDD5', marginVertical: 12 }} />
+              <FeedbackSection title="Estado antes do treino" defaultExpanded={false}>
+              <QuestionLabel n={6} total={16} />
+              <Text style={styles.formHint}>Como estava seu cansaço físico antes de começar o treino?</Text>
+              <LabeledScale value={extraForm.prePhysicalFatigue} onChange={(v) => setExtraForm((f) => ({ ...f, prePhysicalFatigue: v }))} options={INTENSITY_LOW_HIGH_OPTIONS} />
+              <QuestionLabel n={7} total={16} />
+              <Text style={styles.formHint}>Como estava seu cansaço mental antes de começar o treino?</Text>
+              <LabeledScale value={extraForm.preMentalFatigue} onChange={(v) => setExtraForm((f) => ({ ...f, preMentalFatigue: v }))} options={INTENSITY_LOW_HIGH_OPTIONS} />
+              <QuestionLabel n={8} total={16} />
+              <Text style={styles.formHint}>Como foi seu nivel de estresse no último dia?</Text>
+              <LabeledScale value={extraForm.preStressLevel} onChange={(v) => setExtraForm((f) => ({ ...f, preStressLevel: v }))} options={INTENSITY_LOW_HIGH_OPTIONS} />
+              <QuestionLabel n={9} total={16} />
+              <Text style={styles.formHint}>Qual era a sua vontade de fazer o treino de hoje antes de começar?</Text>
+              <LabeledScale value={extraForm.preMotivation} onChange={(v) => setExtraForm((f) => ({ ...f, preMotivation: v }))} options={MOTIVATION_INTENSITY_OPTIONS} />
+              </FeedbackSection>
+
+              <View style={{ height: 1, backgroundColor: '#E2DDD5', marginVertical: 12 }} />
+              <FeedbackSection title="Resposta ao treino" defaultExpanded={false}>
+              <QuestionLabel n={11} total={16} />
+              <Text style={styles.formHint}>Como você avalia a forma como este treino foi elaborado para você?</Text>
+              <LabeledScale
+                value={String(satisfactionToNum(extraForm.satisfactionElaboracao) ?? '')}
+                onChange={(v) => setExtraForm((f) => ({ ...f, satisfactionElaboracao: numToSatisfaction(Number(v)) }))}
+                options={ELABORATION_OPTIONS}
+              />
+              <QuestionLabel n={12} total={16} />
+              <Text style={styles.formHint}>Em relação ao que estava prescrito, como você realizou o treino?</Text>
+              <LabeledScale value={extraForm.executionVsPrescribed} onChange={(v) => setExtraForm((f) => ({ ...f, executionVsPrescribed: v }))} options={EXECUTION_VS_PRESCRIBED_OPTIONS} />
+              <QuestionLabel n={13} total={16} />
+              <Text style={styles.formHint}>Quanto este treino te cansou fisicamente?</Text>
+              <LabeledScale value={extraForm.postPhysicalFatigue} onChange={(v) => setExtraForm((f) => ({ ...f, postPhysicalFatigue: v }))} options={FATIGUE_AMOUNT_OPTIONS} />
+              <QuestionLabel n={14} total={16} />
+              <Text style={styles.formHint}>Quanto este treino te cansou mentalmente?</Text>
+              <LabeledScale value={extraForm.postMentalFatigue} onChange={(v) => setExtraForm((f) => ({ ...f, postMentalFatigue: v }))} options={FATIGUE_AMOUNT_OPTIONS} />
+              <QuestionLabel n={15} total={16} />
+              <Text style={styles.formHint}>Como você se sentiu emocionalmente durante este treino?</Text>
+              <LabeledScale value={extraForm.emotionalExperienceDuring} onChange={(v) => setExtraForm((f) => ({ ...f, emotionalExperienceDuring: v }))} options={EMOTIONAL_EXPERIENCE_OPTIONS} />
+              <QuestionLabel n={16} total={16} />
+              <Text style={styles.formHint}>Comparando com antes do treino, como você esta se sentindo mentalmente agora?</Text>
+              <LabeledScale value={extraForm.mentalStateChangePrePost} onChange={(v) => setExtraForm((f) => ({ ...f, mentalStateChangePrePost: v }))} options={MENTAL_STATE_CHANGE_OPTIONS} />
+              </FeedbackSection>
+
+              {/* Dor */}
+              <View style={{ height: 1, backgroundColor: '#E2DDD5', marginVertical: 12 }} />
+              <Text style={[styles.completionTitle, { fontSize: 14, marginBottom: 4 }]}>Dor e observações</Text>
+              <Text style={styles.formHint}>Você sentiu dor ou algum desconforto importante neste treino?</Text>
+              <OptionChips
+                options={[{ label: 'Não', value: 'none' }, { label: 'Sim', value: 'yes' }]}
+                selected={extraForm.painFlag}
+                onSelect={(v) => setExtraForm((f) => ({ ...f, painFlag: v, painIntensity: v === 'none' ? '' : f.painIntensity, painTiming: v === 'none' ? '' : f.painTiming }))}
+              />
+              {extraForm.painFlag === 'yes' && <PainIntensityField value={extraForm.painIntensity} onChangeValue={(v) => setExtraForm((f) => ({ ...f, painIntensity: v }))} />}
+              {extraForm.painFlag && extraForm.painFlag !== 'none' && (
+                <View>
+                  <Text style={styles.formHint}>Quando essa dor ou desconforto apareceu?</Text>
+                  <OptionChips options={PAIN_TIMING_OPTIONS} selected={extraForm.painTiming} onSelect={(v) => setExtraForm((f) => ({ ...f, painTiming: v }))} />
+                </View>
+              )}
+
+              {(extraForm.modality === 'corrida' || extraForm.modality === 'esteira') && (
+                <>
+                  <View style={{ height: 1, backgroundColor: '#E2DDD5', marginVertical: 12 }} />
+                  <ShoePickerField
+                    accessToken={accessToken}
+                    value={extraForm.shoeId}
+                    onChange={(shoeId) => setExtraForm((f) => ({ ...f, shoeId }))}
+                  />
+                </>
+              )}
+
+              {extraMessage ? <Text style={styles.statusMessage}>{extraMessage}</Text> : null}
+
+              <Pressable
+                style={[styles.saveCompletionButton, extraSaving && styles.disabledButton]}
+                disabled={extraSaving}
+                onPress={() => void saveExtraSession()}
+              >
+                <Ionicons name="checkmark-circle" size={16} color={PRColors.mineral} />
+                <Text style={styles.saveCompletionText}>{extraSaving ? 'Registrando...' : 'Registrar treino extra'}</Text>
+              </Pressable>
+              <Pressable style={styles.secondaryButton} onPress={() => setShowExtraModal(false)}>
+                <Text style={styles.secondaryButtonText}>Cancelar</Text>
+              </Pressable>
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+  );
 
   const subscriptionOffer = isNativeStorePurchaseAvailable() ? (
     <StoreSubscriptionOffer accessToken={accessToken} busy={isCheckingOut} message={billingMessage} onSubscribe={openSubscriptionCheckout} onRefresh={() => { void loadPlan(); }} />
@@ -5713,6 +6133,9 @@ ${message}`)) void runCancelCompletion(session);
             </Text>
           </View>
         )}
+        {/* 01/12/2026: mesmo sem programa gerado, a semana mostra os 7 dias e o que a aluna ja registrou, com Adicionar treino. */}
+        {notGeneratedRange && notGeneratedRange.hasEverHadPlan ? <View style={styles.weekList}>{groupedSessions.map((group) => renderDayGroup(group))}</View> : null}
+        {extraModalNode}
         <WeeklyCheckInModal
           visible={checkInGate !== null}
           step={checkInGate?.step ?? 'confirm'}
@@ -5800,191 +6223,7 @@ ${message}`)) void runCancelCompletion(session);
             modalidade certa. Agora Corrida e Musculacao no mesmo dia sao dois cards separados,
             cada um com seu proprio toggle, sem scroll gigante. expandedDays agora e' indexado
             por session.id (antes era por data, colapsava tudo junto). */}
-        {groupedSessions.map((group) => (
-          <View style={styles.weekItem} key={group.key}>
-            <View style={styles.weekDate}>
-              <Text style={styles.weekDay}>{group.day}</Text>
-              <Text style={styles.weekNumber}>{group.date}</Text>
-            </View>
-            <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-              {group.sessions.map((session) => {
-                const sessionExpanded = Boolean(expandedDays[session.id]);
-                // Prova marcada pela aluna (19/11/2026): carimbo no cartao da prova e alerta de descanso nos outros treinos do mesmo dia.
-                const raceOfCard = raceOfSession(session);
-                const raceDayNotice = raceDayNoticeFor(session, group.sessions);
-                const sessionStatus = session.completion?.status ?? null;
-                // 09/09: sistema de cores por estado do treino
-                // Verde = feito/ajustado | Vermelho = não feito (confirmado) | Amarelo = sem registro (passado)
-                // Amarelo aplica somente após meia-noite do dia seguinte ao treino — "sem registro" ≠ "não feito"
-                const nowBR = new Date(Date.now() - 3 * 60 * 60 * 1000);
-                const todayBR = nowBR.toISOString().slice(0, 10);
-                // isoDate = 'YYYY-MM-DD' (campo adicionado na API); date = 'DD/MM' (so exibicao).
-                // A comparacao de strings so funciona corretamente com formato ISO.
-                const sessionIsoDate = session.isoDate ?? ''; // fallback vazio: nao aplica amarelo
-                // Prescrito x Realizado (02/10/2026): session.realized vem do Motor de
-                // Reconciliacao (SessionExecutionLink ATIVO) — e' evidencia OBJETIVA de que a
-                // sessao foi realizada, independente de feedback subjetivo (completion) ter sido
-                // preenchido. "Sem registro" nunca se aplica quando ja existe atividade correspondente.
-                const hasRealized = Boolean(session.realized);
-                const isPastUnregistered = !session.isAlternative && !session.completion && !hasRealized && sessionIsoDate < todayBR && sessionIsoDate !== '';
-                // Atividade alternativa (Feedback de Atividade Alternativa, 02/10/2026) usa cor
-                // neutra, NUNCA vermelho/amarelo de "erro"/"nao feito" — e' so' uma classificacao
-                // objetiva, nao um veredito sobre o aluno.
-                // Atividade alternativa JA com feedback de "treino extra" feito: verde escuro (feito, mas fora da rotina planejada).
-                const alternativeDone = Boolean(session.isAlternative && (session.completion?.status === 'done' || session.completion?.status === 'adjusted'));
-                const cardStatusStyle = alternativeDone
-                  ? { backgroundColor: '#dcfce7', borderColor: '#15803d', borderWidth: 2 }
-                  : session.isAlternative
-                  ? { backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }
-                  : isExtraSession(session) && (sessionStatus === 'done' || sessionStatus === 'adjusted' || (hasRealized && sessionStatus !== 'missed'))
-                  ? { backgroundColor: '#dcfce7', borderColor: '#15803d', borderWidth: 2 } // verde escuro: feito, mas fora da rotina planejada
-                  : sessionStatus === 'done' || sessionStatus === 'adjusted' || (hasRealized && sessionStatus !== 'missed')
-                  ? { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }
-                  : sessionStatus === 'missed'
-                  ? { backgroundColor: '#fef2f2', borderColor: '#fecaca' }
-                  : isPastUnregistered
-                  ? { backgroundColor: '#fefce8', borderColor: '#fde047' }
-                  : {};
-                return (
-                  <View ref={(node) => { sessionCardRefs.current[session.id] = node; }} style={[styles.weekSessionCard, cardStatusStyle]} key={session.id}>
-                    <SwipeMoveHandle session={session} planStartDate={plan?.startDate} onMove={rescheduleSession}>
-                    <Pressable
-                      style={styles.collapseHeader}
-                      onPress={() => {
-                        setExpandedDays((current) => ({ ...current, [session.id]: !current[session.id] }));
-                        // Autoload (01/10/2026): busca sono/estresse so ao abrir, nao pra semana
-                        // inteira de uma vez — mesmo padrao de "so o que o aluno esta olhando agora".
-                        if (!expandedDays[session.id]) {
-                          void loadSleepNightForDate(session.isoDate ?? '');
-                          void loadRecentStressCheckin();
-                        }
-                      }}
-                    >
-                      <View style={styles.weekSessionTitleBlock}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <Ionicons name={iconForModality(session.modality)} size={18} color="#111827" />
-                          <Text style={styles.sessionTitle}>{session.title}</Text>
-                        </View>
-                        {raceOfCard ? (
-                          <Text accessibilityLabel={RACE_STAMP_TEXT} style={{ alignSelf: 'flex-start', marginTop: 4, fontSize: 20 }}>🏁</Text>
-                        ) : null}
-                        {raceDayNotice ? (
-                          <Text style={{ marginTop: 4, color: '#92400e', fontSize: 12, fontWeight: '700' }}>🏁 Dia de prova: sugerimos descansar</Text>
-                        ) : null}
-                        {/* 12/09: exibe tempo e distancia no cabecalho colapsado.
-                            17/09: prefere valores realizados (completion) sobre prescrição —
-                            essencial para sessões extras sem prescrição (durationMin=0/null). */}
-                        {!sessionExpanded ? (() => {
-                          // Prescrito x Realizado: prefere o dado OBJETIVO (realized) sobre o
-                          // feedback manual (completion) sobre o prescrito, so pro resumo compacto.
-                          const dur = session.realized?.durationMin ?? session.completion?.durationMin ?? session.durationMin;
-                          const dist = session.realized?.distanceKm ?? session.completion?.distanceKm ?? session.distanceKm;
-                          if (!dur && !dist) return null;
-                          return (
-                            <Text style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                              {[dur ? `${Math.round(dur)} min` : null, dist ? `${Math.round(dist * 100) / 100} km` : null].filter(Boolean).join(' · ')}
-                            </Text>
-                          );
-                        })() : null}
-                        <Text style={styles.sessionDetail}>{sessionExpanded ? 'Toque para recolher' : 'Toque para ver o treino'}</Text>
-                        {session.isAlternative ? (
-                          <>
-                            <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>Atividade alternativa</Text>
-                            {session.completion ? (
-                              <Text style={[styles.sessionStatusDone, alternativeDone && { color: '#14532d', fontWeight: '800' }]}>{alternativeDone ? '✓ Treino extra realizado' : '✓ Feedback registrado'}</Text>
-                            ) : (
-                              <Text style={{ fontSize: 12, color: '#1769AA', fontWeight: '600' }}>Registrar feedback</Text>
-                            )}
-                            <ProviderLabel provider={session.alternativeProvider ?? null} />
-                          </>
-                        ) : sessionStatus === 'missed' ? (
-                          <Text style={styles.sessionStatusMissed}>✗ Não feito</Text>
-                        ) : sessionStatus === 'done' || sessionStatus === 'adjusted' || hasRealized ? (
-                          <Text style={[styles.sessionStatusDone, isExtraSession(session) && { color: '#14532d', fontWeight: '800' }]}>{isExtraSession(session) ? '✓ Treino extra realizado' : '✓ Realizado'}</Text>
-                        ) : isPastUnregistered ? (
-                          <Text style={{ fontSize: 12, color: '#92400e', fontWeight: '600' }}>⚠ Sem registro</Text>
-                        ) : null}
-                        <FeedbackBadgeView state={feedbackBadge({ hasRealized, isAlternative: Boolean(session.isAlternative), completion: session.completion })} />
-                      </View>
-                      <Ionicons name={sessionExpanded ? 'chevron-up' : 'chevron-down'} size={22} color={PRColors.ocean} />
-                    </Pressable>
-                    </SwipeMoveHandle>
-
-                    {sessionExpanded ? (
-                      <View style={[styles.formSection, { borderLeftWidth: 4, borderLeftColor: modalityAccentColor(session.modality) }]}>
-                        <View style={styles.weekSessionHeader}>
-                          <View style={styles.weekSessionTitleBlock}>
-                            <Text style={styles.sessionDetail}>{session.detail}</Text>
-                            {session.prescribedIsoDate ? <Text style={styles.sessionDetail}>Este treino foi prescrito para ser realizado em {session.prescribedIsoDate.split('-').reverse().join('/')}.</Text> : null}
-                          </View>
-                        </View>
-                        {/* 04/09: aviso de desvio de rotina util so pro treinador (vai pro Telegram) —
-                            nao exibe mais pro aluno aqui. O campo continua salvo no banco. */}
-                        {/* 12/09: session.notes (texto IA: aquecimento/resfriamento) agora aparece dentro
-                            do colapsivel da SessionPrescription em vez de sempre visivel aqui */}
-                        {raceDayNotice ? (
-                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400e', backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#f59e0b', padding: 8, borderRadius: 8 }}>{raceDayNotice}</Text>
-                        ) : null}
-                        <RealizedComparisonCard realized={session.realized} prescribedDistanceKm={session.distanceKm} prescribedDurationMin={session.durationMin} />
-                        <ExecutionReportCard title="Relatório do treino" lines={plan?.sessionReports?.[session.id]?.lines} updating={Boolean(plan?.sessionReportsUpdating?.includes(session.id))} />
-                        {onStartRun && isRunSession(session) && !session.isAlternative && !session.realized ? (
-                          <Pressable style={styles.secondaryOutlineButton} onPress={() => onStartRun({ id: session.id, title: session.title, structure: session.structure as unknown as StoredRunStructure })} accessibilityRole="button">
-                            <Text style={styles.secondaryOutlineButtonText}>Iniciar treino</Text>
-                          </Pressable>
-                        ) : null}
-                        {session.realized ? <ActivityDetailButton activityLogId={session.realized.activityLogId} accessToken={accessToken} /> : null}
-                        {session.realized && plan?.recordingChoices?.[session.realized.activityLogId] ? (
-                          <RecordingChoiceCard apiUrl={API_URL} accessToken={accessToken} activityLogId={session.realized.activityLogId} choice={plan.recordingChoices[session.realized.activityLogId]} onChanged={loadPlan} />
-                        ) : null}
-                        {session.realized ? <ActivityLinkControls activityLogId={session.realized.activityLogId} linked accessToken={accessToken} onChanged={loadPlan} /> : null}
-                        {session.isAlternative && session.alternativeActivityLogId ? <ActivityLinkControls activityLogId={session.alternativeActivityLogId} linked={false} accessToken={accessToken} onChanged={loadPlan} /> : null}
-                        <SessionPrescription
-                          session={session}
-                          sessionNotes={'notes' in session && session.notes ? session.notes : undefined}
-                          exerciseFeedback={completionDrafts[session.id]?.exerciseFeedback}
-                          onExerciseFeedbackChange={(name, patch) => {
-                            const draft = getSessionDraft(session);
-                            const existing = draft.exerciseFeedback.find((item) => item.name === name) ?? { name, loadKg: '', satisfaction: '' };
-                            const merged = { ...existing, ...patch };
-                            const updated = draft.exerciseFeedback.filter((item) => item.name !== name);
-                            updateCompletionDraft(session, {
-                              exerciseFeedback: merged.loadKg || merged.satisfaction ? [...updated, merged] : updated,
-                            });
-                          }}
-                          feedbackLocked={!!(session.completion && !(expandedDays[`edit:${session.id}`]))}
-                        />
-                        <CompletionForm
-                          session={session}
-                          draft={getSessionDraft(session)}
-                          onChange={(patch) => updateCompletionDraft(session, patch)}
-                          onSave={() => saveCompletion(session)}
-                          onCancelFeedback={session.isAlternative ? undefined : () => cancelCompletion(session)}
-                          message={completionMessages[session.id]}
-                          onOpenPainReport={onOpenPainReport}
-                          onCollapse={() => setExpandedDays((cur) => ({ ...cur, [session.id]: false }))}
-                          sleepAlreadyRegistered={!completionDrafts[session.id] && Boolean(sleepNightByDate[session.isoDate ?? ''])}
-                          stressAlreadyRegistered={!completionDrafts[session.id] && Boolean(recentStressCheckin)}
-                          accessToken={accessToken}
-                        />
-                        {/* Reagendar nao faz sentido pra uma atividade alternativa: ela ja aconteceu
-                            numa data real do relogio/provedor, nao e uma prescricao a mover. */}
-                        {!session.isAlternative ? (
-                          <RescheduleControl session={session} planStartDate={plan?.startDate} onReschedule={rescheduleSession} />
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </View>
-                );
-              })}
-              {group.alternatives.map((activity) => (
-                <AlternativeActivityCard activity={activity} accessToken={accessToken} onMaterialized={loadPlan} highlighted={highlightActivityId === activity.activityLogId} key={activity.activityLogId ?? activity.startedAt} />
-              ))}
-              {group.pending.map((activity) => (
-                <PendingActivityCard activity={activity} accessToken={accessToken} onConfirmed={loadPlan} highlighted={highlightActivityId === activity.activityLogId} key={activity.activityLogId} />
-              ))}
-            </View>
-          </View>
-        ))}
+        {groupedSessions.map((group) => renderDayGroup(group))}
       </View>
 
       {/* Botao de treino extra — visivel quando ha plano ativo e o aluno ja tem acesso */}
@@ -6010,215 +6249,7 @@ ${message}`)) void runCancelCompletion(session);
         </Pressable>
       ) : null}
 
-      {/* Modal de treino extra */}
-      <Modal visible={showExtraModal} transparent animationType="slide" onRequestClose={() => setShowExtraModal(false)}>
-        <Pressable style={styles.appMenuOverlay} onPress={() => setShowExtraModal(false)}>
-          <Pressable style={[styles.appMenuSheet, { maxHeight: '90%' }]} onPress={(e) => e.stopPropagation()}>
-            <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 32, gap: 16 }}>
-              <Text style={styles.sectionLabel}>Registrar treino extra</Text>
-              <Text style={styles.formHint}>Fez um treino fora do programa? Registre aqui, os km contam na sua evolução.</Text>
-
-              <Text style={styles.inputLabel}>Por que você esta adicionando este treino?</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {[
-                  { label: 'Me senti bem e quis treinar mais', value: 'disposicao_extra' },
-                  { label: 'Repor treino que perdi', value: 'reposicao' },
-                  { label: 'Atividade complementar', value: 'complementar' },
-                  { label: 'Indicação do treinador', value: 'indicacao_treinador' },
-                ].map((opt) => (
-                  <Pressable
-                    key={opt.value}
-                    style={[styles.completionChip, extraForm.reason === opt.value && styles.completionChipActive]}
-                    onPress={() => setExtraForm((f) => ({ ...f, reason: opt.value }))}
-                  >
-                    <Text style={[styles.completionChipText, extraForm.reason === opt.value && styles.completionChipTextActive]}>{opt.label}</Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              <Text style={styles.inputLabel}>Modalidade</Text>
-              <View style={styles.completionStatusRow}>
-                {[
-                  { label: 'Corrida', value: 'corrida' },
-                  { label: 'Musculação', value: 'forca' },
-                  { label: 'Fortalecimento', value: 'fortalecimento_corredores' },
-                ].map((opt) => (
-                  <Pressable
-                    key={opt.value}
-                    style={[styles.completionChip, extraForm.modality === opt.value && styles.completionChipActive]}
-                    onPress={() => setExtraForm((f) => ({ ...f, modality: opt.value }))}
-                  >
-                    <Text style={[styles.completionChipText, extraForm.modality === opt.value && styles.completionChipTextActive]}>{opt.label}</Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              <Text style={styles.inputLabel}>Data do treino</Text>
-              <TextInput
-                style={styles.compactInput}
-                value={extraForm.date}
-                onChangeText={(v) => setExtraForm((f) => ({ ...f, date: formatDateInputText(v) }))}
-                placeholder="DD/MM/AAAA"
-                keyboardType="numeric"
-                maxLength={10}
-              />
-
-              {(extraForm.modality === 'corrida' || extraForm.modality === 'esteira') && (
-                <>
-                  <View style={styles.completionGrid}>
-                    <View style={styles.completionWheelGroup}>
-                      <Text style={styles.inputLabel}>Distancia (km)</Text>
-                      <TextInput
-                        style={styles.compactInput}
-                        value={extraForm.distanceKm}
-                        onChangeText={(v) => setExtraForm((f) => ({ ...f, distanceKm: v }))}
-                        placeholder="ex: 8.5"
-                        keyboardType="decimal-pad"
-                      />
-                    </View>
-                    <View style={styles.completionWheelGroup}>
-                      <Text style={styles.inputLabel}>Tempo (min)</Text>
-                      <TextInput
-                        style={styles.compactInput}
-                        value={extraForm.durationMin}
-                        onChangeText={(v) => setExtraForm((f) => ({ ...f, durationMin: v }))}
-                        placeholder="ex: 55"
-                        keyboardType="number-pad"
-                      />
-                    </View>
-                  </View>
-                </>
-              )}
-
-              <Text style={styles.inputLabel}>Nota (opcional)</Text>
-              <TextInput
-                style={[styles.compactInput, styles.multilineInput]}
-                value={extraForm.notes}
-                onChangeText={(v) => setExtraForm((f) => ({ ...f, notes: v }))}
-                multiline
-                placeholder="Como foi? Algo a registrar?"
-              />
-
-              <Text style={styles.inputLabel}>RPE, percepção de esforço (opcional)</Text>
-              <View style={styles.completionStatusRow}>
-                {['1','2','3','4','5','6','7','8','9','10'].map((v) => (
-                  <Pressable
-                    key={v}
-                    style={[styles.completionChip, extraForm.perceivedEffort === v && styles.completionChipActive]}
-                    onPress={() => setExtraForm((f) => ({ ...f, perceivedEffort: f.perceivedEffort === v ? '' : v }))}
-                  >
-                    <Text style={[styles.completionChipText, extraForm.perceivedEffort === v && styles.completionChipTextActive]}>{v}</Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              {/* Feedback v2 (24/09/2026) — mesmo questionario de 16 perguntas do feedback normal */}
-              <View style={{ height: 1, backgroundColor: '#E2DDD5', marginVertical: 12 }} />
-              <FeedbackSection title="Sono" defaultExpanded>
-              <QuestionLabel n={1} total={16} />
-              <Text style={styles.formHint}>Como foi a qualidade do seu sono na última noite?</Text>
-              <LabeledScale value={extraForm.preSleepQuality} onChange={(v) => setExtraForm((f) => ({ ...f, preSleepQuality: v }))} options={SLEEP_QUALITY_OPTIONS} />
-              <QuestionLabel n={2} total={16} />
-              <Text style={styles.formHint}>Quanto tempo você dormiu aproximadamente?</Text>
-              <OptionChips options={SLEEP_DURATION_OPTIONS} selected={extraForm.sleepDurationCategory} onSelect={(v) => setExtraForm((f) => ({ ...f, sleepDurationCategory: v }))} />
-              <QuestionLabel n={3} total={16} />
-              <Text style={styles.formHint}>O quanto seu horário de dormir foi diferente do seu horário habitual?</Text>
-              <LabeledScale value={extraForm.sleepScheduleIrregularity} onChange={(v) => setExtraForm((f) => ({ ...f, sleepScheduleIrregularity: v }))} options={SLEEP_IRREGULARITY_OPTIONS} />
-              <QuestionLabel n={4} total={16} />
-              <Text style={styles.formHint}>Quanto seu sono foi interrompido durante a noite?</Text>
-              <LabeledScale value={extraForm.sleepInterruption} onChange={(v) => setExtraForm((f) => ({ ...f, sleepInterruption: v }))} options={SLEEP_INTERRUPTION_OPTIONS} />
-              <QuestionLabel n={5} total={16} />
-              <Text style={styles.formHint}>Quanta dificuldade você teve para pegar no sono?</Text>
-              <LabeledScale value={extraForm.sleepDifficulty} onChange={(v) => setExtraForm((f) => ({ ...f, sleepDifficulty: v }))} options={SLEEP_DIFFICULTY_OPTIONS} />
-              </FeedbackSection>
-
-              <View style={{ height: 1, backgroundColor: '#E2DDD5', marginVertical: 12 }} />
-              <FeedbackSection title="Estado antes do treino" defaultExpanded={false}>
-              <QuestionLabel n={6} total={16} />
-              <Text style={styles.formHint}>Como estava seu cansaço físico antes de começar o treino?</Text>
-              <LabeledScale value={extraForm.prePhysicalFatigue} onChange={(v) => setExtraForm((f) => ({ ...f, prePhysicalFatigue: v }))} options={INTENSITY_LOW_HIGH_OPTIONS} />
-              <QuestionLabel n={7} total={16} />
-              <Text style={styles.formHint}>Como estava seu cansaço mental antes de começar o treino?</Text>
-              <LabeledScale value={extraForm.preMentalFatigue} onChange={(v) => setExtraForm((f) => ({ ...f, preMentalFatigue: v }))} options={INTENSITY_LOW_HIGH_OPTIONS} />
-              <QuestionLabel n={8} total={16} />
-              <Text style={styles.formHint}>Como foi seu nivel de estresse no último dia?</Text>
-              <LabeledScale value={extraForm.preStressLevel} onChange={(v) => setExtraForm((f) => ({ ...f, preStressLevel: v }))} options={INTENSITY_LOW_HIGH_OPTIONS} />
-              <QuestionLabel n={9} total={16} />
-              <Text style={styles.formHint}>Qual era a sua vontade de fazer o treino de hoje antes de começar?</Text>
-              <LabeledScale value={extraForm.preMotivation} onChange={(v) => setExtraForm((f) => ({ ...f, preMotivation: v }))} options={MOTIVATION_INTENSITY_OPTIONS} />
-              </FeedbackSection>
-
-              <View style={{ height: 1, backgroundColor: '#E2DDD5', marginVertical: 12 }} />
-              <FeedbackSection title="Resposta ao treino" defaultExpanded={false}>
-              <QuestionLabel n={11} total={16} />
-              <Text style={styles.formHint}>Como você avalia a forma como este treino foi elaborado para você?</Text>
-              <LabeledScale
-                value={String(satisfactionToNum(extraForm.satisfactionElaboracao) ?? '')}
-                onChange={(v) => setExtraForm((f) => ({ ...f, satisfactionElaboracao: numToSatisfaction(Number(v)) }))}
-                options={ELABORATION_OPTIONS}
-              />
-              <QuestionLabel n={12} total={16} />
-              <Text style={styles.formHint}>Em relação ao que estava prescrito, como você realizou o treino?</Text>
-              <LabeledScale value={extraForm.executionVsPrescribed} onChange={(v) => setExtraForm((f) => ({ ...f, executionVsPrescribed: v }))} options={EXECUTION_VS_PRESCRIBED_OPTIONS} />
-              <QuestionLabel n={13} total={16} />
-              <Text style={styles.formHint}>Quanto este treino te cansou fisicamente?</Text>
-              <LabeledScale value={extraForm.postPhysicalFatigue} onChange={(v) => setExtraForm((f) => ({ ...f, postPhysicalFatigue: v }))} options={FATIGUE_AMOUNT_OPTIONS} />
-              <QuestionLabel n={14} total={16} />
-              <Text style={styles.formHint}>Quanto este treino te cansou mentalmente?</Text>
-              <LabeledScale value={extraForm.postMentalFatigue} onChange={(v) => setExtraForm((f) => ({ ...f, postMentalFatigue: v }))} options={FATIGUE_AMOUNT_OPTIONS} />
-              <QuestionLabel n={15} total={16} />
-              <Text style={styles.formHint}>Como você se sentiu emocionalmente durante este treino?</Text>
-              <LabeledScale value={extraForm.emotionalExperienceDuring} onChange={(v) => setExtraForm((f) => ({ ...f, emotionalExperienceDuring: v }))} options={EMOTIONAL_EXPERIENCE_OPTIONS} />
-              <QuestionLabel n={16} total={16} />
-              <Text style={styles.formHint}>Comparando com antes do treino, como você esta se sentindo mentalmente agora?</Text>
-              <LabeledScale value={extraForm.mentalStateChangePrePost} onChange={(v) => setExtraForm((f) => ({ ...f, mentalStateChangePrePost: v }))} options={MENTAL_STATE_CHANGE_OPTIONS} />
-              </FeedbackSection>
-
-              {/* Dor */}
-              <View style={{ height: 1, backgroundColor: '#E2DDD5', marginVertical: 12 }} />
-              <Text style={[styles.completionTitle, { fontSize: 14, marginBottom: 4 }]}>Dor e observações</Text>
-              <Text style={styles.formHint}>Você sentiu dor ou algum desconforto importante neste treino?</Text>
-              <OptionChips
-                options={[{ label: 'Não', value: 'none' }, { label: 'Sim', value: 'yes' }]}
-                selected={extraForm.painFlag}
-                onSelect={(v) => setExtraForm((f) => ({ ...f, painFlag: v, painIntensity: v === 'none' ? '' : f.painIntensity, painTiming: v === 'none' ? '' : f.painTiming }))}
-              />
-              {extraForm.painFlag === 'yes' && <PainIntensityField value={extraForm.painIntensity} onChangeValue={(v) => setExtraForm((f) => ({ ...f, painIntensity: v }))} />}
-              {extraForm.painFlag && extraForm.painFlag !== 'none' && (
-                <View>
-                  <Text style={styles.formHint}>Quando essa dor ou desconforto apareceu?</Text>
-                  <OptionChips options={PAIN_TIMING_OPTIONS} selected={extraForm.painTiming} onSelect={(v) => setExtraForm((f) => ({ ...f, painTiming: v }))} />
-                </View>
-              )}
-
-              {(extraForm.modality === 'corrida' || extraForm.modality === 'esteira') && (
-                <>
-                  <View style={{ height: 1, backgroundColor: '#E2DDD5', marginVertical: 12 }} />
-                  <ShoePickerField
-                    accessToken={accessToken}
-                    value={extraForm.shoeId}
-                    onChange={(shoeId) => setExtraForm((f) => ({ ...f, shoeId }))}
-                  />
-                </>
-              )}
-
-              {extraMessage ? <Text style={styles.statusMessage}>{extraMessage}</Text> : null}
-
-              <Pressable
-                style={[styles.saveCompletionButton, extraSaving && styles.disabledButton]}
-                disabled={extraSaving}
-                onPress={() => void saveExtraSession()}
-              >
-                <Ionicons name="checkmark-circle" size={16} color={PRColors.mineral} />
-                <Text style={styles.saveCompletionText}>{extraSaving ? 'Registrando...' : 'Registrar treino extra'}</Text>
-              </Pressable>
-              <Pressable style={styles.secondaryButton} onPress={() => setShowExtraModal(false)}>
-                <Text style={styles.secondaryButtonText}>Cancelar</Text>
-              </Pressable>
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {extraModalNode}
 
     </View>
   );

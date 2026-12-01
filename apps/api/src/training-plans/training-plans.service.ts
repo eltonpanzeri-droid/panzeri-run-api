@@ -510,6 +510,8 @@ export class TrainingPlansService implements OnApplicationBootstrap {
         endDate: addDays(window.shownStart, 6),
         hasSubscriptionAccess: hasSubscriptionAccess(user.subscriptionStatus),
         hasEverHadPlan: Boolean(anyPlanEver),
+        // 01/12/2026: treino extra e atividade do relogio ja' registrados nesta semana APARECEM mesmo sem o programa da semana gerado.
+        ...(await this.extrasOfWeekWithoutProgram(userId, window.shownStart, hasSubscriptionAccess(user.subscriptionStatus))),
       };
     }
 
@@ -677,6 +679,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
         endDate: addDays(targetWeekStart, 6),
         hasSubscriptionAccess: hasSubscriptionAccess(user.subscriptionStatus),
         hasEverHadPlan: Boolean(anyPlanEver),
+        ...(await this.extrasOfWeekWithoutProgram(userId, targetWeekStart, hasSubscriptionAccess(user.subscriptionStatus))),
       };
     }
 
@@ -2864,12 +2867,11 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
       throw new BadRequestException('Treinos extras so podem ser registrados para hoje ou datas passadas.');
     }
 
-    const activePlan = await this.prisma.trainingPlan.findFirst({
-      where: { userId, status: 'active' },
-      orderBy: { createdAt: 'desc' },
-    });
+    // 01/12/2026: sem programa ATIVO (semana ainda nao gerada), o treino extra fica ligado ao programa mais recente — o programa e' so' o dono da linha; a tela mostra o extra pela DATA. Sem nenhum programa na vida: mensagem clara.
+    const activePlan = (await this.prisma.trainingPlan.findFirst({ where: { userId, status: 'active' }, orderBy: { createdAt: 'desc' } }))
+      ?? (await this.prisma.trainingPlan.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' } }));
     if (!activePlan) {
-      throw new BadRequestException('Voce nao tem um programa ativo no momento.');
+      throw new BadRequestException('Voce ainda nao tem nenhum programa. Complete a rotina de treinos para montarmos o primeiro.');
     }
 
     const isRun = input.modality === 'corrida' || input.modality === 'esteira';
@@ -3420,6 +3422,29 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
     } catch (error) {
       this.logger.warn(`Escolha de gravacao indisponivel: ${error instanceof Error ? error.message : error}`);
       return null;
+    }
+  }
+
+  // Semana SEM programa gerado (01/12/2026, pedido de Elton): o que a aluna ja' registrou por conta propria (treino extra, atividade do relogio) continua aparecendo no dia certo. Usa o mesmo desenho de
+  // presentPlan sobre um programa "virtual" so' com os extras da semana; nao cria programa, nao altera nada no banco e nunca bloqueia a resposta (falha = listas vazias).
+  private async extrasOfWeekWithoutProgram(userId: string, weekStart: Date, unlocked: boolean) {
+    const empty = { sessions: [] as unknown[], alternativeActivities: [] as unknown[], pendingActivities: [] as unknown[] };
+    if (!unlocked) return empty;
+    try {
+      const end = addDays(weekStart, 7);
+      const [sessions, reconciliation] = await Promise.all([
+        this.prisma.trainingSession.findMany({
+          where: { userId, scheduledDate: { gte: weekStart, lt: end }, origin: { in: ['student_extra', 'device_extra'] } },
+          orderBy: { scheduledDate: 'asc' },
+          include: { completion: { include: { shoeUsage: true } } },
+        }),
+        this.sessionExecutionLink.getWeekReconciliation(userId, weekStart, end),
+      ]);
+      const presented = this.presentPlan({ id: 'week-without-program', planCode: 0, name: '', goal: '', startDate: weekStart, endDate: addDays(weekStart, 6), createdAt: new Date(), aiRecommendation: null, sessions }, true, false, reconciliation);
+      return { sessions: presented.sessions as unknown[], alternativeActivities: presented.alternativeActivities as unknown[], pendingActivities: presented.pendingActivities as unknown[] };
+    } catch (error) {
+      this.logger.warn(`Extras da semana sem programa indisponiveis para ${userId}: ${error instanceof Error ? error.message.slice(0, 160) : 'erro'}`);
+      return empty;
     }
   }
 
