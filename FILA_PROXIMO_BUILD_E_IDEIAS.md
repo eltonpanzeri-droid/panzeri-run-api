@@ -386,3 +386,8 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Decisão pendente de Elton: atividades vindas do Strava entram nas marcas?
 - 01/12/2026 decisão de Elton: atividades do Strava ENTRAM nas melhores marcas (nada a mudar; o cálculo não exclui origem).
 - Reparo Polar: `node dist/maintenance/polar-run-sport-repair.js` (só mostra) e `--apply` (troca "outra" -> "corrida" pelo payload bruto das atividades Polar antigas de esteira/trilha). Rodar no console da API após o Deploy.
+
+## 01/12/2026 — Acréscimos à LISTA FECHADA do build (ordem de Elton: o dimensionamento da tela de compartilhar TEM que ir)
+- **Tela de compartilhar (item 10 de 24/11):** área segura no topo e embaixo (`useSafeAreaInsets` em `ShareActivityScreen.tsx`: página, replay e botões fora da barra do iPhone), botão Compartilhar liberado, relógio do replay. Exige build (não é Deploy).
+- **Cartão "Suas melhores marcas" na tela inicial** (`home/BestMarksHome.tsx`, ligado em `HomeScreen`/`App.tsx`): exige build nativo + PWA, e Deploy da API (`sinceStart`).
+- **Polar esteira/trilha como corrida:** Deploy da API; o reparo das atividades antigas (`polar-run-sport-repair`) ficou NÃO rodado por decisão de Elton (01/12) — as marcas antigas de esteira/trilha da Polar seguem fora até ele pedir.
