@@ -403,3 +403,8 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - **Fortalecimento para corredores:** silhueta de afundo (perna da frente em verde-limão) + nomes dos exercícios.
 - Botão "Compartilhar treino ›" na lista de exercícios do treino (só aparece com músculo conhecido ou fortalecimento). Telas: `StrengthShareScreen.tsx`; ligação em `App.tsx` (`StrengthExerciseList`).
 - Não feito (ideia anterior): a aluna corrigir os músculos à mão em treino extra.
+
+## 01/12/2026 — Mapa muscular reescrito: corpo VETORIZADO da ilustração de Elton (substitui o desenho dos cartões acima)
+- O desenho antigo (feito à mão em curvas) foi rejeitado por Elton ("o formato do corpo, as curvas"). Agora o contorno de cada vista (frente e costas) e as regiões musculares vêm da ilustração de referência dele, VETORIZADA (`bodyArt.ts`, gerado por `apps/mobile/tools/body-art`; imagem e scripts guardados lá). Componente `MuscleBodyMap.tsx` (substitui `BodyMapSvg.tsx`), cinco níveis de intensidade (0/30/55/80/100), esquerda e direita independentes, recorte pelo contorno, símbolo oficial da marca em verde-limão (`showLogo`).
+- Limites declarados a Elton: um deltoide só na frente (+ posterior nas costas); só glúteo máximo; vasto medial junto do reto femoral; panturrilha/tibial menos nítidos (na imagem são só sombra); abdômen em 3 blocos por lado. Brilho por camadas de contorno (sem `feGaussianBlur`, que não é igual em todo aparelho). Wordmark "PANZERI RUN" é texto (não existe arquivo do logotipo escrito no projeto).
+- Aprovação: implícita (Elton seguiu para o próximo item após ver a prévia). Exige build; não visto em aparelho.

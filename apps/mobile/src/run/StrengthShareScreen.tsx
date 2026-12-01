@@ -5,7 +5,7 @@ import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../PtText';
-import { BodyMapSvg, LungeFigure } from './BodyMapSvg';
+import { LungeFigure, MuscleBodyMap } from './MuscleBodyMap';
 import { BRAND_SYMBOL } from './bodyMap';
 import { ShareExercise, strengthShareData } from './strengthShare';
 
@@ -55,7 +55,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
           </View>
           <Text style={[styles.kind, shadow]}>{kind === 'runner' ? 'FORTALECIMENTO' : 'MUSCULAÇÃO'}</Text>
           <Text style={[styles.title, clear && styles.onClearMuted]} numberOfLines={2}>{title}</Text>
-          <View style={styles.bodyWrap}>{kind === 'runner' ? <LungeFigure theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} /> : <BodyMapSvg intensity={data.intensity} theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} />}</View>
+          <View style={styles.bodyWrap}>{kind === 'runner' ? <LungeFigure theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} /> : <MuscleBodyMap activations={data.activations} theme={clear ? 'light' : 'dark'} width={CARD_WIDTH - 44} />}</View>
           {kind === 'runner'
             ? <Text style={[styles.groups, shadow]}>{exercises.slice(0, 4).map((exercise) => exercise.name).join(' · ').toUpperCase()}{exercises.length > 4 ? ` · +${exercises.length - 4}` : ''}</Text>
             : data.labels.length > 0 ? <Text style={[styles.groups, shadow]}>{data.labels.join(' · ').toUpperCase()}</Text> : null}
