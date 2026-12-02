@@ -5578,7 +5578,7 @@ ${message}`)) void runCancelCompletion(session);
                             <Text style={styles.secondaryOutlineButtonText}>Iniciar treino</Text>
                           </Pressable>
                         ) : null}
-                        {session.realized ? <ActivityDetailButton activityLogId={session.realized.activityLogId} accessToken={accessToken} /> : null}
+                        {session.realized || sessionShareFor(session) ? <ActivityDetailButton activityLogId={session.realized?.activityLogId ?? null} accessToken={accessToken} share={sessionShareFor(session)} /> : null}
                         {session.realized && plan?.recordingChoices?.[session.realized.activityLogId] ? (
                           <RecordingChoiceCard apiUrl={API_URL} accessToken={accessToken} activityLogId={session.realized.activityLogId} choice={plan.recordingChoices[session.realized.activityLogId]} onChanged={loadPlan} />
                         ) : null}
@@ -12055,23 +12055,44 @@ function ActivityDetailModal({ activityLogId, accessToken, visible, onClose }: {
   );
 }
 
-function ActivityDetailButton({ activityLogId, accessToken }: { activityLogId: string; accessToken: string }) {
+// Cartao de compartilhar da musculacao: so' quando a sessao e' de forca e algum exercicio tem grupo conhecido na biblioteca (ou e' fortalecimento para corredores).
+type SessionShare = { kind: 'run' } | { kind: 'strength'; title: string; dateLabel: string; durationMin: number | null; exercises: NonNullable<Extract<WeekPlanSession['structure'], { type: 'strength' }>['exercises']>; runner: boolean };
+function sessionShareFor(session: WeekPlanSession): SessionShare | null {
+  const structure = session.structure;
+  if (structure?.type === 'strength') {
+    const exercises = structure.exercises ?? [];
+    const runner = structure.category === 'Fortalecimento para corredores';
+    const can = runner ? exercises.length > 0 : strengthShareData(exercises).groups.length > 0;
+    return can ? { kind: 'strength', title: session.title, dateLabel: session.date, durationMin: session.durationMin ?? null, exercises, runner } : null;
+  }
+  return session.realized ? { kind: 'run' } : null;
+}
+
+// UM unico botao Compartilhar por treino, qualquer que seja a atividade (ordem de Elton, 02/12/2026): ele abre o cartao certo (musculacao ou corrida).
+function ActivityDetailButton({ activityLogId, accessToken, share }: { activityLogId: string | null; accessToken: string; share: SessionShare | null }) {
   const [open, setOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
   return (
     <>
       <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
-        <Pressable onPress={() => setOpen(true)} style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 6 }}>
-          <Text style={{ fontSize: 13, fontWeight: '700', color: '#1769AA' }}>Ver treino completo ›</Text>
-        </Pressable>
-        <Pressable onPress={() => setSharing(true)} style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 6 }} accessibilityRole="button">
-          <Text style={{ fontSize: 13, fontWeight: '700', color: '#1769AA' }}>Compartilhar ›</Text>
-        </Pressable>
+        {activityLogId ? (
+          <Pressable onPress={() => setOpen(true)} style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 6 }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#1769AA' }}>Ver treino completo ›</Text>
+          </Pressable>
+        ) : null}
+        {share ? (
+          <Pressable onPress={() => setSharing(true)} style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 6 }} accessibilityRole="button">
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#1769AA' }}>Compartilhar ›</Text>
+          </Pressable>
+        ) : null}
       </View>
-      <ActivityDetailModal activityLogId={activityLogId} accessToken={accessToken} visible={open} onClose={() => setOpen(false)} />
-      <Modal visible={sharing} animationType="slide" onRequestClose={() => setSharing(false)}>
-        {sharing ? <ShareActivityScreen apiUrl={API_URL} accessToken={accessToken} source={{ activityLogId }} onClose={() => setSharing(false)} /> : null}
-      </Modal>
+      {activityLogId ? <ActivityDetailModal activityLogId={activityLogId} accessToken={accessToken} visible={open} onClose={() => setOpen(false)} /> : null}
+      {share ? (
+        <Modal visible={sharing} animationType="slide" onRequestClose={() => setSharing(false)}>
+          {sharing && share.kind === 'strength' ? <StrengthShareScreen title={share.title} dateLabel={share.dateLabel} durationMin={share.durationMin} exercises={share.exercises} kind={share.runner ? 'runner' : 'gym'} onClose={() => setSharing(false)} /> : null}
+          {sharing && share.kind === 'run' && activityLogId ? <ShareActivityScreen apiUrl={API_URL} accessToken={accessToken} source={{ activityLogId }} onClose={() => setSharing(false)} /> : null}
+        </Modal>
+      ) : null}
     </>
   );
 }
@@ -12301,7 +12322,6 @@ function SessionPrescription({
       <StrengthExerciseList
         category={structure.category}
         exercises={structure.exercises ?? []}
-        shareInfo={{ title: session.title, dateLabel: session.date, durationMin: session.durationMin ?? null }}
         exerciseFeedback={exerciseFeedback}
         onExerciseFeedbackChange={onExerciseFeedbackChange}
         feedbackLocked={feedbackLocked}
@@ -12426,15 +12446,12 @@ function SessionPrescription({
 function StrengthExerciseList({
   category,
   exercises,
-  shareInfo,
   exerciseFeedback,
   onExerciseFeedbackChange,
   feedbackLocked,
 }: {
   category?: string;
   exercises: NonNullable<Extract<SessionStructure, { type: 'strength' }>['exercises']>;
-  // 01/12/2026: cartao de compartilhar da musculacao (corpo com os musculos do treino); so' aparece quando algum exercicio tem grupo conhecido na biblioteca.
-  shareInfo?: { title: string; dateLabel: string; durationMin: number | null };
   // 08/09: feedback inline por exercicio — kg + Otimo/Ok/Dificil aparecem dentro do proprio
   // exercicio expandido, nao numa secao separada la embaixo do formulario (pedido do treinador).
   exerciseFeedback?: Array<{ name: string; loadKg: string; satisfaction: string }>;
@@ -12442,9 +12459,6 @@ function StrengthExerciseList({
   feedbackLocked?: boolean;
 }) {
   const [openExercise, setOpenExercise] = useState<number | null>(null);
-  const [sharingStrength, setSharingStrength] = useState(false);
-  const isRunnerStrength = category === 'Fortalecimento para corredores';
-  const canShareStrength = Boolean(shareInfo) && (isRunnerStrength ? exercises.length > 0 : strengthShareData(exercises).groups.length > 0);
   const hasFeedback = Boolean(onExerciseFeedbackChange);
   return (
     <View style={styles.prescriptionBox}>
@@ -12453,16 +12467,6 @@ function StrengthExerciseList({
         <Text style={styles.strengthHeaderText}>Exercícios</Text>
         <Text style={styles.strengthHeaderText}>{exercises.length} itens</Text>
       </View>
-      {canShareStrength ? (
-        <Pressable onPress={() => setSharingStrength(true)} style={{ alignSelf: 'flex-start', paddingVertical: 6 }} accessibilityRole="button" accessibilityLabel="Compartilhar este treino de musculação">
-          <Text style={{ fontSize: 13, fontWeight: '700', color: '#1769AA' }}>Compartilhar treino ›</Text>
-        </Pressable>
-      ) : null}
-      {shareInfo ? (
-        <Modal visible={sharingStrength} animationType="slide" onRequestClose={() => setSharingStrength(false)}>
-          {sharingStrength ? <StrengthShareScreen title={shareInfo.title} dateLabel={shareInfo.dateLabel} durationMin={shareInfo.durationMin} exercises={exercises} kind={isRunnerStrength ? 'runner' : 'gym'} onClose={() => setSharingStrength(false)} /> : null}
-        </Modal>
-      ) : null}
       {exercises.map((exercise, index) => {
         const isOpen = openExercise === index;
         const fb = hasFeedback

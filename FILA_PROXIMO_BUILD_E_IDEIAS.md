@@ -435,3 +435,5 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Suíte da API: 374 de 384 suítes passam. As 10 que falham NÃO são deste build: 5 são testes de texto de código antigos (admin sem WatchSummary desde 30/11, agente da prova de 19/11, Central de provedores x Wahoo, resumo de dor, mais 2 de landing) e `physiology-di` cai por falha de processo do Jest. Registrar e corrigir em lote próprio.
 
 - 01/12/2026 21:07 — iOS 1.0.7 (24) enviado à revisão da Apple (EAS Submit + App Store Connect). Android 1.0.7 (22) no rascunho de Produção do Google Play com declarações de serviço em primeiro plano e de saúde preenchidas; falta confirmar o envio para revisão.
+
+- 02/12/2026 — Elton informou que a 1.0.7 foi autorizada e está no ar. Itens do build 1.0.7 passam a histórico (feitos); o que falta é o Deploy da API e a validação em aparelho.

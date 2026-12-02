@@ -31,6 +31,8 @@ type PlanSummary = {
 type ActivityDetailLite = { executionSummary: PlanSummary | null; report: { lines: string[] } | null };
 const paceText = (sec: number | null | undefined) => (sec == null || !Number.isFinite(sec) ? '--' : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`);
 const CARD_WIDTH = 340;
+// Modelos que desenham o percurso: sem GPS (esteira, treino sem rota) ficam de fora; os demais funcionam so' com os numeros do treino.
+const NEEDS_PATH = new Set<Template>(['map', 'pace', 'routeNums', 'bigDist', 'routeOnly', 'vertical']);
 
 export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { apiUrl: string; accessToken: string; source: ShareSource; onClose: () => void }) {
   const [route, setRoute] = useState<RouteData | null>(source.route ?? null);
@@ -98,20 +100,22 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   };
 
   if (loading) return <View style={styles.center}><ActivityIndicator color="#FFFFFF" /></View>;
-  if (!route || route.points.length < 2) {
+  if (!route) {
     return (
       <View style={styles.center}>
-        <Text style={styles.white}>Este treino não tem percurso para mostrar.</Text>
-        <Text style={styles.hint}>O percurso só existe quando o treino foi gravado com GPS e a gravação do percurso está autorizada.</Text>
+        <Text style={styles.white}>Não consegui abrir este treino agora.</Text>
         {message ? <Text style={styles.hint}>{message}</Text> : null}
         <Pressable style={styles.secondary} onPress={onClose}><Text style={styles.secondaryText}>Fechar</Text></Pressable>
       </View>
     );
   }
-  if (mode === 'replay') return <Replay route={route} onClose={() => setMode('card')} top={insets.top} />;
+  // Um unico botao Compartilhar para qualquer atividade (ordem de Elton, 02/12/2026): treino sem percurso (esteira, relogio sem GPS) abre os modelos que nao usam mapa.
+  const hasPath = route.points.length >= 2;
+  if (mode === 'replay' && hasPath) return <Replay route={route} onClose={() => setMode('card')} top={insets.top} />;
 
   const planAvailable = Boolean(detail?.executionSummary);
-  const ready = template === 'photo' ? photoUri !== null : template !== 'map' || variant === 'clear' || mapReady;
+  const tpl: Template = !hasPath && NEEDS_PATH.has(template) ? 'stats' : template;
+  const ready = tpl === 'photo' ? photoUri !== null : tpl !== 'map' || variant === 'clear' || mapReady;
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.row}>
@@ -119,30 +123,31 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
       </View>
       <View style={[styles.row, { flexWrap: 'wrap' }]}>
-        <Pressable style={[styles.chip, template === 'map' && styles.chipOn]} onPress={() => setTemplate('map')}><Text style={[styles.chipText, template === 'map' && styles.chipTextOn]}>MAPA</Text></Pressable>
-        <Pressable style={[styles.chip, template === 'pace' && styles.chipOn]} onPress={() => setTemplate('pace')}><Text style={[styles.chipText, template === 'pace' && styles.chipTextOn]}>RITMO POR KM</Text></Pressable>
-        <Pressable style={[styles.chip, template === 'plan' && styles.chipOn, !planAvailable && styles.disabled]} disabled={!planAvailable} onPress={() => setTemplate('plan')}><Text style={[styles.chipText, template === 'plan' && styles.chipTextOn]}>PRESCRITO × REALIZADO</Text></Pressable>
+        {hasPath ? <Pressable style={[styles.chip, tpl === 'map' && styles.chipOn]} onPress={() => setTemplate('map')}><Text style={[styles.chipText, tpl === 'map' && styles.chipTextOn]}>MAPA</Text></Pressable> : null}
+        {hasPath ? <Pressable style={[styles.chip, tpl === 'pace' && styles.chipOn]} onPress={() => setTemplate('pace')}><Text style={[styles.chipText, tpl === 'pace' && styles.chipTextOn]}>RITMO POR KM</Text></Pressable> : null}
+        <Pressable style={[styles.chip, tpl === 'plan' && styles.chipOn, !planAvailable && styles.disabled]} disabled={!planAvailable} onPress={() => setTemplate('plan')}><Text style={[styles.chipText, tpl === 'plan' && styles.chipTextOn]}>PRESCRITO × REALIZADO</Text></Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, alignSelf: 'stretch' }} contentContainerStyle={{ gap: 10, paddingHorizontal: 2 }}>
-        {RUN_CARD_TEMPLATES.map((item) => (
-          <Pressable key={item.id} style={[styles.chip, template === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, template === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
+        {RUN_CARD_TEMPLATES.filter((item) => hasPath || !NEEDS_PATH.has(item.id)).map((item) => (
+          <Pressable key={item.id} style={[styles.chip, tpl === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, tpl === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
         ))}
       </ScrollView>
+      {!hasPath ? <Text style={styles.hint}>Este treino não tem percurso (esteira ou gravado sem GPS): os modelos com mapa não aparecem.</Text> : null}
       {!planAvailable ? <Text style={styles.hint}>“Prescrito × realizado” aparece quando o treino está ligado a um treino prescrito.</Text> : null}
       <View style={variant === 'clear' ? styles.checker : undefined}>
-        {template === 'map' ? <ShareCard ref={cardRef} route={route} variant={variant} onMapReady={onMapReady} /> : null}
-        {template === 'pace' ? <PaceCard ref={cardRef} route={route} variant={variant} band={detail?.executionSummary?.pace ?? null} /> : null}
-        {template === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
-        {RUN_CARD_TEMPLATES.some((item) => item.id === template) ? <ExtraRunCard ref={cardRef} template={template as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} /> : null}
+        {tpl === 'map' ? <ShareCard ref={cardRef} route={route} variant={variant} onMapReady={onMapReady} /> : null}
+        {tpl === 'pace' ? <PaceCard ref={cardRef} route={route} variant={variant} band={detail?.executionSummary?.pace ?? null} /> : null}
+        {tpl === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
+        {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} /> : null}
       </View>
-      {template === 'photo' ? <Pressable style={styles.secondary} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.secondaryText}>{photoUri ? 'Trocar a foto' : 'Escolher foto da galeria'}</Text></Pressable> : null}
+      {tpl === 'photo' ? <Pressable style={styles.secondary} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.secondaryText}>{photoUri ? 'Trocar a foto' : 'Escolher foto da galeria'}</Text></Pressable> : null}
       {canShare ? (
         <Pressable style={[styles.primary, (!ready || busy) && styles.disabled]} disabled={!ready || busy} onPress={() => void share()} accessibilityRole="button">
           {busy || !ready ? <ActivityIndicator color="#0B3D5C" /> : null}
           <Text style={styles.primaryText}>{ready ? 'Compartilhar' : 'Carregando o mapa…'}</Text>
         </Pressable>
       ) : null}
-      <Pressable style={styles.secondary} onPress={() => setMode('replay')} accessibilityRole="button"><Text style={styles.secondaryText}>▶ Replay do trajeto</Text></Pressable>
+      {hasPath ? <Pressable style={styles.secondary} onPress={() => setMode('replay')} accessibilityRole="button"><Text style={styles.secondaryText}>▶ Replay do trajeto</Text></Pressable> : null}
       {message ? <Text style={styles.hint}>{message}</Text> : null}
       <Pressable style={styles.link} onPress={onClose}><Text style={styles.linkText}>Fechar</Text></Pressable>
     </ScrollView>
