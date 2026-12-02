@@ -1,15 +1,18 @@
 import React from 'react';
-import { Image, ImageBackground, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { Text } from '../PtText';
 import { ROUTE_COLOR } from './RouteMap';
 import { RouteData, cardStats } from './route';
-import { averageHeartRate, paceShort, routeSketchPoints, startClock, weekdayLabel } from './shareCardData';
+import { averageHeartRate, elevationProfilePoints, paceShort, routeSketchPoints, startClock, weekdayLabel } from './shareCardData';
+import { FRAME_PROFILE_BOX, FRAME_ROUTE_BOX, ShareFrame } from './ShareFrame';
 
 // Modelos extras de cartao de corrida (01/12/2026, ordem de Elton: todos disponiveis, a aluna escolhe no dia). Layouts proprios do Panzeri Run, inspirados na IDEIA de cartoes de estatistica sobre foto; nada de marca de terceiros.
 // COM FUNDO = cartao azul-marinho; SEM FUNDO = figurinha transparente com sombra nos textos, para por sobre foto ou video. So' mostra dado que o treino tem; ausente vira "--".
-export type RunCardTemplate = 'stats' | 'seals' | 'routeNums' | 'bigDist' | 'routeOnly' | 'startTime' | 'weekday' | 'vertical' | 'photo';
+export type RunCardTemplate = 'stats' | 'seals' | 'routeNums' | 'bigDist' | 'routeOnly' | 'startTime' | 'weekday' | 'vertical' | 'photo' | 'treadmill';
+// 'treadmill' (arte de Elton, 02/12/2026): so' para treino sem percurso (esteira); os numeros vem numa faixa embaixo da arte.
 export const RUN_CARD_TEMPLATES: Array<{ id: RunCardTemplate; label: string }> = [
+  { id: 'treadmill', label: 'ESTEIRA' },
   { id: 'stats', label: 'LISTA' },
   { id: 'seals', label: 'SELOS' },
   { id: 'routeNums', label: 'TRAJETO + NÚMEROS' },
@@ -188,32 +191,48 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
       </View>
     );
   }
-  // photo: a foto escolhida da galeria ao fundo (a imagem compartilhada inclui a foto); sem foto ainda, pede para escolher.
+  if (template === 'treadmill') {
+    const items: Array<[string, string, string?]> = [['DISTÂNCIA', f.distanceNumber, 'km'], ['TEMPO', f.time], ['RITMO', paceShort(route.avgPaceSecondsKm), '/km']];
+    const hr = averageHeartRate(route);
+    if (hr != null) items.push(['FC MÉDIA', String(hr)]);
+    return (
+      <View ref={ref} collapsable={false} style={styles.treadmillCard}>
+        <Image source={require('../../assets/share/esteira.webp')} style={styles.treadmillArt} resizeMode="cover" />
+        <View style={styles.treadmillStrip}>
+          <Text style={styles.treadmillTitle}>CORRIDA</Text>
+          <View style={styles.treadmillRow}>
+            {items.map(([label, value, unit]) => (
+              <View key={label} style={styles.stat}>
+                <Text style={styles.treadmillValue}>{value}{unit ? <Text style={styles.treadmillUnit}> {unit}</Text> : null}</Text>
+                <Text style={styles.label}>{label}</Text>
+              </View>
+            ))}
+          </View>
+          {source}
+        </View>
+      </View>
+    );
+  }
+  // photo (arte de Elton, 02/12/2026): a foto da aluna ao fundo, com a moldura do Panzeri Run por cima (numeros, trajeto e elevacao quando o treino tem).
+  const profile = elevationProfilePoints(route.points, FRAME_PROFILE_BOX.width, FRAME_PROFILE_BOX.height);
   return (
-    <View ref={ref} collapsable={false} style={[styles.card, styles.photoCard]}>
-      {photoUri ? <ImageBackground source={{ uri: photoUri }} resizeMode="cover" style={styles.photoFill}><PhotoOverlay f={f} source={source} /></ImageBackground> : (
-        <View style={[styles.photoFill, styles.photoEmpty]}><Text style={styles.label}>ESCOLHA UMA FOTO ABAIXO</Text></View>
-      )}
-    </View>
+    <ShareFrame
+      ref={ref}
+      photoUri={photoUri ?? null}
+      label="Corrida"
+      labelIcon="walk"
+      stats={[
+        { icon: 'speedometer-outline', value: f.distanceNumber, unit: route.distanceKm !== null ? 'km' : undefined, caption: 'Distância' },
+        { icon: 'stopwatch-outline', value: f.time, caption: 'Tempo' },
+        { icon: 'timer-outline', value: paceShort(route.avgPaceSecondsKm), unit: '/km', caption: 'Ritmo médio' },
+      ]}
+      route={routeSketchPoints(route.points, FRAME_ROUTE_BOX.width, FRAME_ROUTE_BOX.height)}
+      profile={profile}
+      gainText={profile && route.elevationGainMeters !== null ? `${Math.round(route.elevationGainMeters)} m` : null}
+      source={attribution ? `FONTE: ${attribution.toUpperCase()}` : null}
+    />
   );
 });
-
-function PhotoOverlay({ f, source }: { f: ReturnType<typeof useFacts>; source: React.ReactNode }) {
-  return (
-    <View style={styles.photoOverlay}>
-      <View style={styles.photoTop}><Brand clear /></View>
-      <View style={styles.photoBottom}>
-        <Text style={[styles.date, styles.shadow]}>{f.date}</Text>
-        <View style={styles.statsRow}>
-          <Stat label="DISTÂNCIA" value={f.distance} clear />
-          <Stat label="RITMO" value={f.pace} clear />
-          <Stat label="TEMPO" value={f.time} clear />
-        </View>
-        {source}
-      </View>
-    </View>
-  );
-}
 
 const SHADOW = { textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 } as const;
 const styles = StyleSheet.create({
@@ -243,12 +262,13 @@ const styles = StyleSheet.create({
   verticalCol: { width: 90, height: 316, justifyContent: 'space-around', alignItems: 'center' },
   verticalItem: { width: 30, height: 100, alignItems: 'center', justifyContent: 'center' },
   verticalText: { width: 160, textAlign: 'center', color: '#FFFFFF', fontSize: 15, fontWeight: '800', transform: [{ rotate: '-90deg' }] },
-  photoCard: { padding: 0, height: 480, overflow: 'hidden', backgroundColor: '#1E293B' },
-  photoFill: { flex: 1 },
-  photoEmpty: { alignItems: 'center', justifyContent: 'center' },
-  photoOverlay: { flex: 1, justifyContent: 'space-between' },
-  photoTop: { padding: 18 },
-  photoBottom: { padding: 18, paddingTop: 60, gap: 10, backgroundColor: 'rgba(0,0,0,0.45)' },
+  treadmillCard: { width: CARD_WIDTH, borderRadius: 24, overflow: 'hidden', backgroundColor: '#00173F' },
+  treadmillArt: { width: CARD_WIDTH, height: Math.round((CARD_WIDTH * 985) / 900) },
+  treadmillStrip: { marginTop: -30, paddingHorizontal: 16, paddingBottom: 16, gap: 8, alignItems: 'center' },
+  treadmillTitle: { color: LIME, fontSize: 10, fontWeight: '800', letterSpacing: 2 },
+  treadmillRow: { flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'space-around' },
+  treadmillValue: { color: '#FFFFFF', fontSize: 21, fontWeight: '800' },
+  treadmillUnit: { fontSize: 11, color: '#CBD5E1' },
   attribution: { color: '#E2E8F0', fontSize: 11, fontWeight: '700', letterSpacing: 1 },
   shadow: SHADOW,
   mutedShadow: { color: '#F1F5F9', ...SHADOW },

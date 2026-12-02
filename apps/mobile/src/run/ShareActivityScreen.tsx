@@ -86,7 +86,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   // Cartao "Foto + numeros": a aluna escolhe a foto na galeria (seletor do sistema; o Panzeri Run nao le o resto da galeria nem envia a foto a lugar nenhum: ela so' entra na imagem que a aluna compartilha).
   const pickPhoto = async () => {
     try {
-      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [17, 24], quality: 1, exif: false });
+      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1, exif: false });
       if (!picked.canceled && picked.assets[0]?.uri) setPhotoUri(picked.assets[0].uri);
     } catch { setMessage('Não consegui abrir suas fotos agora.'); }
   };
@@ -114,7 +114,8 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   if (mode === 'replay' && hasPath) return <Replay route={route} onClose={() => setMode('card')} top={insets.top} />;
 
   const planAvailable = Boolean(detail?.executionSummary);
-  const tpl: Template = !hasPath && NEEDS_PATH.has(template) ? 'stats' : template;
+  // Sem percurso (esteira): o modelo "Esteira" e' o padrao; com percurso ele nao aparece.
+  const tpl: Template = !hasPath && NEEDS_PATH.has(template) ? 'treadmill' : template;
   const ready = tpl === 'photo' ? photoUri !== null : tpl !== 'map' || variant === 'clear' || mapReady;
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
@@ -128,7 +129,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         <Pressable style={[styles.chip, tpl === 'plan' && styles.chipOn, !planAvailable && styles.disabled]} disabled={!planAvailable} onPress={() => setTemplate('plan')}><Text style={[styles.chipText, tpl === 'plan' && styles.chipTextOn]}>PRESCRITO × REALIZADO</Text></Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, alignSelf: 'stretch' }} contentContainerStyle={{ gap: 10, paddingHorizontal: 2 }}>
-        {RUN_CARD_TEMPLATES.filter((item) => hasPath || !NEEDS_PATH.has(item.id)).map((item) => (
+        {RUN_CARD_TEMPLATES.filter((item) => (hasPath ? item.id !== 'treadmill' : !NEEDS_PATH.has(item.id))).map((item) => (
           <Pressable key={item.id} style={[styles.chip, tpl === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, tpl === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
         ))}
       </ScrollView>

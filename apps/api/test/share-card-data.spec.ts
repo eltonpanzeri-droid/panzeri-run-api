@@ -1,4 +1,4 @@
-import { averageHeartRate, exerciseLine, paceShort, routeSketchPoints, startClock, weekdayLabel } from '../../mobile/src/run/shareCardData';
+import { averageHeartRate, elevationProfilePoints, exerciseLine, paceShort, routeSketchPoints, startClock, weekdayLabel } from '../../mobile/src/run/shareCardData';
 
 describe('dados dos cartoes de compartilhar', () => {
   // 2026-12-01 10:21 UTC com fuso -180 = 07:21 local, terca-feira
@@ -45,5 +45,16 @@ describe('dados dos cartoes de compartilhar', () => {
     expect(exerciseLine({ name: 'Supino', sets: 4, reps: '10' })).toBe('Supino · 4×10');
     expect(exerciseLine({ name: 'Prancha', sets: 3 })).toBe('Prancha · 3 séries');
     expect(exerciseLine({ name: 'Agachamento' })).toBe('Agachamento');
+  });
+
+  it('perfil de elevacao so existe com altitudes variando e fica dentro da caixa', () => {
+    expect(elevationProfilePoints([{ alt: null }, { alt: 10 }], 100, 40)).toBeNull();
+    expect(elevationProfilePoints([{ alt: 5 }, { alt: 5.2 }, { alt: 5 }], 100, 40)).toBeNull();
+    const out = elevationProfilePoints([{ alt: 100 }, { alt: 120 }, { alt: null }, { alt: 110 }], 100, 40);
+    expect(out).not.toBeNull();
+    expect(out![0].x).toBe(0);
+    expect(out![out!.length - 1].x).toBe(100);
+    for (const point of out!) { expect(point.y).toBeGreaterThanOrEqual(0); expect(point.y).toBeLessThanOrEqual(40); }
+    expect(out![1].y).toBeLessThan(out![0].y); // altitude maior = mais alto na caixa
   });
 });

@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import Svg, { Path } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
+import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../PtText';
 import { BodySexContext } from './bodySex';
@@ -10,6 +11,7 @@ import { LayerBodyMap, LayerRunner } from './MuscleLayerMap';
 import { BRAND_SYMBOL } from './bodyMap';
 import { ShareExercise, strengthShareData } from './strengthShare';
 import { exerciseLine } from './shareCardData';
+import { ShareFrame } from './ShareFrame';
 
 // Cartao de compartilhar da MUSCULACAO (01/12/2026, ordem de Elton): corpo (frente e costas, arte original do Panzeri Run) com os musculos trabalhados em verde-limao, vindos da biblioteca de exercicios do proprio treino.
 // COM FUNDO (azul-marinho) e SEM FUNDO (figurinha, contorno forte para ler sobre foto). Compartilhar e' um ato da aluna; nada e' publicado pelo Panzeri Run.
@@ -18,14 +20,15 @@ const NAVY = '#071827';
 const CARD_WIDTH = 340;
 type Variant = 'dark' | 'clear';
 // Modelos do cartao de forca (01/12/2026, ordem de Elton: todos disponiveis, a aluna escolhe): corpo + dados; lista de exercicios; series em destaque; so' o corpo.
-type Template = 'body' | 'list' | 'sets' | 'bodyOnly';
-const TEMPLATES: Array<{ id: Template; label: string }> = [{ id: 'body', label: 'CORPO + DADOS' }, { id: 'list', label: 'LISTA DE EXERCÍCIOS' }, { id: 'sets', label: 'SÉRIES EM DESTAQUE' }, { id: 'bodyOnly', label: 'SÓ O CORPO' }];
+type Template = 'body' | 'list' | 'sets' | 'bodyOnly' | 'photo';
+const TEMPLATES: Array<{ id: Template; label: string }> = [{ id: 'body', label: 'CORPO + DADOS' }, { id: 'list', label: 'LISTA DE EXERCÍCIOS' }, { id: 'sets', label: 'SÉRIES EM DESTAQUE' }, { id: 'bodyOnly', label: 'SÓ O CORPO' }, { id: 'photo', label: 'FOTO + NÚMEROS' }];
 
 // kind 'gym' = musculacao (corpo com os musculos do treino); 'runner' = Fortalecimento para corredores (silhueta de um corredor e a lista dos exercicios).
 export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, kind = 'gym', onClose }: { title: string; dateLabel: string; exercises: ShareExercise[]; durationMin?: number | null; kind?: 'gym' | 'runner'; onClose: () => void }) {
   const [variant, setVariant] = useState<Variant>('dark');
   const [template, setTemplate] = useState<Template>('body');
   const [canShare, setCanShare] = useState(false);
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const cardRef = useRef<View>(null);
@@ -34,6 +37,13 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
   const data = strengthShareData(exercises);
   useEffect(() => { void Sharing.isAvailableAsync().then(setCanShare).catch(() => setCanShare(false)); }, []);
 
+  // Modelo "Foto + numeros" (arte de Elton, 02/12/2026): a foto e' da aluna, escolhida na galeria (seletor do sistema; nada e' enviado a lugar nenhum).
+  const pickPhoto = async () => {
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1, exif: false });
+      if (!picked.canceled && picked.assets[0]?.uri) setPhotoUri(picked.assets[0].uri);
+    } catch { setMessage('Não consegui abrir suas fotos agora.'); }
+  };
   const share = async () => {
     if (!cardRef.current || busy) return;
     setBusy(true); setMessage(null);
@@ -57,6 +67,20 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
         ))}
       </ScrollView>
       <View style={clear ? styles.checker : undefined}>
+        {template === 'photo' ? (
+          <ShareFrame
+            ref={cardRef}
+            photoUri={photoUri}
+            label={kind === 'runner' ? 'Fortalecimento' : 'Musculação'}
+            labelIcon={kind === 'runner' ? 'fitness-outline' : 'barbell-outline'}
+            stats={[
+              { icon: 'stopwatch-outline', value: durationMin ? String(durationMin) : '--', unit: durationMin ? 'min' : undefined, caption: 'Tempo' },
+              { icon: 'list-outline', value: String(data.exerciseCount), caption: 'Exercícios' },
+              { icon: 'layers-outline', value: data.totalSets > 0 ? String(data.totalSets) : '--', caption: 'Séries' },
+            ]}
+            footer={kind === 'runner' ? exercises.slice(0, 3).map((exercise) => exercise.name).join(' · ').toUpperCase() : data.labels.join(' · ').toUpperCase()}
+          />
+        ) : (
         <View ref={cardRef} collapsable={false} style={[styles.card, clear ? styles.cardClear : styles.cardDark]}>
           <View style={styles.cardHead}>
             <View style={styles.brand}>
@@ -95,9 +119,11 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
             <View><Text style={[styles.statValue, shadow]}>{durationMin ? `${durationMin} min` : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>DURAÇÃO</Text></View>
           </View> : null}
         </View>
+        )}
       </View>
+      {template === 'photo' ? <Pressable style={styles.chip} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.chipText}>{photoUri ? 'TROCAR A FOTO' : 'ESCOLHER FOTO DA GALERIA'}</Text></Pressable> : null}
       {canShare ? (
-        <Pressable style={[styles.primary, busy && styles.disabled]} disabled={busy} onPress={() => void share()} accessibilityRole="button">
+        <Pressable style={[styles.primary, (busy || (template === 'photo' && !photoUri)) && styles.disabled]} disabled={busy || (template === 'photo' && !photoUri)} onPress={() => void share()} accessibilityRole="button">
           {busy ? <ActivityIndicator color="#0B3D5C" /> : null}
           <Text style={styles.primaryText}>Compartilhar</Text>
         </Pressable>

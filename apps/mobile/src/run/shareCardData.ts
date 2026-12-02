@@ -55,6 +55,20 @@ export function routeSketchPoints(points: Array<{ lat: number; lon: number }>, w
   return out.length >= 2 ? out : null;
 }
 
+// Perfil de elevacao (altitude ao longo do treino) numa caixa width x height, so' com as altitudes que existem. Menos de 2 altitudes ou altitude constante = null (nada de linha reta inventada).
+export function elevationProfilePoints(points: Array<{ alt: number | null }>, width: number, height: number, maxPoints = 120): Array<{ x: number; y: number }> | null {
+  const alts = points.map((p) => p.alt).filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+  if (alts.length < 2) return null;
+  const min = Math.min(...alts), max = Math.max(...alts);
+  if (max - min < 1) return null;
+  const step = Math.max(1, Math.ceil(alts.length / maxPoints));
+  const out: Array<{ x: number; y: number }> = [];
+  const at = (index: number) => ({ x: (index / (alts.length - 1)) * width, y: height - 2 - ((alts[index] - min) / (max - min)) * (height - 6) });
+  for (let i = 0; i < alts.length; i += step) out.push(at(i));
+  if ((alts.length - 1) % step !== 0) out.push(at(alts.length - 1));
+  return out;
+}
+
 // Exercicio da lista do cartao de forca: "Supino reto · 4×10". Sem series, mostra so' o nome; reps vem como texto (ex.: "8-12", "40s").
 export function exerciseLine(exercise: { name: string; sets?: number; reps?: string | null }): string {
   const sets = Number.isFinite(exercise.sets) && (exercise.sets as number) > 0 ? Math.round(exercise.sets as number) : null;
