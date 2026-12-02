@@ -28,7 +28,7 @@ const NAVY = '#071827';
 const CARD_WIDTH = 340;
 const LIME = '#B8F23A';
 
-type Props = { route: RouteData; clear: boolean; photoUri?: string | null };
+type Props = { route: RouteData; clear: boolean; photoUri?: string | null; place?: string | null };
 
 function useFacts(route: RouteData) {
   const s = cardStats(route);
@@ -76,7 +76,7 @@ function RouteLine({ route, width, height, color, strokeWidth = 5, clear }: { ro
   );
 }
 
-export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTemplate }>(function ExtraRunCard({ template, route, clear, photoUri }, ref) {
+export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTemplate }>(function ExtraRunCard({ template, route, clear, photoUri, place }, ref) {
   const f = useFacts(route);
   const frame = [styles.card, clear ? styles.cardClear : styles.cardDark];
   const attribution = route.sourceLabel?.trim() || route.attribution?.trim();
@@ -229,6 +229,7 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
       route={routeSketchPoints(route.points, FRAME_ROUTE_BOX.width, FRAME_ROUTE_BOX.height)}
       profile={profile}
       gainText={profile && route.elevationGainMeters !== null ? `${Math.round(route.elevationGainMeters)} m` : null}
+      place={place ?? null}
       source={attribution ? `FONTE: ${attribution.toUpperCase()}` : null}
     />
   );

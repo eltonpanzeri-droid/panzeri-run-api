@@ -10,7 +10,7 @@ import { BRAND_SYMBOL } from './bodyMap';
 const LIME = '#B8F23A';
 export const FRAME_SIZE = 340;
 export const FRAME_ROUTE_BOX = { width: 150, height: 130 };
-export const FRAME_PROFILE_BOX = { width: 160, height: 46 };
+export const FRAME_PROFILE_BOX = { width: 130, height: 46 };
 
 export type FrameStat = { icon: React.ComponentProps<typeof Ionicons>['name']; value: string; unit?: string; caption: string };
 type Props = {
@@ -22,10 +22,11 @@ type Props = {
   profile?: Array<{ x: number; y: number }> | null; // ja na caixa FRAME_PROFILE_BOX
   gainText?: string | null; // "154 m"
   footer?: string | null; // musculacao: grupos trabalhados
+  place?: string | null; // "Contagem – MG" (cidade do inicio do percurso, quando a aluna deixa ligado)
   source?: string | null; // credito do fabricante ("FONTE: GARMIN ..."): obrigatorio em toda imagem quando existe
 };
 
-export const ShareFrame = React.forwardRef<View, Props>(function ShareFrame({ photoUri, label, labelIcon, stats, route, profile, gainText, footer, source }, ref) {
+export const ShareFrame = React.forwardRef<View, Props>(function ShareFrame({ photoUri, label, labelIcon, stats, route, profile, gainText, footer, place, source }, ref) {
   const body = (
     <View style={styles.fill}>
       <View style={styles.shade} />
@@ -72,13 +73,19 @@ export const ShareFrame = React.forwardRef<View, Props>(function ShareFrame({ ph
           {gainText ? (
             <View style={styles.gain}>
               <Ionicons name="trending-up" size={18} color="#FFFFFF" />
-              <Text style={styles.statValue}>{gainText}</Text>
-              <Text style={styles.statCaption}>Ganho de elevação</Text>
+              <Text style={[styles.statValue, { fontSize: 20 }]} numberOfLines={1}>{gainText}</Text>
+              <Text style={styles.statCaption} numberOfLines={1}>Ganho de elevação</Text>
             </View>
           ) : null}
         </View>
       ) : null}
       {footer ? <Text style={styles.footer} numberOfLines={2}>{footer}</Text> : null}
+      {place ? (
+        <View style={styles.place}>
+          <Ionicons name="location-outline" size={18} color="#FFFFFF" />
+          <Text style={styles.placeText} numberOfLines={1}>{place}</Text>
+        </View>
+      ) : null}
       {source ? <Text style={styles.source}>{source}</Text> : null}
     </View>
   );
@@ -113,8 +120,10 @@ const styles = StyleSheet.create({
   statUnit: { fontSize: 15 },
   statCaption: { color: '#E2E8F0', fontSize: 11, fontWeight: '700', ...SHADOW },
   route: { position: 'absolute', right: 18, top: 100 },
-  profileRow: { position: 'absolute', left: 20, bottom: 32, flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
-  gain: { width: 88, paddingLeft: 10, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.55)', gap: 1 },
-  footer: { position: 'absolute', left: 20, right: 80, bottom: 34, color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 1.2, ...SHADOW },
-  source: { position: 'absolute', left: 20, bottom: 14, color: '#E2E8F0', fontSize: 9, fontWeight: '700', letterSpacing: 1, ...SHADOW },
+  profileRow: { position: 'absolute', left: 20, bottom: 56, flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  gain: { width: 122, paddingLeft: 10, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.55)', gap: 1 },
+  footer: { position: 'absolute', left: 20, right: 80, bottom: 58, color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 1.2, ...SHADOW },
+  place: { position: 'absolute', left: 20, right: 84, bottom: 28, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  placeText: { flexShrink: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '800', ...SHADOW },
+  source: { position: 'absolute', left: 20, bottom: 12, color: '#E2E8F0', fontSize: 9, fontWeight: '700', letterSpacing: 1, ...SHADOW },
 });

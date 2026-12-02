@@ -3,8 +3,10 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } fro
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import { Text } from '../PtText';
 import { ExtraRunCard, RUN_CARD_TEMPLATES, RunCardTemplate } from './ShareRunCards';
+import { formatPlace } from './shareCardData';
 import { RouteMap, ROUTE_COLOR, hasNativeMap } from './RouteMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayPosition, replayStats, splitsFromRoute } from './route';
@@ -42,6 +44,8 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const [detail, setDetail] = useState<ActivityDetailLite | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [place, setPlace] = useState<string | null>(null);
+  const [showPlace, setShowPlace] = useState(true);
   const [mode, setMode] = useState<'card' | 'replay'>('card');
   const [canShare, setCanShare] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,6 +59,19 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
     const timer = setTimeout(() => setMapReady(true), 5000);
     return () => clearTimeout(timer);
   }, [route]);
+  // Cidade do treino (02/12/2026, ordem de Elton): nome da cidade/UF do ponto de partida do percurso, pelo geocodificador do aparelho. A aluna escolhe mostrar ou nao no cartao. Sem percurso (esteira) ou sem resposta, nao ha cidade.
+  const firstPoint = route?.points?.[0] ?? null;
+  useEffect(() => {
+    if (!firstPoint) return undefined;
+    let alive = true;
+    void (async () => {
+      try {
+        const found = await Promise.race([Location.reverseGeocodeAsync({ latitude: firstPoint.lat, longitude: firstPoint.lon }), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 6000))]);
+        if (alive) setPlace(formatPlace(found[0] ?? null));
+      } catch { /* sem cidade: o cartao fica sem o local */ }
+    })();
+    return () => { alive = false; };
+  }, [firstPoint?.lat, firstPoint?.lon]);
   useEffect(() => { void Sharing.isAvailableAsync().then(setCanShare).catch(() => setCanShare(false)); }, []);
   useEffect(() => {
     if (source.route || !source.activityLogId) return undefined;
@@ -139,8 +156,14 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         {tpl === 'map' ? <ShareCard ref={cardRef} route={route} variant={variant} onMapReady={onMapReady} /> : null}
         {tpl === 'pace' ? <PaceCard ref={cardRef} route={route} variant={variant} band={detail?.executionSummary?.pace ?? null} /> : null}
         {tpl === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
-        {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} /> : null}
+        {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} /> : null}
       </View>
+      {tpl === 'photo' && place ? (
+        <View style={styles.row}>
+          <Pressable style={[styles.chip, showPlace && styles.chipOn]} onPress={() => setShowPlace(true)}><Text style={[styles.chipText, showPlace && styles.chipTextOn]}>COM CIDADE</Text></Pressable>
+          <Pressable style={[styles.chip, !showPlace && styles.chipOn]} onPress={() => setShowPlace(false)}><Text style={[styles.chipText, !showPlace && styles.chipTextOn]}>SEM CIDADE</Text></Pressable>
+        </View>
+      ) : null}
       {tpl === 'photo' ? <Pressable style={styles.secondary} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.secondaryText}>{photoUri ? 'Trocar a foto' : 'Escolher foto da galeria'}</Text></Pressable> : null}
       {canShare ? (
         <Pressable style={[styles.primary, (!ready || busy) && styles.disabled]} disabled={!ready || busy} onPress={() => void share()} accessibilityRole="button">

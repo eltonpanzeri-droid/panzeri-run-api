@@ -69,6 +69,23 @@ export function elevationProfilePoints(points: Array<{ alt: number | null }>, wi
   return out;
 }
 
+// Nome do local do treino: "Contagem – MG". O endereco vem do geocodificador do proprio aparelho (a partir do ponto de partida do percurso); sem cidade, null (nunca um local inventado).
+const UF_BY_STATE: Record<string, string> = {
+  acre: 'AC', alagoas: 'AL', amapa: 'AP', amazonas: 'AM', bahia: 'BA', ceara: 'CE', 'distrito federal': 'DF', 'espirito santo': 'ES', goias: 'GO', maranhao: 'MA', 'mato grosso': 'MT', 'mato grosso do sul': 'MS',
+  'minas gerais': 'MG', para: 'PA', paraiba: 'PB', parana: 'PR', pernambuco: 'PE', piaui: 'PI', 'rio de janeiro': 'RJ', 'rio grande do norte': 'RN', 'rio grande do sul': 'RS', rondonia: 'RO', roraima: 'RR',
+  'santa catarina': 'SC', 'sao paulo': 'SP', sergipe: 'SE', tocantins: 'TO',
+};
+const plain = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+export function formatPlace(address: { city?: string | null; subregion?: string | null; region?: string | null; isoCountryCode?: string | null } | null | undefined): string | null {
+  if (!address) return null;
+  const city = (address.city || address.subregion || '').trim();
+  if (!city) return null;
+  const region = (address.region || '').trim();
+  if (!region) return city;
+  const uf = /^[A-Za-z]{2}$/.test(region) ? region.toUpperCase() : address.isoCountryCode === 'BR' || !address.isoCountryCode ? UF_BY_STATE[plain(region)] : null;
+  return `${city} – ${uf ?? region}`;
+}
+
 // Exercicio da lista do cartao de forca: "Supino reto · 4×10". Sem series, mostra so' o nome; reps vem como texto (ex.: "8-12", "40s").
 export function exerciseLine(exercise: { name: string; sets?: number; reps?: string | null }): string {
   const sets = Number.isFinite(exercise.sets) && (exercise.sets as number) > 0 ? Math.round(exercise.sets as number) : null;
