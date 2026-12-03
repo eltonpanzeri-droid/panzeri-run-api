@@ -1,0 +1,559 @@
+{
+  "source": "apps/api/src/training-plans/gym-exercise-library.ts",
+  "generator": "image_gen built-in",
+  "date": "2026-12-03",
+  "status": "Ilustrações geradas para revisão visual e técnica antes de publicação",
+  "exercises": [
+    {
+      "id": "agachamento-barra-livre",
+      "name": "Agachamento Barra Livre",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-d4434258-975b-4c71-9aac-b65f1d428470.png",
+      "file": "agachamento-barra-livre.png"
+    },
+    {
+      "id": "agachamento-barra-guiada",
+      "name": "Agachamento Barra Guiada",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-2b9382b0-d323-459b-a81e-5dd7856026d1.png",
+      "prompt": "Use case scientific-educational. ONE landscape instructional exercise plate, white background, professional realistic 3D fitness illustration. Consistent adult woman with tied brown hair, opaque fitted navy shirt, teal leggings, neutral sneakers. EXACTLY SIX full-body panels in 3 columns x2 rows. Columns labeled FRENTE, LADO, COSTAS. Rows INÍCIO (top), FINAL (bottom). Genuine anterior, true side-profile and posterior views of SAME exercise phases and equipment. Posterior must show back of head and torso. Start and end must be clearly different. Full body and all equipment visible with generous margins, aligned anatomy, five fingers per hand, balanced loads, neutral spine, natural proportions. No branding or decorative text. Header exactly the supplied Portuguese exercise name. Each panel shows one person only, not superimposed poses. Detailed movement specification: Smith machine back squat. Bar on upper trapezius, vertical guide rails. Start upright, end thighs parallel with knees tracking toes and feet planted. Show actual Smith machine in every panel. Header: 'Agachamento Barra Guiada'. Asset identifier: agachamento-barra-guiada",
+      "file": "agachamento-barra-guiada.png"
+    },
+    {
+      "id": "agachamento-halteres",
+      "name": "Agachamento Halteres",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-f7661520-2c89-44ef-9b26-86c309a4028b.png",
+      "prompt": "Use case scientific-educational. ONE landscape instructional exercise plate, white background, professional realistic 3D fitness illustration. Consistent adult woman with tied brown hair, opaque fitted navy shirt, teal leggings, neutral sneakers. EXACTLY SIX full-body panels in 3 columns x2 rows. Columns labeled FRENTE, LADO, COSTAS. Rows INÍCIO (top), FINAL (bottom). Genuine anterior, true side-profile and posterior views of SAME exercise phases and equipment. Posterior must show back of head and torso. Start and end must be clearly different. Full body and all equipment visible with generous margins, aligned anatomy, five fingers per hand, balanced loads, neutral spine, natural proportions. No branding or decorative text. Header exactly the supplied Portuguese exercise name. Each panel shows one person only, not superimposed poses. Detailed movement specification: Squat holding TWO dumbbells at the sides, arms straight throughout; start upright and end thighs approximately parallel, weights outside legs, feet planted. Header: 'Agachamento Halteres'. Asset identifier: agachamento-halteres",
+      "file": "agachamento-halteres.png"
+    },
+    {
+      "id": "agachamento-calice",
+      "name": "Agachamento Cálice",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-3f9c0751-f5a8-4cc4-b267-2a9e7de80346.png",
+      "prompt": "Use case scientific-educational. ONE landscape instructional exercise plate, white background, professional realistic 3D fitness illustration. Consistent adult woman with tied brown hair, opaque fitted navy shirt, teal leggings, neutral sneakers. EXACTLY SIX full-body panels in 3 columns x2 rows. Columns labeled FRENTE, LADO, COSTAS. Rows INÍCIO (top), FINAL (bottom). Genuine anterior, true side-profile and posterior views of SAME exercise phases and equipment. Posterior must show back of head and torso. Start and end must be clearly different. Full body and all equipment visible with generous margins, aligned anatomy, five fingers per hand, balanced loads, neutral spine, natural proportions. No branding or decorative text. Header exactly the supplied Portuguese exercise name. Each panel shows one person only, not superimposed poses. Detailed movement specification: Goblet squat holding ONE dumbbell vertically with both hands at chest height throughout. Start upright, end deep controlled squat, elbows inside knees, feet planted. Header: 'Agachamento Cálice'. Asset identifier: agachamento-calice",
+      "file": "agachamento-calice.png"
+    },
+    {
+      "id": "bulgaro-livre",
+      "name": "Agachamento Búlgaro Livre",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-13d7c9f2-90c1-45ee-b507-fd1a9de46297.png",
+      "prompt": "Use case scientific-educational. ONE landscape instructional exercise plate, white background, professional realistic 3D fitness illustration. Consistent adult woman with tied brown hair, opaque fitted navy shirt, teal leggings, neutral sneakers. EXACTLY SIX full-body panels in 3 columns x2 rows. Columns labeled FRENTE, LADO, COSTAS. Rows INÍCIO (top), FINAL (bottom). Genuine anterior, true side-profile and posterior views of SAME exercise phases and equipment. Posterior must show back of head and torso. Start and end must be clearly different. Full body and all equipment visible with generous margins, aligned anatomy, five fingers per hand, balanced loads, neutral spine, natural proportions. No branding or decorative text. Header exactly the supplied Portuguese exercise name. Each panel shows one person only, not superimposed poses. Detailed movement specification: Bodyweight Bulgarian split squat, rear foot resting on a stable low bench, front foot firmly grounded. Start split stance tall, end front knee flexed around right angle, rear knee lowered, slight torso lean, no weights. Bench remains behind. Header: 'Agachamento Búlgaro Livre'. Asset identifier: bulgaro-livre",
+      "file": "bulgaro-livre.png"
+    },
+    {
+      "id": "bulgaro-halteres",
+      "name": "Agachamento Búlgaro com Halteres",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-ff42bc33-25ac-49cb-8816-6cee203c4b79.png",
+      "prompt": "Use case scientific-educational. ONE landscape instructional exercise plate, white background, professional realistic 3D fitness illustration. Consistent adult woman with tied brown hair, opaque fitted navy shirt, teal leggings, neutral sneakers. EXACTLY SIX full-body panels in 3 columns x2 rows. Columns labeled FRENTE, LADO, COSTAS. Rows INÍCIO (top), FINAL (bottom). Genuine anterior, true side-profile and posterior views of SAME exercise phases and equipment. Posterior must show back of head and torso. Start and end must be clearly different. Full body and all equipment visible with generous margins, aligned anatomy, five fingers per hand, balanced loads, neutral spine, natural proportions. No branding or decorative text. Header exactly the supplied Portuguese exercise name. Each panel shows one person only, not superimposed poses. Detailed movement specification: Bulgarian split squat with TWO dumbbells hanging at sides, rear foot supported on low stable bench. Start front leg extended comfortably, end front knee around90degrees with aligned knee and planted front heel. Header: 'Agachamento Búlgaro com Halteres'. Asset identifier: bulgaro-halteres",
+      "file": "bulgaro-halteres.png"
+    },
+    {
+      "id": "bulgaro-barra",
+      "name": "Agachamento Búlgaro com Barra",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-9092b980-de4e-44e8-aa74-e73fd88344cc.png",
+      "prompt": "Use case scientific-educational. ONE landscape instructional exercise plate, white background, professional realistic 3D fitness illustration. Consistent adult woman with tied brown hair, opaque fitted navy shirt, teal leggings, neutral sneakers. EXACTLY SIX full-body panels in 3 columns x2 rows. Columns labeled FRENTE, LADO, COSTAS. Rows INÍCIO (top), FINAL (bottom). Genuine anterior, true side-profile and posterior views of SAME exercise phases and equipment. Posterior must show back of head and torso. Start and end must be clearly different. Full body and all equipment visible with generous margins, aligned anatomy, five fingers per hand, balanced loads, neutral spine, natural proportions. No branding or decorative text. Header exactly the supplied Portuguese exercise name. Each panel shows one person only, not superimposed poses. Detailed movement specification: Bulgarian split squat with light barbell on upper trapezius and rear foot on low bench, front foot grounded. Start tall split stance, end controlled front knee flexion near90degrees and rear knee lowering. Header: 'Agachamento Búlgaro com Barra'. Asset identifier: bulgaro-barra",
+      "file": "bulgaro-barra.png"
+    },
+    {
+      "id": "bulgaro-guiado",
+      "name": "Agachamento Búlgaro no Guiado",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-c1bbde74-1895-45b7-b1cd-9eb2252ce29d.png",
+      "prompt": "Use case scientific-educational. ONE landscape instructional exercise plate, white background, professional realistic 3D fitness illustration. Consistent adult woman with tied brown hair, opaque fitted navy shirt, teal leggings, neutral sneakers. EXACTLY SIX full-body panels in 3 columns x2 rows. Columns labeled FRENTE, LADO, COSTAS. Rows INÍCIO (top), FINAL (bottom). Genuine anterior, true side-profile and posterior views of SAME exercise phases and equipment. Posterior must show back of head and torso. Start and end must be clearly different. Full body and all equipment visible with generous margins, aligned anatomy, five fingers per hand, balanced loads, neutral spine, natural proportions. No branding or decorative text. Header exactly the supplied Portuguese exercise name. Each panel shows one person only, not superimposed poses. Detailed movement specification: Bulgarian split squat in Smith machine, rear foot on low bench, bar on upper trapezius attached to vertical rails. Start tall split stance, end front knee flexed about90degrees, planted front foot. Header: 'Agachamento Búlgaro no Guiado'. Asset identifier: bulgaro-guiado",
+      "file": "bulgaro-guiado.png"
+    },
+    {
+      "id": "afundo-barra-livre",
+      "name": "Agachamento Afundo com Barra Livre",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-4aa5092d-af03-44da-9f04-d308ffa3f485.png",
+      "prompt": "Use case scientific-educational. ONE landscape instructional exercise plate, white background, professional realistic 3D fitness illustration. Consistent adult woman with tied brown hair, opaque fitted navy shirt, teal leggings, neutral sneakers. EXACTLY SIX full-body panels in 3 columns x2 rows. Columns labeled FRENTE, LADO, COSTAS. Rows INÍCIO (top), FINAL (bottom). Genuine anterior, true side-profile and posterior views of SAME exercise phases and equipment. Posterior must show back of head and torso. Start and end must be clearly different. Full body and all equipment visible with generous margins, aligned anatomy, five fingers per hand, balanced loads, neutral spine, natural proportions. No branding or decorative text. Header exactly the supplied Portuguese exercise name. Each panel shows one person only, not superimposed poses. Detailed movement specification: Stationary barbell split squat (afundo), BOTH feet on floor in staggered stance, rear heel lifted, no bench. Bar on upper trapezius. Start tall split stance; end both knees flexed about90degrees with rear knee nearfloor. Do not depict Bulgarian squat. Header: 'Agachamento Afundo com Barra Livre'. Asset identifier: afundo-barra-livre",
+      "file": "afundo-barra-livre.png"
+    },
+    {
+      "id": "afundo-barra-guiada",
+      "name": "Agachamento Afundo com Barra Guiada",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-da811487-8978-47ac-9dc8-64dd01b25ede.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Stationary split squat inside a Smith machine. Bar on upper trapezius, both feet on floor in staggered stance, rear heel lifted, no bench. Start tall; end both knees around90degrees, rear knee near floor. HEADER EXACTLY: 'Agachamento Afundo com Barra Guiada'.",
+      "file": "afundo-barra-guiada.png"
+    },
+    {
+      "id": "levantamento-terra",
+      "name": "Levantamento Terra",
+      "group": "posterior",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-75bdbe8f-e229-4ab9-8600-7712eb52dc89.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Conventional barbell deadlift. Start barbell on floor over midfoot, hips hinged, knees bent, straight neutral back, hands outside knees; end tall with bar at upper thighs, arms straight and shoulders above hips. Bar travels close to shins. HEADER EXACTLY: 'Levantamento Terra'.",
+      "file": "levantamento-terra.png"
+    },
+    {
+      "id": "terra-hexagonal",
+      "name": "Levantamento Terra Barra Hexagonal",
+      "group": "posterior",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-0a27a4dd-d664-4094-a685-f000c99961a1.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Hex trap bar deadlift. Person stands INSIDE closed hexagonal bar, hands grasp raised handles at sides. Start bar on floor with flexed knees and hips, neutral back. End tall, arms straight, trapbar level around legs. HEADER EXACTLY: 'Levantamento Terra Barra Hexagonal'.",
+      "file": "terra-hexagonal.png"
+    },
+    {
+      "id": "stiff-halteres",
+      "name": "Stiff Halteres",
+      "group": "posterior",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-0b8d3a07-005d-4cc6-b312-293bf5ce4b98.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Dumbbell Romanian deadlift. Start tall holding two dumbbells in front of thighs. End hips pushed back, knees slightly bent, straight neutral back and torso inclined, dumbbells close to shins. NOT a squat. HEADER EXACTLY: 'Stiff Halteres'.",
+      "file": "stiff-halteres.png"
+    },
+    {
+      "id": "stiff-barra",
+      "name": "Stiff Barra",
+      "group": "posterior",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-4ea5d9c4-c383-4403-82f0-59af64fdb3bf.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Barbell Romanian deadlift. Start tall barbell in front of thighs, overhand grip. End hip hinge, softly flexed knees, neutral spine, bar near mid-shin kept close to legs. NOT conventional deadlift from floor. HEADER EXACTLY: 'Stiff Barra'.",
+      "file": "stiff-barra.png"
+    },
+    {
+      "id": "stiff-unilateral",
+      "name": "Stiff Unilateral",
+      "group": "posterior",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-6b0e9aa3-3dca-45d4-a887-d6f3f4a26025.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Single-leg Romanian deadlift holding two small dumbbells. Start tall on left foot. End left knee slightly bent, torso hinged forward near horizontal, right leg extended behind in line with torso, square hips, weights hanging beneath shoulders. HEADER EXACTLY: 'Stiff Unilateral'.",
+      "file": "stiff-unilateral.png"
+    },
+    {
+      "id": "elevacao-pelvica-chao",
+      "name": "Elevacao Pelvica no Chao",
+      "group": "gluteos",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-84af5507-b0af-43bb-9389-269f454c603d.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Floor glute bridge WITHOUT bench or weights. Start lying on back, knees bent, feet flat hipwidth, arms at sides, pelvis on mat. End pelvis raised with shoulders hips knees in straight diagonal line, back not hyperextended. HEADER EXACTLY: 'Elevacao Pelvica no Chao'.",
+      "file": "elevacao-pelvica-chao.png"
+    },
+    {
+      "id": "elevacao-pelvica-chao-unilateral",
+      "name": "Elevacao Pelvica no Chao Unilateral",
+      "group": "gluteos",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-cce6b6fb-2c9a-4cef-a69a-eb31a5a11cfd.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Single-leg floor glute bridge, no bench. Left foot planted and left knee bent, right leg raised extended; start hips on mat. End hips lifted level without rotation, same one foot planted and raised leg extended. Show two phases from three clear angles. HEADER EXACTLY: 'Elevacao Pelvica no Chao Unilateral'.",
+      "file": "elevacao-pelvica-chao-unilateral.png"
+    },
+    {
+      "id": "banco-flexor",
+      "name": "Banco Flexor",
+      "group": "posterior",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-b0dad10f-4284-4864-b6b0-e146545f08d0.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated leg curl machine. Thighs secured by padded lap restraint, ankles on resistance roller. Start seated with knees almost extended and lowerlegs forward. End flex knees to pull roller down/back beneath seat, torso fixed to backrest. NOT leg extension. HEADER EXACTLY: 'Banco Flexor'.",
+      "file": "banco-flexor.png"
+    },
+    {
+      "id": "mesa-flexora",
+      "name": "Mesa Flexora",
+      "group": "posterior",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-004d8fd4-fdad-48e4-ab55-77fc6e6b4167.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Prone lying leg curl machine. Lie facedown on long padded bench with ankles under padded lever. Start knees almost straight, end knees flexed around90degrees and heels curling toward buttocks. Hips remain on bench. HEADER EXACTLY: 'Mesa Flexora'.",
+      "file": "mesa-flexora.png"
+    },
+    {
+      "id": "banco-extensor",
+      "name": "Banco Extensor",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-9a2580ae-4c10-4723-8291-426552916540.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated leg extension machine. Start knees bent about90degrees with padded roller against front of lower shins above ankles. End extend knees until legs nearly straight, controlled, thigh and back supported. NOT leg curl. HEADER EXACTLY: 'Banco Extensor'.",
+      "file": "banco-extensor.png"
+    },
+    {
+      "id": "leg-press",
+      "name": "Leg Press",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-1b1fa721-851a-4578-bc26-d331b43ba891.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: 45-degree sled leg press. Back and pelvis supported on inclined seat, both feet on elevated sled platform shoulderwidth. Start knees flexed around90degrees, end legs nearly extended without locking knees. Platform remains attached to rails, hands on handles. HEADER EXACTLY: 'Leg Press'.",
+      "file": "leg-press.png"
+    },
+    {
+      "id": "hack",
+      "name": "Hack",
+      "group": "quadriceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-14228d4c-da8f-4ae2-8e3f-312d3373aa24.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Hack squat machine. Back supported against inclined sled with shoulder pads, feet on fixed platform, hands holding shoulder handles. Start standing legs nearly extended, end knees and hips flexed near90degrees; heels planted and pelvis supported. HEADER EXACTLY: 'Hack'.",
+      "file": "hack.png"
+    },
+    {
+      "id": "panturrilha-barra-guiada",
+      "name": "Panturrilha Barra Guiada",
+      "group": "panturrilha",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-26f2c491-0b84-4fd4-9f88-0aafdce46409.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Bilateral standing calf raise in Smith machine, bar on upper trapezius, balls of both feet on low stable raised platform. Start heels lowered, end both heels raised by plantarflexion, knees nearly straight, no squat. HEADER EXACTLY: 'Panturrilha Barra Guiada'.",
+      "file": "panturrilha-barra-guiada.png"
+    },
+    {
+      "id": "panturrilha-guiada-unilateral",
+      "name": "Panturrilha Barra Guiada Unilateral",
+      "group": "panturrilha",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-6b54487f-f256-4567-98e1-cd11b780fbc3.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Single-leg standing calf raise in Smith machine. Bar on upper trapezius, ball of LEFT foot on stable low step, right foot held clear throughout. Start left heel lowered, end heel lifted high. Keep knee almost straight, show full Smith machine. HEADER EXACTLY: 'Panturrilha Barra Guiada Unilateral'.",
+      "file": "panturrilha-guiada-unilateral.png"
+    },
+    {
+      "id": "panturrilha-aparelho-sentado",
+      "name": "Panturrilha Aparelho Sentado",
+      "group": "panturrilha",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-3313883d-2807-4c25-87d7-f3595893e97d.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated calf raise machine. Seated knees bent90degrees, padded resistance lever over lower thighs, balls of feet on platform. Start heels down, end heels lifted; thighs remain under pads and knees bent90degrees. HEADER EXACTLY: 'Panturrilha Aparelho Sentado'.",
+      "file": "panturrilha-aparelho-sentado.png"
+    },
+    {
+      "id": "abducao-quadril-polia",
+      "name": "Abducao Quadril Polia Baixa",
+      "group": "quadril",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-72897492-10bb-42b4-be1d-dbde4c12af7c.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing unilateral hip abduction at low cable pulley, ankle cuff on outer/right ankle and cable running across front from pulley on left. Hold upright support, torso upright. Start feet close, end move right leg sideways away from body, toes forward, hips level. HEADER EXACTLY: 'Abducao Quadril Polia Baixa'.",
+      "file": "abducao-quadril-polia.png"
+    },
+    {
+      "id": "extensao-quadril-polia",
+      "name": "Extensao do Quadril Polia Baixa",
+      "group": "gluteos",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-3d9745af-5ffc-4428-abf9-6960849a9130.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing low-cable hip extension with ankle cuff on right leg. Face cable tower and lightly hold it. Start feet close, end straight right leg moves backward modestly from hip with neutral spine and square pelvis; no lumbar arch. Cable connects ankle cuff to bottom pulley. HEADER EXACTLY: 'Extensao do Quadril Polia Baixa'.",
+      "file": "extensao-quadril-polia.png"
+    },
+    {
+      "id": "supino-reto-barra",
+      "name": "Supino Reto Barra",
+      "group": "peito",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-2a5c7411-d4c2-420b-ae29-a4d1529342b6.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Flat bench barbell press. Lie supine on horizontal bench, feet planted. Start bar over midchest with elbows bent and forearms vertical, end bar above chest with elbows extended but not hyperextended. Symmetric moderately wide overhand grip, wrists stacked. HEADER EXACTLY: 'Supino Reto Barra'.",
+      "file": "supino-reto-barra.png"
+    },
+    {
+      "id": "supino-reto-halteres",
+      "name": "Supino Reto Halteres",
+      "group": "peito",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-0a17ca3c-d7db-401d-b4e3-34c0abd41435.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Flat bench dumbbell press. Lie supine on horizontal bench, feet planted. Start two dumbbells beside midchest, elbows bent near90degrees. End push both weights above chest, elbows nearly straight; no collision of dumbbells. HEADER EXACTLY: 'Supino Reto Halteres'.",
+      "file": "supino-reto-halteres.png"
+    },
+    {
+      "id": "supino-inclinado-barra",
+      "name": "Supino Inclinado Barra",
+      "group": "peito",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-6c46c84d-fc8b-4150-8926-411251997174.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Incline barbell bench press, bench backrest30degrees visibly inclined. Feet planted. Start bar at upper chest with bent elbows and neutral wrists, end press bar above upper chest with arms nearly extended. Keep shoulders on inclined bench. HEADER EXACTLY: 'Supino Inclinado Barra'.",
+      "file": "supino-inclinado-barra.png"
+    },
+    {
+      "id": "supino-inclinado-halteres",
+      "name": "Supino Inclinado Halteres",
+      "group": "peito",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-1cc5f90e-4cb2-46bd-b4d6-db2edfd4b881.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Incline dumbbell bench press with backrest30degrees. Start two dumbbells beside upper chest, elbows flexed90degrees; end arms nearly straight above upper chest. Feet planted, head and back supported. HEADER EXACTLY: 'Supino Inclinado Halteres'.",
+      "file": "supino-inclinado-halteres.png"
+    },
+    {
+      "id": "crucifixo-reto",
+      "name": "Crucifixo Reto",
+      "group": "peito",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-b9f0ab59-0c40-404c-aae6-f81652a182b3.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Flat bench dumbbell chest fly. Lie supine horizontalbench, feet grounded, elbows held slightly bent throughout. Start arms open to sides at chest level, end arms adducted in large arc so dumbbells above chest. Do not turn into elbow-extending press. HEADER EXACTLY: 'Crucifixo Reto'.",
+      "file": "crucifixo-reto.png"
+    },
+    {
+      "id": "crucifixo-inclinado",
+      "name": "Crucifixo Inclinado",
+      "group": "peito",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-27cdb50a-95ad-4a23-8b55-52bb75f4745f.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Incline dumbbell chest fly on30degree incline bench. Elbows slightly flexed and fixed. Start arms open to sides at upper chest level, end bring dumbbells together above upper chest through shoulder horizontal adduction. No press. HEADER EXACTLY: 'Crucifixo Inclinado'.",
+      "file": "crucifixo-inclinado.png"
+    },
+    {
+      "id": "crucifixo-crossover",
+      "name": "Crucifixo Cross Over",
+      "group": "peito",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-11603d0c-ea96-48e4-9b9a-7e928d6ec2e5.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing high-pulley cable chest fly. Two cable towers with handles connected to upper pulleys. Staggered feet, slight forward lean. Start arms open to sides with slight elbow bend, end handles meet in front of lower chest. Elbow angle nearly constant. HEADER EXACTLY: 'Crucifixo Cross Over'.",
+      "file": "crucifixo-crossover.png"
+    },
+    {
+      "id": "voador",
+      "name": "Voador",
+      "group": "peito",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-251cacf3-3904-4b60-8153-dc16d3464d81.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated pec deck chest fly machine with uprightbackrest and two handle levers. Start arms open sideways with elbows slightly bent, end bring handles together in front of chest. Back stays against pad; cable/equipment geometry realistic. HEADER EXACTLY: 'Voador'.",
+      "file": "voador.png"
+    },
+    {
+      "id": "flexao-joelhos",
+      "name": "Flexao de Braco com Joelhos Apoiados",
+      "group": "peito",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-00cbfe46-c641-4cb4-8474-c5a9bb23dd2b.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Kneeling push-up on mat, knees grounded throughout, straight line from head to knees and ankles crossed clear of floor. Start arms straight, end lower chest toward floor with elbows bent diagonally back, then pushup. No hips sag. HEADER EXACTLY: 'Flexao de Braco com Joelhos Apoiados'.",
+      "file": "flexao-joelhos.png"
+    },
+    {
+      "id": "flexao-braco",
+      "name": "Flexao de Braco",
+      "group": "peito",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-57f29262-20f4-41e6-a981-e12f2ea18005.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standard bodyweight push-up, hands slightly wider than shoulders and toes on floor. Start high plank arms straight; end chest near floor, elbows bent diagonally45degrees, straight body from head to heels. HEADER EXACTLY: 'Flexao de Braco'.",
+      "file": "flexao-braco.png"
+    },
+    {
+      "id": "pulley-pronado",
+      "name": "Pulley Anterior Pronado",
+      "group": "costas",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-29ce1e8b-40fe-43e5-97c7-4cf0ef711d12.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated lat pulldown to FRONT of upper chest, wide pronated overhand grip on longbar, thighs under pads. Start arms extended overhead, end elbows down and bar near collarbone. Small torso lean, no behind-neck pull. HEADER EXACTLY: 'Pulley Anterior Pronado'.",
+      "file": "pulley-pronado.png"
+    },
+    {
+      "id": "pulley-supinado",
+      "name": "Pulley Anterior Supinado",
+      "group": "costas",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-a0eed3cb-c128-4f2f-aef2-77754fb3b86e.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated lat pulldown with shoulderwidth SUPINATED underhand grip, thighs underpads. Start arms extended overhead; end elbows down close to ribs with bar approaching upperchest, slight torsolean. Palms face person. HEADER EXACTLY: 'Pulley Anterior Supinado'.",
+      "file": "pulley-supinado.png"
+    },
+    {
+      "id": "barra-fixa-supinada",
+      "name": "Barra Fixa Supinada",
+      "group": "costas",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-0cc7d513-26b6-4d78-8888-d3c73c00354e.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Bodyweight chin-up with shoulderwidth supinated underhand grip. Start controlled dead hang with elbows straight and feet off floor; end chin just above bar, elbows bent down beside body. Palms toward person, no kipping. HEADER EXACTLY: 'Barra Fixa Supinada'.",
+      "file": "barra-fixa-supinada.png"
+    },
+    {
+      "id": "barra-fixa-pronada-aberta",
+      "name": "Barra Fixa Pronada Aberta",
+      "group": "costas",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-9f71f3ec-add2-4f5b-9da9-65a91f0453ac.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Wide-grip pronated pull-up. Hands wider than shoulders with overhandgrip. Start hanging arms extended and feetclearfloor; end upperchest approachesbar and chinabovebar. No kipping or behind-neck movement. HEADER EXACTLY: 'Barra Fixa Pronada Aberta'.",
+      "file": "barra-fixa-pronada-aberta.png"
+    },
+    {
+      "id": "remada-baixa-pronada",
+      "name": "Remada Baixa Polia Pronada",
+      "group": "costas",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-2c4d43aa-4b9f-48e8-a94f-03c7373107b3.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated low cable row with straight wide bar and pronated overhand grip. Feet braced on footplates, knees slightly bent, torso upright. Start arms extended forward; end bar at lower ribs and elbows drawn behind, scapula retracts. No torso swing. HEADER EXACTLY: 'Remada Baixa Polia Pronada'.",
+      "file": "remada-baixa-pronada.png"
+    },
+    {
+      "id": "remada-baixa-supinada",
+      "name": "Remada Baixa Polia Supinada",
+      "group": "costas",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-c97b4825-c820-4c25-9a0a-c774f8e0fa6a.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated low cable row with shoulderwidth straightbar SUPINATED underhand grip. Start arms extended forward, uprightneutralspine, feetonplates. End bar drawn toward lowerabdomen and elbows close to sides behind torso. HEADER EXACTLY: 'Remada Baixa Polia Supinada'.",
+      "file": "remada-baixa-supinada.png"
+    },
+    {
+      "id": "remada-curvada-barra",
+      "name": "Remada Curvada Barra",
+      "group": "costas",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-af844323-9f63-4f06-817e-2adeb45f2a7f.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Bent-over barbell row, torso remains hinged45degrees, knees softlybent and neutralspine. Start bar hanging below shoulders with straightarms; end pullbar to lower ribs, elbows backward. Keep same torsoangle allsixpanels. HEADER EXACTLY: 'Remada Curvada Barra'.",
+      "file": "remada-curvada-barra.png"
+    },
+    {
+      "id": "remada-curvada-polia",
+      "name": "Remada Curvada Polia Baixa",
+      "group": "costas",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-73ffdcd0-0813-4af4-b547-fd6eba110362.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing bent-over low cable row, facing bottompulley, feet grounded, hingedtorso45degrees and slightkneeflexion. Start handle extended towardpulley, end handle to lowerabdomen, elbowsback. Cable attached low, spine neutral. HEADER EXACTLY: 'Remada Curvada Polia Baixa'.",
+      "file": "remada-curvada-polia.png"
+    },
+    {
+      "id": "crucifixo-inverso-halteres",
+      "name": "Crucifixo Inverso Halteres",
+      "group": "costas",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-6f3a4c84-8ae5-49eb-9e9b-3cc4bf67e0a7.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Bent-over dumbbell reverse fly. Feet shoulderwidth, torso hinged forward nearhorizontal, neutralspine. Start two dumbbells hanging beneath chest with soft elbows. End arms spread sideways to torsolevel, elbowangle constant. NOT a row. HEADER EXACTLY: 'Crucifixo Inverso Halteres'.",
+      "file": "crucifixo-inverso-halteres.png"
+    },
+    {
+      "id": "crucifixo-inverso-crossover",
+      "name": "Crucifixo Inverso Cross Over",
+      "group": "costas",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-d1defec9-47e7-412e-8d67-b6517fd0914b.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing reverse cable fly. Face dual cabletower, hold LEFT handle in RIGHT hand and RIGHT handle in LEFT hand, cables crossed in front. Start arms forward at shoulderheight, end arms open sideways at shoulderheight with softelbows. Show cable attachments consistent. HEADER EXACTLY: 'Crucifixo Inverso Cross Over'.",
+      "file": "crucifixo-inverso-crossover.png"
+    },
+    {
+      "id": "desenvolvimento-halteres",
+      "name": "Desenvolvimento Ombros Halteres",
+      "group": "ombros",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-46c765e2-a02b-4dde-8ac7-9a4411bb9ff0.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated dumbbell shoulder press with uprightbackrest, feet grounded. Start dumbbells beside ears with elbows bent90degrees, palms forward. End arms extended overhead, dumbbells above shoulders. No exaggerated backarch. HEADER EXACTLY: 'Desenvolvimento Ombros Halteres'.",
+      "file": "desenvolvimento-halteres.png"
+    },
+    {
+      "id": "desenvolvimento-frente-barra",
+      "name": "Desenvolvimento Frente Barra",
+      "group": "ombros",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-b7d4fc65-8cfa-4e3e-9c44-21fe5b385a1c.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated barbell overhead press to FRONT, uprightbackrest. Start bar near upperchest in front of face, forearms vertical. End bar overhead above shoulders, arms nearlystraight. No behind-neckpress. HEADER EXACTLY: 'Desenvolvimento Frente Barra'.",
+      "file": "desenvolvimento-frente-barra.png"
+    },
+    {
+      "id": "abducao-lateral-halteres",
+      "name": "Abducao Lateral Halteres",
+      "group": "ombros",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-c2727ca7-a492-4318-8ee2-82dc75a1aa8c.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing dumbbell lateral raise. Start arms down at sides holding twodumbbells. End lift arms sideways to shoulderheight with slightlybent elbows and neutral wrists. No shrugging, no torsolean. HEADER EXACTLY: 'Abducao Lateral Halteres'.",
+      "file": "abducao-lateral-halteres.png"
+    },
+    {
+      "id": "abducao-lateral-polia",
+      "name": "Abducao Lateral Polia Baixa",
+      "group": "ombros",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-1e625156-67c7-4a0b-a022-968a90d6e5e6.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing unilateral lowcable lateral raise. Cable bottompulley on left, cuff/handle in righthand, cable crosses in front at hipheight. Start righthand near leftthigh, end rightarm raised sideways to shoulderheight, softelbow, torsovertical. HEADER EXACTLY: 'Abducao Lateral Polia Baixa'.",
+      "file": "abducao-lateral-polia.png"
+    },
+    {
+      "id": "flexao-ombros-halteres",
+      "name": "Flexao de Ombros Halteres",
+      "group": "ombros",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-39436ba4-0bf4-4c0d-93dc-f838f70457d7.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing bilateral dumbbell front raise. Start arms down with dumbbells in front of thighs. End raise straight-but-soft arms FORWARD to shoulderheight, palmsdown, wristsneutral, no torso swing. HEADER EXACTLY: 'Flexao de Ombros Halteres'.",
+      "file": "flexao-ombros-halteres.png"
+    },
+    {
+      "id": "rosca-direta-barra",
+      "name": "Rosca Direta Barra",
+      "group": "biceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-405928a2-b7b3-4ef2-b286-da8c5a3e92c9.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing barbell biceps curl with supinated underhand shoulderwidthgrip. Start elbows extended beside torso, bar near thighs. End elbowflexion bringsbar toward shoulders while upperarms remain vertical and elbows besidebody. No backswing. HEADER EXACTLY: 'Rosca Direta Barra'.",
+      "file": "rosca-direta-barra.png"
+    },
+    {
+      "id": "rosca-direta-halteres",
+      "name": "Rosca Direta Halteres",
+      "group": "biceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-031b3ac7-63dc-4c63-8ed0-be65534aef30.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing bilateral dumbbell biceps curl, palms facingforward/up. Start arms extended at sides, end both elbows flexed with dumbbells near shoulders, elbows remain besidebody. HEADER EXACTLY: 'Rosca Direta Halteres'.",
+      "file": "rosca-direta-halteres.png"
+    },
+    {
+      "id": "rosca-martelo-halteres",
+      "name": "Rosca Martelo Halteres",
+      "group": "biceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-7eb4a0c2-bc34-490e-9052-d76a32b74255.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing bilateral dumbbell HAMMER curl with neutralgrip, thumbs up and palms facing each other throughout. Start armsdownatsides; end elbowflexion to shoulderlevel, upperarms fixed. Do not supinate. HEADER EXACTLY: 'Rosca Martelo Halteres'.",
+      "file": "rosca-martelo-halteres.png"
+    },
+    {
+      "id": "rosca-direta-polia",
+      "name": "Rosca Direta Polia Baixa",
+      "group": "biceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-c5b286a6-0e67-4394-8138-335c0952502b.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing low-pulley straightbar biceps curl, supinated underhandgrip. Start elbowsalmoststraight besidebody and bar near thighs. End bar nearchest by elbowflexion, cableconnectedbottompulley and elbows fixed. HEADER EXACTLY: 'Rosca Direta Polia Baixa'.",
+      "file": "rosca-direta-polia.png"
+    },
+    {
+      "id": "rosca-direta-polia-corda",
+      "name": "Rosca Direta Polia Baixa Corda",
+      "group": "biceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-f47eeddf-f312-48fd-8e32-a32131654758.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing low-pulley rope biceps curl with neutralhammergrip. Hold two ropeends, thumbs up. Start elbowsstraight at sides, end flex elbows bringing ropeends toward shoulders, elbowsremainbesidetorso. Cablepullfrombottom. HEADER EXACTLY: 'Rosca Direta Polia Baixa Corda'.",
+      "file": "rosca-direta-polia-corda.png"
+    },
+    {
+      "id": "rosca-scott-barra",
+      "name": "Rosca Scott Barra",
+      "group": "biceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-025ff990-e978-413b-9528-1b33ab8a9b73.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated preacher curl with barbell and inclined preacherpad supporting backs of upperarms. Start elbows nearlystraight, bar low in front ofpad. End flexelbows liftbar towardface withoutlifting upperarms offpad, underhandgrip. HEADER EXACTLY: 'Rosca Scott Barra'.",
+      "file": "rosca-scott-barra.png"
+    },
+    {
+      "id": "rosca-inversa-polia",
+      "name": "Rosca Inversa Polia Baixa",
+      "group": "biceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-0bd492ec-c856-4dd7-9681-1411966197e6.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing low-pulley REVERSE curl with straightbar and pronated OVERHAND grip palmsdown. Start elbowsalmoststraight baratthighs, end elbowflexion liftingbar towardupperabdomen/chest, palmsremain down and wristsneutral. HEADER EXACTLY: 'Rosca Inversa Polia Baixa'.",
+      "file": "rosca-inversa-polia.png"
+    },
+    {
+      "id": "rosca-inversa-halteres",
+      "name": "Rosca Inversa Halteres",
+      "group": "biceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-f79578c2-aa54-4cce-84f4-2d3cdee241b9.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing dumbbell REVERSE curl with pronated OVERHAND grip palmsdown throughout. Start twodumbbells infrontofthighs, end elbowsflexed near90-120degrees, upperarmsfixed. Not hammercurl. HEADER EXACTLY: 'Rosca Inversa Halteres'.",
+      "file": "rosca-inversa-halteres.png"
+    },
+    {
+      "id": "triceps-pulley",
+      "name": "Triceps Pulley",
+      "group": "triceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-d6780f43-cb41-4f18-ab65-be419733f626.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing cable triceps pushdown with straightbar connected HIGH pulley. Upperarms vertical close to ribs throughout. Start elbows bent90degrees bar near lowerchest, end straightenelbows bringingbar to thighs. No torsoimpulse. HEADER EXACTLY: 'Triceps Pulley'.",
+      "file": "triceps-pulley.png"
+    },
+    {
+      "id": "triceps-coice-polia",
+      "name": "Triceps Coice Polia Baixa",
+      "group": "triceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-0c9fb2e5-d661-4968-918c-e19d1af05e58.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Single-arm low-cable triceps kickback. Rightupperarm held along hingedtorso, elbowbehindribs, neutralback. Start rightelbow flexed90degrees, end extend forearm backward until armstraight. Cable runs from lowpulley infront to righthandle. HEADER EXACTLY: 'Triceps Coice Polia Baixa'.",
+      "file": "triceps-coice-polia.png"
+    },
+    {
+      "id": "triceps-coice-halteres",
+      "name": "Triceps Coice Halteres",
+      "group": "triceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-d41e982b-ef60-4d6d-8d43-2959abcf5abf.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Single-arm dumbbell triceps kickback. Support left hand and left knee on flatbench, rightfootgrounded, backneutralandhorizontal. Rightupperarm alignedwithtorso. Start elbow90degrees dumbbellbeneathelbow, end elbowextended dumbbellbehindbody. Upperarmfixed. HEADER EXACTLY: 'Triceps Coice Halteres'.",
+      "file": "triceps-coice-halteres.png"
+    },
+    {
+      "id": "triceps-frances-halteres",
+      "name": "Triceps Frances Halteres",
+      "group": "triceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-2002eb0e-c5c5-46f7-9e4f-63204b03bf48.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Seated overhead dumbbell triceps extension with ONE dumbbell held in BOTHhands. Start elbowsflexed dumbbellbehindhead, upperarmsnearvertical besideears. End extend elbows dumbbell overhead. Keepbackneutral. HEADER EXACTLY: 'Triceps Frances Halteres'.",
+      "file": "triceps-frances-halteres.png"
+    },
+    {
+      "id": "triceps-frances-polia-corda",
+      "name": "Triceps Frances Polia Baixa Corda",
+      "group": "triceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-cf6139ed-27f9-41f9-b735-a7a28f6f795b.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Standing overhead rope cable triceps extension, cable attached LOWpulley behindperson. Staggeredfeet, hands holdingrope behindhead, elbows pointingup. Start elbowsflexed, end extendarms overhead keeping upperarmsfixed. Nopushdown. HEADER EXACTLY: 'Triceps Frances Polia Baixa Corda'.",
+      "file": "triceps-frances-polia-corda.png"
+    },
+    {
+      "id": "triceps-testa-polia",
+      "name": "Triceps Testa Polia Alta",
+      "group": "triceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-199eb6ae-c444-4af3-bd7e-887efcd02c3a.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Lying cable skullcrusher on flatbench, head toward HIGH cablepulley. Gripshortbar withhands above forehead, upperarmsmostlyvertical. Start elbowsbent bar nearforehead withouttouching; end extendelbows baraboveshoulders. Cableline remains attachedtopulley. HEADER EXACTLY: 'Triceps Testa Polia Alta'.",
+      "file": "triceps-testa-polia.png"
+    },
+    {
+      "id": "triceps-testa-halteres",
+      "name": "Triceps Testa Halteres",
+      "group": "triceps",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-76744f4f-912a-46dc-81f3-6fb1d79364ba.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Lying dumbbell skullcrusher on flatbench, feetgrounded. Upperarmsvertical, palmsfaceeachother. Start elbowsflexed and twodumbbells besideforehead withouttouching, end elbowsstraight and dumbbells aboveshoulders. Upperarmsfixed. HEADER EXACTLY: 'Triceps Testa Halteres'.",
+      "file": "triceps-testa-halteres.png"
+    },
+    {
+      "id": "abdominal-reto",
+      "name": "Abdominal Reto",
+      "group": "core",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-52019a99-d293-48f1-a2c6-ecc316ce852e.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Supine abdominal crunch onmat, kneesbent feetflat, armscrossedoverchest. Start shouldersrestingonmat, end liftshoulderblades only by curlingthorax towardpelvis. Lowerbackandpelvis stayonmat, notfullsitup, neckneutral. HEADER EXACTLY: 'Abdominal Reto'.",
+      "file": "abdominal-reto.png"
+    },
+    {
+      "id": "abdominal-obliquo",
+      "name": "Abdominal Obliquo",
+      "group": "core",
+      "path": "C:\\Users\\elton\\.codex\\generated_images\\01a0eabe-9135-7203-9f72-907863d9d2fa\\exec-8ad97680-369f-4331-826b-591111eb7021.png",
+      "prompt": "Create ONE landscape scientific-educational exercise instruction plate, realistic polished 3D illustration on pure white. Same adult athletic woman, brown ponytail, opaque navy fitted shirt, teal leggings and neutral sneakers; natural anatomy and modest sportswear. EXACTLY SIX separate full-body panels, THREE columns by TWO rows: column labels 'FRENTE', 'LADO', 'COSTAS', row labels 'INÍCIO' and 'FINAL'. Show same exercise from front, true lateral profile, and behind; for lying exercises use slightly elevated frontal and rear angles to keep joints visible while maintaining distinct opposing views. Each column depicts the same start phase on top and end phase below. Exactly one athlete per panel. Natural correct anatomy, equipment physically plausible and consistent, allbodyandweights withinframe, ample margins. Clearly demonstrate movement, neutral spine and controlled range. Header contains ONLY the exercise name supplied below, no asset identifiers, no footer text, no logos. The movement and actual equipment must match this specification: Supine oblique crunch onmat withkneesbent feetflat. Armscrossedoverchest. Start shouldersonmat, end smalltrunkcurl withleftshoulder towardrightknee and rightshoulderstillnear mat; pelvisstable, notsitup, do notpullneck. HEADER EXACTLY: 'Abdominal Obliquo'.",
+      "file": "abdominal-obliquo.png"
+    }
+  ]
+}
