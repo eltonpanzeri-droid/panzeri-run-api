@@ -301,7 +301,7 @@ export class MedalEvaluationService implements OnModuleInit {
     // sessões prescritas (elegíveis, extra já fora da contagem — ver correção canônica).
     const perfectWeek = [...closedWeeks]
       .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
-      .find((w) => w.adherencePercent === 100 && w.sessoesPrescritas >= 2);
+      .find((w) => w.adherencePercent === 100 && w.sessoesPrescritas >= 2 && w.sessoesSemRegistro === 0); // treino sem registro nao e' semana perfeita (03/12/2026)
     if (perfectWeek) {
       candidates.push({
         code: 'aderencia_semana_perfeita',

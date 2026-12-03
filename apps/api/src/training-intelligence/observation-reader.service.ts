@@ -859,6 +859,8 @@ export class ObservationReaderService {
       const acute = this.mathLayer.movingAverage(loadPoints, { kind: 'calendar_days', size: 28 }, asOf);
       const chronic = this.mathLayer.movingAverage(loadPoints, { kind: 'calendar_days', size: 42 }, asOf);
       if (acute.value == null || chronic.value == null || chronic.value === 0) continue; // sem referencia historica ainda — nunca inventa uma razao
+      // 03/12/2026: enquanto a janela de 42 dias nao tiver nenhuma semana alem das de 28, as duas medias sao a mesma conta e a razao sai sempre 1,0 — nao e' informacao.
+      if (chronic.n <= acute.n) continue;
       observations.push({
         athleteId,
         variableId: 'training.acwr',

@@ -5523,8 +5523,11 @@ ${message}`)) void runCancelCompletion(session);
                         {!sessionExpanded ? (() => {
                           // Prescrito x Realizado: prefere o dado OBJETIVO (realized) sobre o
                           // feedback manual (completion) sobre o prescrito, so pro resumo compacto.
-                          const dur = session.realized?.durationMin ?? session.completion?.durationMin ?? session.durationMin;
-                          const dist = session.realized?.distanceKm ?? session.completion?.distanceKm ?? session.distanceKm;
+                          // 03/12/2026: depois de registrado ou sincronizado, o resumo mostra so' o que foi feito; o programado so' aparece enquanto nao ha' registro.
+                          const answered = Boolean(session.realized || session.completion);
+                          const done = session.completion && session.completion.status !== 'missed' ? session.completion : null;
+                          const dur = answered ? session.realized?.durationMin ?? done?.durationMin : session.durationMin;
+                          const dist = answered ? session.realized?.distanceKm ?? done?.distanceKm : session.distanceKm;
                           if (!dur && !dist) return null;
                           return (
                             <Text style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
@@ -13157,6 +13160,9 @@ function CompletionForm({
               </View>
             ) : (
               <>
+                <Text style={[styles.formHint, { marginBottom: 8 }]}>
+                  {programmedExecutionHint(session, isRun)}Preencha o que você realmente fez. Se ainda for sincronizar o relógio, pode deixar em branco: os dados dele entram quando chegarem.
+                </Text>
                 {/* Tempo e distancia lado a lado como displays tapaveis que abrem Modal com rodas */}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'stretch', marginBottom: 12 }}>
                   <View style={{ alignItems: 'center', flex: 1, paddingHorizontal: 8 }}>
@@ -14145,6 +14151,12 @@ function realizedExecMetrics(session: WeekPlanSession): { durationMin: string; d
   };
 }
 
+// Texto de apoio do formulario: mostra o programado como referencia, sem colocar o numero no campo do que foi feito.
+function programmedExecutionHint(session: WeekPlanSession, isRun: boolean): string {
+  const parts = [session.durationMin ? `${session.durationMin} min` : null, isRun && session.distanceKm ? `${String(session.distanceKm).replace('.', ',')} km` : null].filter(Boolean);
+  return parts.length ? `Programado: ${parts.join(' · ')}. ` : '';
+}
+
 function defaultCompletionDraft(session: WeekPlanSession): CompletionDraft {
   const realized = realizedExecMetrics(session);
   return {
@@ -14178,9 +14190,10 @@ function defaultCompletionDraft(session: WeekPlanSession): CompletionDraft {
     emotionalExperienceDuring: '',
     mentalStateChangePrePost: '',
     feedbackVersion: 2,
-    durationMin: realized ? realized.durationMin : session.durationMin ? String(session.durationMin) : '',
-    distanceKm: realized ? realized.distanceKm : session.distanceKm ? String(session.distanceKm) : '',
-    avgPace: realized ? realized.avgPace : isRunSession(session) ? computePaceFromInputs(session.durationMin ? String(session.durationMin) : '', session.distanceKm ? String(session.distanceKm) : '') : '',
+    // 03/12/2026: o que foi FEITO nunca nasce preenchido com o programado. So' o relogio vinculado preenche; sem ele, o campo fica vazio ate' a aluna informar.
+    durationMin: realized ? realized.durationMin : '',
+    distanceKm: realized ? realized.distanceKm : '',
+    avgPace: realized ? realized.avgPace : '',
     notes: '',
     loadsText: '',
     pacingMode: '',

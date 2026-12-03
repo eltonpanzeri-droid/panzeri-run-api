@@ -27,12 +27,10 @@ function buildService(sessions: unknown[]) {
 }
 
 describe('EvolutionMetricService.getSeriesByModality', () => {
-  it('filtra a query pela modalidade pedida — nunca recalcula fora do Prisma', async () => {
-    const { service, findMany } = buildService([]);
-    await service.getSeriesByModality('aluno-1', 'corrida');
-    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ userId: 'aluno-1', modality: 'corrida' }),
-    }));
+  it('devolve apenas a modalidade pedida, filtrando depois de escolher a versao do programa da semana', async () => {
+    const { service } = buildService([trainingSession({}), trainingSession({ id: 's2', modality: 'forca', distanceKm: null })]);
+    const series = await service.getSeriesByModality('aluno-1', 'corrida');
+    expect(series.weeks[0].sessoesPrescritas).toBe(1);
   });
 
   it('sessões de musculação nunca contaminam a série de corrida', async () => {

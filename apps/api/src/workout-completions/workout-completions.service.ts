@@ -197,6 +197,18 @@ export class WorkoutCompletionsService {
     const stressCheckinId = await this.resolveStressCheckin(userId, dto, previous?.stressCheckinId ?? null);
 
     const completedAt = dto.completedAt ? new Date(dto.completedAt) : undefined;
+    // 03/12/2026 (auditoria dos dados): "nao fiz" nunca grava tempo, distancia, ritmo nem FC. Apps antigos mandam o que estava no formulario (copia do programa); o
+    // servidor descarta e LIMPA o que ja houvesse. Quando um relogio vinculado chega depois, os numeros sao os dele (nunca vem do registro).
+    if (dto.status === 'missed') {
+      dto.durationMin = undefined;
+      dto.distanceKm = undefined;
+      dto.avgPaceSecondsKm = undefined;
+      dto.avgHeartRate = undefined;
+      dto.maxHeartRate = undefined;
+    }
+    const executionOnUpdate = dto.status === 'missed'
+      ? { durationMin: null, distanceKm: null, avgPaceSecondsKm: null, avgHeartRate: null, maxHeartRate: null }
+      : { durationMin: dto.durationMin, distanceKm: dto.distanceKm, avgPaceSecondsKm: dto.avgPaceSecondsKm, avgHeartRate: dto.avgHeartRate, maxHeartRate: dto.maxHeartRate };
     const completion = await this.prisma.workoutCompletion.upsert({
       where: { sessionId: dto.sessionId },
       create: {
@@ -250,11 +262,7 @@ export class WorkoutCompletionsService {
       update: {
         status: dto.status,
         completedAt,
-        durationMin: dto.durationMin,
-        distanceKm: dto.distanceKm,
-        avgPaceSecondsKm: dto.avgPaceSecondsKm,
-        avgHeartRate: dto.avgHeartRate,
-        maxHeartRate: dto.maxHeartRate,
+        ...executionOnUpdate,
         perceivedEffort: dto.perceivedEffort,
         satisfaction: dto.satisfaction,
         satisfactionElaboracao: isAlternativeSession ? null : dto.satisfactionElaboracao,

@@ -83,11 +83,10 @@ export class EvolutionMetricService {
       where: {
         userId,
         scheduledDate: { gte: TRAINING_INTELLIGENCE_DATA_CUTOFF },
-        ...(modality ? { modality } : {}),
       },
       include: {
         completion: true,
-        plan: { select: { status: true } },
+        plan: { select: { id: true, status: true, startDate: true, createdAt: true } },
         executionLinks: {
           where: { status: 'active' },
           select: { activityLog: { select: { provider: true, startedAt: true, distanceMeters: true, durationSec: true, avgHeartRateBpm: true, maxHeartRateBpm: true } } },
@@ -98,17 +97,22 @@ export class EvolutionMetricService {
     // Central Universal (Lote 1): dentro de um escopo de IA, as series partem de sessoes sem os dados de provedores nao autorizados. Fora de escopo e' a mesma lista.
     const sessions = neutralizeSessionsForAi(sessionsAll);
 
-    // Sessoes de planos arquivados sem completion sao fantasmas de regeneracao
-    // (plano novo foi gerado, sessoes do plano antigo ficam no banco mas nao foram
-    // mostradas ao aluno). So sao relevantes sessoes do plano ativo OU que o aluno
-    // efetivamente completou (mesmo que o plano tenha sido arquivado depois) OU que
-    // tem execucao objetiva correspondente (03/10/2026).
-    const relevant = sessions.filter(
-      (s) =>
-        (s.plan as { status: string }).status === 'active' ||
-        s.completion !== null ||
-        s.executionLinks.length > 0,
-    );
+    // O que conta como prescrito (03/12/2026): o programa de cada semana e' a VERSAO MAIS RECENTE daquela semana, mesmo depois de arquivado (a semana nova arquiva a
+    // anterior, e os treinos sem registro dela continuam prescritos). Versoes substituidas da mesma semana so' entram com registro ou relogio vinculado (a aluna nunca
+    // as cumpriu). Mesma regra de selectHistoryWeeks. Antes, todo treino sem registro de semana passada sumia do prescrito (aderencia e razao ficavam em 100%).
+    const latestPlanByWeek = new Map<number, { id: string; createdAt: number }>();
+    for (const s of sessions) {
+      const plan = s.plan as { id?: string; status: string; startDate?: Date; createdAt?: Date };
+      if (!plan.id || !plan.startDate || !plan.createdAt || plan.status === 'scheduled') continue;
+      const week = plan.startDate.getTime();
+      const current = latestPlanByWeek.get(week);
+      if (!current || plan.createdAt.getTime() > current.createdAt) latestPlanByWeek.set(week, { id: plan.id, createdAt: plan.createdAt.getTime() });
+    }
+    const relevant = sessions.filter((s) => {
+      const plan = s.plan as { id?: string; status: string; startDate?: Date };
+      return plan.status === 'active' || s.completion !== null || s.executionLinks.length > 0 ||
+        (plan.startDate != null && latestPlanByWeek.get(plan.startDate.getTime())?.id === plan.id);
+    }).filter((s) => !modality || s.modality === modality); // o filtro de modalidade vem DEPOIS: a versao mais recente da semana e' decidida com todas as modalidades
 
     return relevant.map((s) => {
       // isExtra: sessão criada pelo próprio aluno (campo derivado do JSON structure).
