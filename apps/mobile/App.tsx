@@ -12089,7 +12089,7 @@ function ActivityDetailButton({ activityLogId, accessToken, share }: { activityL
       {activityLogId ? <ActivityDetailModal activityLogId={activityLogId} accessToken={accessToken} visible={open} onClose={() => setOpen(false)} /> : null}
       {share ? (
         <Modal visible={sharing} animationType="slide" onRequestClose={() => setSharing(false)}>
-          {sharing && share.kind === 'strength' ? <StrengthShareScreen title={share.title} dateLabel={share.dateLabel} durationMin={share.durationMin} exercises={share.exercises} kind={share.runner ? 'runner' : 'gym'} onClose={() => setSharing(false)} /> : null}
+          {sharing && share.kind === 'strength' ? <StrengthShareScreen title={share.title} dateLabel={share.dateLabel} durationMin={share.durationMin} exercises={share.exercises} kind={share.runner ? 'runner' : 'gym'} activityLogId={activityLogId} apiUrl={API_URL} accessToken={accessToken} onClose={() => setSharing(false)} /> : null}
           {sharing && share.kind === 'run' && activityLogId ? <ShareActivityScreen apiUrl={API_URL} accessToken={accessToken} source={{ activityLogId }} onClose={() => setSharing(false)} /> : null}
         </Modal>
       ) : null}

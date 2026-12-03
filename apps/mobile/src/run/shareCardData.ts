@@ -94,3 +94,40 @@ export function exerciseLine(exercise: { name: string; sets?: number; reps?: str
   if (sets) return `${exercise.name} · ${sets} séries`;
   return exercise.name;
 }
+
+// Numeros do cartao de forca (03/12/2026, caso real: cartao publicado antes de sincronizar mostrou o tempo programado como se fosse o feito). Duas fontes que NUNCA se misturam:
+// 'watch' = o que o relogio registrou; 'planned' = o tempo do programa (sem relogio sincronizado). Dado que o relogio nao mandou fica de fora (nunca zero, nunca o programado no lugar).
+export type WatchNumbers = { durationMin: number | null; caloriesKcal: number | null; avgHeartRateBpm: number | null; maxHeartRateBpm: number | null };
+
+const positive = (value: number | null | undefined): number | null => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : null);
+
+export function watchNumbers(summary: { durationSec?: number | null; caloriesKcal?: number | null; avgHeartRateBpm?: number | null; maxHeartRateBpm?: number | null } | null | undefined): WatchNumbers | null {
+  if (!summary) return null;
+  const numbers: WatchNumbers = {
+    durationMin: positive(summary.durationSec != null ? summary.durationSec / 60 : null),
+    caloriesKcal: positive(summary.caloriesKcal),
+    avgHeartRateBpm: positive(summary.avgHeartRateBpm),
+    maxHeartRateBpm: positive(summary.maxHeartRateBpm),
+  };
+  return Object.values(numbers).some((value) => value != null) ? numbers : null;
+}
+
+// Calorias e frequencia cardiaca do relogio, so' o que existe.
+export function bodyEffortStats(watch: WatchNumbers | null): Array<{ key: 'kcal' | 'avg' | 'max'; value: string; label: string }> {
+  if (!watch) return [];
+  const out: Array<{ key: 'kcal' | 'avg' | 'max'; value: string; label: string }> = [];
+  if (watch.caloriesKcal != null) out.push({ key: 'kcal', value: String(watch.caloriesKcal), label: 'CALORIAS' });
+  if (watch.avgHeartRateBpm != null) out.push({ key: 'avg', value: String(watch.avgHeartRateBpm), label: 'FC MÉDIA' });
+  if (watch.maxHeartRateBpm != null) out.push({ key: 'max', value: String(watch.maxHeartRateBpm), label: 'FC MÁXIMA' });
+  return out;
+}
+
+// Linha unica de frequencia cardiaca (cartao com foto, onde cabem poucas linhas).
+export function heartRateSummary(watch: WatchNumbers | null): { value: string; caption: string } | null {
+  if (!watch) return null;
+  const { avgHeartRateBpm: avg, maxHeartRateBpm: max } = watch;
+  if (avg != null && max != null) return { value: `${avg} / ${max}`, caption: 'FC média / máxima' };
+  if (avg != null) return { value: String(avg), caption: 'FC média' };
+  if (max != null) return { value: String(max), caption: 'FC máxima' };
+  return null;
+}

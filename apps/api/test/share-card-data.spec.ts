@@ -1,4 +1,4 @@
-import { averageHeartRate, elevationProfilePoints, exerciseLine, paceShort, routeSketchPoints, startClock, weekdayLabel } from '../../mobile/src/run/shareCardData';
+import { averageHeartRate, bodyEffortStats, elevationProfilePoints, exerciseLine, heartRateSummary, paceShort, routeSketchPoints, startClock, watchNumbers, weekdayLabel } from '../../mobile/src/run/shareCardData';
 
 describe('dados dos cartoes de compartilhar', () => {
   // 2026-12-01 10:21 UTC com fuso -180 = 07:21 local, terca-feira
@@ -56,5 +56,18 @@ describe('dados dos cartoes de compartilhar', () => {
     expect(out![out!.length - 1].x).toBe(100);
     for (const point of out!) { expect(point.y).toBeGreaterThanOrEqual(0); expect(point.y).toBeLessThanOrEqual(40); }
     expect(out![1].y).toBeLessThan(out![0].y); // altitude maior = mais alto na caixa
+  });
+
+  it('numeros do relogio: so o que chegou, nunca zero nem o programado no lugar', () => {
+    expect(watchNumbers(null)).toBeNull();
+    expect(watchNumbers({ durationSec: null, caloriesKcal: 0, avgHeartRateBpm: null, maxHeartRateBpm: null })).toBeNull();
+    const full = watchNumbers({ durationSec: 2850, caloriesKcal: 312, avgHeartRateBpm: 128, maxHeartRateBpm: 164 });
+    expect(full).toEqual({ durationMin: 48, caloriesKcal: 312, avgHeartRateBpm: 128, maxHeartRateBpm: 164 });
+    expect(bodyEffortStats(full).map((stat) => stat.value)).toEqual(['312', '128', '164']);
+    expect(heartRateSummary(full)).toEqual({ value: '128 / 164', caption: 'FC média / máxima' });
+    const onlyTime = watchNumbers({ durationSec: 1800 });
+    expect(bodyEffortStats(onlyTime)).toEqual([]);
+    expect(heartRateSummary(onlyTime)).toBeNull();
+    expect(heartRateSummary(watchNumbers({ avgHeartRateBpm: 120 }))).toEqual({ value: '120', caption: 'FC média' });
   });
 });

@@ -4842,3 +4842,9 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 - **Esteira:** arte do corredor na esteira (`assets/share/esteira.webp`), modelo "ESTEIRA" do cartão de corrida; aparece só quando o treino não tem percurso (esteira/sem GPS) e é o padrão nesse caso. Números numa faixa abaixo da arte (distância, tempo, ritmo; FC média só se existir). Prévia aprovada por Elton no layout da faixa (a prévia mostrou que números sobre a arte colidem com o pé do corredor).
 - **Moldura "foto + números"** (`ShareFrame.tsx`, arte de Elton): a FOTO é da aluna (galeria, quadrada); o app só coloca por cima logo, selo da modalidade, números, trajeto e perfil de elevação (só quando o treino tem), cantos verdes. Corrida: distância/tempo/ritmo + trajeto + elevação + ganho; musculação/fortalecimento: tempo/exercícios/séries + grupos trabalhados. Crédito do fabricante ("FONTE: ...") mantido quando existe. Sem nome de cidade (decisão minha por privacidade; Elton não contestou). `elevationProfilePoints` em `shareCardData.ts` com teste.
 - Pendente: ver no aparelho (ícones, sobreposição com a foto real) e entrar no próximo build.
+
+### 03/12/2026 — Cartão de força publicava o tempo programado como se fosse o feito
+
+- Fato: a Ju compartilhou musculação antes de sincronizar o relógio e o cartão trouxe o tempo do programa. Causa (lida no código): o cartão de força recebia só `session.durationMin`; nem depois da sincronização usava o relógio.
+- Correção (código, sem build ainda): `StrengthShareScreen` busca `/me/activity-reconciliation/:id/detail` e `/route` (já existentes) e separa "DADOS DO RELÓGIO" de "PROGRAMADO". Detalhes na FILA.
+- Gates: typecheck do mobile e 45 testes relacionados verdes. NÃO visto em aparelho.

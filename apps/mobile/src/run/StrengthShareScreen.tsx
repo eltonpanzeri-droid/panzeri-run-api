@@ -10,7 +10,8 @@ import { BodySexContext } from './bodySex';
 import { LayerBodyMap, LayerRunner } from './MuscleLayerMap';
 import { BRAND_SYMBOL } from './bodyMap';
 import { ShareExercise, strengthShareData } from './strengthShare';
-import { exerciseLine } from './shareCardData';
+import { WatchNumbers, bodyEffortStats, exerciseLine, heartRateSummary, watchNumbers } from './shareCardData';
+import { sourceLine } from './ShareActivityScreen';
 import { ShareFrame } from './ShareFrame';
 
 // Cartao de compartilhar da MUSCULACAO (01/12/2026, ordem de Elton): corpo (frente e costas, arte original do Panzeri Run) com os musculos trabalhados em verde-limao, vindos da biblioteca de exercicios do proprio treino.
@@ -24,7 +25,8 @@ type Template = 'body' | 'list' | 'sets' | 'bodyOnly' | 'photo';
 const TEMPLATES: Array<{ id: Template; label: string }> = [{ id: 'body', label: 'CORPO + DADOS' }, { id: 'list', label: 'LISTA DE EXERCÍCIOS' }, { id: 'sets', label: 'SÉRIES EM DESTAQUE' }, { id: 'bodyOnly', label: 'SÓ O CORPO' }, { id: 'photo', label: 'FOTO + NÚMEROS' }];
 
 // kind 'gym' = musculacao (corpo com os musculos do treino); 'runner' = Fortalecimento para corredores (silhueta de um corredor e a lista dos exercicios).
-export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, kind = 'gym', onClose }: { title: string; dateLabel: string; exercises: ShareExercise[]; durationMin?: number | null; kind?: 'gym' | 'runner'; onClose: () => void }) {
+// activityLogId = treino do relogio ligado a este treino (null quando ainda nao sincronizou). durationMin = tempo do PROGRAMA.
+export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: plannedMin, kind = 'gym', activityLogId, apiUrl, accessToken, onClose }: { title: string; dateLabel: string; exercises: ShareExercise[]; durationMin?: number | null; kind?: 'gym' | 'runner'; activityLogId: string | null; apiUrl: string; accessToken: string; onClose: () => void }) {
   const [variant, setVariant] = useState<Variant>('dark');
   const [template, setTemplate] = useState<Template>('body');
   const [canShare, setCanShare] = useState(false);
@@ -36,6 +38,37 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
   const sex = useContext(BodySexContext); // versao da figura: feminina ou masculina, conforme o que a pessoa informou
   const data = strengthShareData(exercises);
   useEffect(() => { void Sharing.isAvailableAsync().then(setCanShare).catch(() => setCanShare(false)); }, []);
+
+  // Dados do relogio (duracao, calorias, FC) e a fonte que o cartao precisa creditar. Enquanto carrega, o botao Compartilhar espera: evita publicar o programado achando que e' o feito.
+  const [watch, setWatch] = useState<{ numbers: WatchNumbers; source: string | null } | null>(null);
+  const [watchState, setWatchState] = useState<'loading' | 'ready' | 'failed' | 'none'>(activityLogId ? 'loading' : 'none');
+  const [usePlanned, setUsePlanned] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!activityLogId) return undefined;
+    let alive = true;
+    setWatchState('loading');
+    void (async () => {
+      try {
+        const headers = { Authorization: `Bearer ${accessToken}` };
+        const base = `${apiUrl}/me/activity-reconciliation/${activityLogId}`;
+        const [detail, route] = await Promise.all([fetch(`${base}/detail`, { headers }), fetch(`${base}/route`, { headers })]);
+        if (!detail.ok || !route.ok) throw new Error('falha');
+        const numbers = watchNumbers((await detail.json()).summary);
+        const source = sourceLine(await route.json());
+        if (!alive) return;
+        setWatch(numbers ? { numbers, source } : null);
+        setWatchState('ready');
+      } catch { if (alive) setWatchState('failed'); }
+    })();
+    return () => { alive = false; };
+  }, [accessToken, activityLogId, apiUrl, attempt]);
+  const device = !usePlanned && watch ? watch.numbers : null;
+  const durationMin = device ? device.durationMin : plannedMin;
+  const durationLabel = device ? 'DURAÇÃO' : 'PROGRAMADO';
+  const effort = bodyEffortStats(device);
+  const heart = heartRateSummary(device);
+  const source = device ? watch?.source ?? null : null;
 
   // Modelo "Foto + numeros" (arte de Elton, 02/12/2026): a foto e' da aluna, escolhida na galeria (seletor do sistema; nada e' enviado a lugar nenhum).
   const pickPhoto = async () => {
@@ -55,6 +88,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
 
   const clear = variant === 'clear';
   const shadow = clear ? styles.onClearShadow : undefined;
+  const waiting = watchState === 'loading' && template !== 'bodyOnly';
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.row}>
@@ -66,6 +100,12 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
           <Pressable key={item.id} style={[styles.chip, template === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, template === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
         ))}
       </ScrollView>
+      {watch && template !== 'bodyOnly' ? (
+        <View style={styles.row}>
+          <Pressable style={[styles.chip, !usePlanned && styles.chipOn]} onPress={() => setUsePlanned(false)}><Text style={[styles.chipText, !usePlanned && styles.chipTextOn]}>DADOS DO RELÓGIO</Text></Pressable>
+          <Pressable style={[styles.chip, usePlanned && styles.chipOn]} onPress={() => setUsePlanned(true)}><Text style={[styles.chipText, usePlanned && styles.chipTextOn]}>PROGRAMADO</Text></Pressable>
+        </View>
+      ) : null}
       <View style={clear ? styles.checker : undefined}>
         {template === 'photo' ? (
           <ShareFrame
@@ -74,10 +114,19 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
             label={kind === 'runner' ? 'Fortalecimento' : 'Musculação'}
             labelIcon={kind === 'runner' ? 'fitness-outline' : 'barbell-outline'}
             stats={[
-              { icon: 'stopwatch-outline', value: durationMin ? String(durationMin) : '--', unit: durationMin ? 'min' : undefined, caption: 'Tempo' },
-              { icon: 'list-outline', value: String(data.exerciseCount), caption: 'Exercícios' },
-              { icon: 'layers-outline', value: data.totalSets > 0 ? String(data.totalSets) : '--', caption: 'Séries' },
+              { icon: 'stopwatch-outline', value: durationMin ? String(durationMin) : '--', unit: durationMin ? 'min' : undefined, caption: device ? 'Tempo' : 'Tempo programado' },
+              // Com relogio: calorias e FC no lugar de exercicios/series (a moldura so' comporta tres linhas). Sem eles, ficam exercicios e series.
+              ...(device && (device.caloriesKcal != null || heart)
+                ? [
+                    ...(device.caloriesKcal != null ? [{ icon: 'flame-outline' as const, value: String(device.caloriesKcal), unit: 'kcal', caption: 'Calorias' }] : []),
+                    ...(heart ? [{ icon: 'heart-outline' as const, value: heart.value, unit: 'bpm', caption: heart.caption }] : []),
+                  ]
+                : [
+                    { icon: 'list-outline' as const, value: String(data.exerciseCount), caption: 'Exercícios' },
+                    { icon: 'layers-outline' as const, value: data.totalSets > 0 ? String(data.totalSets) : '--', caption: 'Séries' },
+                  ]),
             ]}
+            source={source}
             footer={kind === 'runner' ? exercises.slice(0, 3).map((exercise) => exercise.name).join(' · ').toUpperCase() : data.labels.join(' · ').toUpperCase()}
           />
         ) : (
@@ -105,7 +154,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
               <Text style={[styles.statLabel, clear && styles.onClearMuted]}>SÉRIES</Text>
               <View style={[styles.stats, { gap: 28, marginTop: 10 }]}>
                 <View style={{ alignItems: 'center' }}><Text style={[styles.statValue, shadow]}>{data.exerciseCount}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>EXERCÍCIOS</Text></View>
-                <View style={{ alignItems: 'center' }}><Text style={[styles.statValue, shadow]}>{durationMin ? `${durationMin} min` : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>DURAÇÃO</Text></View>
+                <View style={{ alignItems: 'center' }}><Text style={[styles.statValue, shadow]}>{durationMin ? `${durationMin} min` : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>{durationLabel}</Text></View>
               </View>
             </View>
           ) : null}
@@ -116,19 +165,35 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin, 
           {template === 'body' ? <View style={styles.stats}>
             <View><Text style={[styles.statValue, shadow]}>{data.exerciseCount}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>EXERCÍCIOS</Text></View>
             <View><Text style={[styles.statValue, shadow]}>{data.totalSets > 0 ? data.totalSets : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>SÉRIES</Text></View>
-            <View><Text style={[styles.statValue, shadow]}>{durationMin ? `${durationMin} min` : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>DURAÇÃO</Text></View>
+            <View><Text style={[styles.statValue, shadow]}>{durationMin ? `${durationMin} min` : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>{durationLabel}</Text></View>
           </View> : null}
+          {template === 'list' && device && durationMin ? (
+            <Text style={[styles.groups, shadow]}>DURAÇÃO {durationMin} MIN</Text>
+          ) : null}
+          {template !== 'bodyOnly' && effort.length > 0 ? (
+            <View style={[styles.stats, { justifyContent: 'space-around' }]}>
+              {effort.map((stat) => (
+                <View key={stat.key} style={{ alignItems: 'center' }}><Text style={[styles.statValue, shadow]}>{stat.value}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>{stat.label}</Text></View>
+              ))}
+            </View>
+          ) : null}
+          {template !== 'bodyOnly' && source ? <Text style={[styles.source, clear && styles.onClearMuted]}>{source}</Text> : null}
         </View>
         )}
       </View>
       {template === 'photo' ? <Pressable style={styles.chip} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.chipText}>{photoUri ? 'TROCAR A FOTO' : 'ESCOLHER FOTO DA GALERIA'}</Text></Pressable> : null}
       {canShare ? (
-        <Pressable style={[styles.primary, (busy || (template === 'photo' && !photoUri)) && styles.disabled]} disabled={busy || (template === 'photo' && !photoUri)} onPress={() => void share()} accessibilityRole="button">
+        <Pressable style={[styles.primary, (busy || waiting || (template === 'photo' && !photoUri)) && styles.disabled]} disabled={busy || waiting || (template === 'photo' && !photoUri)} onPress={() => void share()} accessibilityRole="button">
           {busy ? <ActivityIndicator color="#0B3D5C" /> : null}
           <Text style={styles.primaryText}>Compartilhar</Text>
         </Pressable>
       ) : null}
       {message ? <Text style={styles.hint}>{message}</Text> : null}
+      {waiting ? <Text style={styles.hint}>Buscando os dados do relógio...</Text> : null}
+      {watchState === 'none' ? <Text style={styles.hint}>Este cartão usa o tempo programado. Se você treinou com relógio, sincronize antes: aí aparecem o tempo feito, as calorias e a frequência cardíaca que ele registrar.</Text> : null}
+      {watchState === 'failed' ? (
+        <Pressable style={styles.link} onPress={() => setAttempt((value) => value + 1)}><Text style={styles.linkText}>Não consegui buscar os dados do relógio. Tentar de novo</Text></Pressable>
+      ) : null}
       <Pressable style={styles.link} onPress={onClose}><Text style={styles.linkText}>Fechar</Text></Pressable>
     </ScrollView>
   );
@@ -162,6 +227,7 @@ const styles = StyleSheet.create({
   bodyWrap: { alignItems: 'center' },
   listLine: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', borderBottomWidth: 1, borderBottomColor: 'rgba(203,213,225,0.35)', paddingBottom: 5 },
   hugeNumber: { color: '#FFFFFF', fontSize: 96, fontWeight: '800' },
+  source: { color: '#CBD5E1', fontSize: 9, fontWeight: '700', letterSpacing: 1, textAlign: 'center' },
   groups: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 1.5, textAlign: 'center' },
   stats: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   statValue: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },

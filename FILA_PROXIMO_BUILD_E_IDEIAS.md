@@ -450,3 +450,10 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Política de privacidade: citar que o ponto de partida do percurso pode ser enviado ao serviço de endereços do celular (Apple/Google) para achar a cidade (entra na revisão jurídica).
 - Decidir se o "Compartilhar" da tela de fim de gravação (`RunScreen`) também deve ser unificado.
 - Sem cidade em esteira e musculação (não há GPS).
+
+## 03/12/2026 — Cartão de força com os dados do relógio (caso Ju; entra no próximo build; só aplicativo, sem Deploy)
+
+- Antes: o cartão de musculação/fortalecimento usava SEMPRE o tempo do programa, mesmo depois de sincronizar o relógio.
+- Agora: com relógio ligado ao treino, o padrão é "DADOS DO RELÓGIO" (duração, calorias, FC média e máxima, só o que chegou, com a FONTE), e a aluna pode escolher "PROGRAMADO". Sem relógio, o cartão diz "PROGRAMADO" e avisa para sincronizar.
+- Validar no aparelho: antes e depois de sincronizar, em todos os modelos (inclusive o com foto, que com relógio troca exercícios/séries por calorias e FC).
+- Pendente (decisão de Elton): calorias e FC máxima também nos cartões de corrida.
