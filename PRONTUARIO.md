@@ -4848,3 +4848,8 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 - Fato: a Ju compartilhou musculação antes de sincronizar o relógio e o cartão trouxe o tempo do programa. Causa (lida no código): o cartão de força recebia só `session.durationMin`; nem depois da sincronização usava o relógio.
 - Correção (código, sem build ainda): `StrengthShareScreen` busca `/me/activity-reconciliation/:id/detail` e `/route` (já existentes) e separa "DADOS DO RELÓGIO" de "PROGRAMADO". Detalhes na FILA.
 - Gates: typecheck do mobile e 45 testes relacionados verdes. NÃO visto em aparelho.
+
+### 03/12/2026 — Calorias e FC nos cartões de corrida e três modelos novos
+
+- Ordem de Elton: calorias e FC também nos cartões de corrida; várias opções de cartões para a aluna; registrar para os próximos builds. Detalhes na FILA.
+- Gates: typecheck do mobile verde. Suíte completa da API: 378 suítes passam e 6 falham (testes de servidor e landing, sem referência aos cartões). NÃO visto em aparelho.

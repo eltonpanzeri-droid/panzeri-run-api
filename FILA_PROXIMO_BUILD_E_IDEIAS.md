@@ -456,4 +456,12 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Antes: o cartão de musculação/fortalecimento usava SEMPRE o tempo do programa, mesmo depois de sincronizar o relógio.
 - Agora: com relógio ligado ao treino, o padrão é "DADOS DO RELÓGIO" (duração, calorias, FC média e máxima, só o que chegou, com a FONTE), e a aluna pode escolher "PROGRAMADO". Sem relógio, o cartão diz "PROGRAMADO" e avisa para sincronizar.
 - Validar no aparelho: antes e depois de sincronizar, em todos os modelos (inclusive o com foto, que com relógio troca exercícios/séries por calorias e FC).
-- Pendente (decisão de Elton): calorias e FC máxima também nos cartões de corrida.
+- Calorias e FC nos cartões de corrida: feito no mesmo dia (seção abaixo).
+
+## 03/12/2026 — Cartões de CORRIDA com calorias e FC + mais modelos (ordem de Elton; entra no próximo build; só aplicativo)
+
+- **ORDEM PERMANENTE de Elton: os cartões de compartilhar têm VÁRIAS OPÇÕES; a aluna escolhe.** Vale para este e os próximos builds: não reduzir modelos; cartão novo entra como opção a mais.
+- Calorias, FC média e FC máxima nos cartões de corrida (só o que o treino tem; nada estimado), com a escolha "COM CALORIAS E FC" / "SEM". Aparece em mapa, ritmo por km, prescrito x realizado, lista, selos, painel, trajeto + números, distância grande e esteira. Os modelos mínimos (só o trajeto, hora de início, dia da semana, vertical, foto + números) ficam sem.
+- Modelos novos: **PAINEL**, **ESFORÇO** e **FOTO + ESFORÇO** (os dois últimos só aparecem quando há calorias ou FC; funcionam na esteira).
+- Corrigido junto: o cartão de esteira nunca mostrava a FC (lia só os pontos do percurso, que a esteira não tem).
+- Validar no aparelho: corrida de relógio com GPS, esteira, corrida gravada no Panzeri Run (FC dos pontos, sem calorias), com e sem foto.

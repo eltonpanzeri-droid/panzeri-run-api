@@ -4,16 +4,18 @@ import Svg, { Circle, Polyline } from 'react-native-svg';
 import { Text } from '../PtText';
 import { ROUTE_COLOR } from './RouteMap';
 import { RouteData, cardStats } from './route';
-import { averageHeartRate, elevationProfilePoints, paceShort, routeSketchPoints, startClock, weekdayLabel } from './shareCardData';
+import { WatchNumbers, bodyEffortStats, elevationProfilePoints, heartRateSummary, paceShort, routeSketchPoints, startClock, weekdayLabel } from './shareCardData';
 import { FRAME_PROFILE_BOX, FRAME_ROUTE_BOX, ShareFrame } from './ShareFrame';
 
 // Modelos extras de cartao de corrida (01/12/2026, ordem de Elton: todos disponiveis, a aluna escolhe no dia). Layouts proprios do Panzeri Run, inspirados na IDEIA de cartoes de estatistica sobre foto; nada de marca de terceiros.
 // COM FUNDO = cartao azul-marinho; SEM FUNDO = figurinha transparente com sombra nos textos, para por sobre foto ou video. So' mostra dado que o treino tem; ausente vira "--".
-export type RunCardTemplate = 'stats' | 'seals' | 'routeNums' | 'bigDist' | 'routeOnly' | 'startTime' | 'weekday' | 'vertical' | 'photo' | 'treadmill';
+export type RunCardTemplate = 'stats' | 'seals' | 'routeNums' | 'bigDist' | 'routeOnly' | 'startTime' | 'weekday' | 'vertical' | 'photo' | 'treadmill' | 'grid' | 'effort' | 'photoEffort';
 // 'treadmill' (arte de Elton, 02/12/2026): so' para treino sem percurso (esteira); os numeros vem numa faixa embaixo da arte.
 export const RUN_CARD_TEMPLATES: Array<{ id: RunCardTemplate; label: string }> = [
   { id: 'treadmill', label: 'ESTEIRA' },
   { id: 'stats', label: 'LISTA' },
+  { id: 'grid', label: 'PAINEL' },
+  { id: 'effort', label: 'ESFORÇO' },
   { id: 'seals', label: 'SELOS' },
   { id: 'routeNums', label: 'TRAJETO + NÚMEROS' },
   { id: 'bigDist', label: 'DISTÂNCIA GRANDE' },
@@ -22,17 +24,34 @@ export const RUN_CARD_TEMPLATES: Array<{ id: RunCardTemplate; label: string }> =
   { id: 'weekday', label: 'DIA DA SEMANA' },
   { id: 'vertical', label: 'VERTICAL' },
   { id: 'photo', label: 'FOTO + NÚMEROS' },
+  { id: 'photoEffort', label: 'FOTO + ESFORÇO' },
 ];
+// Modelos que SAO sobre calorias/FC (so' aparecem quando o treino tem esses dados) e os que aceitam a escolha "mostrar/esconder calorias e FC".
+export const EFFORT_ONLY_TEMPLATES: RunCardTemplate[] = ['effort', 'photoEffort'];
+export const EFFORT_OPTIONAL_TEMPLATES: RunCardTemplate[] = ['stats', 'grid', 'seals', 'routeNums', 'bigDist', 'treadmill'];
+
+const EFFORT_UNIT = { kcal: 'kcal', avg: 'bpm', max: 'bpm' } as const;
+
+// Linha de calorias e FC usada por varios cartoes: so' o que o treino tem; sem nada, nao ocupa espaco.
+export function EffortRow({ effort, clear }: { effort: WatchNumbers | null; clear: boolean }) {
+  const items = bodyEffortStats(effort);
+  if (items.length === 0) return null;
+  return (
+    <View style={styles.statsRow}>
+      {items.map((item) => <Stat key={item.key} label={item.label} value={`${item.value} ${EFFORT_UNIT[item.key]}`} clear={clear} />)}
+    </View>
+  );
+}
 
 const NAVY = '#071827';
 const CARD_WIDTH = 340;
 const LIME = '#B8F23A';
 
-type Props = { route: RouteData; clear: boolean; photoUri?: string | null; place?: string | null };
+// effort = calorias e FC (null quando a aluna escolheu esconder ou o treino nao tem).
+type Props = { route: RouteData; clear: boolean; photoUri?: string | null; place?: string | null; effort?: WatchNumbers | null };
 
 function useFacts(route: RouteData) {
   const s = cardStats(route);
-  const hr = averageHeartRate(route);
   return {
     date: s.date,
     distance: route.distanceKm !== null ? `${s.distance} km` : '--',
@@ -40,7 +59,6 @@ function useFacts(route: RouteData) {
     pace: route.avgPaceSecondsKm !== null ? `${paceShort(route.avgPaceSecondsKm)} /km` : '--',
     time: s.time,
     elevation: s.elevation,
-    hr: hr != null ? `${hr} bpm` : '--',
   };
 }
 
@@ -76,7 +94,7 @@ function RouteLine({ route, width, height, color, strokeWidth = 5, clear }: { ro
   );
 }
 
-export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTemplate }>(function ExtraRunCard({ template, route, clear, photoUri, place }, ref) {
+export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTemplate }>(function ExtraRunCard({ template, route, clear, photoUri, place, effort = null }, ref) {
   const f = useFacts(route);
   const frame = [styles.card, clear ? styles.cardClear : styles.cardDark];
   const attribution = route.sourceLabel?.trim() || route.attribution?.trim();
@@ -91,13 +109,13 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
         <Stat label="RITMO" value={f.pace} clear={clear} big />
         <Stat label="TEMPO" value={f.time} clear={clear} big />
         <Stat label="ELEVAÇÃO" value={f.elevation} clear={clear} big />
-        <Stat label="FC MÉDIA" value={f.hr} clear={clear} big />
+        {bodyEffortStats(effort).map((item) => <Stat key={item.key} label={item.label} value={`${item.value} ${EFFORT_UNIT[item.key]}`} clear={clear} big />)}
         {source}
       </View>
     );
   }
   if (template === 'seals') {
-    const seals = [`DISTÂNCIA ${f.distance}`, `RITMO ${f.pace}`, `TEMPO ${f.time}`, `ELEVAÇÃO ${f.elevation}`, `FC MÉD ${f.hr}`].map((text) => text.toUpperCase());
+    const seals = [`DISTÂNCIA ${f.distance}`, `RITMO ${f.pace}`, `TEMPO ${f.time}`, `ELEVAÇÃO ${f.elevation}`, ...bodyEffortStats(effort).map((item) => `${item.label} ${item.value} ${EFFORT_UNIT[item.key]}`)].map((text) => text.toUpperCase());
     return (
       <View ref={ref} collapsable={false} style={[...frame, styles.centered]}>
         <Brand clear={clear} />
@@ -118,6 +136,7 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
           <Stat label="RITMO" value={paceShort(route.avgPaceSecondsKm)} clear={clear} />
           <Stat label="TEMPO" value={f.time} clear={clear} />
         </View>
+        <EffortRow effort={effort} clear={clear} />
         <Brand clear={clear} />
         {source}
       </View>
@@ -133,6 +152,7 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
           <Stat label="RITMO" value={f.pace} clear={clear} />
           <Stat label="TEMPO" value={f.time} clear={clear} />
         </View>
+        <EffortRow effort={effort} clear={clear} />
         <Text style={[styles.date, clear && styles.mutedShadow]}>{f.date}</Text>
         {source}
       </View>
@@ -191,10 +211,53 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
       </View>
     );
   }
+  if (template === 'grid') {
+    // PAINEL: todos os numeros que o treino tem, em duas colunas (o que nao existe nao vira caixa).
+    const cells: Array<[string, string]> = [['DISTÂNCIA', f.distance], ['TEMPO', f.time], ['RITMO', f.pace]];
+    if (route.elevationGainMeters !== null) cells.push(['ELEVAÇÃO', f.elevation]);
+    for (const item of bodyEffortStats(effort)) cells.push([item.label, `${item.value} ${EFFORT_UNIT[item.key]}`]);
+    return (
+      <View ref={ref} collapsable={false} style={[...frame, styles.centered]}>
+        <Brand clear={clear} />
+        <Text style={[styles.date, clear && styles.mutedShadow]}>{f.date}</Text>
+        <View style={styles.grid}>
+          {cells.map(([label, value]) => (
+            <View key={label} style={[styles.cell, clear && styles.sealShadow]}><Stat label={label} value={value} clear={clear} /></View>
+          ))}
+        </View>
+        {source}
+      </View>
+    );
+  }
+  if (template === 'effort') {
+    // ESFORCO: o destaque sao as calorias (ou a FC media quando o relogio nao mandou calorias).
+    const items = bodyEffortStats(effort);
+    const main = items[0] ?? null;
+    return (
+      <View ref={ref} collapsable={false} style={[...frame, styles.centered]}>
+        <Brand clear={clear} />
+        <Text style={[styles.date, clear && styles.mutedShadow]}>{f.date}</Text>
+        {main ? (
+          <View style={styles.stat}>
+            <Text style={[styles.huge, clear && styles.shadow]}>{main.value}<Text style={[styles.hugeUnit, clear && styles.mutedShadow]}> {EFFORT_UNIT[main.key]}</Text></Text>
+            <Text style={[styles.label, clear && styles.mutedShadow]}>{main.label}</Text>
+          </View>
+        ) : null}
+        <View style={styles.statsRow}>
+          {items.slice(1).map((item) => <Stat key={item.key} label={item.label} value={`${item.value} bpm`} clear={clear} />)}
+        </View>
+        <View style={styles.statsRow}>
+          <Stat label="DISTÂNCIA" value={f.distance} clear={clear} />
+          <Stat label="TEMPO" value={f.time} clear={clear} />
+          <Stat label="RITMO" value={paceShort(route.avgPaceSecondsKm)} clear={clear} />
+        </View>
+        {source}
+      </View>
+    );
+  }
   if (template === 'treadmill') {
     const items: Array<[string, string, string?]> = [['DISTÂNCIA', f.distanceNumber, 'km'], ['TEMPO', f.time], ['RITMO', paceShort(route.avgPaceSecondsKm), '/km']];
-    const hr = averageHeartRate(route);
-    if (hr != null) items.push(['FC MÉDIA', String(hr)]);
+    const extra = bodyEffortStats(effort);
     return (
       <View ref={ref} collapsable={false} style={styles.treadmillCard}>
         <Image source={require('../../assets/share/esteira.webp')} style={styles.treadmillArt} resizeMode="cover" />
@@ -208,12 +271,30 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
               </View>
             ))}
           </View>
+          {extra.length > 0 ? (
+            <View style={styles.treadmillRow}>
+              {extra.map((item) => (
+                <View key={item.key} style={styles.stat}>
+                  <Text style={styles.treadmillValue}>{item.value}<Text style={styles.treadmillUnit}> {EFFORT_UNIT[item.key]}</Text></Text>
+                  <Text style={styles.label}>{item.label}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {source}
         </View>
       </View>
     );
   }
   // photo (arte de Elton, 02/12/2026): a foto da aluna ao fundo, com a moldura do Panzeri Run por cima (numeros, trajeto e elevacao quando o treino tem).
+  // photoEffort: a mesma moldura, com distancia, calorias e FC (a moldura comporta tres linhas; o que faltar e' completado com o tempo).
+  const heart = heartRateSummary(effort);
+  const effortStats: React.ComponentProps<typeof ShareFrame>['stats'] = [
+    { icon: 'speedometer-outline', value: f.distanceNumber, unit: route.distanceKm !== null ? 'km' : undefined, caption: 'Distância' },
+    ...(effort?.caloriesKcal != null ? [{ icon: 'flame-outline' as const, value: String(effort.caloriesKcal), unit: 'kcal', caption: 'Calorias' }] : []),
+    ...(heart ? [{ icon: 'heart-outline' as const, value: heart.value, unit: 'bpm', caption: heart.caption }] : []),
+  ];
+  if (effortStats.length < 3) effortStats.push({ icon: 'stopwatch-outline', value: f.time, caption: 'Tempo' });
   const profile = elevationProfilePoints(route.points, FRAME_PROFILE_BOX.width, FRAME_PROFILE_BOX.height);
   return (
     <ShareFrame
@@ -221,7 +302,7 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
       photoUri={photoUri ?? null}
       label="Corrida"
       labelIcon="walk"
-      stats={[
+      stats={template === 'photoEffort' ? effortStats : [
         { icon: 'speedometer-outline', value: f.distanceNumber, unit: route.distanceKm !== null ? 'km' : undefined, caption: 'Distância' },
         { icon: 'stopwatch-outline', value: f.time, caption: 'Tempo' },
         { icon: 'timer-outline', value: paceShort(route.avgPaceSecondsKm), unit: '/km', caption: 'Ritmo médio' },
@@ -250,6 +331,8 @@ const styles = StyleSheet.create({
   valueBig: { color: '#FFFFFF', fontSize: 26, fontWeight: '800' },
   stat: { alignItems: 'center' },
   statsRow: { flexDirection: 'row', gap: 22, justifyContent: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', alignSelf: 'stretch' },
+  cell: { width: 140, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', borderRadius: 14, paddingVertical: 10 },
   huge: { color: '#FFFFFF', fontSize: 72, fontWeight: '800' },
   hugeUnit: { fontSize: 28, color: '#CBD5E1' },
   sealRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },

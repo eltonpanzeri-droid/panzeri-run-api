@@ -5,8 +5,8 @@ import * as Sharing from 'expo-sharing';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { Text } from '../PtText';
-import { ExtraRunCard, RUN_CARD_TEMPLATES, RunCardTemplate } from './ShareRunCards';
-import { formatPlace } from './shareCardData';
+import { EFFORT_ONLY_TEMPLATES, EFFORT_OPTIONAL_TEMPLATES, EffortRow, ExtraRunCard, RUN_CARD_TEMPLATES, RunCardTemplate } from './ShareRunCards';
+import { WatchNumbers, bodyEffortStats, formatPlace, runEffort } from './shareCardData';
 import { RouteMap, ROUTE_COLOR, hasNativeMap } from './RouteMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayPosition, replayStats, splitsFromRoute } from './route';
@@ -30,7 +30,7 @@ type PlanSummary = {
   duration?: { prescribedSec: number | null; realizedSec: number | null; deltaSec: number | null };
   pace?: { prescribedFastSecondsKm: number | null; prescribedSlowSecondsKm: number | null; realizedSecondsKm: number | null };
 };
-type ActivityDetailLite = { executionSummary: PlanSummary | null; report: { lines: string[] } | null };
+type ActivityDetailLite = { executionSummary: PlanSummary | null; report: { lines: string[] } | null; summary?: { caloriesKcal: number | null; avgHeartRateBpm: number | null; maxHeartRateBpm: number | null } | null };
 const paceText = (sec: number | null | undefined) => (sec == null || !Number.isFinite(sec) ? '--' : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`);
 const CARD_WIDTH = 340;
 // Modelos que desenham o percurso: sem GPS (esteira, treino sem rota) ficam de fora; os demais funcionam so' com os numeros do treino.
@@ -42,6 +42,8 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const [variant, setVariant] = useState<Variant>('map');
   const [template, setTemplate] = useState<Template>('map');
   const [detail, setDetail] = useState<ActivityDetailLite | null>(null);
+  const [detailLoading, setDetailLoading] = useState(Boolean(source.activityLogId));
+  const [showEffort, setShowEffort] = useState(true);
   const [mapReady, setMapReady] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [place, setPlace] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
       try {
         const response = await fetch(`${apiUrl}/me/activity-reconciliation/${source.activityLogId}/detail`, { headers: { Authorization: `Bearer ${accessToken}` } });
         if (alive && response.ok) setDetail((await response.json()) as ActivityDetailLite);
-      } catch { /* sem o detalhe, o modelo "Prescrito x realizado" fica indisponivel */ }
+      } catch { /* sem o detalhe, o modelo "Prescrito x realizado" fica indisponivel */ } finally { if (alive) setDetailLoading(false); }
     })();
     return () => { alive = false; };
   }, [accessToken, apiUrl, source.activityLogId]);
@@ -133,7 +135,15 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const planAvailable = Boolean(detail?.executionSummary);
   // Sem percurso (esteira): o modelo "Esteira" e' o padrao; com percurso ele nao aparece.
   const tpl: Template = !hasPath && NEEDS_PATH.has(template) ? 'treadmill' : template;
-  const ready = tpl === 'photo' ? photoUri !== null : tpl !== 'map' || variant === 'clear' || mapReady;
+  // Calorias e FC (relogio; sem isso, FC dos pontos gravados). A aluna escolhe mostrar ou nao.
+  const effort = runEffort(detail?.summary, route.points);
+  const hasEffort = bodyEffortStats(effort).length > 0;
+  const effortOnly = EFFORT_ONLY_TEMPLATES.includes(tpl as RunCardTemplate);
+  const effortOptional = tpl === 'map' || tpl === 'pace' || tpl === 'plan' || EFFORT_OPTIONAL_TEMPLATES.includes(tpl as RunCardTemplate);
+  const shownEffort = effortOnly || showEffort ? effort : null;
+  const isPhoto = tpl === 'photo' || tpl === 'photoEffort';
+  const mapPending = tpl === 'map' && variant !== 'clear' && !mapReady;
+  const ready = !detailLoading && !mapPending && (!isPhoto || photoUri !== null);
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.row}>
@@ -146,29 +156,35 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         <Pressable style={[styles.chip, tpl === 'plan' && styles.chipOn, !planAvailable && styles.disabled]} disabled={!planAvailable} onPress={() => setTemplate('plan')}><Text style={[styles.chipText, tpl === 'plan' && styles.chipTextOn]}>PRESCRITO × REALIZADO</Text></Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, alignSelf: 'stretch' }} contentContainerStyle={{ gap: 10, paddingHorizontal: 2 }}>
-        {RUN_CARD_TEMPLATES.filter((item) => (hasPath ? item.id !== 'treadmill' : !NEEDS_PATH.has(item.id))).map((item) => (
+        {RUN_CARD_TEMPLATES.filter((item) => (hasPath ? item.id !== 'treadmill' : !NEEDS_PATH.has(item.id)) && (hasEffort || !EFFORT_ONLY_TEMPLATES.includes(item.id))).map((item) => (
           <Pressable key={item.id} style={[styles.chip, tpl === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, tpl === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
         ))}
       </ScrollView>
       {!hasPath ? <Text style={styles.hint}>Este treino não tem percurso (esteira ou gravado sem GPS): os modelos com mapa não aparecem.</Text> : null}
       {!planAvailable ? <Text style={styles.hint}>“Prescrito × realizado” aparece quando o treino está ligado a um treino prescrito.</Text> : null}
+      {hasEffort && effortOptional ? (
+        <View style={styles.row}>
+          <Pressable style={[styles.chip, showEffort && styles.chipOn]} onPress={() => setShowEffort(true)}><Text style={[styles.chipText, showEffort && styles.chipTextOn]}>COM CALORIAS E FC</Text></Pressable>
+          <Pressable style={[styles.chip, !showEffort && styles.chipOn]} onPress={() => setShowEffort(false)}><Text style={[styles.chipText, !showEffort && styles.chipTextOn]}>SEM</Text></Pressable>
+        </View>
+      ) : null}
       <View style={variant === 'clear' ? styles.checker : undefined}>
-        {tpl === 'map' ? <ShareCard ref={cardRef} route={route} variant={variant} onMapReady={onMapReady} /> : null}
-        {tpl === 'pace' ? <PaceCard ref={cardRef} route={route} variant={variant} band={detail?.executionSummary?.pace ?? null} /> : null}
-        {tpl === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
-        {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} /> : null}
+        {tpl === 'map' ? <ShareCard ref={cardRef} route={route} variant={variant} effort={shownEffort} onMapReady={onMapReady} /> : null}
+        {tpl === 'pace' ? <PaceCard ref={cardRef} route={route} variant={variant} effort={shownEffort} band={detail?.executionSummary?.pace ?? null} /> : null}
+        {tpl === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} effort={shownEffort} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
+        {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} effort={shownEffort} /> : null}
       </View>
-      {tpl === 'photo' && place ? (
+      {isPhoto && place ? (
         <View style={styles.row}>
           <Pressable style={[styles.chip, showPlace && styles.chipOn]} onPress={() => setShowPlace(true)}><Text style={[styles.chipText, showPlace && styles.chipTextOn]}>COM CIDADE</Text></Pressable>
           <Pressable style={[styles.chip, !showPlace && styles.chipOn]} onPress={() => setShowPlace(false)}><Text style={[styles.chipText, !showPlace && styles.chipTextOn]}>SEM CIDADE</Text></Pressable>
         </View>
       ) : null}
-      {tpl === 'photo' ? <Pressable style={styles.secondary} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.secondaryText}>{photoUri ? 'Trocar a foto' : 'Escolher foto da galeria'}</Text></Pressable> : null}
+      {isPhoto ? <Pressable style={styles.secondary} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.secondaryText}>{photoUri ? 'Trocar a foto' : 'Escolher foto da galeria'}</Text></Pressable> : null}
       {canShare ? (
         <Pressable style={[styles.primary, (!ready || busy) && styles.disabled]} disabled={!ready || busy} onPress={() => void share()} accessibilityRole="button">
-          {busy || !ready ? <ActivityIndicator color="#0B3D5C" /> : null}
-          <Text style={styles.primaryText}>{ready ? 'Compartilhar' : 'Carregando o mapa…'}</Text>
+          {busy || detailLoading || mapPending ? <ActivityIndicator color="#0B3D5C" /> : null}
+          <Text style={styles.primaryText}>{ready ? 'Compartilhar' : detailLoading ? 'Carregando os dados…' : mapPending ? 'Carregando o mapa…' : 'Escolha uma foto'}</Text>
         </Pressable>
       ) : null}
       {hasPath ? <Pressable style={styles.secondary} onPress={() => setMode('replay')} accessibilityRole="button"><Text style={styles.secondaryText}>▶ Replay do trajeto</Text></Pressable> : null}
@@ -179,7 +195,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
 }
 
 // O cartao em si (a imagem que e' compartilhada). Tamanho fixo na proporcao de um story; "sem fundo" e' transparente, com o trajeto desenhado (sem mapa) para servir de adesivo.
-const ShareCard = React.forwardRef<View, { route: RouteData; variant: Variant; onMapReady: () => void }>(function ShareCard({ route, variant, onMapReady }, ref) {
+const ShareCard = React.forwardRef<View, { route: RouteData; variant: Variant; effort: WatchNumbers | null; onMapReady: () => void }>(function ShareCard({ route, variant, effort, onMapReady }, ref) {
   const stats = cardStats(route);
   const clear = variant === 'clear';
   return (
@@ -200,6 +216,7 @@ const ShareCard = React.forwardRef<View, { route: RouteData; variant: Variant; o
         <View><Text style={[styles.statValue, clear && styles.onClearShadow]}>{stats.pace}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>RITMO</Text></View>
         <View><Text style={[styles.statValue, clear && styles.onClearShadow]}>{stats.elevation}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>ELEVAÇÃO</Text></View>
       </View>
+      <EffortRow effort={effort} clear={clear} />
       {sourceLine(route) ? <Text style={[styles.attribution, clear && styles.onClearMuted]}>{sourceLine(route)}</Text> : null}
     </View>
   );
@@ -223,7 +240,7 @@ function CardHeader({ route, clear }: { route: RouteData; clear: boolean }) {
 }
 
 // Modelo "Ritmo por km": uma barra por quilometro (barra maior = ritmo mais rapido). Com faixa prescrita (treino ligado a um prescrito com um unico ritmo), km dentro da faixa fica verde-agua e fora fica ambar; sem faixa, tudo verde-agua.
-const PaceCard = React.forwardRef<View, { route: RouteData; variant: Variant; band: PlanSummary['pace'] | null }>(function PaceCard({ route, variant, band }, ref) {
+const PaceCard = React.forwardRef<View, { route: RouteData; variant: Variant; effort: WatchNumbers | null; band: PlanSummary['pace'] | null }>(function PaceCard({ route, variant, effort, band }, ref) {
   const clear = variant === 'clear';
   const splits: RouteSplit[] = splitsFromRoute(route).slice(0, 14);
   const paces = splits.map((split) => split.paceSecPerKm).filter((value): value is number => value != null);
@@ -254,13 +271,14 @@ const PaceCard = React.forwardRef<View, { route: RouteData; variant: Variant; ba
         <View><Text style={[styles.statValue, clear && styles.onClearShadow]}>{stats.time}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>TEMPO</Text></View>
         <View><Text style={[styles.statValue, clear && styles.onClearShadow]}>{stats.pace}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>RITMO MÉDIO</Text></View>
       </View>
+      <EffortRow effort={effort} clear={clear} />
       {sourceLine(route) ? <Text style={[styles.attribution, clear && styles.onClearMuted]}>{sourceLine(route)}</Text> : null}
     </View>
   );
 });
 
 // Modelo "Prescrito × realizado": o que o treino pedia e o que foi feito, lado a lado (distancia, tempo e ritmo), mais a primeira frase do relatorio do treino quando existe. Sem julgamento: so' mostra os dois numeros e a diferenca.
-const PlanCard = React.forwardRef<View, { route: RouteData; variant: Variant; summary: PlanSummary; report: string | null }>(function PlanCard({ route, variant, summary, report }, ref) {
+const PlanCard = React.forwardRef<View, { route: RouteData; variant: Variant; effort: WatchNumbers | null; summary: PlanSummary; report: string | null }>(function PlanCard({ route, variant, effort, summary, report }, ref) {
   const clear = variant === 'clear';
   const km = (value: number | null | undefined) => (value == null ? '--' : `${value.toFixed(2).replace('.', ',')} km`);
   const dur = (value: number | null | undefined) => (value == null ? '--' : formatDurationSec(value));
@@ -285,6 +303,7 @@ const PlanCard = React.forwardRef<View, { route: RouteData; variant: Variant; su
           </View>
         ))}
       </View>
+      <EffortRow effort={effort} clear={clear} />
       {report ? <Text style={[styles.planReport, clear && styles.onClearMuted]}>{report}</Text> : null}
       {sourceLine(route) ? <Text style={[styles.attribution, clear && styles.onClearMuted]}>{sourceLine(route)}</Text> : null}
     </View>

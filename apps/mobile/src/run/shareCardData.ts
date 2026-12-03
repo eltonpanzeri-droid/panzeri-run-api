@@ -131,3 +131,16 @@ export function heartRateSummary(watch: WatchNumbers | null): { value: string; c
   if (max != null) return { value: String(max), caption: 'FC máxima' };
   return null;
 }
+
+// Calorias e FC de uma corrida: o resumo do relogio manda; sem FC no resumo, vale a FC dos pontos do percurso (gravacao do Panzeri Run). Calorias so' do resumo (nunca estimadas).
+export function runEffort(summary: Parameters<typeof watchNumbers>[0], points: Array<{ hr?: number | null }>): WatchNumbers | null {
+  const base = watchNumbers(summary);
+  const hr = points.map((point) => positive(point.hr)).filter((value): value is number => value != null);
+  const numbers: WatchNumbers = {
+    durationMin: base?.durationMin ?? null,
+    caloriesKcal: base?.caloriesKcal ?? null,
+    avgHeartRateBpm: base?.avgHeartRateBpm ?? (hr.length > 0 ? Math.round(hr.reduce((sum, value) => sum + value, 0) / hr.length) : null),
+    maxHeartRateBpm: base?.maxHeartRateBpm ?? (hr.length > 0 ? hr.reduce((top, value) => Math.max(top, value), 0) : null),
+  };
+  return Object.values(numbers).some((value) => value != null) ? numbers : null;
+}

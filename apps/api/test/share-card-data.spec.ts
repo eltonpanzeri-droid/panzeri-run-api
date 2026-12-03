@@ -1,4 +1,4 @@
-import { averageHeartRate, bodyEffortStats, elevationProfilePoints, exerciseLine, heartRateSummary, paceShort, routeSketchPoints, startClock, watchNumbers, weekdayLabel } from '../../mobile/src/run/shareCardData';
+import { averageHeartRate, bodyEffortStats, elevationProfilePoints, exerciseLine, heartRateSummary, paceShort, routeSketchPoints, runEffort, startClock, watchNumbers, weekdayLabel } from '../../mobile/src/run/shareCardData';
 
 describe('dados dos cartoes de compartilhar', () => {
   // 2026-12-01 10:21 UTC com fuso -180 = 07:21 local, terca-feira
@@ -69,5 +69,12 @@ describe('dados dos cartoes de compartilhar', () => {
     expect(bodyEffortStats(onlyTime)).toEqual([]);
     expect(heartRateSummary(onlyTime)).toBeNull();
     expect(heartRateSummary(watchNumbers({ avgHeartRateBpm: 120 }))).toEqual({ value: '120', caption: 'FC média' });
+  });
+
+  it('esforco da corrida: resumo do relogio primeiro, FC dos pontos so se faltar, calorias nunca estimadas', () => {
+    const points = [{ hr: 120 }, { hr: null }, { hr: 160 }];
+    expect(runEffort(null, [])).toBeNull();
+    expect(runEffort(null, points)).toEqual({ durationMin: null, caloriesKcal: null, avgHeartRateBpm: 140, maxHeartRateBpm: 160 });
+    expect(runEffort({ caloriesKcal: 400, avgHeartRateBpm: 150 }, points)).toEqual({ durationMin: null, caloriesKcal: 400, avgHeartRateBpm: 150, maxHeartRateBpm: 160 });
   });
 });
