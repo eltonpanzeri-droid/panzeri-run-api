@@ -43,7 +43,8 @@ import { AnalystDraft, TrainingAnalystService } from './training-analyst.service
 import { toPrescriberEvidence } from './training-analyst';
 import { runWithAiScope, aiBlockedProviders } from '../ai-governance/ai-scope';
 import { AiDataEligibility } from '../ai-governance/ai-data-eligibility.service';
-import { neutralizePlansForAi, neutralizeSessionsForAi, SessionForAi } from '../ai-governance/ai-session-filter';
+import { neutralizePlansForAi, neutralizeSessionsForAi } from '../ai-governance/ai-session-filter';
+import { withEffectiveExecutionAll, withEffectiveExecutionPlans } from '../activity-execution/effective-execution';
 import { AgentCallTrace, buildEvidenceIndex, DeclaredReasoning, declaredKey, SessionForTrace, sourceProvidersOf } from './prescription-trace';
 import {
   ContextGap, describeError, formatObservationForAgent, formatPendingProfileEvent, selectHistoryWeeks, selectRelevantReportEntries,
@@ -200,7 +201,6 @@ function recordedSessionsOf<S extends { scheduledDate: Date; completion: unknown
 
 // Selects das sessoes de recorde (maior longao e sessoes perto do recorde). Extraidos para constantes para a versao "neutralizada para IA" usar exatamente o mesmo formato.
 const RECORD_RUN_SELECT = { scheduledDate: true, origin: true, structure: true, completion: { select: { status: true, distanceKm: true, durationMin: true, avgHeartRate: true, maxHeartRate: true, avgPaceSecondsKm: true, satisfaction: true, details: true } }, executionLinks: { where: { status: 'active' }, select: { activityLog: { select: { provider: true, startedAt: true, distanceMeters: true, durationSec: true, avgHeartRateBpm: true, maxHeartRateBpm: true } } } } } satisfies Prisma.TrainingSessionSelect;
-const NEAR_RECORD_SELECT = { scheduledDate: true, origin: true, structure: true, completion: { select: { status: true, distanceKm: true, durationMin: true, avgHeartRate: true, maxHeartRate: true, avgPaceSecondsKm: true, details: true } }, executionLinks: { where: { status: 'active' }, select: { activityLog: { select: { provider: true, startedAt: true, distanceMeters: true, durationSec: true, avgHeartRateBpm: true, maxHeartRateBpm: true } } } } } satisfies Prisma.TrainingSessionSelect;
 
 // 08/11/2026 (caso Brenda): uma geracao dura de 30 s a 5 min e a tentativa e' contada ANTES da chamada da IA. Se o servidor reinicia no meio (deploy), a geracao morre sem erro, a tentativa fica gasta e a aluna
 // chega a "tentativas esgotadas" sem ter tido uma tentativa de verdade. Ao subir, o servidor devolve a tentativa de quem estava gerando ha' menos desta janela e nao tem programa novo desde entao.
@@ -320,11 +320,21 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     return runWithAiScope(scope, fn);
   }
 
-  // Recorde/perto do recorde com provedor bloqueado: o candidato escolhido no banco pode ser copia de uma atividade bloqueada. Busca mais candidatos, neutraliza
-  // e escolhe entre os que ainda tem distancia. Sem provedor bloqueado devolve exatamente o que a consulta original trouxe.
-  private firstWithDistanceForAi<T extends SessionForAi>(raw: T | null, candidates: T[]): T | null {
-    if (aiBlockedProviders().length === 0) return raw;
-    return neutralizeSessionsForAi(candidates).find((s) => (s.completion as { distanceKm?: number | null } | null)?.distanceKm != null) ?? null;
+  // Corridas REALIZADAS prescritas/registradas, da maior para a menor distancia, pela regra unica (relogio vinculado; senao o informado em feito/ajustado). Base do maior longao
+  // e das sessoes perto dele. Passa pelo filtro de consentimento de IA ANTES (valor de provedor bloqueado nunca vira recorde). 03/12/2026: antes so' o valor gravado no registro
+  // contava (corrida so' no relogio sumia; numero copiado do programa virava recorde).
+  private async realizedRunSessions(userId: string) {
+    const rows = await this.prisma.trainingSession.findMany({
+      where: {
+        userId,
+        modality: { in: ['corrida', 'esteira'] },
+        OR: [{ completion: { status: { in: ['done', 'adjusted'] }, distanceKm: { not: null } } }, { executionLinks: { some: { status: 'active' } } }],
+      },
+      select: RECORD_RUN_SELECT,
+    });
+    return withEffectiveExecutionAll(neutralizeSessionsForAi(rows))
+      .filter((s) => (s.completion?.status === 'done' || s.completion?.status === 'adjusted') && s.completion.distanceKm != null)
+      .sort((a, b) => (b.completion!.distanceKm as number) - (a.completion!.distanceKm as number));
   }
 
   // Garante, ANTES de gastar uma chamada de IA, que o servico de rastreabilidade esta presente (protege tambem contra stubs/configuracao incompleta).
@@ -876,7 +886,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     // semana-ALVO da geracao (weekStart, so' calculada mais abaixo depois do rollover de domingo),
     // nunca da semana do relogio no momento da chamada. Movido pra logo apos weekStart existir
     // (ver comentario la). Ver PRONTUARIO.md pra causa raiz completa.
-    const [user, latestTest, routineAtStart, onboarding, activePlanBeforeAdjustment, activeDirectives, painSafety, targetRaces, latestReassessment, activeObservations, longestRunSessionRaw] = await Promise.all([
+    const [user, latestTest, routineAtStart, onboarding, activePlanBeforeAdjustment, activeDirectives, painSafety, targetRaces, latestReassessment, activeObservations, runSessionsByDistance] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
         include: {
@@ -910,26 +920,11 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       // semanas, insuficiente para diretrizes de progressao que se estendem por meses/anos (ex:
       // preparacao de maratona). Sem cache_control possivel (varia por aluno), mas e so um lookup
       // determinístico — sem raciocinio de IA envolvido, entao nao pesa no "pensar" do agente.
-      this.prisma.trainingSession.findFirst({
-        where: {
-          userId,
-          modality: { in: ['corrida', 'esteira'] },
-          completion: { status: { in: ['done', 'adjusted'] }, distanceKm: { not: null } },
-        },
-        orderBy: { completion: { distanceKm: 'desc' } },
-        select: RECORD_RUN_SELECT,
-      }),
+      this.realizedRunSessions(userId),
     ]);
 
     // Central Universal (Lote 1): com provedor bloqueado para IA, o recorde e' reescolhido entre candidatos neutralizados.
-    const longestRunSession = aiBlockedProviders().length === 0
-      ? longestRunSessionRaw
-      : this.firstWithDistanceForAi(longestRunSessionRaw, await this.prisma.trainingSession.findMany({
-        where: { userId, modality: { in: ['corrida', 'esteira'] }, completion: { status: { in: ['done', 'adjusted'] }, distanceKm: { not: null } } },
-        orderBy: { completion: { distanceKm: 'desc' } },
-        take: 25,
-        select: RECORD_RUN_SELECT,
-      }));
+    const longestRunSession = runSessionsByDistance.length > 0 ? runSessionsByDistance[0] : null;
 
     // Passo 3 (25/09/2026): ultimo Evolution Report VALIDO do aluno (nunca recalculado aqui — so'
     // le o que ReassessmentService.complete() ja persistiu). Null quando o aluno nunca fez
@@ -1058,7 +1053,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       include: { sessions: { include: { completion: { include: { shoeUsage: true } }, executionLinks: { where: { status: 'active' }, select: { activityLog: { select: { provider: true, startedAt: true, distanceMeters: true, durationSec: true, avgHeartRateBpm: true, maxHeartRateBpm: true } } } } } } },
     });
     // Central Universal (Lote 1): historico enviado a IA sem os dados de provedores nao autorizados (copias do relogio anuladas, extras do relogio removidos).
-    const previousPlans = neutralizePlansForAi(previousPlansRaw);
+    const previousPlans = withEffectiveExecutionPlans(neutralizePlansForAi(previousPlansRaw));
     // Injeta o dia da prova (secao 5 do fechamento do Passo 2) — precisa vir DEPOIS do weekStart
     // final (inclusive do rollover acima) e ANTES de qualquer uso de availableDays dai pra frente
     // (trainingWeekdays, methodologyInput.availability, geracao das sessoes).
@@ -1084,14 +1079,14 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       // queira citar em notes) — guardamos a data exata dele, nao so a duracao, pra IA nunca mais
       // ter que adivinhar "quando foi" (ver comentario em MethodologyHistoryWeek).
       const longestRun = completedRuns.reduce<(typeof completedRuns)[number] | null>((longest, session) => {
-        const durationMin = session.completion?.durationMin ?? session.durationMin ?? 0;
-        const longestDurationMin = longest ? (longest.completion?.durationMin ?? longest.durationMin ?? 0) : -1;
+        const durationMin = session.completion?.durationMin ?? 0;
+        const longestDurationMin = longest ? (longest.completion?.durationMin ?? 0) : -1;
         return durationMin > longestDurationMin ? session : longest;
       }, null);
       return {
         runMinutes: runSessions.reduce((total, session) => total + (session.durationMin ?? 0), 0),
-        completedRunMinutes: completedRuns.reduce((total, session) => total + (session.completion?.durationMin ?? session.durationMin ?? 0), 0),
-        longestRunMinutes: Math.max(0, ...completedRuns.map((session) => session.completion?.durationMin ?? session.durationMin ?? 0)),
+        completedRunMinutes: completedRuns.reduce((total, session) => total + (session.completion?.durationMin ?? 0), 0),
+        longestRunMinutes: Math.max(0, ...completedRuns.map((session) => session.completion?.durationMin ?? 0)),
         prescribedSessions: historyPlan.sessions.length,
         completedSessions: historyPlan.sessions.filter((session) => session.completion?.status === 'done' || session.completion?.status === 'adjusted').length,
         // 08/09: sessoes sem nenhuma interacao (completion===null) — aluno pode ter feito sem registrar.
@@ -1144,22 +1139,9 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     // so traz os treinos concluidos nas ultimas 10 semanas que chegaram perto (>=50%) do recorde,
     // pra IA fazer essa leitura sozinha (ver regra no prompt de sistema).
     const recordDistanceKm = longestRunSession?.completion?.distanceKm ?? null;
-    const recentSessionsNearRecordRaw = recordDistanceKm != null && recordDistanceKm >= 8
-      ? await this.prisma.trainingSession.findMany({
-          where: {
-            userId,
-            modality: { in: ['corrida', 'esteira'] },
-            completion: { status: { in: ['done', 'adjusted'] }, distanceKm: { gte: recordDistanceKm * 0.5 } },
-            scheduledDate: { gte: addDays(startOfWeek(new Date()), -70) },
-          },
-          orderBy: { completion: { distanceKm: 'desc' } },
-          take: aiBlockedProviders().length > 0 ? 25 : 5,
-          select: NEAR_RECORD_SELECT,
-        })
+    const recentSessionsNearRecord = recordDistanceKm != null && recordDistanceKm >= 8
+      ? runSessionsByDistance.filter((s) => (s.completion!.distanceKm as number) >= recordDistanceKm * 0.5 && s.scheduledDate >= addDays(startOfWeek(new Date()), -70)).slice(0, 5)
       : [];
-    const recentSessionsNearRecord = aiBlockedProviders().length === 0
-      ? recentSessionsNearRecordRaw
-      : neutralizeSessionsForAi(recentSessionsNearRecordRaw).filter((s) => s.completion?.distanceKm != null).slice(0, 5);
     // Passo 2/6 da integracao Training Intelligence (25/09/2026, auditoria aprovada): Snapshot ->
     // Compact Agent Context -> prompt. REGRA DURA: falha aqui NUNCA pode bloquear a geracao semanal
     // (mesmo padrao ja usado pra studentProfileSummary logo acima) — o campo so fica null e o resto
@@ -2257,13 +2239,9 @@ export class TrainingPlansService implements OnApplicationBootstrap {
   private async loadDayWeeklyContext(userId: string, session: { id: string; planId: string; weekday: number; modality: string; scheduledDate: Date; durationMin: number | null }, answers: Record<string, unknown>) {
     const contextGaps: ContextGap[] = [];
     const weekStart = startOfWeek(session.scheduledDate);
-    const [targetRaces, longestRunSessionRaw, routine, previousPlansRaw, weekSessions] = await Promise.all([
+    const [targetRaces, runSessionsByDistance, routine, previousPlansRaw, weekSessions] = await Promise.all([
       this.targetRaces.activeGoals(userId),
-      this.prisma.trainingSession.findFirst({
-        where: { userId, modality: { in: ['corrida', 'esteira'] }, completion: { status: { in: ['done', 'adjusted'] }, distanceKm: { not: null } } },
-        orderBy: { completion: { distanceKm: 'desc' } },
-        select: RECORD_RUN_SELECT,
-      }),
+      this.realizedRunSessions(userId),
       readRoutineState(this.prisma, userId),
       this.prisma.trainingPlan.findMany({
         where: { userId, startDate: { lt: weekStart } },
@@ -2277,28 +2255,21 @@ export class TrainingPlansService implements OnApplicationBootstrap {
         select: { weekday: true, modality: true, durationMin: true, distanceKm: true, completion: { select: { id: true } } },
       }),
     ]);
-    const longestRunSession = aiBlockedProviders().length === 0
-      ? longestRunSessionRaw
-      : this.firstWithDistanceForAi(longestRunSessionRaw, await this.prisma.trainingSession.findMany({
-        where: { userId, modality: { in: ['corrida', 'esteira'] }, completion: { status: { in: ['done', 'adjusted'] }, distanceKm: { not: null } } },
-        orderBy: { completion: { distanceKm: 'desc' } },
-        take: 25,
-        select: RECORD_RUN_SELECT,
-      }));
-    const previousPlans = neutralizePlansForAi(previousPlansRaw);
+    const longestRunSession = runSessionsByDistance.length > 0 ? runSessionsByDistance[0] : null;
+    const previousPlans = withEffectiveExecutionPlans(neutralizePlansForAi(previousPlansRaw));
     const historyWeeks = selectHistoryWeeks(previousPlans, 4);
     const history = historyWeeks.map((historyPlan) => {
       const runSessions = historyPlan.sessions.filter((s) => isRunningModality(s.modality));
       const completedRuns = runSessions.filter((s) => s.completion?.status === 'done' || s.completion?.status === 'adjusted');
       const longestRun = completedRuns.reduce<(typeof completedRuns)[number] | null>((longest, s) => {
-        const durationMin = s.completion?.durationMin ?? s.durationMin ?? 0;
-        const longestDurationMin = longest ? (longest.completion?.durationMin ?? longest.durationMin ?? 0) : -1;
+        const durationMin = s.completion?.durationMin ?? 0;
+        const longestDurationMin = longest ? (longest.completion?.durationMin ?? 0) : -1;
         return durationMin > longestDurationMin ? s : longest;
       }, null);
       return {
         runMinutes: runSessions.reduce((total, s) => total + (s.durationMin ?? 0), 0),
-        completedRunMinutes: completedRuns.reduce((total, s) => total + (s.completion?.durationMin ?? s.durationMin ?? 0), 0),
-        longestRunMinutes: Math.max(0, ...completedRuns.map((s) => s.completion?.durationMin ?? s.durationMin ?? 0)),
+        completedRunMinutes: completedRuns.reduce((total, s) => total + (s.completion?.durationMin ?? 0), 0),
+        longestRunMinutes: Math.max(0, ...completedRuns.map((s) => s.completion?.durationMin ?? 0)),
         prescribedSessions: historyPlan.sessions.length,
         completedSessions: historyPlan.sessions.filter((s) => s.completion?.status === 'done' || s.completion?.status === 'adjusted').length,
         unregisteredSessions: historyPlan.sessions.filter((s) => s.completion === null).length,
@@ -2322,22 +2293,9 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       }
     }
     const recordDistanceKm = longestRunSession?.completion?.distanceKm ?? null;
-    const recentSessionsNearRecordRaw = recordDistanceKm != null && recordDistanceKm >= 8
-      ? await this.prisma.trainingSession.findMany({
-          where: {
-            userId,
-            modality: { in: ['corrida', 'esteira'] },
-            completion: { status: { in: ['done', 'adjusted'] }, distanceKm: { gte: recordDistanceKm * 0.5 } },
-            scheduledDate: { gte: addDays(startOfWeek(new Date()), -70) },
-          },
-          orderBy: { completion: { distanceKm: 'desc' } },
-          take: aiBlockedProviders().length > 0 ? 25 : 5,
-          select: NEAR_RECORD_SELECT,
-        })
+    const recentSessionsNearRecord = recordDistanceKm != null && recordDistanceKm >= 8
+      ? runSessionsByDistance.filter((s) => (s.completion!.distanceKm as number) >= recordDistanceKm * 0.5 && s.scheduledDate >= addDays(startOfWeek(new Date()), -70)).slice(0, 5)
       : [];
-    const recentSessionsNearRecord = aiBlockedProviders().length === 0
-      ? recentSessionsNearRecordRaw
-      : neutralizeSessionsForAi(recentSessionsNearRecordRaw).filter((s) => s.completion?.distanceKm != null).slice(0, 5);
     const nearRecordSessions = recentSessionsNearRecord.filter((s): s is typeof s & { completion: { distanceKm: number; details: unknown } } => s.completion?.distanceKm != null);
     const menstrualCycleContext = await this.menstrualCycle.getAgentContext(userId).catch(() => null);
     const athleteStateContextBase = await this.athleteStateSnapshot

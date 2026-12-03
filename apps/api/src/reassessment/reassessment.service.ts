@@ -3,6 +3,7 @@ import { calculateThreeKmMetrics } from '../fitness-tests/performance-calculatio
 import { runWithAiScope } from '../ai-governance/ai-scope';
 import { AiDataEligibility } from '../ai-governance/ai-data-eligibility.service';
 import { neutralizePlansForAi } from '../ai-governance/ai-session-filter';
+import { withEffectiveExecutionPlans } from '../activity-execution/effective-execution';
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -177,7 +178,7 @@ export class ReassessmentService {
     const runAi = <T>(fn: () => Promise<T>): Promise<T> => (aiScope ? runWithAiScope(aiScope, fn) : fn());
     const { snapshot, report } = await runAi(async () => {
     const snapshot = await this.athleteStateSnapshot.getSnapshot(userId).catch(() => null);
-    const aiPlans = neutralizePlansForAi(plans);
+    const aiPlans = withEffectiveExecutionPlans(neutralizePlansForAi(plans));
 
     const report = await this.evolutionAgent.analyze({
       studentName: user.name,

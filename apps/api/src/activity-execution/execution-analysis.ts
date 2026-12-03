@@ -518,7 +518,8 @@ export interface StrengthInputs {
 
 export function analyzeStrengthExecution(input: StrengthInputs): StrengthExecutionAnalysis {
   const tolerance = input.tolerance ?? EXECUTION_THRESHOLDS.strengthDurationTolerance;
-  const realized = input.completion?.durationMin ?? (input.activity?.durationSec != null ? round(input.activity.durationSec / 60, 1) : null);
+  // 03/12/2026: relogio primeiro (mesma regra da corrida); o tempo informado pela aluna so' vale sem relogio, e nunca em "nao fiz".
+  const realized = input.activity?.durationSec != null ? round(input.activity.durationSec / 60, 1) : input.completion && input.completion.status !== 'missed' ? input.completion.durationMin : null;
   const ratio = realized != null && input.prescribedDurationMin ? round(realized / input.prescribedDurationMin, 3) : null;
   const durationClass = ratio == null ? null : Math.abs(ratio - 1) <= tolerance + 1e-9 ? 'proxima' : ratio < 1 ? 'mais_curta' : 'mais_longa';
   const details = (input.completion?.details ?? null) as { exerciseFeedback?: unknown } | null;

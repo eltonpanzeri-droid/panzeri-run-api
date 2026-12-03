@@ -16,12 +16,16 @@ describe('TrainingPlansService + escopo de IA', () => {
     expect(await proto.withAiScope.call({ aiEligibility: undefined }, 'u1', async () => aiBlockedProviders())).toEqual([]);
   });
 
-  it('firstWithDistanceForAi: sem bloqueio devolve o recorde bruto; com bloqueio descarta o que era copia do relogio e escolhe o proximo com distancia', async () => {
+  it('corridas realizadas: relogio vale mais que o digitado; com provedor bloqueado o numero copiado do relogio nao vira recorde', async () => {
     const copy = { origin: 'agent', completion: completion({ distanceKm: 21 }), executionLinks: [link('zepp', { distanceMeters: 21000, durationSec: 6000 })] };
     const real = { origin: 'agent', completion: completion({ distanceKm: 15, durationMin: 80, avgHeartRate: 140, maxHeartRate: 160, avgPaceSecondsKm: 320 }), executionLinks: [] };
-    expect(proto.firstWithDistanceForAi.call({}, copy, [copy, real])).toBe(copy);
-    const pick = await runWithAiScope(scope(['zepp']), async () => proto.firstWithDistanceForAi.call({}, copy, [copy, real]));
-    expect(pick).toBe(real);
-    expect(await runWithAiScope(scope(['zepp']), async () => proto.firstWithDistanceForAi.call({}, copy, [copy]))).toBeNull();
+    const watchOnly = { origin: 'agent', completion: null, executionLinks: [link('polar', { distanceMeters: 30000, durationSec: 10800 })] };
+    const self = { prisma: { trainingSession: { findMany: async () => [real, copy] } } };
+    const open = await proto.realizedRunSessions.call(self, 'u1');
+    expect(open.map((s: Row) => (s.completion as Row).distanceKm)).toEqual([21, 15]);
+    const blocked = await runWithAiScope(scope(['zepp']), async () => proto.realizedRunSessions.call(self, 'u1'));
+    expect(blocked.map((s: Row) => (s.completion as Row).distanceKm)).toEqual([15]);
+    const onlyWatch = await proto.realizedRunSessions.call({ prisma: { trainingSession: { findMany: async () => [real, watchOnly] } } }, 'u1');
+    expect((onlyWatch[0].completion as Row).distanceKm).toBe(30);
   });
 });
