@@ -437,3 +437,16 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - 01/12/2026 21:07 — iOS 1.0.7 (24) enviado à revisão da Apple (EAS Submit + App Store Connect). Android 1.0.7 (22) no rascunho de Produção do Google Play com declarações de serviço em primeiro plano e de saúde preenchidas; falta confirmar o envio para revisão.
 
 - 02/12/2026 — Elton informou que a 1.0.7 foi autorizada e está no ar. Itens do build 1.0.7 passam a histórico (feitos); o que falta é o Deploy da API e a validação em aparelho.
+
+## 02/12/2026 — Pronto no código, ENTRA NO PRÓXIMO BUILD (não está na 1.0.7)
+- Um único botão "Compartilhar" por treino, abrindo o cartão certo (commit 1467ec8). Esteira / treino sem GPS passa a abrir a tela de compartilhar.
+- Cartão "ESTEIRA" com a arte de Elton (d86a00e).
+- Moldura "Foto + números" sobre a foto da aluna: corrida, musculação e fortalecimento (d86a00e), com cidade/estado opcionais na corrida (d50f680) e o logo dos riscos livre do canto verde (64ea0fc).
+- Versão do build: subir `app.json` para 1.0.8 antes de disparar.
+
+**Validar no aparelho:** musculação do relógio e manual, corrida com GPS (com e sem cidade; o nome vem do geocodificador do celular), esteira, foto real por trás da moldura, ícones.
+
+**Pendências ligadas a isto:**
+- Política de privacidade: citar que o ponto de partida do percurso pode ser enviado ao serviço de endereços do celular (Apple/Google) para achar a cidade (entra na revisão jurídica).
+- Decidir se o "Compartilhar" da tela de fim de gravação (`RunScreen`) também deve ser unificado.
+- Sem cidade em esteira e musculação (não há GPS).
