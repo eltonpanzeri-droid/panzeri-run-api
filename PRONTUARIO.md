@@ -4853,3 +4853,7 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 
 - Ordem de Elton: calorias e FC também nos cartões de corrida; várias opções de cartões para a aluna; registrar para os próximos builds. Detalhes na FILA.
 - Gates: typecheck do mobile verde. Suíte completa da API: 378 suítes passam e 6 falham (testes de servidor e landing, sem referência aos cartões). NÃO visto em aparelho.
+
+### 03/12/2026 — Auditoria dos dados de evolução e registro (só leitura)
+
+Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ainda não corrigidas**: formulário grava o programa como execução (inclusive em "não fiz"); "volume prescrito" apaga treinos sem registro das semanas passadas (aderência e razão infladas, chega à IA); aguda:crônica fica 1,0 com até 4 semanas; maior longão e histórico semanal da IA ignoram o relógio; prioridade relógio × digitado diferente por tela. Aguarda Elton aprovar o plano e decidir se o histórico do relógio anterior ao programa conta no maior longão.
