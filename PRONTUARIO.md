@@ -4857,3 +4857,18 @@ Fecha as áreas que faltavam da lista de Elton (exceto o que está em "NÃO feit
 ### 03/12/2026 — Auditoria dos dados de evolução e registro (só leitura)
 
 Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ainda não corrigidas**: formulário grava o programa como execução (inclusive em "não fiz"); "volume prescrito" apaga treinos sem registro das semanas passadas (aderência e razão infladas, chega à IA); aguda:crônica fica 1,0 com até 4 semanas; maior longão e histórico semanal da IA ignoram o relógio; prioridade relógio × digitado diferente por tela. Aguarda Elton aprovar o plano e decidir se o histórico do relógio anterior ao programa conta no maior longão.
+
+### 03/12/2026 — Correções da auditoria (lotes 1 e 2), ordem de Elton: uma regra única para "o que foi feito"
+
+- Regra de Elton: o treino é prescrito; sem registro fica "sem registro"; feito no relógio e vinculado, é o relógio que vale; atividade sem vínculo precisa ser respondida pela aluna (correspondente ou extra).
+- Corrigido no código: formulário não vem mais preenchido com o programado; "não fiz" não grava números; volume prescrito mantém os treinos sem registro das semanas passadas; aguda:crônica sem valor enquanto não há histórico suficiente; medalha de semana perfeita exige zero "sem registro"; histórico semanal, maior longão, duração de força e reavaliação usam a mesma regra (`activity-execution/effective-execution.ts`).
+- **Ainda não feito:** medir quantas alunas foram afetadas e a semana de 51,5 km; corridas do relógio anteriores ao programa no maior longão (aprovado por Elton); marcar registros antigos suspeitos e refazer o resumo do prontuário; medalhas de distância e aviso de recorde da prova alvo ainda usam só o digitado; rótulos confusos.
+- **Dúvida aberta para Elton:** lançamento manual sem duração deixa de gerar carga interna (tornar a duração obrigatória ou criar botão "fiz como programado"?).
+- Gates: typecheck verde; testes relacionados verdes (1 falha de `athlete-state-snapshot` já existia). Suíte completa NÃO rodada depois. Sem revisão independente; nada validado com dados reais nem em aparelho. Exige Deploy; a mudança do formulário nas lojas exige build.
+
+### 03/12/2026 — Regras de musculação de Elton ensinadas à IA (só texto de prompt)
+
+- 2 s por repetição; pausas entre séries; ~60 s entre exercícios; quem reserva 1 h espera treinar perto disso (o tempo reservado continua sendo o limite); pode alongar pausas só com sentido técnico; semana de prova ou difícil pode ter menos exercícios.
+- Prioridade para multiarticulares (agachamento barra/Smith, terra, búlgaro e unilaterais, leg press, hack), uniarticulares depois, unilaterais para músculos menos ativados; pausas maiores nos pesados; com a evolução, mais intensidade, menos repetições, pausas maiores, sem ser sempre assim.
+- Inferência minha, não dita por Elton: em exercício unilateral contam os dois lados.
+- Hashes congelados dos prompts inalterados (blocos novos são removíveis no teste). Gates: typecheck verde; 88 testes de prompt/força verdes. Sem revisão independente. Vale após o Deploy, nos programas gerados depois.
