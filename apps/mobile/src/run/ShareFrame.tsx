@@ -31,8 +31,8 @@ export const ShareFrame = React.forwardRef<View, Props>(function ShareFrame({ ph
     <View style={styles.fill}>
       <View style={styles.shade} />
       <Svg width={FRAME_SIZE} height={FRAME_SIZE} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Polygon points="0,0 52,0 0,68" fill={LIME} />
-        <Polygon points="62,0 74,0 0,98 0,84" fill={LIME} opacity={0.55} />
+        <Polygon points="0,0 30,0 0,40" fill={LIME} />
+        <Polygon points="37,0 45,0 0,60 0,50" fill={LIME} opacity={0.55} />
         <Polygon points={`${FRAME_SIZE},${FRAME_SIZE} ${FRAME_SIZE - 52},${FRAME_SIZE} ${FRAME_SIZE},${FRAME_SIZE - 68}`} fill={LIME} />
         <Polygon points={`${FRAME_SIZE - 62},${FRAME_SIZE} ${FRAME_SIZE - 74},${FRAME_SIZE} ${FRAME_SIZE},${FRAME_SIZE - 98} ${FRAME_SIZE},${FRAME_SIZE - 84}`} fill={LIME} opacity={0.55} />
       </Svg>
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   empty: { backgroundColor: '#1E293B' },
   emptyText: { position: 'absolute', alignSelf: 'center', top: 160, color: '#CBD5E1', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   shade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(3,10,22,0.28)' },
-  brand: { position: 'absolute', left: 20, top: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brand: { position: 'absolute', left: 40, top: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', fontStyle: 'italic', letterSpacing: 1, ...SHADOW },
   brandLime: { color: LIME },
   labelRow: { position: 'absolute', left: 20, top: 62, flexDirection: 'row', alignItems: 'center', gap: 10 },
