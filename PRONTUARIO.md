@@ -4872,3 +4872,10 @@ Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ain
 - Prioridade para multiarticulares (agachamento barra/Smith, terra, búlgaro e unilaterais, leg press, hack), uniarticulares depois, unilaterais para músculos menos ativados; pausas maiores nos pesados; com a evolução, mais intensidade, menos repetições, pausas maiores, sem ser sempre assim.
 - Inferência minha, não dita por Elton: em exercício unilateral contam os dois lados.
 - Hashes congelados dos prompts inalterados (blocos novos são removíveis no teste). Gates: typecheck verde; 88 testes de prompt/força verdes. Sem revisão independente. Vale após o Deploy, nos programas gerados depois.
+
+### 03/12/2026 — Relato de aluno no Android: perguntas travando (aberto) e imagens dos exercícios (em avaliação)
+
+- **Relato (Android, versão da loja):** travou muito ao responder as perguntas; o seletor de números que rola demora e trava a resposta.
+- **Lido no código, não reproduzido em aparelho (hipóteses):** `WheelColumn` é um ScrollView dentro do ScrollView da tela sem `nestedScrollEnabled`; a roda de altura começa em 100 cm; `choose()` só marca a resposta depois do retorno do servidor e cada parada da roda dispara um salvamento. Nada alterado.
+- **Alinhamento de Elton (musculação):** a IA gera tentando ocupar o tempo informado (2 s por repetição + pausa + intervalo entre exercícios); contar tempo no código é permitido (não é fórmula de prescrição); no registro manual a aluna marca que fez como proposto e pode informar o tempo real; com relógio vinculado o tempo vem dele. Falta: séries/repetições/pausa por exercício (hoje únicos por sessão), tempo estimado na tela; hoje o tempo exibido é só o reservado na rotina. Aguarda o "pode começar".
+- **Imagens (`artifacts/exercicios-musculacao/`, commit "v"):** 69 imagens, uma para cada exercício da biblioteca. Triagem visual em tamanho reduzido: crucifixo inverso cross over com cabos sem cruzar (errado); abdominal oblíquo quase igual ao reto; títulos sem acento. Precisam de revisão técnica de Elton antes de publicar. PNGs + zip somam cerca de 190 MB no repositório.
