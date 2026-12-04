@@ -78,6 +78,8 @@ import { formatRaceWhere, formatTimeInputText, normalizeStartTime, validateRaceL
 import { FEEDBACK_BADGE_TEXT, feedbackBadge, type FeedbackBadgeState } from './src/feedbackStatus';
 import { availableSheetHeight } from './src/keyboardLayout';
 import { useKeyboardHeight } from './src/useKeyboardHeight';
+import { DraggableSessionCard } from './src/DraggableSessionCard';
+import { canMoveTo } from './src/weekDrag';
 import { ScrollViewWithBar } from './src/ScrollViewWithBar';
 import { EvolutionAreaId } from './home/EvolutionAreaGrid';
 import { IndicatorMeaning } from './home/IndicatorMeaning';
@@ -555,6 +557,8 @@ interface StressCheckinRecord {
 interface CompletionDraft {
   status: 'done' | 'missed' | 'adjusted';
   completedDate: string;
+  // A aluna mexeu em "Data realizada": o treino passa para esse dia.
+  completedDateChosen?: boolean;
   // Feedback v1 — bloco 1: estado pre-treino (escala '1'..'5')
   preSleepQuality: string;
   prePhysicalFatigue: string;
@@ -5076,6 +5080,9 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
   // Move um treino ja gerado pra outro dia da MESMA semana, de verdade (persistido no servidor,
   // zero custo de IA) — pedido antigo do treinador pra dar independencia real a aluna. Substitui
   // o "moveSession" antigo, que so mudava visualmente no celular e nunca salvava nada.
+  const dayRowRefs = useRef<Record<string, unknown>>({});
+  const [drag, setDrag] = useState<{ fromIso: string; overIso: string | null } | null>(null);
+
   async function rescheduleSession(sessionId: string, targetWeekday: number) {
     setStatus('Reagendando...');
     try {
@@ -5118,6 +5125,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
       sessionId: session.id,
       status: draft.status,
       completedAt: dateInputValueToIso(draft.completedDate) ?? undefined,
+      completedDateChosen: draft.completedDateChosen || undefined,
       // Feedback v2 (24/09/2026) — bloco Sono. preSleepQuality mantida (pergunta 1).
       preSleepQuality: Number(draft.preSleepQuality) || undefined,
       sleepDurationCategory: draft.sleepDurationCategory || undefined,
@@ -5447,8 +5455,14 @@ ${message}`)) void runCancelCompletion(session);
   };
   // Treino extra so' vale para hoje ou dia que ja passou (a API recusa dia futuro); a aluna precisa ter acesso e ja ter tido algum programa.
   const canAddExtra = plan ? !plan.requiresOnboarding && !plan.locked : Boolean(notGeneratedRange?.hasSubscriptionAccess && notGeneratedRange.hasEverHadPlan);
+  // Arrastar treino para outro dia (04/12/2026): cada linha de dia e' um destino.
+  const moveContext = { weekStartIso: (plan?.startDate ?? '').slice(0, 10), todayIso: todayIsoBR };
   const renderDayGroup = (group: (typeof groupedSessions)[number]) => (
-          <View style={styles.weekItem} key={group.key}>
+          <View
+            ref={(node) => { if (group.isoDate) dayRowRefs.current[group.isoDate] = node; }}
+            style={[styles.weekItem, drag?.fromIso === group.isoDate && { zIndex: 10 }, drag?.overIso === group.isoDate && { backgroundColor: '#e0f2fe', borderRadius: 12 }]}
+            key={group.key}
+          >
             <View style={styles.weekDate}>
               <Text style={styles.weekDay}>{group.day}</Text>
               <Text style={styles.weekNumber}>{group.date}</Text>
@@ -5492,11 +5506,23 @@ ${message}`)) void runCancelCompletion(session);
                   : isPastUnregistered
                   ? { backgroundColor: '#fefce8', borderColor: '#fde047' }
                   : {};
+                const sessionDone = Boolean(session.completion || session.realized);
+                const movable = isMovableSession(session) && moveContext.weekStartIso !== '';
                 return (
-                  <View ref={(node) => { sessionCardRefs.current[session.id] = node; }} style={[styles.weekSessionCard, cardStatusStyle]} key={session.id}>
-                    <SwipeMoveHandle session={session} planStartDate={plan?.startDate} onMove={rescheduleSession}>
+                  <DraggableSessionCard
+                    key={session.id}
+                    enabled={movable}
+                    color={PRColors.ocean}
+                    dayRefs={dayRowRefs}
+                    canDrop={(iso) => canMoveTo({ ...moveContext, targetIso: iso, currentIso: session.isoDate ?? '', done: sessionDone })}
+                    onDragState={(state) => setDrag(state ? { fromIso: group.isoDate, overIso: state.overIso } : null)}
+                    onDrop={(iso) => { void rescheduleSession(session.id, new Date(`${iso}T12:00:00Z`).getUTCDay()); }}
+                  >
+                    {(dragHandle) => (
+                  <View ref={(node) => { sessionCardRefs.current[session.id] = node; }} style={[styles.weekSessionCard, cardStatusStyle]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Pressable
-                      style={styles.collapseHeader}
+                      style={[styles.collapseHeader, { flex: 1, minWidth: 0 }]}
                       onPress={() => {
                         setExpandedDays((current) => ({ ...current, [session.id]: !current[session.id] }));
                         // Autoload (01/10/2026): busca sono/estresse so ao abrir, nao pra semana
@@ -5558,7 +5584,8 @@ ${message}`)) void runCancelCompletion(session);
                       </View>
                       <Ionicons name={sessionExpanded ? 'chevron-up' : 'chevron-down'} size={22} color={PRColors.ocean} />
                     </Pressable>
-                    </SwipeMoveHandle>
+                    {dragHandle}
+                    </View>
 
                     {sessionExpanded ? (
                       <View style={[styles.formSection, { borderLeftWidth: 4, borderLeftColor: modalityAccentColor(session.modality) }]}>
@@ -5618,12 +5645,14 @@ ${message}`)) void runCancelCompletion(session);
                         />
                         {/* Reagendar nao faz sentido pra uma atividade alternativa: ela ja aconteceu
                             numa data real do relogio/provedor, nao e uma prescricao a mover. */}
-                        {!session.isAlternative ? (
+                        {isMovableSession(session) ? (
                           <RescheduleControl session={session} planStartDate={plan?.startDate} onReschedule={rescheduleSession} />
                         ) : null}
                       </View>
                     ) : null}
                   </View>
+                    )}
+                  </DraggableSessionCard>
                 );
               })}
               {group.alternatives.map((activity) => (
@@ -13124,7 +13153,7 @@ function CompletionForm({
           <TextInput
             style={styles.compactInput}
             value={draft.completedDate}
-            onChangeText={(v) => onChange({ completedDate: formatDateInputText(v) })}
+            onChangeText={(v) => onChange({ completedDate: formatDateInputText(v), completedDateChosen: true })}
             keyboardType="numeric"
             placeholder="DD/MM/AAAA"
             maxLength={10}
@@ -13842,12 +13871,12 @@ function RescheduleControl({
   // data invalida E o shift de timezone: new Date('YYYY-MM-DD') e UTC midnight, que em
   // UTC-3 vira o dia anterior. Meio-dia UTC (09h BR) resolve os dois problemas.
   const monday = new Date(planStartDate.slice(0, 10) + 'T12:00:00Z');
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const todayIso = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const options = [1, 2, 3, 4, 5, 6, 0].map((weekday) => {
     const date = new Date(monday);
     date.setDate(monday.getDate() + (weekday === 0 ? 6 : weekday - 1));
-    return { weekday, date, disabled: date.getTime() < today.getTime() };
+    const allowed = canMoveTo({ targetIso: date.toISOString().slice(0, 10), currentIso: session.isoDate ?? '', weekStartIso: planStartDate.slice(0, 10), todayIso, done: Boolean(session.completion || session.realized) });
+    return { weekday, date, disabled: !allowed };
   });
 
   return (
@@ -13904,47 +13933,9 @@ function dayToWeekday(day: string) {
   return 0;
 }
 
-// Arrastar o treino para o lado mostra as setas para mudar o dia (22/11/2026, pedido de Elton): ▲ dia anterior, ▼ dia seguinte; vale as mesmas regras do botao "Reagendar" (mesma semana, nao
-// para dia que ja passou, treino ja registrado nao se move — o servidor confere e responde). No PWA funciona com o mouse ou o dedo; o botao "Reagendar" continua existindo.
-function SwipeMoveHandle({ session, planStartDate, onMove, children }: { session: WeekPlanSession; planStartDate?: string; onMove: (sessionId: string, targetWeekday: number) => void; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const responder = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 18 && Math.abs(g.dy) < 12,
-    onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 40) setOpen((current) => !current); },
-  }), []);
-  const movable = Boolean(session.isoDate) && !session.isAlternative && !session.completion && Boolean(planStartDate);
-  const step = (days: number) => {
-    if (!session.isoDate || !planStartDate) return null;
-    const date = new Date(`${session.isoDate}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + days);
-    const monday = new Date(`${planStartDate.slice(0, 10)}T12:00:00Z`);
-    const sunday = new Date(monday);
-    sunday.setUTCDate(monday.getUTCDate() + 6);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const local = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-    const inWeek = date.getTime() >= monday.getTime() && date.getTime() <= sunday.getTime();
-    return { weekday: date.getUTCDay(), label: `${weekdayShortLabel(date.getUTCDay())} ${String(date.getUTCDate()).padStart(2, '0')}/${String(date.getUTCMonth() + 1).padStart(2, '0')}`, disabled: !inWeek || local.getTime() < today.getTime() };
-  };
-  if (!movable) return <>{children}</>;
-  const before = step(-1);
-  const after = step(1);
-  return (
-    <View>
-      <View {...responder.panHandlers}>{children}</View>
-      {open ? (
-        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingBottom: 8 }}>
-          {[{ item: before, icon: 'chevron-up' as const, text: 'Dia anterior' }, { item: after, icon: 'chevron-down' as const, text: 'Dia seguinte' }].map(({ item, icon, text }) => (
-            <Pressable key={text} disabled={!item || item.disabled} style={[styles.secondaryButton, { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 }, (!item || item.disabled) && styles.disabledButton]}
-              onPress={() => { if (item) { setOpen(false); onMove(session.id, item.weekday); } }} accessibilityRole="button">
-              <Ionicons name={icon} size={16} color={PRColors.ocean} />
-              <Text style={styles.secondaryButtonText}>{text}{item ? ` (${item.label})` : ''}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-    </View>
-  );
+// Treino prescrito que pode mudar de dia (04/12/2026): extra fica no dia em que foi feito; "nao feito" nao se move.
+function isMovableSession(session: WeekPlanSession): boolean {
+  return Boolean(session.isoDate) && !session.isAlternative && !isExtraSession(session) && session.completion?.status !== 'missed';
 }
 
 function weekdayShortLabel(weekday: number) {
@@ -14162,7 +14153,7 @@ function defaultCompletionDraft(session: WeekPlanSession): CompletionDraft {
   const realized = realizedExecMetrics(session);
   return {
     status: 'done',
-    completedDate: todayDateInputValue(),
+    completedDate: session.isoDate && session.isoDate < new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10) ? isoDateToInputValue(session.isoDate) : todayDateInputValue(),
     preSleepQuality: '',
     prePhysicalFatigue: '',
     preStressLevel: '',

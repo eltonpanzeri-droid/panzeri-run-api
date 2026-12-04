@@ -425,7 +425,7 @@ describe('data realizada prevalece no vinculo manual do aluno', () => {
   const withPlan = () => {
     const t = build();
     t.plans.set('p47', { id: 'p47', userId: USER, status: 'active', startDate: day('2026-11-16'), createdAt: new Date() });
-    const sat = t.addSession({ id: 'sab', planId: 'p47', weekday: 5, modality: 'corrida', title: 'Longão', scheduledDate: day('2026-11-21'), distanceKm: 16, durationMin: 100 });
+    const sat = t.addSession({ id: 'sab', planId: 'p47', weekday: 6, modality: 'corrida', title: 'Longão', scheduledDate: day('2026-11-21'), distanceKm: 16, durationMin: 100 });
     const fri = t.addActivity({ id: 'act-sex', sport: 'corrida', startedAt: new Date('2026-11-20T11:00:00Z'), distanceMeters: 16000, durationSec: 6000 });
     return { t, sat, fri };
   };
@@ -434,14 +434,14 @@ describe('data realizada prevalece no vinculo manual do aluno', () => {
     const { t, sat, fri } = withPlan();
     const out = await t.service.linkActivityToSessionAsStudent(USER, fri.id, sat.id);
     expect(out.dateMove).toEqual({ moved: true, reason: 'moved', from: '2026-11-21', to: '2026-11-20' });
-    expect(t.sessions.get('sab')).toMatchObject({ scheduledDate: day('2026-11-20'), weekday: 4, prescribedDate: day('2026-11-21') });
+    expect(t.sessions.get('sab')).toMatchObject({ scheduledDate: day('2026-11-20'), weekday: 5, prescribedDate: day('2026-11-21') });
     await t.service.unlinkActivityAsStudent(USER, fri.id);
-    expect(t.sessions.get('sab')).toMatchObject({ scheduledDate: day('2026-11-21'), weekday: 5, prescribedDate: null });
+    expect(t.sessions.get('sab')).toMatchObject({ scheduledDate: day('2026-11-21'), weekday: 6, prescribedDate: null });
   });
 
   it('ja existe corrida prescrita na sexta: 400 date_conflict e NADA e movido nem vinculado; com a autorizacao (confirmMove) move', async () => {
     const { t, sat, fri } = withPlan();
-    t.addSession({ id: 'sex', planId: 'p47', weekday: 4, modality: 'corrida', title: 'Rodagem', scheduledDate: day('2026-11-20') });
+    t.addSession({ id: 'sex', planId: 'p47', weekday: 5, modality: 'corrida', title: 'Rodagem', scheduledDate: day('2026-11-20') });
     t.prisma.trainingSession.findFirst = async ({ where }: any) => [...t.sessions.values()].find((s) => s.planId === where.planId && s.weekday === where.weekday && s.modality === where.modality && s.id !== where.id.not) ?? null;
     await expect(t.service.linkActivityToSessionAsStudent(USER, fri.id, sat.id)).rejects.toMatchObject({ response: { code: 'date_conflict', existingTitle: 'Rodagem' } });
     expect(t.sessions.get('sab')!.scheduledDate).toEqual(day('2026-11-21'));

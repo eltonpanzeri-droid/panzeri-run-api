@@ -1,3 +1,4 @@
+import { keepLinksAsStudentDecision } from '../activity-execution/executed-date-move';
 import { BadRequestException, HttpException, Injectable, InternalServerErrorException, Logger, NotFoundException, OnApplicationBootstrap, Optional } from '@nestjs/common';
 import { requestZeppWorkoutSync } from '../zepp/zepp-workout-trigger';
 import { sanitizeStructuredExtra } from './structured-extra';
@@ -2203,22 +2204,28 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     }
     const session = await this.prisma.trainingSession.findFirst({
       where: { id: sessionId, userId },
-      include: { plan: { select: { startDate: true } }, completion: { select: { id: true } } },
+      include: { plan: { select: { startDate: true } }, completion: { select: { id: true, status: true } }, executionLinks: { where: { status: 'active' }, select: { id: true } } },
     });
     if (!session) {
       throw new NotFoundException('Treino nao encontrado.');
     }
-    if (session.completion) {
-      throw new BadRequestException('Esse treino ja foi concluido, nao da pra reagendar.');
+    if (session.origin === 'device_extra' || session.origin === 'student_extra') {
+      throw new BadRequestException('Treino extra fica no dia em que foi feito.');
     }
+    if (session.completion?.status === 'missed') {
+      throw new BadRequestException('Esse treino esta marcado como nao feito. Altere o feedback antes de mudar o dia.');
+    }
+    // 04/12/2026 (ordem de Elton): o treino fica no dia em que a aluna diz que fez, inclusive um dia que ja passou.
+    const done = Boolean(session.completion) || (session.executionLinks?.length ?? 0) > 0;
 
     const newDate = addDays(session.plan.startDate, weekdayOffsetFromMonday(targetWeekday));
     const today = todayInSaoPaulo();
-    if (newDate.getTime() < today.getTime()) {
-      throw new BadRequestException('Nao e possivel reagendar um treino para um dia que ja passou.');
+    if (done && newDate.getTime() > today.getTime()) {
+      throw new BadRequestException('Um treino ja realizado nao pode ir para um dia futuro.');
     }
 
-    const collision = await this.prisma.trainingSession.findFirst({
+    // Dois treinos ja feitos podem ficar no mesmo dia; para treino ainda por fazer continua valendo um por modalidade.
+    const collision = done ? null : await this.prisma.trainingSession.findFirst({
       where: { planId: session.planId, weekday: targetWeekday, modality: session.modality, id: { not: session.id } },
       select: { id: true },
     });
@@ -2226,10 +2233,16 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       throw new BadRequestException(`Ja existe um treino de ${session.modality} nesse dia.`);
     }
 
+    // Dia prescrito: guardado so' quando um treino ja feito muda de dia; voltar a ele limpa o aviso.
+    const original = session.prescribedDate ?? (done ? session.scheduledDate : null);
     await this.prisma.trainingSession.update({
       where: { id: session.id },
-      data: { scheduledDate: newDate, weekday: targetWeekday },
+      data: { scheduledDate: newDate, weekday: targetWeekday, prescribedDate: original && original.getTime() !== newDate.getTime() ? original : null },
     });
+    if (done) {
+      await keepLinksAsStudentDecision(this.prisma, session.id);
+      if (session.completion) await this.prisma.workoutCompletion.update({ where: { id: session.completion.id }, data: { completedAt: new Date(newDate.getTime() + 12 * 3_600_000) } });
+    }
     requestZeppWorkoutSync(session.userId, 'session_rescheduled');
     return { rescheduled: true };
   }

@@ -1,3 +1,4 @@
+import { declaredExecutionDay, keepLinksAsStudentDecision, moveSessionToExecutedDate } from '../activity-execution/executed-date-move';
 import { parseEmailList } from '../common/staff-roles';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -193,7 +194,13 @@ export class WorkoutCompletionsService {
     // upsert. As colunas proprias do completion (preSleepQuality etc.) continuam gravadas logo
     // abaixo, como copia desnormalizada — Admin/Telegram/prontuario nao mudam; so' a Training
         // Intelligence passa a ler exclusivamente da tabela compartilhada (ver observation-reader).
-    const nightlySleepLogId = await this.resolveNightlySleepLog(userId, session.scheduledDate, dto);
+    // 04/12/2026 (ordem de Elton): o treino vai para o dia em que a aluna diz que fez.
+    const declaredDay = declaredExecutionDay({
+      status: dto.status, completedAt: dto.completedAt, chosen: dto.completedDateChosen, previousCompletedAt: previous?.completedAt,
+      sessionDay: session.scheduledDate.toISOString().slice(0, 10), today: new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10),
+      isExtra: session.origin === 'device_extra' || session.origin === 'student_extra',
+    });
+    const nightlySleepLogId = await this.resolveNightlySleepLog(userId, declaredDay ? new Date(`${declaredDay}T00:00:00.000Z`) : session.scheduledDate, dto);
     const stressCheckinId = await this.resolveStressCheckin(userId, dto, previous?.stressCheckinId ?? null);
 
     const completedAt = dto.completedAt ? new Date(dto.completedAt) : undefined;
@@ -301,6 +308,11 @@ export class WorkoutCompletionsService {
         adjustmentPreferredActivity: dto.adjustmentPreferredActivity,
       },
     });
+
+    if (declaredDay) {
+      const move = await moveSessionToExecutedDate(this.prisma, { sessionId: session.id, executedIso: declaredDay, confirmConflict: true });
+      if (move.moved) await keepLinksAsStudentDecision(this.prisma, session.id);
+    }
 
     if (dto.status === 'done' || dto.status === 'adjusted') {
       void this.maybeRecordFirstCompleted(userId, session.id);

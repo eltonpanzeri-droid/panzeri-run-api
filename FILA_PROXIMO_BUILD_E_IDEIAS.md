@@ -480,3 +480,7 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Parte é servidor (vale no Deploy); a tela exige build.
 
 **3. Imagens dos exercícios (`artifacts/exercicios-musculacao/`): NÃO colocar no aplicativo até Elton corrigir.**
+
+## 04/12/2026 — Arrastar treino para outro dia (entra no próximo build; no PWA vale com o Deploy)
+
+- Botão "Arrastar" no cartão, mudança para dia que já passou, "Reagendar" com as mesmas regras e "Data realizada" já preenchida com o dia do treino. A API precisa estar publicada antes.

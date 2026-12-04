@@ -4895,3 +4895,12 @@ Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ain
 - Relato de aluno (Android), 03/12: atividades importadas, cartão do topo "Não conectado" e, logo abaixo, "Estado: Conectado, última sincronização 03/12 19:33".
 - Causa (lida no código): `apps/api/src/integrations/integrations.service.ts` monta `connectedProviderIds` sem consultar `health_connect`; o selo do topo sai sempre "Não conectado". O cartão de baixo usa o estado próprio do Health Connect. Correção é só no servidor (vale no Deploy, sem build).
 - Na mesma conversa: painel com 9,2 km e "0 treinos feitos". Leitura do código: atividade importada sem vínculo soma km, mas só vira treino quando a pessoa vincula ou marca como extra. Não conferi os dados desse aluno.
+
+### 04/12/2026 — Treino movido para o dia errado e arrastar que não arrastava (relato de Elton)
+
+- Causas (lidas no código): `executed-date-move.ts` (22/11, erro meu) gravava `weekday` com segunda = 0, mas o sistema usa domingo = 0, e o teste confirmava o erro; o servidor proibia mover para dia que já passou (botão "Dia anterior" apagado); "Data realizada" do feedback era salva e não movia o treino; o "arrastar" de 22/11 só abria dois botões.
+- Correção: convenção domingo = 0 + migração `20261204120000_fix_moved_session_weekday` (recalcula o dia da semana pela data; roda sozinha no Deploy); treino pode ir para qualquer dia da mesma semana (feito nunca para o futuro); a escolha da aluna prevalece sobre o relógio e o vínculo automático vira decisão dela; "Data realizada" move o treino; arrastar de verdade pelo botão "Arrastar" (`DraggableSessionCard.tsx`, `weekDrag.ts`).
+- Efeito esperado: o cartão muda de dia; quilômetros por dia calculados pela atividade continuam na data do relógio (mesma semana).
+- Verificado: typecheck de api e mobile; testes de mover data, conciliação, feedback, rascunho, correção e envio ao relógio. NÃO verificado: gesto na tela (aparelho ou navegador), suíte completa, revisão independente. A lista não rola sozinha durante o arrasto (para dias distantes, usar "Reagendar").
+- Publicar: Deploy da API ANTES, depois Deploy do panzeri-run-app (PWA). Aplicativos das lojas só no próximo build.
+- Pendente de resposta de Elton: atividade sem prescrição virar treino extra automaticamente (inclusive caminhada); selo do Health Connect.

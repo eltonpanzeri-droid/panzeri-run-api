@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsArray, IsDateString, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, ArrayMaxSize, IsArray, IsDateString, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 // Correcao definitiva do ciclo de vida da prescricao (25/09/2026) — "Fiz, mas mudei o treino"
 // (status continua sendo 'adjusted', so o rotulo mudou). Ids curtos, nunca reordenados/removidos
@@ -49,6 +49,11 @@ export class UpsertWorkoutCompletionDto {
   @IsOptional()
   @IsDateString()
   completedAt?: string;
+
+  // A aluna mexeu no campo "Data realizada": o treino passa para esse dia.
+  @IsOptional()
+  @IsBoolean()
+  completedDateChosen?: boolean;
 
   @IsOptional()
   @IsNumber()

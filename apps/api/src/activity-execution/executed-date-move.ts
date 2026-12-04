@@ -11,8 +11,8 @@ const EXTRA_ORIGINS = ['device_extra', 'student_extra'];
 
 export const isoToUtcDate = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 export const isoOf = (date: Date) => date.toISOString().slice(0, 10);
-// Segunda = 0 ... domingo = 6 (mesma convencao de TrainingSession.weekday)
-export const weekdayMondayFirst = (date: Date) => (date.getUTCDay() + 6) % 7;
+// Convencao de TrainingSession.weekday em todo o sistema: domingo = 0 ... sabado = 6 (04/12/2026: a versao anterior contava segunda = 0 e gravava o dia errado).
+export const sessionWeekday = (date: Date) => date.getUTCDay();
 const dmy = (iso: string) => iso.split('-').reverse().join('/');
 
 export interface MoveResult {
@@ -40,7 +40,7 @@ export async function moveSessionToExecutedDate(db: Db, params: { sessionId: str
   const target = isoToUtcDate(params.executedIso);
   const plan = await planCovering(db, session.userId, target, session.planId);
   if (!plan) return { moved: false, reason: 'no_plan', from, to: params.executedIso };
-  const weekday = weekdayMondayFirst(target);
+  const weekday = sessionWeekday(target);
 
   // Ja' existe OUTRO treino prescrito da mesma modalidade nesse dia: a aluna decide (o sistema so' avisa para ela nao se confundir).
   const conflict = await db.trainingSession.findFirst({
@@ -70,6 +70,22 @@ export async function restorePrescribedDate(db: Db, sessionId: string): Promise<
   const plan = await planCovering(db, session.userId, back, session.planId);
   if (!plan) return { moved: false, reason: 'no_plan' };
   const from = isoOf(session.scheduledDate);
-  await db.trainingSession.update({ where: { id: session.id }, data: { scheduledDate: back, weekday: weekdayMondayFirst(back), planId: plan.id, prescribedDate: null } });
+  await db.trainingSession.update({ where: { id: session.id }, data: { scheduledDate: back, weekday: sessionWeekday(back), planId: plan.id, prescribedDate: null } });
   return { moved: true, reason: 'moved', from, to: isoOf(back) };
 }
+
+// Quando a ALUNA muda o dia de um treino ja' realizado, o vinculo automatico passa a valer como decisao dela: senao a reconciliacao desfaria o vinculo por a data nao bater mais.
+export async function keepLinksAsStudentDecision(db: Pick<PrismaService, 'sessionExecutionLink'>, sessionId: string) {
+  await db.sessionExecutionLink.updateMany({ where: { trainingSessionId: sessionId, status: 'active', origin: 'automatic' }, data: { origin: 'student' } });
+}
+
+// Data digitada pela aluna em "Data realizada" (formulario de feedback). Devolve o dia (AAAA-MM-DD) para onde o treino deve ir, ou null. O app antigo preenche o campo com HOJE
+// sem a aluna tocar: por isso so' vale se ela mexeu no campo (`chosen`) ou se o dia difere do que o formulario ja' trazia (feedback anterior; sem ele, hoje).
+export function declaredExecutionDay(params: { status: string; completedAt?: string; chosen?: boolean; previousCompletedAt?: Date | null; sessionDay: string; today: string; isExtra: boolean }): string | null {
+  if (params.isExtra || (params.status !== 'done' && params.status !== 'adjusted') || !params.completedAt) return null;
+  const day = params.completedAt.slice(0, 10);
+  if (day === params.sessionDay || day > params.today) return null;
+  const prefilled = params.previousCompletedAt ? isoOf(params.previousCompletedAt) : params.today;
+  return params.chosen === true || day !== prefilled ? day : null;
+}
+
