@@ -4889,3 +4889,9 @@ Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ain
 ### 03/12/2026 — Último build Android aceito e publicado (informado por Elton)
 
 - Elton informou que as alterações do último build Android (1.0.7, versionCode 22) foram aceitas e já foram colocadas no ar na Google Play. Relato dele no chat, sem conferência minha na Play Console. Pela FILA, o que foi feito depois de 01/12 NÃO está nesse build e fica para o próximo (1.0.8, só quando Elton pedir).
+
+### 04/12/2026 — Health Connect aparece "Não conectado" mesmo conectado (aberto, não corrigido)
+
+- Relato de aluno (Android), 03/12: atividades importadas, cartão do topo "Não conectado" e, logo abaixo, "Estado: Conectado, última sincronização 03/12 19:33".
+- Causa (lida no código): `apps/api/src/integrations/integrations.service.ts` monta `connectedProviderIds` sem consultar `health_connect`; o selo do topo sai sempre "Não conectado". O cartão de baixo usa o estado próprio do Health Connect. Correção é só no servidor (vale no Deploy, sem build).
+- Na mesma conversa: painel com 9,2 km e "0 treinos feitos". Leitura do código: atividade importada sem vínculo soma km, mas só vira treino quando a pessoa vincula ou marca como extra. Não conferi os dados desse aluno.
