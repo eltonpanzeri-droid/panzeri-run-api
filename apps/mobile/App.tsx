@@ -78,6 +78,7 @@ import { formatRaceWhere, formatTimeInputText, normalizeStartTime, validateRaceL
 import { FEEDBACK_BADGE_TEXT, feedbackBadge, type FeedbackBadgeState } from './src/feedbackStatus';
 import { availableSheetHeight } from './src/keyboardLayout';
 import { useKeyboardHeight } from './src/useKeyboardHeight';
+import { ScrollViewWithBar } from './src/ScrollViewWithBar';
 import { EvolutionAreaId } from './home/EvolutionAreaGrid';
 import { IndicatorMeaning } from './home/IndicatorMeaning';
 import type { FeelingDomain, SnapshotLite } from './home/insights';
@@ -11190,7 +11191,7 @@ function AppMenu({ visible, activeTab, notificationsCount, onChange, onLogout, o
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.appMenuOverlay} onPress={onClose}>
         <Pressable style={styles.appMenuSheet} onPress={(event) => event.stopPropagation()}>
-          <ScrollView contentContainerStyle={styles.appMenuContent}>
+          <ScrollViewWithBar contentContainerStyle={styles.appMenuContent}>
             {tabs.map((tab) => {
               const active = tab.id === activeTab || (tab.id === 'devices' && activeTab === 'strava');
               return (
@@ -11213,7 +11214,7 @@ function AppMenu({ visible, activeTab, notificationsCount, onChange, onLogout, o
             <Text style={[styles.copyTight, { textAlign: 'center', marginTop: 12, marginBottom: 4 }]}>
               Panzeri Run · versão {Constants.expoConfig?.version ?? '—'} {Platform.OS === 'web' ? 'pwa' : Platform.OS}
             </Text>
-          </ScrollView>
+          </ScrollViewWithBar>
         </Pressable>
       </Pressable>
     </Modal>

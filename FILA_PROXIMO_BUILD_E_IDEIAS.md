@@ -12,6 +12,7 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 | Data | O que mudou | Onde (arquivo) | PWA |
 |---|---|---|---|
+| 03/12/2026 | **Barra de rolagem sempre visível no menu** (três risquinhos), quando as opções não cabem na tela | `apps/mobile/src/ScrollViewWithBar.tsx`, `App.tsx` (AppMenu) | Vale no deploy do web |
 | 03/12/2026 | **Registro de treino não vem mais preenchido com o programado**: tempo, distância e ritmo começam vazios (ou com o realizado), com o texto "Programado: ..." abaixo | `apps/mobile/App.tsx` | Vale no deploy do web |
 | 01/11/2026 | **Dicas para montar a rotina** na tela de rotina: item 1 (maior parte da disponibilidade para corrida, rotina que consiga cumprir) para todos; item 2 (um dia com cerca de 240 min) só para quem tem prova alvo ativa de 21 km ou mais | `apps/mobile/App.tsx` (`RoutineEditScreen`) | Vale no deploy; aluna precisa reinstalar o ícone para ver |
 
