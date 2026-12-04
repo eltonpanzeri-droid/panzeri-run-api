@@ -4885,3 +4885,7 @@ Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ain
 - Menu (três risquinhos): barra desenhada, sempre visível quando há mais opções abaixo. Gates: typecheck do mobile e 3 testes da geometria verdes. NÃO visto em tela. Web no Deploy; lojas no próximo build.
 - **Ajuste de Elton (substitui o item do registro manual anotado acima):** sem relógio, marcando que fez como proposto, a aluna pode informar o tempo gasto; **se não informar, vale o tempo da prescrição**. Vale por ser confirmação explícita dela; continua valendo que treino sem registro não recebe número. Ainda não implementado.
 - Imagens dos exercícios: **não colocar no aplicativo**; Elton vai corrigir.
+
+### 03/12/2026 — Último build Android aceito e publicado (informado por Elton)
+
+- Elton informou que as alterações do último build Android (1.0.7, versionCode 22) foram aceitas e já foram colocadas no ar na Google Play. Relato dele no chat, sem conferência minha na Play Console. Pela FILA, o que foi feito depois de 01/12 NÃO está nesse build e fica para o próximo (1.0.8, só quando Elton pedir).

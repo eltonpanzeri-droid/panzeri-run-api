@@ -439,6 +439,7 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - 01/12/2026 21:07 — iOS 1.0.7 (24) enviado à revisão da Apple (EAS Submit + App Store Connect). Android 1.0.7 (22) no rascunho de Produção do Google Play com declarações de serviço em primeiro plano e de saúde preenchidas; falta confirmar o envio para revisão.
 
 - 02/12/2026 — Elton informou que a 1.0.7 foi autorizada e está no ar. Itens do build 1.0.7 passam a histórico (feitos); o que falta é o Deploy da API e a validação em aparelho.
+- 03/12/2026 — Elton confirmou o Android 1.0.7 (22) aceito e no ar na Google Play.
 
 ## 02/12/2026 — Pronto no código, ENTRA NO PRÓXIMO BUILD (não está na 1.0.7)
 - Um único botão "Compartilhar" por treino, abrindo o cartão certo (commit 1467ec8). Esteira / treino sem GPS passa a abrir a tela de compartilhar.
