@@ -468,3 +468,15 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Modelos novos: **PAINEL**, **ESFORÇO** e **FOTO + ESFORÇO** (os dois últimos só aparecem quando há calorias ou FC; funcionam na esteira).
 - Corrigido junto: o cartão de esteira nunca mostrava a FC (lia só os pontos do percurso, que a esteira não tem).
 - Validar no aparelho: corrida de relógio com GPS, esteira, corrida gravada no Panzeri Run (FC dos pontos, sem calorias), com e sem foto.
+
+## 03/12/2026 — ANOTADO PARA O PRÓXIMO BUILD, NÃO FEITO (ordem de Elton: só registrar, não começar agora)
+
+**1. Trava nas perguntas (relato de aluno no Android, 03/12).** "Travou muito na hora de responder as perguntas"; o seletor de números que rola "demora demais pra passar e trava a resposta". Não reproduzido em aparelho. Causas prováveis lidas no código (`apps/mobile/App.tsx`): `WheelColumn` rola dentro do ScrollView da tela sem `nestedScrollEnabled`; a roda de altura começa em 100 cm; `choose()` só marca a resposta após o retorno do servidor e cada parada da roda dispara um salvamento. Correção proposta: liberar a rolagem, marcar na hora e salvar por trás ("Continuar" segue esperando o salvamento) e permitir digitar a altura.
+
+**2. Musculação (alinhamento de Elton).**
+- Séries, repetições e pausa POR EXERCÍCIO (hoje a IA dá um único valor para a sessão toda; as regras de pausa não funcionam sem isso). Cuidado: mudar o formato da resposta da IA já derrubou gerações (limite de gramática); testar antes.
+- Mostrar o tempo estimado do treino montado (2 s por repetição + pausas + intervalo entre exercícios). É contagem de tempo, não prescrição. A IA tenta ocupar o tempo informado pela aluna, que é o teto.
+- Registro sem relógio: "fiz como proposto" + campo para o tempo real; sem informar, vale o tempo da prescrição (entendimento meu: a duração do treino montado, não o tempo reservado). Sem registro continua sem número. Com relógio vinculado, vale o relógio.
+- Parte é servidor (vale no Deploy); a tela exige build.
+
+**3. Imagens dos exercícios (`artifacts/exercicios-musculacao/`): NÃO colocar no aplicativo até Elton corrigir.**
