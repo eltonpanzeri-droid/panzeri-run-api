@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
+import { IS_WEB, makeCardFile, shareCardFile, shareCardNative, useWebCardFile } from './shareImage';
 import * as Sharing from 'expo-sharing';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -81,11 +82,18 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
     if (!cardRef.current || busy) return;
     setBusy(true); setMessage(null);
     try {
-      const uri = await captureRef(cardRef, { format: 'png', quality: 1, result: 'tmpfile' });
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Compartilhar treino' });
+      if (IS_WEB) {
+        // Navegador (PWA do iPhone): usa o arquivo ja' preparado; sem ele, tenta gerar na hora.
+        const file = webCard.file ?? await makeCardFile(cardRef.current);
+        const outcome = await shareCardFile(file, 'Compartilhar treino');
+        if (outcome === 'downloaded') setMessage('A imagem foi baixada. Procure em Arquivos / Fotos e compartilhe de lá.');
+      } else {
+        await shareCardNative(cardRef.current);
+      }
     } catch { setMessage('Não consegui gerar a imagem agora. Tente de novo.'); } finally { setBusy(false); }
   };
 
+  const webCard = useWebCardFile(cardRef, !(watchState === 'loading' && template !== 'bodyOnly') && !(template === 'photo' && !photoUri), [template, variant, usePlanned, photoUri, watch]);
   const clear = variant === 'clear';
   const shadow = clear ? styles.onClearShadow : undefined;
   const waiting = watchState === 'loading' && template !== 'bodyOnly';
@@ -182,10 +190,10 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
         )}
       </View>
       {template === 'photo' ? <Pressable style={styles.chip} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.chipText}>{photoUri ? 'TROCAR A FOTO' : 'ESCOLHER FOTO DA GALERIA'}</Text></Pressable> : null}
-      {canShare ? (
-        <Pressable style={[styles.primary, (busy || waiting || (template === 'photo' && !photoUri)) && styles.disabled]} disabled={busy || waiting || (template === 'photo' && !photoUri)} onPress={() => void share()} accessibilityRole="button">
-          {busy ? <ActivityIndicator color="#0B3D5C" /> : null}
-          <Text style={styles.primaryText}>Compartilhar</Text>
+      {canShare || IS_WEB ? (
+        <Pressable style={[styles.primary, (busy || waiting || (IS_WEB && !webCard.file && !webCard.failed) || (template === 'photo' && !photoUri)) && styles.disabled]} disabled={busy || waiting || (IS_WEB && !webCard.file && !webCard.failed) || (template === 'photo' && !photoUri)} onPress={() => void share()} accessibilityRole="button">
+          {busy || (IS_WEB && !webCard.file && !webCard.failed && !waiting) ? <ActivityIndicator color="#0B3D5C" /> : null}
+          <Text style={styles.primaryText}>{IS_WEB && !webCard.file && !webCard.failed && !waiting ? 'Preparando a imagem…' : 'Compartilhar'}</Text>
         </Pressable>
       ) : null}
       {message ? <Text style={styles.hint}>{message}</Text> : null}

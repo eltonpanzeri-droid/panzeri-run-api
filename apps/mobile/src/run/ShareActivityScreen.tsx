@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
+import { IS_WEB, makeCardFile, shareCardFile, shareCardNative, useWebCardFile } from './shareImage';
 import * as Sharing from 'expo-sharing';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
@@ -109,12 +110,20 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
       if (!picked.canceled && picked.assets[0]?.uri) setPhotoUri(picked.assets[0].uri);
     } catch { setMessage('Não consegui abrir suas fotos agora.'); }
   };
+  // Hook antes de qualquer retorno antecipado. Com foto, so' prepara depois que a aluna escolheu a foto.
+  const webCard = useWebCardFile(cardRef, Boolean(route) && !loading && !detailLoading && mode === 'card' && !((template === 'photo' || template === 'photoEffort') && !photoUri), [template, variant, showEffort, photoUri, showPlace, place, detail, route, mapReady]);
   const share = async () => {
     if (!cardRef.current || busy) return;
     setBusy(true); setMessage(null);
     try {
-      const uri = await captureRef(cardRef, { format: 'png', quality: 1, result: 'tmpfile' });
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Compartilhar treino' });
+      if (IS_WEB) {
+        // Navegador (PWA do iPhone): usa o arquivo ja' preparado; sem ele, tenta gerar na hora.
+        const file = webCard.file ?? await makeCardFile(cardRef.current);
+        const outcome = await shareCardFile(file, 'Compartilhar treino');
+        if (outcome === 'downloaded') setMessage('A imagem foi baixada. Procure em Arquivos / Fotos e compartilhe de lá.');
+      } else {
+        await shareCardNative(cardRef.current);
+      }
     } catch { setMessage('Não consegui gerar a imagem agora. Tente de novo.'); } finally { setBusy(false); }
   };
 
@@ -143,7 +152,9 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const shownEffort = effortOnly || showEffort ? effort : null;
   const isPhoto = tpl === 'photo' || tpl === 'photoEffort';
   const mapPending = tpl === 'map' && variant !== 'clear' && !mapReady;
-  const ready = !detailLoading && !mapPending && (!isPhoto || photoUri !== null);
+  const baseReady = !detailLoading && !mapPending && (!isPhoto || photoUri !== null);
+  // useWebCardFile e' um Hook: precisa rodar em toda renderizacao, por isso fica aqui (os retornos antecipados estao acima, entao ele e' chamado antes deles no codigo abaixo).
+  const ready = baseReady && (!IS_WEB || webCard.file !== null || webCard.failed);
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.row}>
@@ -181,10 +192,10 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         </View>
       ) : null}
       {isPhoto ? <Pressable style={styles.secondary} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.secondaryText}>{photoUri ? 'Trocar a foto' : 'Escolher foto da galeria'}</Text></Pressable> : null}
-      {canShare ? (
+      {canShare || IS_WEB ? (
         <Pressable style={[styles.primary, (!ready || busy) && styles.disabled]} disabled={!ready || busy} onPress={() => void share()} accessibilityRole="button">
-          {busy || detailLoading || mapPending ? <ActivityIndicator color="#0B3D5C" /> : null}
-          <Text style={styles.primaryText}>{ready ? 'Compartilhar' : detailLoading ? 'Carregando os dados…' : mapPending ? 'Carregando o mapa…' : 'Escolha uma foto'}</Text>
+          {busy || detailLoading || mapPending || (baseReady && !ready) ? <ActivityIndicator color="#0B3D5C" /> : null}
+          <Text style={styles.primaryText}>{ready ? 'Compartilhar' : detailLoading ? 'Carregando os dados…' : mapPending ? 'Carregando o mapa…' : baseReady ? 'Preparando a imagem…' : 'Escolha uma foto'}</Text>
         </Pressable>
       ) : null}
       {hasPath ? <Pressable style={styles.secondary} onPress={() => setMode('replay')} accessibilityRole="button"><Text style={styles.secondaryText}>▶ Replay do trajeto</Text></Pressable> : null}

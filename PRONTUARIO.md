@@ -4911,3 +4911,10 @@ Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ain
 - Correção só no aplicativo (`App.tsx`): extra do relógio e atividade sem feedback usam a atividade; extra de corrida digitado à mão monta o cartão com tempo/distância/ritmo informados (sem percurso, modelos sem mapa). Extra de musculação digitado à mão continua sem cartão (não há lista de exercícios).
 - Verificado: typecheck do mobile. NÃO verificado na tela. Vale no PWA com o Deploy do panzeri-run-app; nas lojas, no próximo build.
 - 06/12/2026 (2º ajuste, iPhone/PWA): corrida registrada à mão (extra ou prescrita, sem relógio) também ganha "Compartilhar"; montagem do cartão em `apps/mobile/src/manualShare.ts` (teste `manual-share.spec.ts`). Extra de musculação digitado à mão segue sem cartão. Elton usa iPhone = PWA: precisa do Deploy do panzeri-run-app e de fechar/reabrir (ou reinstalar) o ícone.
+
+### 06/12/2026 — Compartilhar não funcionava no PWA do iPhone (relato de Elton; erro antigo, de todos os cartões)
+
+- Causa: no navegador, `react-native-view-shot` chama `findNodeHandle`, que não existe no react-native-web (lança erro) — todo toque em "Compartilhar" caía em "Não consegui gerar a imagem". Além disso, o endereço devolvido era `data:` e o `expo-sharing` web enviava isso como link, não como imagem.
+- Correção (só aplicativo): `src/run/captureWeb.web.ts` (usa o módulo web da biblioteca direto), `src/run/shareImage.ts` (gera o PNG como arquivo, prepara antes do toque para o iPhone aceitar o pedido, entrega por `navigator.share({files})` ou baixa o arquivo se o aparelho não tiver a folha); telas `ShareActivityScreen` e `StrengthShareScreen` usam isso na web; nativo segue como antes.
+- Verificado: typecheck do mobile; no Edge sem janela, o cartão virou PNG de verdade (8 KB, assinatura PNG) e chegou como arquivo à folha de compartilhar. NÃO verificado: Safari do iPhone real (exige gesto do toque; mitigado com preparo antecipado), cartão com mapa/foto na web.
+- Publicar: Deploy do serviço do PWA; fechar e reabrir (ou reinstalar) o ícone.
