@@ -53,6 +53,7 @@ import { NotificationPreferencesScreen } from './src/notificationPreferences/Not
 import { RunScreen, type RunSessionInput } from './src/run/RunScreen';
 import { ExtraWorkoutBuilder } from './src/run/ExtraWorkoutBuilder';
 import { ShareActivityScreen } from './src/run/ShareActivityScreen';
+import type { RouteData } from './src/run/route';
 import { StrengthShareScreen } from './src/run/StrengthShareScreen';
 import { BodySexContext, bodySexOf } from './src/run/bodySex';
 import { strengthShareData } from './src/run/strengthShare';
@@ -5609,7 +5610,7 @@ ${message}`)) void runCancelCompletion(session);
                             <Text style={styles.secondaryOutlineButtonText}>Iniciar treino</Text>
                           </Pressable>
                         ) : null}
-                        {session.realized || sessionShareFor(session) ? <ActivityDetailButton activityLogId={session.realized?.activityLogId ?? null} accessToken={accessToken} share={sessionShareFor(session)} /> : null}
+                        {session.realized || sessionShareFor(session) ? <ActivityDetailButton activityLogId={session.realized?.activityLogId ?? session.alternativeActivityLogId ?? null} accessToken={accessToken} share={sessionShareFor(session)} /> : null}
                         {session.realized && plan?.recordingChoices?.[session.realized.activityLogId] ? (
                           <RecordingChoiceCard apiUrl={API_URL} accessToken={accessToken} activityLogId={session.realized.activityLogId} choice={plan.recordingChoices[session.realized.activityLogId]} onChanged={loadPlan} />
                         ) : null}
@@ -12089,7 +12090,7 @@ function ActivityDetailModal({ activityLogId, accessToken, visible, onClose }: {
 }
 
 // Cartao de compartilhar da musculacao: so' quando a sessao e' de forca e algum exercicio tem grupo conhecido na biblioteca (ou e' fortalecimento para corredores).
-type SessionShare = { kind: 'run' } | { kind: 'strength'; title: string; dateLabel: string; durationMin: number | null; exercises: NonNullable<Extract<WeekPlanSession['structure'], { type: 'strength' }>['exercises']>; runner: boolean };
+type SessionShare = { kind: 'run'; route?: RouteData } | { kind: 'strength'; title: string; dateLabel: string; durationMin: number | null; exercises: NonNullable<Extract<WeekPlanSession['structure'], { type: 'strength' }>['exercises']>; runner: boolean };
 function sessionShareFor(session: WeekPlanSession): SessionShare | null {
   const structure = session.structure;
   if (structure?.type === 'strength') {
@@ -12098,7 +12099,17 @@ function sessionShareFor(session: WeekPlanSession): SessionShare | null {
     const can = runner ? exercises.length > 0 : strengthShareData(exercises).groups.length > 0;
     return can ? { kind: 'strength', title: session.title, dateLabel: session.date, durationMin: session.durationMin ?? null, exercises, runner } : null;
   }
-  return session.realized ? { kind: 'run' } : null;
+  if (session.realized) return { kind: 'run' };
+  // Treino extra (06/12/2026, Elton: extras nao tinham compartilhar): vindo do relogio, usa a atividade; digitado a mao, monta o cartao com os numeros que a aluna informou (sem percurso).
+  if (session.isAlternative && session.alternativeActivityLogId) return { kind: 'run' };
+  const done = session.completion && session.completion.status !== 'missed' ? session.completion : null;
+  if (isExtraSession(session) && done && isRunSession(session) && (done.distanceKm || done.durationMin)) {
+    const distanceKm = done.distanceKm ?? null;
+    const durationSec = done.durationMin ? Math.round(done.durationMin * 60) : null;
+    const startedAt = done.completedAt ?? `${session.isoDate ?? ''}T12:00:00.000Z`;
+    return { kind: 'run', route: { activityLogId: null, provider: 'manual', startedAt, utcOffsetMinutes: null, sport: 'corrida', distanceKm, durationSec, avgPaceSecondsKm: done.avgPaceSecondsKm ?? (distanceKm && durationSec ? durationSec / distanceKm : null), elevationGainMeters: null, attribution: null, sourceLabel: null, points: [] } };
+  }
+  return null;
 }
 
 // UM unico botao Compartilhar por treino, qualquer que seja a atividade (ordem de Elton, 02/12/2026): ele abre o cartao certo (musculacao ou corrida).
@@ -12123,7 +12134,8 @@ function ActivityDetailButton({ activityLogId, accessToken, share }: { activityL
       {share ? (
         <Modal visible={sharing} animationType="slide" onRequestClose={() => setSharing(false)}>
           {sharing && share.kind === 'strength' ? <StrengthShareScreen title={share.title} dateLabel={share.dateLabel} durationMin={share.durationMin} exercises={share.exercises} kind={share.runner ? 'runner' : 'gym'} activityLogId={activityLogId} apiUrl={API_URL} accessToken={accessToken} onClose={() => setSharing(false)} /> : null}
-          {sharing && share.kind === 'run' && activityLogId ? <ShareActivityScreen apiUrl={API_URL} accessToken={accessToken} source={{ activityLogId }} onClose={() => setSharing(false)} /> : null}
+          {sharing && share.kind === 'run' && share.route ? <ShareActivityScreen apiUrl={API_URL} accessToken={accessToken} source={{ route: share.route }} onClose={() => setSharing(false)} /> : null}
+          {sharing && share.kind === 'run' && !share.route && activityLogId ? <ShareActivityScreen apiUrl={API_URL} accessToken={accessToken} source={{ activityLogId }} onClose={() => setSharing(false)} /> : null}
         </Modal>
       ) : null}
     </>
@@ -12265,6 +12277,7 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
             <Text style={styles.secondaryOutlineButtonText}>{submitting ? 'Abrindo...' : 'Registrar feedback'}</Text>
           </Pressable>
         )}
+        {activity.activityLogId ? <ActivityDetailButton activityLogId={activity.activityLogId} accessToken={accessToken} share={{ kind: 'run' }} /> : null}
         {activity.activityLogId ? <ActivityLinkControls activityLogId={activity.activityLogId} linked={false} accessToken={accessToken} onChanged={onMaterialized} /> : null}
         {error ? <Text style={{ fontSize: 12, color: '#b91c1c' }}>{error}</Text> : null}
       </View>

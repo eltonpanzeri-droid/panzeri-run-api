@@ -4904,3 +4904,9 @@ Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ain
 - Verificado: typecheck de api e mobile; testes de mover data, conciliação, feedback, rascunho, correção e envio ao relógio. NÃO verificado: gesto na tela (aparelho ou navegador), suíte completa, revisão independente. A lista não rola sozinha durante o arrasto (para dias distantes, usar "Reagendar").
 - Publicar: Deploy da API ANTES, depois Deploy do panzeri-run-app (PWA). Aplicativos das lojas só no próximo build.
 - Pendente de resposta de Elton: atividade sem prescrição virar treino extra automaticamente (inclusive caminhada); selo do Health Connect.
+
+### 06/12/2026 — Treinos extras sem "Compartilhar" (relato de Elton)
+
+- Causa: `sessionShareFor` só oferecia o cartão quando o treino tinha atividade vinculada (`realized`) ou era musculação; o extra vindo do relógio (sessão sintética, `alternativeActivityLogId`), a atividade ainda sem feedback (`AlternativeActivityCard`) e o extra digitado à mão não tinham o botão.
+- Correção só no aplicativo (`App.tsx`): extra do relógio e atividade sem feedback usam a atividade; extra de corrida digitado à mão monta o cartão com tempo/distância/ritmo informados (sem percurso, modelos sem mapa). Extra de musculação digitado à mão continua sem cartão (não há lista de exercícios).
+- Verificado: typecheck do mobile. NÃO verificado na tela. Vale no PWA com o Deploy do panzeri-run-app; nas lojas, no próximo build.
