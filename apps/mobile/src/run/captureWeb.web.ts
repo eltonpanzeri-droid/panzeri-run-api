@@ -1,8 +1,9 @@
-// Navegador (PWA): a biblioteca react-native-view-shot chama findNodeHandle, que NAO existe na web (erro em todo compartilhamento do iPhone ate' 06/12/2026). Usa direto o modulo web dela,
-// que recebe o elemento da pagina e devolve o PNG como "data:".
-// @ts-expect-error modulo JS sem tipos
-import RNViewShot from 'react-native-view-shot/src/RNViewShot.web';
+// Navegador (PWA): a biblioteca react-native-view-shot chama findNodeHandle, que NAO existe na web (erro em todo compartilhamento do iPhone ate' 06/12/2026), e tambem nao deixa pedir fundo
+// transparente (o cartao "sem fundo" saia com fundo branco). Por isso a captura usa o html2canvas direto, com fundo transparente, e devolve o PNG como "data:".
+// @ts-expect-error html2canvas e' resolvido pelo metro.config.js (fica ao lado do react-native-view-shot)
+import html2canvas from 'html2canvas';
 
-export function captureNode(node: unknown): Promise<string> {
-  return (RNViewShot as { captureRef: (view: unknown, options: object) => Promise<string> }).captureRef(node, { format: 'png', quality: 1, result: 'data-uri' });
+export async function captureNode(node: unknown): Promise<string> {
+  const canvas = await (html2canvas as (element: unknown, options: object) => Promise<HTMLCanvasElement>)(node, { backgroundColor: null, scale: 2, useCORS: true });
+  return canvas.toDataURL('image/png');
 }

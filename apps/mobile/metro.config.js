@@ -49,6 +49,11 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       type: 'sourceFile',
     };
   }
+  // 06/12/2026: o cartao "sem fundo" no navegador precisa pedir fundo transparente ao html2canvas (a biblioteca react-native-view-shot nao deixa); com pnpm ele so' existe ao lado dela.
+  if (moduleName === 'html2canvas') {
+    const viewShotDir = path.dirname(require.resolve('react-native-view-shot/package.json', { paths: [projectRoot] }));
+    return { filePath: require.resolve('html2canvas', { paths: [viewShotDir] }), type: 'sourceFile' };
+  }
   return context.resolveRequest(context, moduleName, platform);
 };
 
