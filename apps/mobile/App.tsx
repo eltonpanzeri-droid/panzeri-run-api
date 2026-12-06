@@ -54,6 +54,7 @@ import { RunScreen, type RunSessionInput } from './src/run/RunScreen';
 import { ExtraWorkoutBuilder } from './src/run/ExtraWorkoutBuilder';
 import { ShareActivityScreen } from './src/run/ShareActivityScreen';
 import type { RouteData } from './src/run/route';
+import { manualRunRoute } from './src/manualShare';
 import { StrengthShareScreen } from './src/run/StrengthShareScreen';
 import { BodySexContext, bodySexOf } from './src/run/bodySex';
 import { strengthShareData } from './src/run/strengthShare';
@@ -12102,12 +12103,11 @@ function sessionShareFor(session: WeekPlanSession): SessionShare | null {
   if (session.realized) return { kind: 'run' };
   // Treino extra (06/12/2026, Elton: extras nao tinham compartilhar): vindo do relogio, usa a atividade; digitado a mao, monta o cartao com os numeros que a aluna informou (sem percurso).
   if (session.isAlternative && session.alternativeActivityLogId) return { kind: 'run' };
+  // Corrida registrada a mao (extra ou nao) tambem compartilha, com os numeros informados.
   const done = session.completion && session.completion.status !== 'missed' ? session.completion : null;
-  if (isExtraSession(session) && done && isRunSession(session) && (done.distanceKm || done.durationMin)) {
-    const distanceKm = done.distanceKm ?? null;
-    const durationSec = done.durationMin ? Math.round(done.durationMin * 60) : null;
-    const startedAt = done.completedAt ?? `${session.isoDate ?? ''}T12:00:00.000Z`;
-    return { kind: 'run', route: { activityLogId: null, provider: 'manual', startedAt, utcOffsetMinutes: null, sport: 'corrida', distanceKm, durationSec, avgPaceSecondsKm: done.avgPaceSecondsKm ?? (distanceKm && durationSec ? durationSec / distanceKm : null), elevationGainMeters: null, attribution: null, sourceLabel: null, points: [] } };
+  if (done && isRunSession(session)) {
+    const route = manualRunRoute({ isoDate: session.isoDate ?? null, completedAt: done.completedAt, distanceKm: done.distanceKm, durationMin: done.durationMin, avgPaceSecondsKm: done.avgPaceSecondsKm });
+    if (route) return { kind: 'run', route };
   }
   return null;
 }
