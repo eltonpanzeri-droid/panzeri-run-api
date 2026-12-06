@@ -511,6 +511,7 @@ export default function AdminHome() {
   const [paymentFilter, setPaymentFilter] = useState('all');
   const [studentListCollapsed, setStudentListCollapsed] = useState(false);
   const [prospectStage, setProspectStage] = useState<ProspectStageFilter>('todos');
+  const [prospectSort, setProspectSort] = useState<ProspectSort>('engagement');
   const [status, setStatus] = useState('');
   // 23/09: o aviso flutuante (panelToast, ex: "Painel atualizado.") ficava preso na tela ate a
   // proxima acao sobrescrever `status` ou o treinador recarregar a pagina. So' some sozinho DEPOIS
@@ -554,7 +555,16 @@ export default function AdminHome() {
   const [businessPeriod, setBusinessPeriod] = useState<{ months: number } | { from: string; to: string }>({ months: 6 });
   const [trainingPeriod, setTrainingPeriod] = useState<{ weeks: number } | { from: string; to: string }>({ weeks: 12 });
   const [prospects, setProspects] = useState<{ totals: { total: number; quente: number; morno: number; frio: number }; prospects: ProspectRow[] } | null>(null);
-  const prospectRows = (prospects?.prospects ?? []).filter((prospect) => prospectStage === 'todos' || prospect.stage === prospectStage);
+  const prospectRows = (prospects?.prospects ?? [])
+    .map((prospect, serverIndex) => ({ prospect, serverIndex }))
+    .filter(({ prospect }) => prospectStage === 'todos' || prospect.stage === prospectStage)
+    .sort((a, b) => {
+      if (prospectSort === 'newest') return new Date(b.prospect.createdAt).getTime() - new Date(a.prospect.createdAt).getTime();
+      if (prospectSort === 'oldest') return new Date(a.prospect.createdAt).getTime() - new Date(b.prospect.createdAt).getTime();
+      if (prospectSort === 'name') return a.prospect.name.localeCompare(b.prospect.name, 'pt-BR', { sensitivity: 'base' });
+      return a.serverIndex - b.serverIndex; // engajamento: ordem que o servidor ja manda
+    })
+    .map(({ prospect }) => prospect);
   const [exStudents, setExStudents] = useState<{ total: number; exStudents: ExStudentRow[] } | null>(null);
   // 04/09: lista de testadores gratuitos (Play Store) que o proprio treinador gerencia aqui, sem
   // precisar pedir deploy de codigo pra cada pessoa nova — ver createCheckout em billing.service.ts.
@@ -1982,6 +1992,15 @@ export default function AdminHome() {
                   );
                 })}
               </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '0 0 10px' }}>
+                <strong style={{ fontSize: 13 }}>Ordenar por:</strong>
+                <select value={prospectSort} onChange={(event) => setProspectSort(event.target.value as ProspectSort)} aria-label="Ordenar prospectos">
+                  <option value="engagement">Mais engajado primeiro</option>
+                  <option value="newest">Cadastro mais recente</option>
+                  <option value="oldest">Cadastro mais antigo</option>
+                  <option value="name">Nome (A–Z)</option>
+                </select>
+              </div>
               <div className="table">
                 <div className="row header">
                   <span>Nome</span>
@@ -2246,6 +2265,7 @@ function CouponsView({
 }
 
 type ProspectStageFilter = 'todos' | 'signup' | 'interview' | 'checkout';
+type ProspectSort = 'engagement' | 'newest' | 'oldest' | 'name';
 type ProspectsSeriesResponse = {
   days: number;
   dates: string[];
