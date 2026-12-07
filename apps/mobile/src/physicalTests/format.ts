@@ -35,6 +35,25 @@ export function parseDecimal(text: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+// ---- % da velocidade no VO₂máx (07/12/2026): calculado SO pela velocidade, nunca pela frequencia cardiaca ----
+export function percentOfVvo2Kmh(levelKmh: number, vvo2Kmh: number): number | null {
+  if (!(levelKmh > 0) || !(vvo2Kmh > 0) || levelKmh >= vvo2Kmh) return null;
+  return Math.round((levelKmh / vvo2Kmh) * 1000) / 10;
+}
+// A partir do que o aluno digitou (km/h ou min:seg por km). Incompleto ou impossivel -> null.
+export function percentOfVvo2FromText(level: string, vvo2: string, unit: SpeedUnit): { percent: number; levelKmh: number; vvo2Kmh: number } | null {
+  const kmh = (text: string): number | null => {
+    if (unit === 'kmh') { const v = parseDecimal(text); return v !== null && v >= 3 && v <= 30 ? v : null; }
+    const s = parseMinSec(text);
+    return s !== null && s >= 120 && s <= 1200 ? 3600 / s : null;
+  };
+  const levelKmh = kmh(level), vvo2Kmh = kmh(vvo2);
+  if (levelKmh === null || vvo2Kmh === null) return null;
+  const percent = percentOfVvo2Kmh(levelKmh, vvo2Kmh);
+  return percent === null ? null : { percent, levelKmh, vvo2Kmh };
+}
+export const percentLabel = (percent: number) => `${String(percent).replace('.', ',')}%`;
+
 // ---- datas (AAAA-MM-DD é o formato do servidor; o aluno digita DD/MM/AAAA) ----
 export function isoFromBrDate(text: string): string | null {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.trim());

@@ -4925,3 +4925,8 @@ Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ain
 - Correção (só API): removidos os limites de texto de `stimulusLabel`, `recoveryLabel`, `title` e `durationJustification`; o rótulo do trecho é cortado em palavra inteira em 40 caracteres (`training-plans/step-label.ts`). Teste `test/step-label.spec.ts`; typecheck e 8 suítes (74 testes) de prescrição verdes. Sem revisão independente.
 - Pendente: Push + Deploy da API e depois gerar o programa de Roberta pelo painel.
 - Mesma classe ainda existe (limites `.max()` em texto) nos agentes Relator, Evolução e Mulher; não alterados.
+
+### 07/12/2026 — Testes físicos: percentual do L1 e do L2 calculado automaticamente (ordem de Elton)
+- Os campos "VO₂ no L1/L2 em % do máximo" saíram do formulário. No lugar aparece, na hora, o % da velocidade no VO₂máx (L ÷ VO₂máx), com o texto "calculado pela velocidade, não pela frequência cardíaca"; também aparece em "Seus indicadores" quando as duas velocidades são da mesma avaliação.
+- O percentual calculado NÃO é gravado como VO₂ do limiar (é % de velocidade, dado derivado). A API segue aceitando `l1_vo2_pct`/`l2_vo2_pct` de versões antigas.
+- Só aplicativo (`PhysicalTestsScreen.tsx`, `format.ts`); teste `apps/api/test/percent-vvo2.spec.ts`; typecheck do mobile e 22 testes verdes. Não visto na tela real. PWA: Deploy; aplicativos nativos: próximo build.

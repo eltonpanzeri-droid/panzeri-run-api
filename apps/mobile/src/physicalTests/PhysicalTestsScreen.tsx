@@ -7,7 +7,7 @@ import { InfoTip } from '../InfoTip';
 import { HOW_WE_USE, REPEAT_TESTS_BODY, REPEAT_TESTS_TITLE, THREE_KM_HOW_TO, THREE_KM_SAFETY, ZONE_CARD, ZONE_HELP, ZONES_USE_CARD } from './texts';
 import {
   CONFIDENCE_LABELS, INDICATOR_LABELS, METHOD_OPTIONS, ORIGIN_LABELS, RAW_THREE_KM_TIME, brDateFromIso, buildSeries, describeRawResults, formatIndicatorValue, formatMinSec,
-  formatRange, formatSpeed, isoFromBrDate, maskBrDate, methodLabel, nextDueText, paceLabelFromKmh, parseDecimal, parseMinSec, parseMinSecParts, todayBrDate, xPositions,
+  formatRange, formatSpeed, isoFromBrDate, maskBrDate, methodLabel, nextDueText, paceLabelFromKmh, parseDecimal, parseMinSec, parseMinSecParts, percentLabel, percentOfVvo2FromText, percentOfVvo2Kmh, todayBrDate, xPositions,
   type HistoryRow, type SpeedUnit,
 } from './format';
 
@@ -220,8 +220,8 @@ function ExternalForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; toke
     };
     num('vo2max', 'VO₂máx', 'vo2max'); num('hrmax', 'FC máxima', 'hrmax_bpm');
     speed('vvo2', 'Velocidade no VO₂máx', 'vvo2max_kmh', 'vvo2max_pace_seconds');
-    speed('l2speed', 'Velocidade no L2', 'l2_speed_kmh', 'l2_pace_seconds'); num('l2hr', 'FC no L2', 'l2_hr_bpm'); num('l2vo2', 'VO₂ no L2', 'l2_vo2'); num('l2vo2pct', 'VO₂ no L2 (% do máximo)', 'l2_vo2_pct');
-    speed('l1speed', 'Velocidade no L1', 'l1_speed_kmh', 'l1_pace_seconds'); num('l1hr', 'FC no L1', 'l1_hr_bpm'); num('l1vo2', 'VO₂ no L1', 'l1_vo2'); num('l1vo2pct', 'VO₂ no L1 (% do máximo)', 'l1_vo2_pct');
+    speed('l2speed', 'Velocidade no L2', 'l2_speed_kmh', 'l2_pace_seconds'); num('l2hr', 'FC no L2', 'l2_hr_bpm'); num('l2vo2', 'VO₂ no L2', 'l2_vo2');
+    speed('l1speed', 'Velocidade no L1', 'l1_speed_kmh', 'l1_pace_seconds'); num('l1hr', 'FC no L1', 'l1_hr_bpm'); num('l1vo2', 'VO₂ no L1', 'l1_vo2');
     if (method === 'three_km' || method === 'five_km') { const t = timeFromText('time'); if (f.time?.trim() && t === null) problems.push('Tempo: use o formato min:seg, por exemplo 25:40.'); else if (t !== null) results.totalSeconds = t; }
     if (method === 'cooper_12min') num('distance', 'Distância', 'distanceMeters');
     if (!method) problems.push('Escolha o método da avaliação ou "Não sei informar".');
@@ -239,6 +239,21 @@ function ExternalForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; toke
   const field = (id: string, label: string, placeholder?: string) => (
     <View key={id} style={styles.fieldWide}><Text style={styles.hint}>{label}</Text><TextInput placeholderTextColor={PLACEHOLDER} style={styles.input} value={f[id] ?? ''} onChangeText={(v) => set(id, v)} placeholder={placeholder} keyboardType="numbers-and-punctuation" accessibilityLabel={label} /></View>
   );
+
+  // % calculado na hora, so pela velocidade; nao e' campo e nao e' enviado como VO₂.
+  const percentBox = (id: 'l1speed' | 'l2speed', level: 'L1' | 'L2') => {
+    const r = percentOfVvo2FromText(f[id] ?? '', f.vvo2 ?? '', unit);
+    return (
+      <View style={styles.refBox}>
+        {r ? (
+          <>
+            <Text style={styles.refText}>{level}: {percentLabel(r.percent)} da velocidade no VO₂máx</Text>
+            <Text style={styles.hint}>Calculado pela velocidade ({formatSpeed(r.levelKmh, unit)} em relação a {formatSpeed(r.vvo2Kmh, unit)}), não pela frequência cardíaca.</Text>
+          </>
+        ) : <Text style={styles.hint}>O percentual do {level} aparece aqui, calculado pela velocidade, quando a velocidade no VO₂máx e a do {level} estiverem preenchidas.</Text>}
+      </View>
+    );
+  };
 
   return (
     <View style={styles.wrap}>
@@ -265,9 +280,9 @@ function ExternalForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; toke
       {field('vvo2', `Velocidade no VO₂máx (${speedHint})`)}
       {field('hrmax', "Frequência cardíaca máxima (bpm)", "Ex.: 188")}
       <Text style={styles.label}>Limiar 2 (L2)</Text>
-      {field('l2speed', `Velocidade no L2 (${speedHint})`)}{field('l2hr', "Frequência cardíaca no L2 (bpm)")}{field('l2vo2', "VO₂ no L2 (ml/kg/min), se disponível")}{field('l2vo2pct', "ou VO₂ no L2 em % do máximo, como no laudo (ex.: 88)")}
+      {field('l2speed', `Velocidade no L2 (${speedHint})`)}{percentBox('l2speed', 'L2')}{field('l2hr', "Frequência cardíaca no L2 (bpm)")}{field('l2vo2', "VO₂ no L2 (ml/kg/min), se disponível")}
       <Text style={styles.label}>Limiar 1 (L1)</Text>
-      {field('l1speed', `Velocidade no L1 (${speedHint})`)}{field('l1hr', "Frequência cardíaca no L1 (bpm)")}{field('l1vo2', "VO₂ no L1 (ml/kg/min), se disponível")}{field('l1vo2pct', "ou VO₂ no L1 em % do máximo, como no laudo (ex.: 53)")}
+      {field('l1speed', `Velocidade no L1 (${speedHint})`)}{percentBox('l1speed', 'L1')}{field('l1hr', "Frequência cardíaca no L1 (bpm)")}{field('l1vo2', "VO₂ no L1 (ml/kg/min), se disponível")}
 
       {errors.map((e) => <Text key={e} style={styles.problem}>{e}</Text>)}
       <Pressable style={[styles.primary, saving && styles.disabled]} disabled={saving} onPress={() => void submit()} accessibilityRole="button"><Text style={styles.primaryText}>{saving ? 'Salvando...' : 'Salvar avaliação'}</Text></Pressable>
@@ -298,6 +313,7 @@ function Results({ profile, loading, unit, setUnit, onBack, onEvolution, onHow }
               <Text style={styles.value}>{formatIndicatorValue(i.key, i.value, unit)}</Text>
               {INDICATOR_LABELS[i.key]?.kind === 'speed' ? <Text style={styles.hint}>{unit === 'pace' ? formatSpeed(i.value, 'kmh') : paceLabelFromKmh(i.value)}</Text> : null}
               {formatRange(i.key, i.rangeLow, i.rangeHigh, unit) ? <Text style={styles.hint}>Faixa de variação típica: {formatRange(i.key, i.rangeLow, i.rangeHigh, unit)}</Text> : null}
+              {percentText(i, profile.indicators)}
               <Text style={styles.note}>{ORIGIN_LABELS[i.origin] ?? i.origin} | {CONFIDENCE_LABELS[i.confidence] ?? i.confidence}{i.from.fromReference ? '' : ` | de ${methodLabel(i.from.method)}, ${brDateFromIso(i.from.performedAt)}`}</Text>
             </View>
           ))}
@@ -338,6 +354,14 @@ function Results({ profile, loading, unit, setUnit, onBack, onEvolution, onHow }
       <Pressable onPress={onHow} accessibilityRole="button"><Text style={styles.link}>Como utilizamos os resultados dos testes?</Text></Pressable>
     </View>
   );
+}
+
+// % do L1/L2 sobre a velocidade no VO₂máx, so quando os dois vem da mesma avaliacao.
+function percentText(indicator: Indicator, all: Indicator[]) {
+  if (indicator.key !== 'l1_speed_kmh' && indicator.key !== 'l2_speed_kmh') return null;
+  const vvo2 = all.find((i) => i.key === 'vvo2max_kmh' && i.from.assessmentId === indicator.from.assessmentId);
+  const percent = vvo2 ? percentOfVvo2Kmh(indicator.value, vvo2.value) : null;
+  return percent === null ? null : <Text style={styles.hint}>{percentLabel(percent)} da velocidade no VO₂máx (calculado pela velocidade, não pela frequência cardíaca).</Text>;
 }
 
 // Card das zonas: uma faixa colorida por zona com a velocidade (ritmo ou km/h, conforme a escolha do aluno); a explicação breve abre ao tocar.
