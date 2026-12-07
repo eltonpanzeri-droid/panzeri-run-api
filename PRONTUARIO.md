@@ -4919,3 +4919,9 @@ Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ain
 - Verificado: typecheck do mobile; no Edge sem janela, o cartão virou PNG de verdade (8 KB, assinatura PNG) e chegou como arquivo à folha de compartilhar. NÃO verificado: Safari do iPhone real (exige gesto do toque; mitigado com preparo antecipado), cartão com mapa/foto na web.
 - Publicar: Deploy do serviço do PWA; fechar e reabrir (ou reinstalar) o ícone.
 - 06/12/2026 (3º ajuste): cartão "sem fundo" saía com fundo branco no PWA (html2canvas usa branco por padrão). `captureWeb.web.ts` agora chama o html2canvas direto com `backgroundColor: null`; `metro.config.js` aponta `html2canvas` para a cópia que vem junto do react-native-view-shot (vale com pnpm e com o `npm install` do Dockerfile do PWA). Verificado: no Edge o canto do PNG ficou com transparência 0 e o texto manteve; `expo export --platform web` compilou. Lembrete: o aplicativo do iPhone na App Store (nativo) só recebe estas mudanças num novo build; o PWA recebe com o Deploy.
+
+### 07/12/2026 — Geração do programa de Roberta Kemp falhou por rótulo longo (alerta no Telegram)
+- Causa: `stimulusLabel` tinha limite de 40 caracteres no formato da resposta da IA; passar disso recusava a semana inteira (mesma classe de 28/07, 16/08, 04/09 e 22/11).
+- Correção (só API): removidos os limites de texto de `stimulusLabel`, `recoveryLabel`, `title` e `durationJustification`; o rótulo do trecho é cortado em palavra inteira em 40 caracteres (`training-plans/step-label.ts`). Teste `test/step-label.spec.ts`; typecheck e 8 suítes (74 testes) de prescrição verdes. Sem revisão independente.
+- Pendente: Push + Deploy da API e depois gerar o programa de Roberta pelo painel.
+- Mesma classe ainda existe (limites `.max()` em texto) nos agentes Relator, Evolução e Mulher; não alterados.

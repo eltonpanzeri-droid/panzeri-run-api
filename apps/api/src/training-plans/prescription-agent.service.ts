@@ -98,13 +98,14 @@ const AiIntervalPartSchema = z.object({
   // Rotulo curto do que esse trecho e de verdade pro aluno (ex: "Correr forte", "Trotar",
   // "Caminhar", "Correr") — cobre tanto um estimulo forte/recuperacao quanto uma alternancia
   // caminhada/corrida, sem precisar de dois tipos de bloco separados.
-  stimulusLabel: z.string().min(1).max(40),
+  // 07/12/2026 (caso Roberta): sem .max() — um rotulo longo derrubava a semana inteira. O tamanho e' cortado em codigo (shortStepLabel).
+  stimulusLabel: z.string().min(1).describe('Rotulo curto, ate 40 caracteres.'),
   stimulusStepKm: z.number().min(0.02).max(5),
   // 18/11/2026 (Elton, caso Juliana/Garmin): todo ritmo e' prescrito em FAIXA (min < max), que e' o que o aluno ve e o que o relogio recebe. O campo antigo (stimulusPaceSecondsPerKm) fica como o PONTO CENTRAL da faixa.
   stimulusPaceSecondsPerKm: z.number().int().min(120).max(1200),
   stimulusPaceSecondsPerKmMin: z.number().int().min(100).max(1500).describe('Ritmo MAIS RAPIDO da faixa do estimulo, em segundos por km. Sempre MENOR que o Max.'),
   stimulusPaceSecondsPerKmMax: z.number().int().min(100).max(1500).describe('Ritmo MAIS LENTO da faixa do estimulo, em segundos por km. Sempre MAIOR que o Min, nunca igual.'),
-  recoveryLabel: z.string().min(1).max(40),
+  recoveryLabel: z.string().min(1).describe('Rotulo curto, ate 40 caracteres.'),
   recoveryStepKm: z.number().min(0.02).max(3),
   recoveryPaceSecondsPerKm: z.number().int().min(150).max(1200),
   recoveryPaceSecondsPerKmMin: z.number().int().min(100).max(1500).describe('Ritmo MAIS RAPIDO da faixa da recuperacao, em segundos por km. Sempre MENOR que o Max.'),
@@ -143,7 +144,7 @@ const AiSessionSchema = z.object({
   // mostrado ao aluno/treinador e sempre fixedModalityTitle(modality), decidido em codigo (ver
   // training-plans.service.ts) — rejeitar a resposta inteira por um campo que e descartado depois
   // e o mesmo erro ja corrigido pra "notes" em 16/08 (ver comentario abaixo), so que pra title.
-  title: z.string().max(120),
+  title: z.string(), // sem .max(): o titulo e' descartado depois
   // 04/09, mesmo incidente: min baixado de 10 pra 1 — um valor absurdamente baixo agora e' aceito
   // e corrigido em codigo (ver o Math.max ao montar `result` abaixo) em vez de derrubar a semana
   // inteira. Nunca aconteceu de precisar rejeitar a resposta toda por isso ate hoje ser pior que
@@ -173,7 +174,7 @@ const AiSessionSchema = z.object({
   // Preenchido quando durationMin ultrapassa o tempo normal disponivel para este weekday
   // especifico — cite a diretriz que autoriza isso para ESTE dia. Null/vazio quando a duracao
   // esta dentro do normal do dia.
-  durationJustification: z.string().max(300).nullable(),
+  durationJustification: z.string().nullable(),
   reasoning: AiReasoningSchema.nullable(),
 });
 
@@ -189,7 +190,7 @@ export const AiStrengthSessionSchema = z.object({
   modality: z.enum(['forca', 'fortalecimento_corredores']),
   // 04/09: sem .min(1), mesmo motivo do AiSessionSchema acima — title de forca tambem e descartado
   // e substituido por fixedModalityTitle(modality) em codigo, nunca exibido de verdade.
-  title: z.string().max(120),
+  title: z.string(), // sem .max(): o titulo e' descartado depois
   exerciseIds: z.array(z.string().min(1).max(60)).min(3).max(10),
   sets: z.number().int().min(2).max(5),
   reps: z.string().min(1),

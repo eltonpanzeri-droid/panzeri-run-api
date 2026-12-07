@@ -66,6 +66,7 @@ import { STUDENT_REPORT_SOURCE_TYPES } from '../reporter/report-timeline.constan
 import { EXTRA_ANSWER_LINK_PREFIX, SessionExecutionLinkService, WeekReconciliation, localCalendarDate } from '../activity-execution/session-execution-link.service';
 import { ShoesService } from '../shoes/shoes.service';
 import { describeSessionShape, formatDirectiveForAgent, formatRecordedSession } from './agent-context-format';
+import { shortStepLabel } from './step-label';
 
 interface SessionTemplate {
   title: string;
@@ -3272,7 +3273,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
     const minimumSeconds = Math.round(distanceKm * fast);
     const maximumSeconds = Math.round(distanceKm * slow);
     return {
-      label,
+      label: shortStepLabel(label),
       durationMin: Math.round(((minimumSeconds + maximumSeconds) / 2) / 60),
       durationMinLower: minimumSeconds,
       durationMinUpper: maximumSeconds,
