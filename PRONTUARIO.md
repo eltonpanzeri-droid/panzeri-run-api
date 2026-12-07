@@ -4930,3 +4930,10 @@ Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ain
 - Os campos "VO₂ no L1/L2 em % do máximo" saíram do formulário. No lugar aparece, na hora, o % da velocidade no VO₂máx (L ÷ VO₂máx), com o texto "calculado pela velocidade, não pela frequência cardíaca"; também aparece em "Seus indicadores" quando as duas velocidades são da mesma avaliação.
 - O percentual calculado NÃO é gravado como VO₂ do limiar (é % de velocidade, dado derivado). A API segue aceitando `l1_vo2_pct`/`l2_vo2_pct` de versões antigas.
 - Só aplicativo (`PhysicalTestsScreen.tsx`, `format.ts`); teste `apps/api/test/percent-vvo2.spec.ts`; typecheck do mobile e 22 testes verdes. Não visto na tela real. PWA: Deploy; aplicativos nativos: próximo build.
+
+### 07/12/2026 — Semana de Lorena (Cod. 70) entregue sem a corrida de quinta e a de sábado
+- Fato (tela "O que a IA recebeu"): a justificativa e a orientação da semana citam tiros na quinta e longão de 14,5 km no sábado, mas a resposta só trouxe a corrida de terça e uma "corrida de 0,1 km" na quarta (descartada: dia sem corrida na rotina). Não foi descanso por dor.
+- Antes: dia de corrida faltando só gerava aviso (força/fortalecimento já eram pedidos de novo).
+- Correção (só API): cada dia de corrida da rotina que faltar é pedido de novo, só ele, com a justificativa e a orientação da semana (`repairRunSessions`). Não repõe com diretriz do treinador ativa, corrida retirada por dor, dia de prova ou dia anterior a "gerar a partir de". Falha na reposição não derruba a semana (segue o aviso). Custo: uma chamada pequena a mais por dia faltante.
+- Teste `apps/api/test/run-day-repair.spec.ts`. Sem revisão independente; não testado com a IA real.
+- Pendente: Push + Deploy da API; refazer a semana de Lorena (a orientação que ela lê hoje promete treinos que não existem).

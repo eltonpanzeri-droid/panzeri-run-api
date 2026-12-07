@@ -329,6 +329,8 @@ export interface RunSessionParams {
   // 26/11/2026: quando presentes, o dia e decidido pelo MESMO agente da semana (ver proposeRunSession): entrada completa da semana restrita a este dia.
   weeklyInput?: MethodologyInput;
   weekday?: number;
+  // 07/12/2026: so' no reparo de um dia que faltou na resposta da semana — o que a propria semana ja declarou, para o dia reposto seguir o mesmo raciocinio.
+  weekContext?: Record<string, unknown>;
 }
 
 export interface PaceEvidence {
@@ -515,6 +517,7 @@ export class PrescriptionAgentService {
         eventosDoProntuarioAindaNaoCondensados: params.pendingProfileEvents ?? [],
         lacunasDeContexto: params.contextGaps ?? [],
         analiseTecnicaDoAnalistaDeTreinos: params.trainingAnalysis ?? null,
+        ...(params.weekContext ? { diaQueFaltouNaRespostaDaSemana: params.weekContext } : {}),
       },
     );
   }
@@ -679,7 +682,17 @@ export class PrescriptionAgentService {
       // mais rejeicao por estrutura malformada — o discriminatedUnion do Zod ja garante que cada
       // parte veio numa das duas formas validas (nunca as duas juntas, nunca nenhuma), entao nao
       // ha mais nada pra "sessao inteira mal formada" rejeitar aqui.
-      const validated = this.validateSessions(parsed.sessions, runSlots, raceCoveredWeekdays(input.targetRaces, input.weekDates));
+      const raceWeekdays = raceCoveredWeekdays(input.targetRaces, input.weekDates);
+      let validated = this.validateSessions(parsed.sessions, runSlots, raceWeekdays);
+      // 07/12/2026 (caso Lorena): a IA descreveu os treinos de quinta e sabado na justificativa e nao os escreveu. Dia de corrida da rotina que faltou e' pedido de novo, so' ele.
+      // Nao repoe quando a ausencia pode ser decisao legitima: diretriz do treinador, retirada da corrida por dor, ou dia anterior a "gerar a partir de".
+      const missingRunSlots = removeRunning || input.studentDirectives?.length
+        ? []
+        : requiredStrengthSlots(runSlots.filter((slot) => validated.missingRunWeekdays.includes(slot.weekday)), input.weekDates, input.generateFrom);
+      if (missingRunSlots.length) {
+        const repairedRuns = await this.repairRunSessions(input, evidence, missingRunSlots, parsed, trace);
+        if (repairedRuns.length) validated = this.validateSessions([...parsed.sessions, ...repairedRuns], runSlots, raceWeekdays);
+      }
       const sessions = validated.sessions;
 
       // Dias de forca anteriores a "gerar a partir de" (aluna escolheu "Nao, a partir de amanha") foram PULADOS por instrucao: nao sao exigidos nem reparados (caso Andreia, 09/11/2026).
@@ -862,6 +875,52 @@ export class PrescriptionAgentService {
       return null;
     }
     return repaired as StrengthSessionDecision[];
+  }
+
+  // Um dia de corrida por vez, em ordem (o seguinte ve o anterior). Uma falha aqui nunca derruba a semana: o dia segue faltando e o treinador e' avisado como antes.
+  private async repairRunSessions(
+    input: MethodologyInput,
+    evidence: PaceEvidence,
+    slots: RunSlot[],
+    week: { sessions: z.infer<typeof AiSessionSchema>[]; rationale: string[]; recommendation: string },
+    trace?: AgentCallTrace[],
+  ): Promise<z.infer<typeof AiSessionSchema>[]> {
+    const repaired: z.infer<typeof AiSessionSchema>[] = [];
+    const routineRunDays = new Set(computeRunSlots(input.availability).map((slot) => slot.weekday)); // corrida devolvida fora da rotina nao serve de referencia
+    this.logger.warn(`${slots.length} dia(s) de corrida da rotina sem sessao — pedindo cada um de novo: [${slots.map((slot) => slot.weekday).join(',')}].`);
+    for (const slot of slots) {
+      const result = await this.attemptRunSessionDecision({
+        durationMin: slot.durationMin,
+        evidence,
+        studentDirectives: input.studentDirectives ?? [],
+        activeObservations: input.activeObservations ?? [],
+        painTier: input.painTier ?? (hasSafetyConcern(input.answers) ? 'reduced' : 'normal'),
+        painReason: input.painReason ?? null,
+        answers: input.answers,
+        studentProfileSummary: input.studentProfileSummary,
+        studentReports: input.studentReports,
+        pendingStudentReports: input.pendingStudentReports,
+        pendingProfileEvents: input.pendingProfileEvents,
+        contextGaps: input.contextGaps,
+        trainingAnalysis: input.trainingAnalysis,
+        physiologicalReference: input.physiologicalReference,
+        weekContext: {
+          instrucao: 'A resposta da semana nao trouxe o treino deste dia. Prescreva-o de acordo com o que a semana ja declarou abaixo para este dia e em coerencia com as outras corridas.',
+          dia: WEEKDAY_PT_FULL[slot.weekday],
+          justificativaDaSemana: week.rationale,
+          orientacaoDaSemana: week.recommendation,
+          outrasCorridasDaSemana: [...week.sessions, ...repaired]
+            .filter((session) => routineRunDays.has(session.weekday))
+            .map((session) => ({ dia: WEEKDAY_PT_FULL[session.weekday], partes: session.parts })),
+        },
+      }, trace);
+      if (!result) {
+        this.logger.warn(`Nao foi possivel repor a corrida do dia ${slot.weekday}.`);
+        continue;
+      }
+      repaired.push({ weekday: slot.weekday, title: 'Corrida', durationMin: slot.durationMin, parts: result.parts, notes: '', durationJustification: null, reasoning: null });
+    }
+    return repaired;
   }
 
   // Garante que a IA so use exercicios reais do catalogo aprovado (nomes/descricoes/videos ja
