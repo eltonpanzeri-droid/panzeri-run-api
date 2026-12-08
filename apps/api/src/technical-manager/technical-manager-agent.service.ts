@@ -12,6 +12,7 @@ import { StudentProfileService, ProfileEventCode } from '../training-plans/stude
 import { AI_MODELS, cacheControlFor, cacheTtlLabel } from '../common/ai-models.config';
 import { logAiUsage } from '../common/ai-usage-logger';
 import { OperationalReferenceService } from '../physiology/operational-reference.service';
+import { LATEST_TEST_ORDER, testDate } from '../fitness-tests/performance-calculations';
 
 const MAX_TOOL_ITERATIONS = 6;
 const HISTORY_LIMIT = 40;
@@ -317,7 +318,7 @@ export class TechnicalManagerAgentService {
     const [user, onboarding, tests, directives, activePlan, weeklyAvailability, physiologicalReference] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: studentId }, include: { preferences: true, healthProfile: true } }),
       this.prisma.onboardingInterview.findUnique({ where: { userId: studentId }, select: { answers: true } }),
-      this.prisma.fitnessTest.findMany({ where: { userId: studentId, testType: '3km' }, orderBy: { createdAt: 'desc' }, take: 5 }),
+      this.prisma.fitnessTest.findMany({ where: { userId: studentId, testType: '3km' }, orderBy: LATEST_TEST_ORDER, take: 5 }),
       this.prisma.studentDirective.findMany({ where: { userId: studentId, active: true, OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }] }, orderBy: { createdAt: 'desc' } }),
       this.prisma.trainingPlan.findFirst({
         where: { userId: studentId, status: 'active' },
@@ -348,7 +349,7 @@ export class TechnicalManagerAgentService {
       // Fonte dos indicadores fisiologicos: a referencia operacional abaixo (nao a coluna antiga de VO2 do teste). Aqui ficam so os resultados ORIGINAIS dos 3 km.
       referenciaFisiologicaOperacional: physiologicalReference,
       historicoTestes3km: tests.map((test) => ({
-        data: test.createdAt.toISOString().slice(0, 10),
+        data: testDate(test).toISOString().slice(0, 10),
         paceSegundosPorKm: test.paceSecondsPerKm,
         totalSegundos: test.totalSeconds,
       })),

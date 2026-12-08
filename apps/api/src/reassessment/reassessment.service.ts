@@ -1,5 +1,5 @@
 import { OperationalReferenceService } from '../physiology/operational-reference.service';
-import { calculateThreeKmMetrics } from '../fitness-tests/performance-calculations';
+import { calculateThreeKmMetrics, LATEST_TEST_ORDER, testDate } from '../fitness-tests/performance-calculations';
 import { runWithAiScope } from '../ai-governance/ai-scope';
 import { AiDataEligibility } from '../ai-governance/ai-data-eligibility.service';
 import { neutralizePlansForAi } from '../ai-governance/ai-session-filter';
@@ -107,7 +107,7 @@ export class ReassessmentService {
         where: { userId, completedAt: { not: null }, NOT: { id: draft.id } },
         orderBy: { completedAt: 'asc' },
       }),
-      this.prisma.fitnessTest.findMany({ where: { userId, testType: '3km' }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.fitnessTest.findMany({ where: { userId, testType: '3km' }, orderBy: LATEST_TEST_ORDER }),
       this.prisma.trainingPlan.findMany({
         where: { userId },
         orderBy: { startDate: 'desc' },
@@ -171,7 +171,7 @@ export class ReassessmentService {
     );
     // O VO2 do legado e recalculado NA LEITURA pelo modelo vigente (a coluna antiga pode ter sido gravada pela equacao anterior); o tempo original e' o dado.
     const physiologicalTests = await this.physiologyReference?.evolutionInput(userId).catch(() => null) ?? null;
-    const fitnessTrajectory = physiologicalTests ? [] : buildFitnessTestTrajectory(fitnessTests.map((test) => ({ ...test, vo2maxEstimated: calculateThreeKmMetrics(test.totalSeconds).vo2maxEstimated })));
+    const fitnessTrajectory = physiologicalTests ? [] : buildFitnessTestTrajectory(fitnessTests.map((test) => ({ ...test, createdAt: testDate(test), vo2maxEstimated: calculateThreeKmMetrics(test.totalSeconds).vo2maxEstimated })));
 
     // Central Universal (Lote 1): tudo que alimenta o Agente de Evolucao (retrato do estado + historico de execucao) e' montado dentro do escopo de IA.
     const aiScope = this.aiEligibility ? await this.aiEligibility.scopeFor(userId, 'external_ai') : null;

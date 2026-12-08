@@ -115,11 +115,16 @@ describe('CoachService.variablePopulation — Populacao por variavel (secoes 1, 
 
 describe('CoachService.allFitnessTests — trajetoria completa, nunca so o ultimo (secao 7)', () => {
   it('busca todos os testes de 3km sem limite, ordenados do mais antigo pro mais recente', async () => {
-    const findMany = jest.fn().mockResolvedValue([{ id: 't1' }, { id: 't2' }, { id: 't3' }]);
+    const findMany = jest.fn().mockResolvedValue([
+      { id: 't1', totalSeconds: 900, createdAt: new Date('2026-09-01T12:00:00Z'), performedAt: null },
+      { id: 't2', totalSeconds: 880, createdAt: new Date('2026-10-01T12:00:00Z'), performedAt: null },
+      // teste antigo registrado por último: entra pela data em que foi feito
+      { id: 't3', totalSeconds: 960, createdAt: new Date('2026-12-08T12:00:00Z'), performedAt: new Date('2025-05-10T00:00:00Z') },
+    ]);
     const service = new CoachService(
       { fitnessTest: { findMany } } as never, noop(), noop(), noop(), noop(), noop(), noop(), noop(), noop(), noop(), noop(), noop(), noop(), noop());
     const result = await service.allFitnessTests('u1');
-    expect(result).toHaveLength(3);
+    expect(result.map((r) => r.id)).toEqual(['t3', 't1', 't2']);
     expect(findMany.mock.calls[0][0]).not.toHaveProperty('take');
     expect(findMany.mock.calls[0][0].orderBy).toEqual({ createdAt: 'asc' });
   });

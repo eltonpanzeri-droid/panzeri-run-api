@@ -87,6 +87,28 @@ export function buildAgentView(row: ReferenceRow, adjustments: ReferenceRow[], n
   };
 }
 
+// Qual versão vale AGORA (08/12/2026). Um ajuste (treinos ou treinador) só perde a validade para um teste FEITO depois do teste em que ele se
+// baseou: registrar um teste antigo gera nova versão "tests", mas não apaga o ajuste. `rows` vem da versão mais nova para a mais antiga. Nada é regravado.
+export function effectiveReference<T extends ReferenceRow>(rows: T[]): { current: T | null; adjustments: T[] } {
+  const tests = rows.find((r) => r.source === 'tests') ?? null;
+  const testDay = tests?.payload.reference?.performedAt ?? '';
+  const adjustments = rows.filter((r) => r.source !== 'tests' && (!tests || r.version > tests.version || (r.payload.reference?.performedAt ?? '') >= testDay));
+  const adjustment = adjustments[0] ?? null;
+  if (!adjustment) return { current: tests ?? rows[0] ?? null, adjustments };
+  if (!tests || adjustment.version > tests.version) return { current: adjustment, adjustments };
+  // Teste registrado depois do ajuste, mas não mais novo que o teste em que ele se baseou: valores do teste, com os pontos ajustados pelos treinos por cima.
+  const adjusted = new Map(adjustment.payload.indicators.filter((i) => i.origin === 'adjusted').map((i) => [i.key, i]));
+  const indicators = tests.payload.indicators.map((i) => adjusted.get(i.key) ?? i);
+  for (const [key, value] of adjusted) if (!indicators.some((i) => i.key === key)) indicators.push(value);
+  const v = (key: string) => indicators.find((i) => i.key === key)?.value ?? null;
+  const ordered = (a: string, b: string) => v(a) == null || v(b) == null || v(a)! < v(b)!;
+  const possible = ordered('l1_speed_kmh', 'l2_speed_kmh') && ordered('l2_speed_kmh', 'vvo2max_kmh') && ordered('l1_hr_bpm', 'l2_hr_bpm') && ordered('l2_hr_bpm', 'hrmax_bpm');
+  if (!possible) return { current: tests, adjustments: [] };
+  const l1 = v('l1_speed_kmh'), l2 = v('l2_speed_kmh'), top = v('vvo2max_kmh');
+  const zones = l1 != null && l2 != null && top != null ? zonesFrom({ l1, l2, vvo2: top, l1Hr: v('l1_hr_bpm'), l2Hr: v('l2_hr_bpm'), hrMax: v('hrmax_bpm') }) : tests.payload.zones;
+  return { current: { ...adjustment, payload: { ...tests.payload, indicators, zones, adjustment: adjustment.payload.adjustment } }, adjustments };
+}
+
 // ---- validação de proposta de ajuste ----
 export interface AdjustmentProposal {
   indicadores: Array<{ chave: string; novoValor: number }>;

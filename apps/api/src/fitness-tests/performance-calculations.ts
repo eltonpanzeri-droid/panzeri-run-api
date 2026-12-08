@@ -27,3 +27,8 @@ function round(value: number, precision: number) {
   const factor = 10 ** precision;
   return Math.round(value * factor) / factor;
 }
+
+// "Mais recente" é pela data em que o teste foi FEITO, nunca pela de cadastro (08/12/2026): o aluno pode registrar testes antigos.
+export const LATEST_TEST_ORDER: Array<{ performedAt: { sort: 'desc'; nulls: 'last' } } | { createdAt: 'desc' }> = [{ performedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }];
+// Meio-dia UTC para a data não voltar um dia quando exibida no horário de Brasília.
+export const testDate = (test: { performedAt?: Date | null; createdAt: Date }) => (test.performedAt ? new Date(test.performedAt.getTime() + 12 * 3_600_000) : test.createdAt);

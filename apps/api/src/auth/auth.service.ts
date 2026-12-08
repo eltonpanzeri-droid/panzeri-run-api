@@ -18,6 +18,7 @@ import { EmailService } from '../messaging/email.service';
 import { ResetPasswordWithCodeDto } from './dto/reset-password-code.dto';
 import { TelegramService, formatStudentCode } from '../billing/telegram.service';
 import { isValidCpf, normalizeBrPhone, onlyDigits } from '../common/short-signup';
+import { LATEST_TEST_ORDER } from '../fitness-tests/performance-calculations';
 
 const RESET_CODE_TTL_MS = 15 * 60 * 1000;
 const RESET_CODE_MAX_ATTEMPTS = 5;
@@ -184,7 +185,7 @@ export class AuthService {
         },
         tests: {
           where: { testType: '3km' },
-          orderBy: { createdAt: 'desc' },
+          orderBy: LATEST_TEST_ORDER,
           take: 1,
         },
       },

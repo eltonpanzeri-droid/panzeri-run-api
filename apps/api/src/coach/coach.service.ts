@@ -1,4 +1,4 @@
-import { calculateThreeKmMetrics } from '../fitness-tests/performance-calculations';
+import { calculateThreeKmMetrics, LATEST_TEST_ORDER, testDate } from '../fitness-tests/performance-calculations';
 ﻿import { completedMetrics, objectiveExecutionOf } from './objective-execution';
 import { requestZeppWorkoutSync } from '../zepp/zepp-workout-trigger';
 import { ActivityDetailService } from '../activity-execution/activity-detail.service';
@@ -465,10 +465,12 @@ export class CoachService {
     const tests = await this.prisma.fitnessTest.findMany({
       where: { userId: studentId, testType: '3km' },
       orderBy: { createdAt: 'asc' },
-      select: { id: true, testType: true, totalSeconds: true, paceSecondsPerKm: true, vo2maxEstimated: true, environment: true, createdAt: true },
+      select: { id: true, testType: true, totalSeconds: true, paceSecondsPerKm: true, vo2maxEstimated: true, environment: true, createdAt: true, performedAt: true },
     });
     // Mesmo modelo em toda leitura (Daniels e Gilbert): o painel nunca mostra a equacao anterior, mesmo antes do recalculo definitivo dos registros.
-    return tests.map((test) => ({ ...test, vo2maxEstimated: calculateThreeKmMetrics(test.totalSeconds).vo2maxEstimated }));
+    return tests
+      .map((test) => ({ ...test, createdAt: testDate(test), vo2maxEstimated: calculateThreeKmMetrics(test.totalSeconds).vo2maxEstimated }))
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   }
 
   // Passo 5 (continuacao) — "Populacao por variavel": mesma matematica do individual
@@ -1178,7 +1180,7 @@ export class CoachService {
         preferences: true,
         tests: {
           where: { testType: '3km' },
-          orderBy: { createdAt: 'desc' },
+          orderBy: LATEST_TEST_ORDER,
           take: 1,
         },
         // startDate: weekStart e essencial aqui (mesmo bug corrigido em TrainingPlansService.current()
@@ -1733,7 +1735,7 @@ export class CoachService {
         availability: { orderBy: { weekday: 'asc' } },
         tests: {
           where: { testType: '3km' },
-          orderBy: { createdAt: 'desc' },
+          orderBy: LATEST_TEST_ORDER,
           take: 3,
         },
         plans: {
@@ -1849,7 +1851,7 @@ export class CoachService {
         modalityDurations: day.modalityDurations,
       })),
       tests: student.tests.map((test: any) => ({
-        date: test.createdAt.toISOString(),
+        date: testDate(test).toISOString(),
         totalSeconds: test.totalSeconds,
         pace: formatPace(test.paceSecondsPerKm),
         vo2max: calculateThreeKmMetrics(test.totalSeconds).vo2maxEstimated,

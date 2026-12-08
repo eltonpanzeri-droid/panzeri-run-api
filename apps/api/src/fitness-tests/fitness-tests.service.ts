@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateThreeKmTestDto } from './dto/create-three-km-test.dto';
 import { PhysiologyService } from '../physiology/physiology.service';
-import { formatPace } from './performance-calculations';
+import { formatPace, LATEST_TEST_ORDER } from './performance-calculations';
 
 @Injectable()
 export class FitnessTestsService {
@@ -21,7 +21,7 @@ export class FitnessTestsService {
   async list(userId: string) {
     const tests = await this.prisma.fitnessTest.findMany({
       where: { userId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: LATEST_TEST_ORDER,
     });
 
     return tests.map((test) => ({

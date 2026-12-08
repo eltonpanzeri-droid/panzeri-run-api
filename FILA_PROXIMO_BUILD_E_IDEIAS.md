@@ -18,6 +18,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Tabela por teste (VO₂máx, L2/PCR, L1), zonas, margem de 2% no pace, ajuste dos treinos como nova tabela e no gráfico (f989d22). Precisa do Deploy da API antes.
 - Campo de peso no registro do teste e aviso de menor precisão do 3 km (f989d22).
 - Percentual do L1 e do L2 calculado pela velocidade (b2c3022).
+- Aviso junto ao campo de data: pode registrar testes antigos (08/12). Precisa do Deploy da API antes.
 
 **Compartilhar**
 - Um único botão por treino, abrindo o cartão certo; esteira e treino sem GPS também abrem (1467ec8).

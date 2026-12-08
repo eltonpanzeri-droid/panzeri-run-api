@@ -1,11 +1,12 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { confidenceFor, REPORTED_RESULTS_LIMITATION, withCurrentZones, type ReferencePayload } from './operational-reference';
+import { confidenceFor, effectiveReference, REPORTED_RESULTS_LIMITATION, withCurrentZones, type ReferencePayload } from './operational-reference';
 import { ageOn, estimateFromPerformance, estimateThresholdsAndZones, formatPaceSeconds, kmhToPaceSeconds, MODEL_VERSION, normalizeSex, resolveHrMax, zonesFrom, type Indicator, type Origin } from './physiology-models';
 import { ASSESSMENT_METHODS, INDICATOR_UNITS, METHOD_LABELS, normalizeExternalResults, parsePerformedAt, type CanonicalKey, type ExternalResultsInput } from './physiology-input';
 import { composeIndicators, nextReassessmentDue, selectReference } from './reference-selection';
 import { buildRows, buildZonesFromValues, THREE_KM_PRECISION_NOTE, type ReferenceTable } from './reference-tables';
+import { LATEST_TEST_ORDER } from '../fitness-tests/performance-calculations';
 
 // Testes físicos, Lote 2 (30/10/2026). Três camadas separadas:
 //  1) PhysiologicalAssessment.rawResults (e FitnessTest.totalSeconds/FC/notes): o que foi informado, nunca recalculado;
@@ -197,11 +198,11 @@ export class PhysiologyService {
   async profile(userId: string) {
     const built = await this.buildProfile(this.prisma, userId);
     const assessments = await this.prisma.physiologicalAssessment.findMany({ where: { userId }, orderBy: [{ performedAt: 'desc' }, { createdAt: 'desc' }], select: { id: true, method: true, methodLabel: true, performedAt: true, source: true, rawResults: true, createdAt: true } });
-    const operational = await this.prisma.operationalReference.findFirst({ where: { userId }, orderBy: { version: 'desc' }, select: { version: true, source: true, justification: true, createdAt: true, payload: true } });
+    const operational = (await this.effective(userId))?.row ?? null;
     return {
       ...(built?.profile ?? { reference: null, indicators: [], zones: null, limitations: [], modelVersion: MODEL_VERSION, nextReassessmentDueAt: null }),
       assessments: assessments.map((a) => ({ id: a.id, method: a.method, methodLabel: a.methodLabel ?? METHOD_LABELS[a.method] ?? a.method, performedAt: dateKey(a.performedAt), source: a.source, rawResults: a.rawResults, createdAt: a.createdAt })),
-      operationalReference: operational ? { ...operational, payload: withCurrentZones(operational.payload as unknown as ReferencePayload) } : operational,
+      operationalReference: operational ? { version: operational.version, source: operational.source, justification: operational.justification, createdAt: operational.createdAt, payload: withCurrentZones(operational.payload) } : null,
     };
   }
 
@@ -210,7 +211,7 @@ export class PhysiologyService {
   async coachTests(userId: string) {
     const [assessments, legacy, plan] = await Promise.all([
       this.prisma.physiologicalAssessment.findMany({ where: { userId }, orderBy: [{ performedAt: 'desc' }, { createdAt: 'desc' }] }),
-      this.prisma.fitnessTest.findMany({ where: { userId, assessment: null }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.fitnessTest.findMany({ where: { userId, assessment: null }, orderBy: LATEST_TEST_ORDER }),
       this.prisma.trainingPlan.findFirst({ where: { userId, status: 'active' }, orderBy: [{ startDate: 'desc' }, { createdAt: 'desc' }], select: { planCode: true, createdAt: true, inputSnapshot: true } }),
     ]);
     const operational = await this.prisma.operationalReference.findFirst({ where: { userId, source: 'tests' }, orderBy: { version: 'desc' }, select: { version: true } });
@@ -228,15 +229,22 @@ export class PhysiologyService {
     };
   }
 
+  // Versão vigente da referência (a mesma regra que a IA usa).
+  private async effective(userId: string) {
+    const rows = await this.prisma.operationalReference.findMany({ where: { userId }, orderBy: { version: 'desc' }, take: 50 });
+    const { current } = effectiveReference(rows.map((r) => ({ ...r, payload: r.payload as unknown as ReferencePayload })));
+    return current ? { row: current } : null;
+  }
+
   // Tabelas de referência (08/12/2026): uma por teste e uma por ajuste de referência (treinos ou treinador), da mais nova para a mais antiga.
   async tables(userId: string) {
     const [user, assessments, adjustments, latest] = await Promise.all([
       this.prisma.user.findUnique({ where: { id: userId }, select: { heightCm: true } }),
       this.prisma.physiologicalAssessment.findMany({ where: { userId, domain: 'aerobic' }, include: { indicators: true }, orderBy: [{ performedAt: 'desc' }, { createdAt: 'desc' }] }),
       this.prisma.operationalReference.findMany({ where: { userId, source: { in: ['ai_adjustment', 'coach_adjustment'] } }, orderBy: { version: 'desc' } }),
-      this.prisma.operationalReference.findFirst({ where: { userId }, orderBy: { version: 'desc' }, select: { id: true, source: true, payload: true } }),
+      this.effective(userId),
     ]);
-    const adjusted = latest && latest.source !== 'tests' ? latest.id : null;
+    const adjusted = latest && latest.row.source !== 'tests' ? latest.row.id : null;
     const referenceId = adjusted ? null : selectReference(assessments)?.reference.id ?? null;
     const fromTests: ReferenceTable[] = assessments.map((a) => ({
       id: a.id, kind: 'teste', method: a.method, title: a.methodLabel ?? METHOD_LABELS[a.method] ?? a.method, date: dateKey(a.performedAt), current: a.id === referenceId,
@@ -255,7 +263,7 @@ export class PhysiologyService {
       };
     });
     // `zones` = zonas em uso agora (as que a IA recebe), que podem combinar indicadores de mais de um teste.
-    const zones = latest ? withCurrentZones(latest.payload as unknown as ReferencePayload).zones : null;
+    const zones = latest ? withCurrentZones(latest.row.payload).zones : null;
     return { heightCm: user?.heightCm ?? null, zones, tables: [...fromAdjustments, ...fromTests].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)) };
   }
 

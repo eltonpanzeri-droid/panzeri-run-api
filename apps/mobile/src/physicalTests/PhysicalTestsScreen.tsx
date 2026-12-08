@@ -200,6 +200,7 @@ function ThreeKmForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; token
 
       <Text style={styles.label}>Data do teste</Text>
       <TextInput placeholderTextColor={PLACEHOLDER} style={styles.input} value={date} onChangeText={(v) => setDate(maskBrDate(v))} keyboardType="numeric" placeholder="DD/MM/AAAA" accessibilityLabel="Data do teste" />
+      <Text style={styles.hint}>Pode registrar testes antigos: troque a data para o dia em que o teste foi feito.</Text>
 
       <Text style={styles.label}>Seu peso no dia do teste, em kg (opcional)</Text>
       <TextInput placeholderTextColor={PLACEHOLDER} style={styles.input} value={weight} onChangeText={setWeight} keyboardType="numbers-and-punctuation" placeholder="Ex.: 62,5" accessibilityLabel="Peso no dia do teste" />
@@ -284,6 +285,7 @@ function ExternalForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; toke
 
       <Text style={styles.label}>Data da avaliação</Text>
       <TextInput placeholderTextColor={PLACEHOLDER} style={styles.input} value={date} onChangeText={(v) => setDate(maskBrDate(v))} keyboardType="numeric" placeholder="DD/MM/AAAA" accessibilityLabel="Data da avaliação" />
+      <Text style={styles.hint}>Pode registrar testes antigos: informe o dia em que a avaliação foi feita.</Text>
 
       <Text style={styles.label}>Método utilizado</Text>
       <View style={styles.chips}>{METHOD_OPTIONS.map((o) => <Chip key={o.id} label={o.label} active={method === o.id} onPress={() => setMethod(o.id)} />)}</View>

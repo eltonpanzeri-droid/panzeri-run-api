@@ -2,7 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ageOn, estimateFromPerformance, formatPaceSeconds, kmhToPaceSeconds, MODEL_VERSION, normalizeSex } from './physiology-models';
-import { buildAgentView, validateAdjustment, type AdjustmentProposal, type AgentReferenceView, type ReferencePayload, type ReferenceRow } from './operational-reference';
+import { LATEST_TEST_ORDER } from '../fitness-tests/performance-calculations';
+import { buildAgentView, effectiveReference, validateAdjustment, type AdjustmentProposal, type AgentReferenceView, type ReferencePayload, type ReferenceRow } from './operational-reference';
 
 // Camada 3 (referência operacional) vista pelos agentes de IA (Testes físicos, Lote 4, 30/10/2026).
 // Fonte única: IA de prescrição, Gerente Técnico, Agente de Evolução e resumo do atleta leem daqui, para não haver divergência entre eles.
@@ -25,18 +26,18 @@ export class OperationalReferenceService {
   // Versão vigente (qualquer origem) e versão mais recente vinda de AVALIAÇÕES; o programa guarda a segunda para avisar o treinador quando houver avaliação nova.
   async versions(userId: string): Promise<{ latest: number | null; fromTests: number | null; source: string | null }> {
     const rows = await this.rows(userId);
-    return { latest: rows[0]?.version ?? null, fromTests: rows.find((r) => r.source === 'tests')?.version ?? null, source: rows[0]?.source ?? null };
+    const { current } = effectiveReference(rows);
+    return { latest: current?.version ?? null, fromTests: rows.find((r) => r.source === 'tests')?.version ?? null, source: current?.source ?? null };
   }
 
   async getAgentView(userId: string, now: Date = new Date()): Promise<AgentReferenceView | null> {
     const rows = await this.rows(userId);
     if (rows.length > 0) {
-      const testsVersion = rows.find((r) => r.source === 'tests')?.version ?? 0;
-      const adjustments = rows.filter((r) => r.source !== 'tests' && r.version > testsVersion).slice(0, 5).reverse();
-      return buildAgentView(rows[0], adjustments, now);
+      const { current, adjustments } = effectiveReference(rows);
+      return buildAgentView(current!, adjustments.slice(0, 5).reverse(), now);
     }
     // Compatibilidade: aluno com 3 km antigo e ainda sem a estrutura nova.
-    const test = await this.prisma.fitnessTest.findFirst({ where: { userId, testType: '3km' }, orderBy: { createdAt: 'desc' } });
+    const test = await this.prisma.fitnessTest.findFirst({ where: { userId, testType: '3km' }, orderBy: LATEST_TEST_ORDER });
     if (!test) return null;
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { birthDate: true, sex: true } });
     const performedAt = test.performedAt ?? new Date(`${dateKey(brtDay(test.createdAt))}T00:00:00.000Z`);
@@ -73,10 +74,9 @@ export class OperationalReferenceService {
   async proposeAdjustment(userId: string, proposal: AdjustmentProposal, now: Date = new Date()): Promise<{ accepted: boolean; reasons: string[]; version?: number }> {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const rows = await this.rows(userId);
-      const latest = rows[0];
+      const { current: latest, adjustments } = effectiveReference(rows);
       if (!latest) return { accepted: false, reasons: ['aluno sem referencia operacional (nenhuma avaliacao registrada)'] };
-      const testsVersion = rows.find((r) => r.source === 'tests')?.version ?? 0;
-      const lastAi = rows.find((r) => r.source === 'ai_adjustment' && r.version > testsVersion);
+      const lastAi = adjustments.find((r) => r.source === 'ai_adjustment');
       const outcome = validateAdjustment(latest.payload, proposal, lastAi?.createdAt ?? null, now);
       if (!outcome.ok) return { accepted: false, reasons: outcome.reasons };
       const payload: ReferencePayload = {
@@ -86,7 +86,7 @@ export class OperationalReferenceService {
       try {
         const created = await this.prisma.operationalReference.create({
           data: {
-            userId, version: latest.version + 1, source: proposal.coachInitiated ? 'coach_adjustment' : 'ai_adjustment',
+            userId, version: rows[0].version + 1, source: proposal.coachInitiated ? 'coach_adjustment' : 'ai_adjustment',
             referenceAssessmentId: latest.payload.reference?.assessmentId ?? null, payload: payload as unknown as Prisma.InputJsonValue, justification: proposal.justificativa.trim().slice(0, 600),
           },
         });

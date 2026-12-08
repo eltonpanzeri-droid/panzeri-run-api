@@ -4972,3 +4972,10 @@ Os testes eram gravados e a referência ia à IA (`referenciaFisiologicaOperacio
 ### 08/12/2026 — Testes físicos ganharam aba própria no painel (ordem de Elton)
 
 Aba **Testes** na ficha do aluno, ao lado de Avaliação; vão chegar muitos testes no longo prazo. Só painel.
+
+### 08/12/2026 — Registrar testes antigos respeitando a data (pedido de Elton)
+
+- Defeito 1: registrar QUALQUER teste, mesmo antigo, criava nova versão "tests" e descartava o ajuste feito pelos treinos (ex.: o L1 de Elton). Agora (`effectiveReference`) o ajuste só deixa de valer quando o teste de referência é mais novo que o teste em que o ajuste se baseou.
+- Defeito 2: o "último teste de 3 km" era escolhido pela data de REGISTRO em várias leituras, inclusive o ritmo que a IA recebe. Agora vale a data em que o teste foi feito (`LATEST_TEST_ORDER`/`testDate`). Migração `20261208150000_fitness_test_performed_at` preenche a data dos registros antigos sem data.
+- Aviso na tela do Panzeri Run de que é possível registrar testes antigos (entra no PWA com o Deploy; no iPhone, no build 1.0.8).
+- Limites: não há como apagar um teste; um teste muito antigo pode preencher um indicador que falta no atual (aparece com a origem). Testes automatizados passam (`physiology-di` e 1 caso de `athlete-state-snapshot` já falhavam antes); não verificado em produção; sem revisão independente.

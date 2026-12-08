@@ -35,7 +35,7 @@ import { TRAINING_INTELLIGENCE_DATA_CUTOFF } from '../common/training-history-po
 import { classifySessions } from '../coach/training-load';
 import { MAX_SECONDARY_SOURCES } from './wearable-source';
 import { OperationalReferenceService } from '../physiology/operational-reference.service';
-import { calculateThreeKmMetrics } from '../fitness-tests/performance-calculations';
+import { calculateThreeKmMetrics, LATEST_TEST_ORDER, testDate } from '../fitness-tests/performance-calculations';
 import type { AgentReferenceView } from '../physiology/operational-reference';
 import { HR_DECOUPLING_CATEGORIES, hrDecouplingVariableId } from './hr-decoupling';
 import { buildAcuteChronicContext, buildHrDecouplingContext, type AcuteChronicContext, type HrDecouplingBandInput, type HrDecouplingContext } from './ai-recent-trend-context';
@@ -595,7 +595,7 @@ export class AthleteStateSnapshotService {
 
   private async buildPerformanceCapacityDomain(athleteId: string): Promise<PerformanceCapacityDomainState> {
     const [tests, races, reassessments] = await Promise.all([
-      this.prisma.fitnessTest.findMany({ where: { userId: athleteId }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.fitnessTest.findMany({ where: { userId: athleteId }, orderBy: LATEST_TEST_ORDER }),
       this.prisma.targetRace.findMany({ where: { userId: athleteId, status: 'em_andamento' }, orderBy: { raceDate: 'asc' } }),
       this.prisma.reassessment.count({ where: { userId: athleteId, completedAt: { not: null } } }),
     ]);
@@ -611,7 +611,7 @@ export class AthleteStateSnapshotService {
       availability,
       latestFitnessTest: latest
         ? {
-            createdAt: latest.createdAt.toISOString(),
+            createdAt: testDate(latest).toISOString(),
             testType: latest.testType,
             totalSeconds: latest.totalSeconds,
             paceSecondsPerKm: latest.paceSecondsPerKm,

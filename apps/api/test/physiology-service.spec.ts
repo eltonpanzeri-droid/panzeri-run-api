@@ -32,6 +32,7 @@ function fakeDb(users: Record<string, { birthDate: Date | null; sex: string | nu
       createMany: async ({ data }: any) => { t.ind.push(...data.map((d: any) => ({ id: id(), ...d }))); },
     },
     operationalReference: {
+      findMany: async ({ where }: any) => [...t.ref].filter((r) => match(r, where)).sort((a, b) => b.version - a.version),
       findFirst: async ({ where }: any) => [...t.ref].filter((r) => match(r, where)).sort((a, b) => b.version - a.version)[0] ?? null,
       create: async ({ data }: any) => { const row = { id: id(), createdAt: new Date(), ...data }; t.ref.push(row); return row; },
     },

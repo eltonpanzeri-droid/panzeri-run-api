@@ -67,6 +67,7 @@ import { EXTRA_ANSWER_LINK_PREFIX, SessionExecutionLinkService, WeekReconciliati
 import { ShoesService } from '../shoes/shoes.service';
 import { describeSessionShape, formatDirectiveForAgent, formatRecordedSession } from './agent-context-format';
 import { shortStepLabel } from './step-label';
+import { LATEST_TEST_ORDER, testDate } from '../fitness-tests/performance-calculations';
 
 interface SessionTemplate {
   title: string;
@@ -495,7 +496,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       }),
       this.prisma.fitnessTest.findFirst({
         where: { userId, testType: '3km' },
-        orderBy: { createdAt: 'desc' },
+        orderBy: LATEST_TEST_ORDER,
         select: { id: true },
       }),
       this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { subscriptionStatus: true } }),
@@ -592,7 +593,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       readRoutineState(this.prisma, userId),
       this.prisma.fitnessTest.findFirst({
         where: { userId, testType: '3km' },
-        orderBy: { createdAt: 'desc' },
+        orderBy: LATEST_TEST_ORDER,
         select: { id: true },
       }),
       this.prisma.onboardingInterview.findUnique({ where: { userId }, select: { completedAt: true } }),
@@ -678,7 +679,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
         orderBy: { createdAt: 'desc' },
         include: { sessions: { orderBy: { scheduledDate: 'asc' }, include: { completion: { include: { shoeUsage: true } } } } },
       }),
-      this.prisma.fitnessTest.findFirst({ where: { userId, testType: '3km' }, orderBy: { createdAt: 'desc' }, select: { id: true } }),
+      this.prisma.fitnessTest.findFirst({ where: { userId, testType: '3km' }, orderBy: LATEST_TEST_ORDER, select: { id: true } }),
       this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { subscriptionStatus: true } }),
       this.prisma.onboardingInterview.findUnique({ where: { userId }, select: { completedAt: true } }),
     ]);
@@ -898,7 +899,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       }),
       this.prisma.fitnessTest.findFirst({
         where: { userId, testType: '3km' },
-        orderBy: { createdAt: 'desc' },
+        orderBy: LATEST_TEST_ORDER,
       }),
       readRoutineState(this.prisma, userId),
       this.prisma.onboardingInterview.findUnique({ where: { userId }, select: { completedAt: true, answers: true } }),
@@ -1290,7 +1291,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
         })),
     };
     const paceEvidence: PaceEvidence = {
-      testPace: latestTest ? { secondsPerKm: latestTest.paceSecondsPerKm, daysAgo: Math.floor((Date.now() - latestTest.createdAt.getTime()) / 86400000) } : null,
+      testPace: latestTest ? { secondsPerKm: latestTest.paceSecondsPerKm, daysAgo: Math.max(0, Math.floor((Date.now() - testDate(latestTest).getTime()) / 86400000)) } : null,
       selfReportedPace: paceFallback ? { secondsPerKm: paceFallback.paceSecondsPerKm, source: paceFallback.source } : null,
     };
     await this.reportDegradedContext(userId, user.name, user.studentCode, contextGaps);
@@ -2444,7 +2445,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
 
     const [user, latestTest, onboarding, activeDirectives, activeObservations, latestReassessment] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { preferences: true } }),
-      this.prisma.fitnessTest.findFirst({ where: { userId, testType: '3km' }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.fitnessTest.findFirst({ where: { userId, testType: '3km' }, orderBy: LATEST_TEST_ORDER }),
       this.prisma.onboardingInterview.findUnique({ where: { userId }, select: { answers: true } }),
       this.prisma.studentDirective.findMany({
         where: { userId, active: true, OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }] },
@@ -2582,7 +2583,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       dayDeclared = strengthDecision.declared;
     } else {
       const paceEvidence: PaceEvidence = {
-        testPace: latestTest ? { secondsPerKm: latestTest.paceSecondsPerKm, daysAgo: Math.max(0, Math.floor((Date.now() - latestTest.createdAt.getTime()) / 86400000)) } : null,
+        testPace: latestTest ? { secondsPerKm: latestTest.paceSecondsPerKm, daysAgo: Math.max(0, Math.floor((Date.now() - testDate(latestTest).getTime()) / 86400000)) } : null,
         selfReportedPace: paceFallback ? { secondsPerKm: paceFallback.paceSecondsPerKm, source: paceFallback.source } : null,
       };
       // Decide TUDO deste dia numa unica chamada (distancia, pace, estrutura) — nunca reaproveita

@@ -1,3 +1,4 @@
+import { effectiveReference, ReferencePayload } from '../src/physiology/operational-reference';
 import { PhysiologyService } from '../src/physiology/physiology.service';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -49,7 +50,7 @@ describe('tables(): uma tabela por teste e uma por ajuste', () => {
   const prisma = {
     user: { findUnique: async () => ({ heightCm: 178 }) },
     physiologicalAssessment: { findMany: async () => [ergo] },
-    operationalReference: { findMany: async () => [adjustment], findFirst: async () => ({ id: 'r2', source: 'ai_adjustment', payload: adjustment.payload }) },
+    operationalReference: { findMany: async () => [{ ...adjustment, version: 2 }] },
   };
 
   it('o ajuste vira nova tabela, em uso, sem alterar a do teste; no gráfico ele só marca o que mudou', async () => {
@@ -59,5 +60,29 @@ describe('tables(): uma tabela por teste e uma por ajuste', () => {
     expect(out.tables[1].rows[2].speedKmh?.value).toBe(9);
     expect(out.tables[0].rows[2].speedKmh?.value).toBe(10.8);
     expect(out.tables[0].chartValues).toEqual({ l1_speed_kmh: 10.8 });
+  });
+});
+
+describe('registrar teste antigo (08/12/2026)', () => {
+  const row = (version: number, source: string, day: string, performedAt: string, indicators: Array<[string, number, string]>) => ({
+    id: `r${version}`, version, source, justification: '', createdAt: new Date(`${day}T15:00:00Z`),
+    payload: { reference: { assessmentId: 'x', method: 'ergospirometry', performedAt }, zones: null as ReferencePayload['zones'], limitations: [], indicators: indicators.map(([key, value, origin]) => ({ key, value, origin, unit: 'km/h', confidence: 'alta' })) },
+  });
+  const base: Array<[string, number, string]> = [['vvo2max_kmh', 16, 'reported'], ['l2_speed_kmh', 13.4, 'reported'], ['l1_speed_kmh', 9, 'reported']];
+  const adjustment = row(2, 'ai_adjustment', '2026-11-25', '2026-10-20', [base[0], base[1], ['l1_speed_kmh', 10.8, 'adjusted']]);
+
+  it('teste antigo registrado depois do ajuste não apaga o ajuste dos treinos', () => {
+    const rows = [row(3, 'tests', '2026-12-08', '2026-10-20', base), adjustment, row(1, 'tests', '2026-10-21', '2026-10-20', base)];
+    const { current, adjustments } = effectiveReference(rows);
+    expect(current?.source).toBe('ai_adjustment');
+    expect(current?.payload.indicators.find((i) => i.key === 'l1_speed_kmh')?.value).toBe(10.8);
+    expect(current?.payload.zones?.[1].speedKmh).toEqual([10.8, 13.4]);
+    expect(adjustments).toHaveLength(1);
+  });
+
+  it('teste FEITO depois do ajuste passa a valer', () => {
+    const { current, adjustments } = effectiveReference([row(3, 'tests', '2026-12-08', '2026-12-01', base), adjustment]);
+    expect(current?.source).toBe('tests');
+    expect(adjustments).toHaveLength(0);
   });
 });
