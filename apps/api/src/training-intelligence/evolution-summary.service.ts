@@ -136,7 +136,9 @@ export class EvolutionSummaryService {
 
   /** Um indicador, opcionalmente só de UMA modalidade (os cinco blocos sob o gráfico acompanham a modalidade escolhida). Indicador fora do catálogo = null. */
   async forIndicator(userId: string, variableId: string, modality: string | null): Promise<IndicatorResult | null> {
-    const entry = READING_CATALOG.find((candidate) => candidate.variableId === variableId);
+    // A tela da carga semanal pede pelo id do texto ("load.weekly"), não pelo da variável (o iPhone 1.0.7 segue assim).
+    const wanted = variableId === 'load.weekly' ? 'workout.weeklyInternalLoad' : variableId;
+    const entry = READING_CATALOG.find((candidate) => candidate.variableId === wanted);
     if (!entry) return null;
     return (await this.resultFor(userId, entry, modality))?.result ?? null;
   }

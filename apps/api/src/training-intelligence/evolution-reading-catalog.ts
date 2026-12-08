@@ -21,6 +21,8 @@ export interface IndicatorReading {
   /** Nome curto, usado nas frases ("qualidade do sono"). */
   name: string;
   levelGoodWhen: LevelGoodWhen;
+  /** 08/12/2026 (Elton): escala em que o MEIO (3 de 1 a 5) é "igual ao normal": um lado é melhor e o outro pior, sem exigir quase o topo para contar como bom. */
+  centered?: boolean;
   trendGoodWhen: TrendGoodWhen;
   /** O que a escala significa (frase completa, já com o nome do indicador). */
   scaleText: string;
@@ -140,10 +142,14 @@ export const READING_CATALOG: IndicatorReading[] = [
     },
   },
   {
-    variableId: 'workout.postPhysicalFatigue', area: 'load', name: 'cansaço físico provocado pelo treino', levelGoodWhen: null, trendGoodWhen: null,
+    variableId: 'workout.postPhysicalFatigue', area: 'load', name: 'cansaço físico provocado pelo treino', levelGoodWhen: 'low', trendGoodWhen: 'down',
     scaleText: 'Nesse quesito (cansaço físico provocado pelo treino, de 1 a 5), números mais perto de 5 significam que o treino te deixou com muito cansaço.',
     why: 'Mostra o quanto cada treino pesa no seu corpo; é esperado variar com a intensidade e a duração prescritas.',
-    meaning: { neutral: NEUTRAL_FOOTER },
+    meaning: {
+      good: 'Por esse parâmetro, os treinos têm te deixado pouco cansaço físico, o que indica que você está suportando bem a carga.',
+      middle: 'Por esse parâmetro, os treinos têm deixado um cansaço físico moderado: vale cuidar da recuperação entre as sessões.',
+      poor: 'Por esse parâmetro, os treinos têm te deixado muito cansaço físico, sinal de que a carga está pesando.',
+    },
   },
   {
     variableId: 'workout.perceivedEffort', area: 'load', name: 'esforço percebido', levelGoodWhen: null, trendGoodWhen: null,
@@ -158,10 +164,14 @@ export const READING_CATALOG: IndicatorReading[] = [
     relativeChange: true,
   },
   {
-    variableId: 'workout.postMentalFatigue', area: 'load', name: 'cansaço mental provocado pelo treino', levelGoodWhen: null, trendGoodWhen: null,
+    variableId: 'workout.postMentalFatigue', area: 'load', name: 'cansaço mental provocado pelo treino', levelGoodWhen: 'low', trendGoodWhen: 'down',
     scaleText: 'Nesse quesito (cansaço mental provocado pelo treino, de 1 a 5), números mais perto de 5 significam que o treino te cansou muito mentalmente; mais perto de 1, muito pouco.',
     why: 'Mostra o quanto o treino exige da sua cabeça, além do corpo.',
-    meaning: {}, phrases: { above: 'mais cansaço mental provocado pelos treinos', below: 'menos cansaço mental provocado pelos treinos' },
+    meaning: {
+      good: 'Por esse parâmetro, os treinos têm te cansado pouco mentalmente, o que favorece a constância.',
+      middle: 'Por esse parâmetro, os treinos têm exigido um tanto da sua cabeça.',
+      poor: 'Por esse parâmetro, os treinos têm te cansado muito mentalmente, o que pode pesar na vontade de treinar.',
+    },
   },
   {
     variableId: 'workout.emotionalExperienceDuring', area: 'load', name: 'experiência emocional durante o treino', levelGoodWhen: 'high', trendGoodWhen: 'up',
@@ -174,12 +184,12 @@ export const READING_CATALOG: IndicatorReading[] = [
     },
   },
   {
-    variableId: 'workout.mentalStateChangePrePost', area: 'load', name: 'mudança do estado mental com o treino', levelGoodWhen: 'high', trendGoodWhen: 'up',
+    variableId: 'workout.mentalStateChangePrePost', area: 'load', name: 'mudança do estado mental com o treino', levelGoodWhen: 'high', trendGoodWhen: 'up', centered: true,
     scaleText: 'Nesse quesito (mudança do estado mental antes × depois do treino, de 1 a 5), 3 significa que você terminou como começou; mais perto de 5, que o treino te deixou muito melhor; mais perto de 1, muito pior.',
     why: 'Mostra se o treino está te fazendo bem do ponto de vista mental.',
     meaning: {
       good: 'Por esse parâmetro, o treino tem te deixado melhor do que você chegou, o que favorece a constância.',
-      middle: 'Por esse parâmetro, o treino tem mudado pouco o seu estado mental.',
+      middle: 'Por esse parâmetro, você tem terminado os treinos parecido com como começou.',
       poor: 'Por esse parâmetro, você tem saído dos treinos pior do que chegou, o que costuma acompanhar sobrecarga e merece atenção.',
     },
   },
@@ -214,10 +224,14 @@ export const READING_CATALOG: IndicatorReading[] = [
     habitualTemplate: (mean, n) => `Em média, o seu volume variou ${mean} de uma semana para a outra (${n} variações semanais desde 01/08/2026).`,
   },
   {
-    variableId: 'checkin.weekDemandVsNormal', area: 'load', name: 'exigência da semana comparada ao seu normal', levelGoodWhen: null, trendGoodWhen: null,
+    variableId: 'checkin.weekDemandVsNormal', area: 'load', name: 'exigência da semana comparada ao seu normal', levelGoodWhen: 'low', trendGoodWhen: 'down', centered: true,
     scaleText: 'Nesse quesito (exigência da semana comparada ao seu normal, de 1 a 5), números mais perto de 5 significam semanas sentidas como bem mais exigentes que o normal.',
     why: 'Ajuda a perceber semanas mais pesadas que o habitual, que merecem mais cuidado com o descanso.',
-    meaning: { neutral: NEUTRAL_FOOTER },
+    meaning: {
+      good: 'Por esse parâmetro, as semanas têm sido sentidas como mais leves que o seu normal.',
+      middle: 'Por esse parâmetro, as semanas têm exigido o seu normal.',
+      poor: 'Por esse parâmetro, as semanas têm sido mais difíceis que o seu normal, o que pode gerar mais fadiga, cansaço e queda de desempenho.',
+    },
   },
   // ------------------------------------------------------------------ Bem-estar e rotina: movimento do dia pelo relógio (15/11/2026)
   {
@@ -264,7 +278,7 @@ export const READING_CATALOG: IndicatorReading[] = [
     meaning: {}, phrases: { above: 'acordar mais cedo', below: 'acordar mais tarde' },
   },
   {
-    variableId: 'checkin.bodyResponseVsNormal', area: 'wellbeing', name: 'resposta do corpo comparada ao seu normal', levelGoodWhen: 'high', trendGoodWhen: 'up',
+    variableId: 'checkin.bodyResponseVsNormal', area: 'wellbeing', name: 'resposta do corpo comparada ao seu normal', levelGoodWhen: 'high', trendGoodWhen: 'up', centered: true,
     scaleText: 'Nesse quesito (resposta do corpo comparada ao seu normal, de 1 a 5), 3 significa dentro do normal; mais perto de 5, muito melhor que o normal; mais perto de 1, muito pior.',
     why: 'É a sua leitura da semana sobre como o corpo respondeu aos treinos.',
     meaning: {

@@ -79,8 +79,14 @@ export function formatValue(value: number, variableId: string, unit?: string): s
   return text.replace(',0', '');
 }
 
-export function levelOf(value: number, scale: { min: number; max: number } | undefined, goodWhen: 'high' | 'low' | null): Level | null {
+// Escala centrada (3 = normal): a partir de um quarto de ponto para um dos lados já conta como melhor ou pior.
+export const CENTERED_MARGIN = 0.25;
+export function levelOf(value: number, scale: { min: number; max: number } | undefined, goodWhen: 'high' | 'low' | null, centered = false): Level | null {
   if (!goodWhen || !scale || scale.max <= scale.min) return null;
+  if (centered) {
+    const diff = (value - (scale.min + scale.max) / 2) * (goodWhen === 'high' ? 1 : -1);
+    return diff >= CENTERED_MARGIN ? 'good' : diff <= -CENTERED_MARGIN ? 'poor' : 'middle';
+  }
   const position = (value - scale.min) / (scale.max - scale.min);
   const goodSide = goodWhen === 'high' ? position : 1 - position;
   return goodSide >= GOOD_FRACTION ? 'good' : goodSide <= POOR_FRACTION ? 'poor' : 'middle';
@@ -148,6 +154,12 @@ const SELF_REPORTED_PREFIXES = ['workout.', 'checkin.', 'cycle.'];
 function howToReadText(entry: IndicatorReading, scale: { min: number; max: number } | undefined, weekly: boolean): string {
   const unitWord = weekly ? 'semanas' : 'registros';
   const direction = `Depois olhamos para onde você está indo: comparamos a média dos ${unitWord} mais recentes com a de mais longo prazo.`;
+  if (entry.centered && entry.levelGoodWhen && scale) {
+    const mid = (scale.min + scale.max) / 2;
+    const better = entry.levelGoodWhen === 'high' ? 'acima' : 'abaixo';
+    const worse = entry.levelGoodWhen === 'high' ? 'abaixo' : 'acima';
+    return `Neste indicador, ${fmtNum(mid)} é o seu normal: ${better} disso é um bom sinal e ${worse} disso pede atenção. ${direction}`;
+  }
   if (entry.levelGoodWhen && scale && scale.max > scale.min) {
     const range = scale.max - scale.min;
     const high = entry.levelGoodWhen === 'high';
@@ -198,14 +210,21 @@ function limitationsFor(entry: IndicatorReading, n: number, extra: { weekly: boo
 
 // Frase de SITUACAO do indicador (26/11/2026): comeca em minuscula para servir depois de "Em resumo:" e de "Nome (media):".
 const unitOf = (definition: Pick<VariableDefinition, 'scale'>): string | undefined => (definition.scale && 'unit' in definition.scale ? (definition.scale as { unit?: string }).unit : undefined);
-export function headlineOf(entry: Pick<IndicatorReading, 'phrases'>, tone: Tone, trendVerdict: Verdict | undefined, regular: boolean | null): string {
+export function headlineOf(entry: Pick<IndicatorReading, 'phrases'>, tone: Tone, trendVerdict: Verdict | undefined, regular: boolean | null, level: Level | null = null): string {
   const move = trendVerdict === 'improved' ? 'melhorando' : trendVerdict === 'worsened' ? 'em tendência de piora' : trendVerdict === 'stable' ? 'estável' : null;
   const dir = trendVerdict === 'above' ? (entry.phrases?.above ?? 'valores mais altos') : trendVerdict === 'below' ? (entry.phrases?.below ?? 'valores mais baixos') : null;
   if (regular !== null) return regular ? 'você está regular, e isso é bom.' : 'você tem variado bastante, e isso merece atenção.';
+  // com nível conhecido, a frase diz uma coisa só (nada de "intermediário ou estável, melhorando")
+  if (level) {
+    const trend = trendVerdict === 'improved' ? 'melhorando' : trendVerdict === 'worsened' ? 'piorando' : trendVerdict === 'stable' ? 'estável' : null;
+    if (level === 'poor') return `merece atenção${trend === 'melhorando' ? ', mas está melhorando' : trend ? ` e está ${trend}` : ''}.`;
+    const base = level === 'good' ? 'está bom' : 'está no meio da escala';
+    return `${base}${!trend ? '' : trend === 'piorando' ? ', mas piorando' : ` e ${trend}`}.`;
+  }
   if (tone === 'good') return `está bom${move ? ` e ${move}` : dir ? ` (com tendência de ${dir})` : ''}.`;
   if (tone === 'attention') return `merece atenção${trendVerdict === 'worsened' ? ': está em tendência de piora' : dir ? `: tendência de ${dir}` : ''}.`;
   if (tone === 'steady') return `está num nível intermediário ou estável${move && move !== 'estável' ? `, ${move}` : ''}.`;
-  return dir ? `é apenas acompanhado (sem bom ou ruim por si só): tendência de ${dir}.` : 'é apenas acompanhado (sem bom ou ruim por si só): sem mudança relevante.';
+  return dir ? `tendência de ${dir}.` : 'sem mudança relevante.';
 }
 
 // "Como você está?" no molde de Elton (15/11/2026): média, padrão de longo prazo, padrão de curto prazo, tendência de mudança e a última sessão contra as duas tendências. Só descreve; nunca qualifica.
@@ -279,7 +298,7 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
   const overall = mean(recent.map((p) => p.value));
   const scale = definition.scale;
   const directional = entry.levelGoodWhen !== null;
-  const level = levelOf(overall, scale, entry.levelGoodWhen);
+  const level = levelOf(overall, scale, entry.levelGoodWhen, entry.centered);
 
   const ac = entry.weekly ? weeklyWindows(math, recent) : buildAcuteChronic(math, recent, definition, null);
   let short: TrendReading | null = null;
@@ -301,14 +320,16 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
   // "O que isso indica": o texto do nível (ou da posição na escala) + o que a TENDÊNCIA representa + o rodapé neutro (só quando não há texto de nível). Tendência mais recente primeiro; sem ela, a de longo prazo.
   // a mudança mais recente, se houve; senão a de longo prazo; senão "estável" (se houve leitura)
   const trendVerdict = short && short.verdict !== 'stable' ? short.verdict : long && long.verdict !== 'stable' ? long.verdict : (short ?? long)?.verdict;
-  const trendKey = trendVerdict === 'above' ? 'above' : trendVerdict === 'below' ? 'below' : trendVerdict === 'stable' ? 'stable' : null;
+  // melhora/piora também têm direção de valor: o texto de tendência (valores subindo ou caindo) vale para indicadores com lado melhor.
+  const raised = trendVerdict === 'above' || (trendVerdict === 'improved' && entry.trendGoodWhen === 'up') || (trendVerdict === 'worsened' && entry.trendGoodWhen === 'down');
+  const trendKey = !trendVerdict ? null : trendVerdict === 'stable' ? 'stable' : raised ? 'above' : 'below';
   const regular = entry.regularity ? mean(recent.map((p) => Math.abs(p.value))) <= entry.regularity.regularWithin : null;
   let tone: Tone = TONE_OF_BUCKET[bucket];
   if (regular !== null) tone = regular ? 'good' : 'attention';
   else if (entry.trendJudge && (trendKey === 'above' || trendKey === 'below')) tone = entry.trendJudge[trendKey];
   else if (entry.trendJudge && trendKey === 'stable') tone = 'steady';
   const regularText = entry.regularity && regular !== null ? (regular ? entry.regularity.regularMeaning : entry.regularity.irregularMeaning) : null;
-  const headline = headlineOf(entry, tone, trendVerdict, regular);
+  const headline = headlineOf(entry, tone, trendVerdict, regular, level);
   const regularityValue = entry.regularity ? mean(recent.map((p) => Math.abs(p.value))) : null;
   const valueText = regularityValue == null ? undefined : (unitOf(definition) === 'min' ? `variação média de ${Math.round(regularityValue)} min` : `variação média de ${fmtNum(regularityValue)} ${regularityValue === 1 ? 'ponto' : 'pontos'}`);
   const levelText = level ? (entry.meaning[level] ?? null) : band && entry.positionMeaning ? entry.positionMeaning[band] : regularText;
@@ -360,8 +381,8 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
   return {
     variableId: entry.variableId, name: entry.name, status: 'ok', bucket, level, mean: overall, n: recent.length, short, long,
     tone, headline, ...(valueText ? { valueText } : {}),
-    shortLevel: acuteOk ? levelOf(ac.acute.value as number, scale, entry.levelGoodWhen) : null,
-    longLevel: chronicOk ? levelOf(ac.chronic.value as number, scale, entry.levelGoodWhen) : null,
+    shortLevel: acuteOk ? levelOf(ac.acute.value as number, scale, entry.levelGoodWhen, entry.centered) : null,
+    longLevel: chronicOk ? levelOf(ac.chronic.value as number, scale, entry.levelGoodWhen, entry.centered) : null,
     texts: { whatItMeasures, habitual, trend: trendText, meaning },
     guide: {
       whatIs: override ? override.whatIs.join('\n\n') : whatItMeasures,
@@ -388,22 +409,43 @@ const joinNames = (names: string[]) => (names.length <= 1 ? names.join('') : `${
 
 // "Como você está?" da ÁREA (08/12/2026, ordem de Elton): direto, no molde dele: "Como 3 dos 6 indicadores apresentaram aumento, eles sinalizam ...". Pode não dar certeza ("sinalizam"), mas diz
 // algo ao aluno. Sem listar indicador por indicador, sem repetir números (têm bloco próprio), sem explicar a conta e sem ficar dizendo se é bom ou ruim. Textos são rascunho a revisar por Elton.
-type Direction = 'up' | 'down' | 'stable';
-const MOVED: Record<'size' | 'quality', Record<Direction, [string, string]>> = {
-  size: { up: ['apresentou aumento', 'apresentaram aumento'], down: ['apresentou redução', 'apresentaram redução'], stable: ['ficou estável', 'ficaram estáveis'] },
-  quality: { up: ['apresentou melhora', 'apresentaram melhora'], down: ['apresentou piora', 'apresentaram piora'], stable: ['ficou estável', 'ficaram estáveis'] },
+// A conta SEMPRE fecha com o total da área: o maior grupo vira a frase principal e o resto é dito em seguida (inclusive o que ainda não tem registros).
+type Direction = 'up' | 'down' | 'stable' | 'moved';
+type Words = 'size' | 'burden' | 'quality';
+const MOVED: Record<Words, Record<Direction, [string, string]>> = {
+  size: { up: ['apresentou aumento', 'apresentaram aumento'], down: ['apresentou redução', 'apresentaram redução'], stable: ['ficou estável', 'ficaram estáveis'], moved: ['mudou de valor', 'mudaram de valor'] },
+  burden: { up: ['apontou mais exigência', 'apontaram mais exigência'], down: ['apontou menos exigência', 'apontaram menos exigência'], stable: ['ficou estável', 'ficaram estáveis'], moved: ['mudou de valor', 'mudaram de valor'] },
+  quality: { up: ['apresentou melhora', 'apresentaram melhora'], down: ['apresentou piora', 'apresentaram piora'], stable: ['ficou estável', 'ficaram estáveis'], moved: ['mudou sem indicar melhora ou piora', 'mudaram sem indicar melhora ou piora'] },
 };
-function countSentence(directions: Direction[], words: 'size' | 'quality', meaning: Record<Direction | 'mixed', string>): string {
-  const total = directions.length;
+function countSentence(directions: Direction[], total: number, words: Words, meaning: Record<'up' | 'down' | 'stable' | 'mixed', string>): string {
   const k = (d: Direction) => directions.filter((x) => x === d).length;
-  // o maior grupo manda; empate entre subir e descer, sem estáveis que superem, é um momento misto
-  const dominant: Direction | 'mixed' = k('stable') >= Math.max(k('up'), k('down')) ? 'stable' : k('up') > k('down') ? 'up' : k('down') > k('up') ? 'down' : 'mixed';
-  if (dominant === 'mixed') return `Como os indicadores se dividem entre ${words === 'size' ? 'aumento e redução' : 'melhora e piora'}, eles sinalizam ${meaning.mixed}.`;
+  const dominant = k('stable') >= Math.max(k('up'), k('down')) && k('stable') > 0 ? 'stable' : k('up') > k('down') ? 'up' : k('down') > k('up') ? 'down' : 'mixed';
+  const part = (d: Direction) => `${k(d)} ${MOVED[words][d][k(d) === 1 ? 0 : 1]}`;
+  const without = total - directions.length;
+  const withoutText = without > 0 ? [`${without} ainda ${without === 1 ? 'não tem' : 'não têm'} registros suficientes`] : [];
+  const order: Direction[] = ['up', 'down', 'stable', 'moved'];
+  if (dominant === 'mixed') {
+    const parts = [...order.filter((d) => k(d) > 0).map(part), ...withoutText];
+    return `Os ${total} indicadores se dividem (${joinNames(parts)}), o que sinaliza ${meaning.mixed}.`;
+  }
   const n = k(dominant);
   const verb = MOVED[words][dominant][n === 1 ? 0 : 1];
-  if (total === 1) return `Como o único indicador com leitura ${verb}, ele sinaliza ${meaning[dominant]}.`;
+  if (total === 1) return `Como o único indicador desta área ${verb}, ele sinaliza ${meaning[dominant]}.`;
   const subject = n === total ? `os ${total} indicadores` : `${n} dos ${total} indicadores`;
-  return `Como ${subject} ${verb}, ${n === 1 ? 'isso sinaliza' : 'eles sinalizam'} ${meaning[dominant]}.`;
+  const rest = [...order.filter((d) => d !== dominant && k(d) > 0).map(part), ...withoutText];
+  const others = total - n;
+  const onlyMissing = without === others;
+  const tail = rest.length === 0 ? ''
+    : onlyMissing ? (others === 1 ? ' O outro ainda não tem registros suficientes.' : ` Os outros ${others} ainda não têm registros suficientes.`)
+      : others === 1 ? ` Do outro, ${rest[0]}.` : ` Dos outros ${others}, ${joinNames(rest)}.`;
+  return `Como ${subject} ${verb}, ${n === 1 ? 'isso sinaliza' : 'eles sinalizam'} ${meaning[dominant]}.${tail}`;
+}
+
+// O valor subiu ou caiu? Melhora/piora também têm direção de valor.
+function valueRose(indicator: IndicatorResult): boolean {
+  const verdict = (indicator.short as TrendReading).verdict;
+  const good = READING_CATALOG.find((entry) => entry.variableId === indicator.variableId)?.trendGoodWhen;
+  return verdict === 'above' || (verdict === 'improved' && good === 'up') || (verdict === 'worsened' && good === 'down');
 }
 
 export function areaHowYouAre(id: AreaId, indicators: IndicatorResult[]): string[] {
@@ -411,37 +453,47 @@ export function areaHowYouAre(id: AreaId, indicators: IndicatorResult[]): string
   if (ok.length === 0) return ['Ainda não há registros suficientes para dizer como você está aqui. Conforme você registra, esta leitura aparece.'];
   const tooEarly = ['Ainda é cedo para dizer para onde os seus indicadores estão indo.'];
   const of = (variableId: string) => ok.find((indicator) => indicator.variableId === variableId);
-  const attention = ok.filter((indicator) => indicator.bucket === 'attention');
-  const care = attention.length > 0 ? [`Vale cuidar de: ${joinNames(attention.slice(0, 3).map((indicator) => indicator.name))}.`] : [];
+  const names = (bucket: Bucket) => ok.filter((indicator) => indicator.bucket === bucket).map((indicator) => indicator.name);
+  const attention = names('attention');
+  const favor = names('good');
+  const signals = [
+    ...(favor.length > 0 ? [`A seu favor: ${joinNames(favor.slice(0, 4))}.`] : []),
+    ...(attention.length > 0 ? [`Vale cuidar de: ${joinNames(attention.slice(0, 3))}.`] : []),
+  ];
   const withTrend = ok.filter((indicator) => indicator.short);
 
-  if (id === 'training' || id === 'load') {
+  if (id === 'training') {
     if (withTrend.length === 0) return tooEarly;
     const directions = withTrend.map((indicator): Direction => {
-      const verdict = (indicator.short as TrendReading).verdict;
-      if (verdict === 'stable') return 'stable';
-      if (id === 'load') return verdict === 'above' || verdict === 'worsened' ? 'up' : 'down';
+      if ((indicator.short as TrendReading).verdict === 'stable') return 'stable';
       // ritmo é em segundos por km: valor menor = ritmo maior
-      const raised = verdict === 'above' || verdict === 'improved';
-      return (indicator.variableId === 'activity.avgPaceSecondsKm' ? !raised : raised) ? 'up' : 'down';
+      const rose = valueRose(indicator);
+      return (indicator.variableId === 'activity.avgPaceSecondsKm' ? !rose : rose) ? 'up' : 'down';
     });
-    if (id === 'load') {
-      return [countSentence(directions, 'size', {
-        up: 'que o corpo está sendo mais exigido e que a recuperação ganha importância',
-        down: 'menos exigência sobre o corpo neste momento',
-        stable: 'que o corpo vem acompanhando os treinos',
-        mixed: 'uma carga em ajuste',
-      }), ...care];
-    }
     const ratio = of('training.volumeRatioCompletedPrescribed')?.mean;
     const complete = ratio == null || ratio >= 0.85;
     const lighterProgram = of('training.volumePrescribedKm')?.short?.verdict === 'below';
-    return [countSentence(directions, 'size', {
+    return [countSentence(directions, indicators.length, 'size', {
       up: complete ? 'mais suporte à carga e boa adesão aos treinos' : 'mais suporte à carga, embora parte do volume do programa venha ficando por fazer',
       down: lighterProgram ? 'um momento de treino mais leve, acompanhando o programa' : 'que a sua capacidade de treinar está diminuindo neste momento',
       stable: complete ? 'regularidade nos treinos e boa capacidade de suportar o volume' : 'regularidade, mas com parte do volume do programa ficando por fazer',
       mixed: 'um momento de ajuste nos treinos',
     })];
+  }
+  if (id === 'load') {
+    if (withTrend.length === 0) return tooEarly;
+    const directions = withTrend.map((indicator): Direction => {
+      if ((indicator.short as TrendReading).verdict === 'stable') return 'stable';
+      // em experiência e estado mental, valor maior é bom: subir não é mais exigência
+      const good = READING_CATALOG.find((entry) => entry.variableId === indicator.variableId)?.trendGoodWhen;
+      return (good === 'up' ? !valueRose(indicator) : valueRose(indicator)) ? 'up' : 'down';
+    });
+    return [countSentence(directions, indicators.length, 'burden', {
+      up: 'que o corpo está sendo mais exigido, o que pode gerar mais fadiga e pede atenção à recuperação',
+      down: 'menos exigência sobre o corpo neste momento',
+      stable: 'que o corpo vem acompanhando os treinos',
+      mixed: 'uma carga em ajuste',
+    }), ...signals];
   }
   if (id === 'adherence') {
     const adherence = of('training.adherencePercent');
@@ -451,17 +503,16 @@ export function areaHowYouAre(id: AreaId, indicators: IndicatorResult[]): string
       return [main, ...(verdict === 'improved' ? ['Nas últimas semanas a regularidade melhorou.'] : verdict === 'worsened' ? ['Nas últimas semanas a regularidade caiu.'] : [])];
     }
   }
-  // sono e bem-estar: só os indicadores com lado melhor entram na contagem
-  const directions = withTrend.flatMap((indicator): Direction[] => {
+  if (withTrend.length === 0) return tooEarly;
+  const directions = withTrend.map((indicator): Direction => {
     const verdict = (indicator.short as TrendReading).verdict;
-    return verdict === 'improved' ? ['up'] : verdict === 'worsened' ? ['down'] : verdict === 'stable' ? ['stable'] : [];
+    return verdict === 'improved' ? 'up' : verdict === 'worsened' ? 'down' : verdict === 'stable' ? 'stable' : 'moved';
   });
-  if (directions.length === 0) return tooEarly;
   const heavy = attention.length / ok.length >= 0.4;
-  const meaning: Record<Direction | 'mixed', string> = id === 'sleep'
+  const meaning: Record<'up' | 'down' | 'stable' | 'mixed', string> = id === 'sleep'
     ? { up: 'melhor recuperação entre os treinos', down: 'menos recuperação entre os treinos', stable: heavy ? 'um sono que ainda limita a recuperação entre os treinos' : 'um sono que vem sustentando a recuperação', mixed: 'uma recuperação irregular' }
     : { up: 'mais disposição e capacidade de absorver os treinos', down: 'que a sua capacidade de treinar está reduzindo', stable: heavy ? 'uma rotina que está pesando na disposição para treinar' : 'uma disposição que vem dando suporte aos treinos', mixed: 'uma disposição que oscila' };
-  return [countSentence(directions, 'quality', meaning), ...care];
+  return [countSentence(directions, indicators.length, 'quality', meaning), ...signals];
 }
 
 // Card da ÁREA (14/11/2026, desenho de Elton): "O que é?", "Como interpretar?", "Quais são os seus números?", "Como você está?" e "Limitações".

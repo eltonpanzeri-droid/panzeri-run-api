@@ -330,8 +330,8 @@ describe('blocos do desenho de Elton: indicador e área (14/11/2026)', () => {
     expect(g.numbers.length).toBe(sleep.indicators.length);
     expect(g.numbers[0].value).toContain('média');
     const how = g.howYouAre.join(' ');
-    expect(g.howYouAre[0]).toMatch(/^Como os \d+ indicadores ficaram estáveis, eles sinalizam um sono/);
-    expect(g.howYouAre.length).toBeLessThanOrEqual(2);
+    expect(g.howYouAre[0]).toMatch(/^Como 4 dos 15 indicadores ficaram estáveis, eles sinalizam um sono.*Os outros 11 ainda não têm registros suficientes\.$/);
+    expect(g.howYouAre.length).toBeLessThanOrEqual(3);
     expect(g.limitations.join(' ')).toContain('únicos dados que olhamos');
     expect(how).not.toContain('não é diagnóstico');
   });
@@ -341,6 +341,20 @@ describe('blocos do desenho de Elton: indicador e área (14/11/2026)', () => {
 // 15/11/2026 — textos de Elton para a Evolução do treinamento (molde do "Como você está?", contagem da área e textos próprios por indicador).
 import { standardHowYouAre, prescribedHowYouAre, areaHowYouAre, type IndicatorResult } from '../src/training-intelligence/evolution-summary';
 import { GUIDE_TEXT_OVERRIDES, TRAINING_AREA_TEXTS } from '../src/training-intelligence/evolution-guide-texts';
+
+describe('escala centrada: 3 é o normal (08/12/2026)', () => {
+  it('3,8 em "mudança do estado mental" é bom; 3 é o normal; abaixo pede atenção', () => {
+    const r = (value: number) => result('workout.mentalStateChangePrePost', repeat(value, 40));
+    expect(r(3.8).level).toBe('good');
+    expect(r(3).level).toBe('middle');
+    expect(r(2.5).level).toBe('poor');
+    expect(r(3.8).headline).toBe('está bom e estável.');
+  });
+  it('cansaço depois do treino tem lado melhor: pouco cansaço é bom', () => {
+    expect(result('workout.postMentalFatigue', repeat(1.1, 40)).level).toBe('good');
+    expect(result('workout.postPhysicalFatigue', repeat(4.5, 40)).level).toBe('poor');
+  });
+});
 
 describe('textos de Elton (15/11/2026)', () => {
   const km = (v: number) => `${String(v).replace('.', ',')} km`;
@@ -374,11 +388,13 @@ describe('textos de Elton (15/11/2026)', () => {
     const up = { verdict: 'above' as const, delta: 1 };
     const flat = { verdict: 'stable' as const, delta: 0 };
     const down = { verdict: 'below' as const, delta: -1 };
-    expect(areaHowYouAre('training', [ind(up), ind(up), ind(down, 'activity.avgPaceSecondsKm'), ind(flat), ind(flat), ind(down)])).toEqual(['Como 3 dos 6 indicadores apresentaram aumento, eles sinalizam mais suporte à carga e boa adesão aos treinos.']);
-    expect(areaHowYouAre('training', [ind(down), ind(down), ind(flat)])).toEqual(['Como 2 dos 3 indicadores apresentaram redução, eles sinalizam que a sua capacidade de treinar está diminuindo neste momento.']);
-    expect(areaHowYouAre('training', [ind(flat), ind(flat), ind(up)])).toEqual(['Como 2 dos 3 indicadores ficaram estáveis, eles sinalizam regularidade nos treinos e boa capacidade de suportar o volume.']);
-    expect(areaHowYouAre('wellbeing', [ind({ verdict: 'worsened', delta: 1 })])).toEqual(['Como o único indicador com leitura apresentou piora, ele sinaliza que a sua capacidade de treinar está reduzindo.']);
+    expect(areaHowYouAre('training', [ind(up), ind(up), ind(down, 'activity.avgPaceSecondsKm'), ind(flat), ind(flat), ind(down)])).toEqual(['Como 3 dos 6 indicadores apresentaram aumento, eles sinalizam mais suporte à carga e boa adesão aos treinos. Dos outros 3, 1 apresentou redução e 2 ficaram estáveis.']);
+    expect(areaHowYouAre('training', [ind(down), ind(down), ind(flat)])).toEqual(['Como 2 dos 3 indicadores apresentaram redução, eles sinalizam que a sua capacidade de treinar está diminuindo neste momento. Do outro, 1 ficou estável.']);
+    expect(areaHowYouAre('training', [ind(flat), ind(flat), ind(up)])).toEqual(['Como 2 dos 3 indicadores ficaram estáveis, eles sinalizam regularidade nos treinos e boa capacidade de suportar o volume. Do outro, 1 apresentou aumento.']);
+    expect(areaHowYouAre('wellbeing', [ind({ verdict: 'worsened', delta: 1 })])).toEqual(['Como o único indicador desta área apresentou piora, ele sinaliza que a sua capacidade de treinar está reduzindo.']);
     expect(areaHowYouAre('training', [ind(null, 'x', 'insufficient')])[0]).toContain('Ainda não há registros suficientes');
+    // a soma sempre fecha com o total, inclusive quem ainda não tem registros
+    expect(areaHowYouAre('load', [ind(flat), ind(flat), ind(up), ind(null, 'x', 'insufficient')])[0]).toBe('Como 2 dos 4 indicadores ficaram estáveis, eles sinalizam que o corpo vem acompanhando os treinos. Dos outros 2, 1 apontou mais exigência e 1 ainda não tem registros suficientes.');
   });
   it('textos próprios cobrem os seis indicadores e a nota da semana atual da área', () => {
     for (const id of ['training.volumeCompletedTotalKm', 'training.volumePrescribedKm', 'training.volumeRatioCompletedPrescribed', 'activity.cadenceAvg', 'activity.avgPaceSecondsKm', 'execution.timeInBandPct']) {

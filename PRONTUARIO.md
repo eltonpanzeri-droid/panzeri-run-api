@@ -4995,3 +4995,11 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - Saiu a lista indicador por indicador, a explicação da conta e a repetição de números; fica no molde dele: "Como 3 dos 6 indicadores apresentaram aumento, eles sinalizam mais suporte à carga...". Aplicado às cinco áreas; Elton só olhou a Evolução do treinamento (falta conferir as outras). Substitui os formatos de 26/11 e 01/12.
 - Os textos de cada indicador, separadamente, NÃO mudaram (Elton gostou deles).
 - Textos são rascunho a revisar; as frases usam "sinaliza", sem certeza. Mudança só na API (vale no iPhone 1.0.7 após o Deploy). Não visto na tela.
+
+### 08/12/2026 — Evolução: avaliação dos indicadores, soma da visão geral e carga semanal sem números (relato de Elton)
+
+- Cansaço físico e mental depois do treino e exigência da semana ganharam lado melhor (menos é melhor). Mudança do estado mental e resposta do corpo usam escala centrada (3 = normal; 3,8 é bom). Saiu "é apenas acompanhado (sem bom ou ruim)"; a frase de situação diz uma coisa só.
+- Visão geral de cada área: a contagem sempre fecha com o total (inclusive quem não tem registros) e diz o que está a favor e o que cuidar.
+- Carga acumulada por semana mostrava "Ainda não calculamos": a tela pedia `load.weekly`, que o servidor não conhecia (apelido no servidor, vale no 1.0.7, e no mobile).
+- iPhone com texto antigo e PWA com o novo: os dois usam o mesmo servidor; HIPÓTESE de tela carregada antes do Deploy, não verificada.
+- Textos e limites (0,25 na escala centrada) são rascunho a revisar por Elton. Os indicadores um a um ele ainda vai conferir. Testes passam; não visto na tela.
