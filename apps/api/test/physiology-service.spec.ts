@@ -94,7 +94,7 @@ describe('serviço de testes físicos', () => {
   it('o mesmo resultado informado pelo próprio aluno vira "informado pelo aluno", nunca "medido"', async () => {
     const { db, t } = fakeDb(users);
     await new PhysiologyService(db).recordExternal(A, { method: 'ergospirometry', performedAt: '2026-10-10', results: { vo2max: 56.2 } }, { id: A, role: 'student' });
-    expect(ind(t, A, 'vo2max')).toMatchObject({ origin: 'reported', confidence: 'moderada' });
+    expect(ind(t, A, 'vo2max')).toMatchObject({ origin: 'reported', confidence: 'alta' });
     expect(t.assess[0].source).toBe('student');
   });
 

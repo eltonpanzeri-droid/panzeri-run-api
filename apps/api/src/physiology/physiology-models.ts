@@ -144,7 +144,7 @@ export function resolveHrMax(p: { provided: number | null; observed: number | nu
   if (p.observed != null) {
     return {
       hrMax: p.observed,
-      indicator: { key: 'hrmax_bpm', value: p.observed, unit: 'bpm', origin: 'reported', confidence: 'moderada', basis: { kind: 'maior_fc_no_teste', previstaPelaIdade: predicted, diferencaBpm: predicted != null ? p.observed - predicted : null } },
+      indicator: { key: 'hrmax_bpm', value: p.observed, unit: 'bpm', origin: 'reported', confidence: 'alta', basis: { kind: 'maior_fc_no_teste', previstaPelaIdade: predicted, diferencaBpm: predicted != null ? p.observed - predicted : null } },
       limitations: ['A maior FC do teste só equivale à FC máxima se o esforço foi realmente máximo. Ela pode ficar abaixo da FC máxima real.'],
     };
   }

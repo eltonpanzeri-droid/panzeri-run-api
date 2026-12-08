@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { withCurrentZones, type ReferencePayload } from './operational-reference';
+import { confidenceFor, REPORTED_RESULTS_LIMITATION, withCurrentZones, type ReferencePayload } from './operational-reference';
 import { ageOn, estimateFromPerformance, estimateThresholdsAndZones, formatPaceSeconds, kmhToPaceSeconds, MODEL_VERSION, normalizeSex, resolveHrMax, zonesFrom, type Indicator, type Origin } from './physiology-models';
 import { ASSESSMENT_METHODS, INDICATOR_UNITS, METHOD_LABELS, normalizeExternalResults, parsePerformedAt, type CanonicalKey, type ExternalResultsInput } from './physiology-input';
 import { composeIndicators, nextReassessmentDue, selectReference } from './reference-selection';
@@ -78,7 +78,7 @@ export class PhysiologyService {
     const facts = await this.userFacts(this.prisma, userId);
     const professional = actor.role === 'coach' || actor.role === 'admin';
     const origin: Origin = professional && MEASURED_BY_PROFESSIONAL.has(input.method) ? 'measured' : 'reported';
-    const confidence = origin === 'measured' ? 'alta' : 'moderada';
+    const confidence = 'alta'; // medido ou informado pelo aluno: o resultado registrado é respeitado
 
     const indicators: Indicator[] = (Object.entries(normalized.indicators) as Array<[CanonicalKey, number]>).map(([key, value]) => ({
       key, value, unit: INDICATOR_UNITS[key], origin, confidence, basis: { informadoPor: professional ? 'treinador' : 'aluno' },
@@ -102,7 +102,7 @@ export class PhysiologyService {
       const thresholds = estimateThresholdsAndZones({ vvo2: provided.vvo2max_kmh, vo2: provided.vo2max ?? null, hrMax: hr.hrMax, hrIsReal: provided.hrmax_bpm !== undefined, sex: facts.sex, lowBase: false });
       for (const item of thresholds.indicators) if (!providedKeys.has(item.key as CanonicalKey)) indicators.push(item);
     }
-    if (origin === 'reported') limitations.push('Resultados informados por quem não aplicou o teste: o Panzeri Run não confere o método nem os valores.');
+    if (origin === 'reported') limitations.push(REPORTED_RESULTS_LIMITATION);
     const label = input.methodLabel?.trim().slice(0, 80) || null;
     return this.prisma.$transaction(async (tx) => {
       const assessment = await this.persistAssessment(tx, {
@@ -165,7 +165,7 @@ export class PhysiologyService {
       const d = detail(m.assessmentId, m.key)!;
       const isSpeed = m.key.endsWith('speed_kmh') || m.key === 'vvo2max_kmh';
       return {
-        key: m.key, value: m.value, unit: d.unit, origin: m.origin, confidence: d.confidence, rangeLow: d.rangeLow, rangeHigh: d.rangeHigh,
+        key: m.key, value: m.value, unit: d.unit, origin: m.origin, confidence: confidenceFor(m.origin, d.confidence), rangeLow: d.rangeLow, rangeHigh: d.rangeHigh,
         ...(isSpeed ? { paceSecondsPerKm: Math.round(kmhToPaceSeconds(m.value)), pace: `${formatPaceSeconds(kmhToPaceSeconds(m.value))}/km` } : {}),
         from: { assessmentId: m.assessmentId, method: m.method, performedAt: dateKey(m.performedAt), fromReference: m.fromReference },
       };
@@ -237,7 +237,7 @@ export class PhysiologyService {
     return rows.map((r) => ({
       assessmentId: r.id, performedAt: dateKey(r.performedAt), method: r.method, methodLabel: r.methodLabel ?? METHOD_LABELS[r.method] ?? r.method, rawResults: r.rawResults,
       isReference: r.id === referenceId,
-      indicators: r.indicators.map((i) => ({ key: i.key, value: i.value, unit: i.unit, origin: i.origin, confidence: i.confidence })),
+      indicators: r.indicators.map((i) => ({ key: i.key, value: i.value, unit: i.unit, origin: i.origin, confidence: confidenceFor(i.origin, i.confidence) })),
     }));
   }
 

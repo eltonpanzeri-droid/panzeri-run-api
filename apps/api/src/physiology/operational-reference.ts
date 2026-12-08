@@ -32,7 +32,7 @@ const dateKey = (d: Date) => d.toISOString().slice(0, 10);
 const daysBetween = (a: Date, b: Date) => Math.floor((Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate()) - Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate())) / 86_400_000);
 
 export const REFERENCE_USE_NOTICE =
-  'Estas sao REFERENCIAS fisiologicas rotuladas (origem, confianca e faixa), nao limites e nao ordens. Sao FAIXAS de transicao fisiologica: as alteracoes ventilatoria, de lactato e de FC tendem a ocorrer juntas na maioria dos casos, como tendencia e nao como chave unica. Valor medido nao e estimativa, mas temperatura, umidade, inclinacao, estado do aluno e fadiga fazem as alteracoes ocorrerem em velocidades um pouco diferentes nos treinos; valor estimado soma a incerteza do modelo. Pese-as junto com os ritmos realmente executados, a FC nos treinos (so para avaliar como o treino repercutiu, nunca para prescrever), a percepcao de esforco, a recuperacao, o historico e a evolucao. Se os treinos recentes mostrarem que o aluno esta acima ou abaixo da referencia, siga os treinos e, havendo evidencia consistente, proponha o ajuste em ajusteDeReferenciaFisiologica. Valor "estimado" de limiar tem incerteza; "medido" (ergoespirometria, lactato) merece mais peso; nunca trate um numero isolado como diagnostico.';
+  'Estas sao REFERENCIAS fisiologicas rotuladas (origem, confianca e faixa), nao limites e nao ordens. Sao FAIXAS de transicao fisiologica: as alteracoes ventilatoria, de lactato e de FC tendem a ocorrer juntas na maioria dos casos, como tendencia e nao como chave unica. Valor medido nao e estimativa, mas temperatura, umidade, inclinacao, estado do aluno e fadiga fazem as alteracoes ocorrerem em velocidades um pouco diferentes nos treinos; valor estimado soma a incerteza do modelo. Pese-as junto com os ritmos realmente executados, a FC nos treinos (so para avaliar como o treino repercutiu, nunca para prescrever), a percepcao de esforco, a recuperacao, o historico e a evolucao. Se os treinos recentes mostrarem que o aluno esta acima ou abaixo da referencia, siga os treinos e, havendo evidencia consistente, proponha o ajuste em ajusteDeReferenciaFisiologica. Valor "estimado" de limiar tem incerteza. Valor "medido" e valor "informado pelo aluno" (resultado de teste que ele registrou, principalmente ergoespirometria) tem o mesmo peso ALTO: respeite o aluno e so se afaste quando os treinos mostrarem que ele nao sustenta ou que esta claramente melhor. Nunca trate um numero isolado como diagnostico.';
 
 export interface AgentReferenceView {
   fonte: 'referencia_operacional' | 'teste_de_3km_recalculado_na_leitura';
@@ -47,6 +47,11 @@ export interface AgentReferenceView {
 }
 
 const METHOD_PT = (m: string) => METHOD_LABELS[m] ?? m;
+// Decisão de Elton (08/12/2026): o teste que o aluno registra tem confiança ALTA. Referências gravadas antes disso trazem "moderada";
+// a regra é aplicada na leitura (nada gravado é alterado).
+export const confidenceFor = (origin: string, stored: string) => (origin === 'reported' ? 'alta' : stored);
+export const REPORTED_RESULTS_LIMITATION = 'Resultados informados por quem não aplicou o teste: o Panzeri Run não confere o método nem os valores.';
+
 // Versões gravadas antes das 6 zonas (30/10/2026) trazem 3 zonas: as zonas são DERIVADAS dos indicadores, então são recalculadas na leitura (nada gravado é alterado).
 export function withCurrentZones(payload: ReferencePayload): ReferencePayload {
   if (!payload.zones || payload.zones.length !== 3) return payload;
@@ -68,12 +73,12 @@ export function buildAgentView(row: ReferenceRow, adjustments: ReferenceRow[], n
     avaliacaoDeReferencia: ref ? { metodo: ref.methodLabel ?? METHOD_PT(ref.method), data: ref.performedAt, diasDesdeAAvaliacao: Math.max(0, daysBetween(new Date(`${ref.performedAt}T00:00:00Z`), now)), motivoDaEscolha: ref.reason ?? null } : null,
     indicadores: p.indicators.map((i) => ({
       indicador: i.key, rotulo: LABELS[i.key] ?? i.key, valor: i.value, unidade: i.unit,
-      ...(i.pace ? { pace: i.pace } : {}), origem: ORIGIN_PT[i.origin] ?? i.origin, confianca: i.confidence,
+      ...(i.pace ? { pace: i.pace } : {}), origem: ORIGIN_PT[i.origin] ?? i.origin, confianca: confidenceFor(i.origin, i.confidence),
       ...(i.rangeLow != null && i.rangeHigh != null ? { faixa: [i.rangeLow, i.rangeHigh] as [number, number] } : {}),
       ...(i.adjustment ? { valorOriginalDaAvaliacao: i.adjustment.previousValue } : {}),
       ...(i.from && i.from.fromReference === false ? { vindoDe: { metodo: METHOD_PT(i.from.method), data: i.from.performedAt } } : {}),
     })),
-    zonas: toZones(p.zones), limitacoes: p.limitations ?? [],
+    zonas: toZones(p.zones), limitacoes: (p.limitations ?? []).filter((text) => text !== REPORTED_RESULTS_LIMITATION),
     ajustesDaIADesdeAUltimaAvaliacao: adjustments.map((a) => ({
       data: dateKey(a.createdAt), propostoPor: a.payload.adjustment?.proposedBy ?? a.source, justificativa: a.justification,
       mudancas: (a.payload.adjustment?.changes ?? []).map((c) => ({ indicador: c.key, de: c.from, para: c.to })),
