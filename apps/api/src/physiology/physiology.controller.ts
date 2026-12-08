@@ -5,6 +5,7 @@ import { Roles } from '../common/roles.decorator';
 import { RolesGuard } from '../common/roles.guard';
 import { CreateExternalAssessmentDto } from './dto/create-external-assessment.dto';
 import { PhysiologyService } from './physiology.service';
+import { OperationalReferenceService } from './operational-reference.service';
 
 // Aluno: registra e consulta as PRÓPRIAS avaliações (o userId vem sempre do token, nunca do corpo ou da URL).
 @UseGuards(AuthGuard('jwt'))
@@ -33,7 +34,14 @@ export class PhysiologyController {
 @Roles('coach', 'admin')
 @Controller('coach/physiology')
 export class CoachPhysiologyController {
-  constructor(private readonly physiology: PhysiologyService) {}
+  constructor(private readonly physiology: PhysiologyService, private readonly operationalReference: OperationalReferenceService) {}
+
+  // `aiReference` é exatamente o objeto que a IA de prescrição recebe (mesma função), para o painel nunca mostrar outra coisa.
+  @Get('students/:studentId/tests')
+  async tests(@Param('studentId') studentId: string) {
+    const [data, aiReference] = await Promise.all([this.physiology.coachTests(studentId), this.operationalReference.getAgentView(studentId)]);
+    return { ...data, aiReference };
+  }
 
   @Post('students/:studentId/assessments')
   create(@CurrentUser() user: CurrentUserPayload, @Param('studentId') studentId: string, @Body() dto: CreateExternalAssessmentDto) {

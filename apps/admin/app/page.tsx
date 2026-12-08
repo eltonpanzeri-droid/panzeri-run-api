@@ -20,6 +20,7 @@ import StudentTrainingLoad from './student-training-load';
 import AiCostSection from './ai-cost';
 import { EXCLUSION_REASON_LABEL } from './exclusion-reasons';
 import EquipmentArea from './equipment-area';
+import PhysicalTestsPanel from './physical-tests-panel';
 import TestAccounts from './test-accounts';
 import { BookOpen, FlaskConical } from 'lucide-react';
 import Observatory from './observatory';
@@ -4330,6 +4331,7 @@ function StudentPanel({
 
       {detailTab === 'avaliacao' ? (
       <>
+      <PhysicalTestsPanel key={student.id} studentId={student.id} accessToken={token} apiUrl={API_URL} />
       <section className="miniSection observationsPanel">
         <div className="weekWorkspaceHeader">
           <div><p className="eyebrow">Registrado pelo aluno</p><h3>Observacoes</h3></div>
@@ -4414,10 +4416,6 @@ function StudentPanel({
           </div>
         </details>
       </section>
-      <EvoSection icon="🏃" title="Trajetória de FitnessTest" badge={undefined}
-        desc="Histórico completo de testes de 3km — nunca reduzido ao último. Protocolos diferentes (se existirem no futuro) não são conectados como a mesma série.">
-        <FitnessTestTrajectoryPanel studentId={student.id} accessToken={token} />
-      </EvoSection>
       <EvoSection icon="📈" title="Trajetória longitudinal (INITIAL → R1 → R2...)" badge={undefined}
         desc="Direto do backend (reassessment-trajectory.ts) — nunca recalculado aqui. DIRECT = comparável ponto a ponto; PARTIAL = existe relação mas com limitação real; ausência = dado não coletado nessa reavaliação, nunca zero.">
         <ReassessmentTrajectoryPanel studentId={student.id} accessToken={token} />
@@ -5239,73 +5237,14 @@ function ReassessmentTrajectoryPanel({ studentId, accessToken }: { studentId: st
   );
 }
 
-interface FitnessTestRow { id: string; testType: string; totalSeconds: number; paceSecondsPerKm: number; vo2maxEstimated: number; environment: string; createdAt: string }
-
-// Passo 5 (continuação) — trajetória de FitnessTest: histórico COMPLETO (nunca só o último — seção
-// 7/21), preservando protocolo/tipo. Não conecta protocolos diferentes como se fossem a mesma série
-// (aqui só existe '3km' hoje; o filtro por testType já garante isso se um segundo protocolo surgir).
-function FitnessTestTrajectoryPanel({ studentId, accessToken }: { studentId: string; accessToken: string }) {
-  const [tests, setTests] = React.useState<FitnessTestRow[] | null>(null);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const response = await fetch(`${API_URL}/coach/students/${studentId}/fitness-tests`, { headers: { Authorization: `Bearer ${accessToken}` } });
-        if (!response.ok || cancelled) return;
-        setTests((await response.json()) as FitnessTestRow[]);
-      } catch { /* silencioso */ }
-    })();
-    return () => { cancelled = true; };
-  }, [studentId, accessToken]);
-
-  if (!tests) return <p style={{ fontSize: 13, color: 'var(--muted)' }}>Carregando...</p>;
-  if (tests.length === 0) return <p style={{ fontSize: 13, color: 'var(--muted)' }}>Nenhum teste de 3km registrado ainda.</p>;
-
-  const byProtocol = tests.reduce<Record<string, FitnessTestRow[]>>((acc, t) => {
-    (acc[t.testType] ??= []).push(t);
-    return acc;
-  }, {});
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {Object.entries(byProtocol).map(([protocol, rows]) => (
-        <div key={protocol}>
-          <strong style={{ fontSize: 12 }}>Protocolo: {protocol} ({rows.length} teste{rows.length > 1 ? 's' : ''})</strong>
-          <div style={{ overflowX: 'auto', marginTop: 4 }}>
-            <table style={{ fontSize: 12, borderCollapse: 'collapse', width: '100%' }}>
-              <thead><tr>
-                <th style={{ textAlign: 'left', padding: '4px 8px' }}>Data</th>
-                <th style={{ textAlign: 'left', padding: '4px 8px' }}>Tempo</th>
-                <th style={{ textAlign: 'left', padding: '4px 8px' }}>Pace</th>
-                <th style={{ textAlign: 'left', padding: '4px 8px' }}>VO2max estimado</th>
-                <th style={{ textAlign: 'left', padding: '4px 8px' }}>Ambiente</th>
-              </tr></thead>
-              <tbody>
-                {rows.map((t) => (
-                  <tr key={t.id} style={{ borderTop: '1px solid var(--line)' }}>
-                    <td style={{ padding: '4px 8px' }}>{dateLabel(t.createdAt)}</td>
-                    <td style={{ padding: '4px 8px' }}>{Math.floor(t.totalSeconds / 60)}:{String(t.totalSeconds % 60).padStart(2, '0')}</td>
-                    <td style={{ padding: '4px 8px' }}>{Math.floor(t.paceSecondsPerKm / 60)}:{String(t.paceSecondsPerKm % 60).padStart(2, '0')}/km</td>
-                    <td style={{ padding: '4px 8px' }}>{t.vo2maxEstimated.toFixed(1)}</td>
-                    <td style={{ padding: '4px 8px' }}>{t.environment}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 type TimelineEventType = 'sessao' | 'daily_feedback' | 'contexto' | 'reavaliacao' | 'evolution_report' | 'fitness_test' | 'prova';
 interface TimelineEvent { date: string; type: TimelineEventType; label: string; detail: string }
 const TIMELINE_TYPE_LABELS: Record<TimelineEventType, string> = {
   sessao: 'Sessão (prescrição/execução)', daily_feedback: 'Daily Feedback', contexto: 'ContextEvent',
   reavaliacao: 'Reavaliação', evolution_report: 'Evolution Report', fitness_test: 'FitnessTest', prova: 'Prova',
 };
+
+interface FitnessTestRow { id: string; testType: string; totalSeconds: number; paceSecondsPerKm: number; vo2maxEstimated: number; environment: string; createdAt: string }
 
 // Passo 5 (continuação) — TIMELINE INTEGRADA: unifica cronologicamente fontes que já existem
 // (sessões do plano/histórico, ContextEvents, Reassessment/Evolution Report, FitnessTest, provas)

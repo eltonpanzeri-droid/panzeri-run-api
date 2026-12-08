@@ -4941,3 +4941,11 @@ Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ain
 ### 08/12/2026 — 7 exercícios novos no Fortalecimento para corredores (ordem de Elton)
 
 Calcanhar levantado isométrico com elástico, Equilíbrio unilateral no jump, Aterrizando unilateral com elástico, Levantar saltando vertical, Aterrizando unilateral + saltos, Skip técnico e Skip unilateral técnico (no fim de `runner-strength-library.ts`). Isométricos: o programa segue em repetições (há um único campo de repetições por sessão); a descrição ensina cada repetição = ~2 s. Novo campo `caution` no catálogo, enviado à IA como `cuidado` (usado no exercício com impacto). Observação em aberto: a IA recebe só id, nome, foco, nível e `cuidado` — **não** a descrição, embora uma instrução mande decidir pela descrição. Nível de cada exercício foi atribuído pelo Claude, a revisar por Elton. Só vale após Deploy da API.
+
+### 08/12/2026 — IA passa a receber o resumo de cada exercício de fortalecimento (ordem de Elton)
+
+Campo `summary` obrigatório no catálogo de corredores, enviado como `resumo` (semana e dia avulso); a instrução agora manda decidir pelo resumo. Cerca de 6 mil caracteres a mais por geração com fortalecimento. Resumos escritos pelo Claude a partir das descrições de Elton. Substitui a observação em aberto da entrada anterior. Musculação não mudou.
+
+### 08/12/2026 — Painel não mostrava ergoespirometria nem outros testes (pedido de Elton, caso Roberta Kemp)
+
+Os testes eram gravados e a referência ia à IA (`referenciaFisiologicaOperacional`), mas o admin só exibia o teste de 3 km. Novo painel "Testes físicos" no topo da aba Avaliação (`physical-tests-panel.tsx`, `GET /coach/physiology/students/:id/tests`): todos os testes, o que a IA recebe (mesma função `getAgentView`) e se o programa ativo é anterior ao último teste. Substitui a seção "Trajetória de FitnessTest". Dado de produção de Roberta não foi consultado. Observações escritas no teste não vão à IA. `physiology-di.spec` já estourava a pilha antes desta mudança. Precisa de Deploy da API e do admin. Pendente: mesclar contas duplicadas não transfere avaliações fisiológicas.

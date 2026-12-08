@@ -203,6 +203,29 @@ export class PhysiologyService {
     };
   }
 
+  // Painel do treinador (08/12/2026): TODOS os testes do aluno (qualquer método, inclusive 3 km antigos ainda fora da estrutura nova)
+  // e a versão da referência que o programa ativo registrou ao ser gerado. Só leitura.
+  async coachTests(userId: string) {
+    const [assessments, legacy, plan] = await Promise.all([
+      this.prisma.physiologicalAssessment.findMany({ where: { userId }, orderBy: [{ performedAt: 'desc' }, { createdAt: 'desc' }] }),
+      this.prisma.fitnessTest.findMany({ where: { userId, assessment: null }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.trainingPlan.findFirst({ where: { userId, status: 'active' }, orderBy: [{ startDate: 'desc' }, { createdAt: 'desc' }], select: { planCode: true, createdAt: true, inputSnapshot: true } }),
+    ]);
+    const operational = await this.prisma.operationalReference.findFirst({ where: { userId, source: 'tests' }, orderBy: { version: 'desc' }, select: { version: true } });
+    const used = (plan?.inputSnapshot as { physiologicalReference?: { testsVersion?: number | null } | null } | null | undefined)?.physiologicalReference;
+    const programStatus = !plan ? 'sem_programa'
+      : used === undefined ? 'desconhecido'
+      : operational ? (used?.testsVersion === operational.version ? 'usou' : 'anterior_ao_teste')
+      : 'desconhecido';
+    return {
+      tests: [
+        ...assessments.map((a) => ({ id: a.id, methodLabel: a.methodLabel ?? METHOD_LABELS[a.method] ?? a.method, performedAt: dateKey(a.performedAt), registeredAt: a.createdAt, source: a.source, results: a.rawResults, notes: a.notes })),
+        ...legacy.map((t) => ({ id: t.id, methodLabel: 'Teste de 3 km (registro antigo)', performedAt: dateKey(t.performedAt ?? brtToday(t.createdAt)), registeredAt: t.createdAt, source: 'student', results: { totalSeconds: t.totalSeconds, avgHeartRate: t.avgHeartRate, maxHeartRate: t.maxHeartRate, environment: t.environment }, notes: t.notes })),
+      ],
+      program: plan ? { planCode: plan.planCode, createdAt: plan.createdAt, status: programStatus } : { planCode: null, createdAt: null, status: programStatus },
+    };
+  }
+
   // Histórico para gráfico e tabela: só pontos que existem (nada de ponto artificial quando o indicador falta).
   async history(userId: string, filter: { method?: string; indicator?: string }) {
     const rows = await this.prisma.physiologicalAssessment.findMany({
