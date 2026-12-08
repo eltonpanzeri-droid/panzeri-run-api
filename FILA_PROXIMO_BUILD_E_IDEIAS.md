@@ -31,6 +31,9 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 **Replay do trajeto (relato de Elton, 08/12)**
 - Voltar sempre visível; durante o replay, tocar na tela mostra Pausar e Reiniciar; boneco sem bola com as pernas em movimento; câmera 3D mais alta e adiantada para o corredor não sair da tela; calorias no replay; opção experimental SATÉLITE 3D (iPhone).
 
+**Tela inicial**
+- "Esta semana": sono e cansaço dizem como a pessoa está, em duas frases (08/12).
+
 **Treinos e menu**
 - Registro de treino não vem preenchido com o programado (a19d1b8).
 - Arrastar e reagendar treino para o dia em que foi feito (f7d1c9f).

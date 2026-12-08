@@ -10,7 +10,8 @@ import { KnowledgeCarousel } from './KnowledgeCarousel';
 import { BestMarksHome } from './BestMarksHome';
 import { PendingIdentityNotice } from './PendingIdentity';
 import { EvolutionAreaGrid, EvolutionAreaId } from './EvolutionAreaGrid';
-import { FeelingDomain, FEELING_DOMAINS, SnapshotLite, rangeChip, trendChip, trendSentence } from './insights';
+import { FeelingDomain, FEELING_DOMAINS, SnapshotLite, rangeChip, trendChip } from './insights';
+import { HOW_YOU_ARE_VARIABLES, IndicatorReadingLite, howYouAreSentence } from './weekHowYouAre';
 import { isWeekInProgress } from './trendChannel';
 import { fetchSnapshot } from './homeApi';
 import { dayFromIso, referenceChannelPoints } from './chartData';
@@ -220,6 +221,14 @@ export function HomeScreen({
     return () => { alive = false; };
   }, [accessToken]);
 
+  const [readings, setReadings] = useState<Array<IndicatorReadingLite | null>>([]);
+  useEffect(() => {
+    let alive = true;
+    Promise.all(HOW_YOU_ARE_VARIABLES.map((v) => fetchJson<IndicatorReadingLite>(`${API_URL}/me/evolution/indicator?variableId=${v}`, accessToken)))
+      .then((results) => { if (alive) setReadings(results); });
+    return () => { alive = false; };
+  }, [accessToken]);
+
   const today = pickTodaySession(plan?.sessions ?? [], todayIso);
 
   const currentWeekVolume = useMemo(() => {
@@ -245,10 +254,9 @@ export function HomeScreen({
 
   const firstName = userName?.split(' ')[0] ?? '';
   const weekSentence = weekSummarySentence(currentWeekVolume);
-  const extraWeekLines = [
-    trendSentence(feelings['workout.preSleepQuality'], { label: 'A qualidade do sono', fmt: (v) => String(v) }),
-    trendSentence(feelings['workout.prePhysicalFatigue'], { label: 'O cansaço físico antes do treino', fmt: (v) => String(v) }),
-  ].filter((line): line is string => !!line);
+  const extraWeekLines = HOW_YOU_ARE_VARIABLES
+    .map((variableId, i) => howYouAreSentence(variableId, readings[i], feelings[variableId]?.observations.slice(-1)[0]?.timestamp))
+    .filter((line): line is string => !!line);
 
   return (
     <View style={styles.container}>

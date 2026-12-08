@@ -8,7 +8,7 @@ import { modalityName } from './chartData';
 import { CurrentWeekDto, weekCoachText } from './summaryPanelLogic';
 
 // Semana em curso (14/11/2026, pedido de Elton): área própria, FORA dos números gerais, junto com o antigo "Seu acompanhamento". Números do servidor (GET /me/evolution/panel, semanaAtual):
-// treinos feitos (com seletor de modalidade), km corridos, quanto falta de treino e de km. O texto de incentivo é por regra. As frases de sono e cansaço (se houver) vêm das telas de detalhe.
+// treinos feitos (com seletor de modalidade), km corridos, quanto falta de treino e de km. O texto de incentivo é por regra. As frases de sono e cansaço (se houver) vêm de weekHowYouAre.ts.
 const km = (value: number) => `${String(value).replace('.', ',')} km`;
 
 function Tile({ label, value, sub, children }: { label: string; value: string; sub?: string; children?: React.ReactNode }) {

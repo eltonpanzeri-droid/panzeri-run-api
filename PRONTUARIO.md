@@ -4983,3 +4983,9 @@ Aba **Testes** na ficha do aluno, ao lado de Avaliação; vão chegar muitos tes
 ### 08/12/2026 — Cores na tabela de zonas do painel (pedido de Elton)
 
 Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navegador com dados de exemplo.
+
+### 08/12/2026 — "Esta semana": sono e cansaço dizem como a pessoa está (relato de Elton)
+
+- O texto antigo explicava o cálculo e falava em "3 semanas (20 dias com registro)": era a janela curta da tendência, não falta de dados, mas lia-se como se só houvesse 3 semanas.
+- Agora duas frases curtas de estado (`home/weekHowYouAre.ts`), pela leitura do servidor desde 01/08 (nível e direção dos registros mais recentes). Sem registro há mais de 14 dias, não afirma nada. Textos são rascunho a revisar por Elton.
+- Só mobile (PWA no Deploy do web; iPhone no 1.0.8). Testes automatizados passam; não visto na tela. As telas de detalhe de sono/prontidão continuam com o texto antigo.
