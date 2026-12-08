@@ -8,13 +8,52 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 ---
 
-## A. Já feito no código, esperando o próximo build
+## PRÓXIMO BUILD (1.0.8) — LISTA CONSOLIDADA, conferida em 08/12/2026
+
+Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 01/12). O Wear OS não teve mudança desde então. Esta é a lista válida; as seções mais antigas abaixo são o detalhe e o histórico.
+
+### 1. Pronto no código (entra no build; no PWA vale com o Deploy do web)
+
+**Testes físicos**
+- Tabela por teste (VO₂máx, L2/PCR, L1), zonas, margem de 2% no pace, ajuste dos treinos como nova tabela e no gráfico (f989d22). Precisa do Deploy da API antes.
+- Campo de peso no registro do teste e aviso de menor precisão do 3 km (f989d22).
+- Percentual do L1 e do L2 calculado pela velocidade (b2c3022).
+
+**Compartilhar**
+- Um único botão por treino, abrindo o cartão certo; esteira e treino sem GPS também abrem (1467ec8).
+- Cartão "ESTEIRA" e moldura "Foto + números", com cidade/estado opcionais (d86a00e, d50f680, 64ea0fc).
+- Cartão de força com os dados do relógio ou "PROGRAMADO" identificado (3bf4a71).
+- Calorias e FC nos cartões de corrida e modelos PAINEL, ESFORÇO e FOTO + ESFORÇO (81e3c1b).
+- "Compartilhar" nos treinos extras e na corrida registrada à mão (000283d, 83807f6). Musculação extra digitada à mão segue sem cartão.
+- As correções 03101b2 e 8c68264 são do PWA (Compartilhar no iPhone pelo navegador).
+
+**Treinos e menu**
+- Registro de treino não vem preenchido com o programado (a19d1b8).
+- Arrastar e reagendar treino para o dia em que foi feito (f7d1c9f).
+- Barra de rolagem visível no menu (8cca336).
+
+### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
+- Seletor de números que trava nas respostas (relato no Android, 03/12).
+- Musculação: séries, repetições e pausa por exercício; tempo estimado do treino; "fiz como proposto" + tempo real.
+- Imagens dos exercícios: NÃO colocar até Elton corrigir.
+
+### 3. Antes de gerar
+- Subir `app.json` de 1.0.7 para 1.0.8.
+- Deploy da API publicado antes do build.
+- Conferir typecheck e suítes; rodar o script de 16 KB no `.aab`.
+- Enviar a lista completa a Elton para conferência.
+
+### 4. Validar no aparelho (nada disto foi visto em aparelho)
+- Cartões: musculação do relógio e manual, corrida com e sem GPS, esteira, com e sem foto, com e sem cidade.
+- Arrastar treino, "Compartilhar" em extra, barra do menu, registro de treino em branco.
+- Testes físicos: salvar um 3 km real, informar o peso, abrir a tabela e o gráfico.
+
+---
+
+## A. Histórico da parte "esperando build" (itens até 01/12/2026 já foram nos builds 1.0.3 a 1.0.7)
 
 | Data | O que mudou | Onde (arquivo) | PWA |
 |---|---|---|---|
-| 08/12/2026 | **Testes físicos em tabela** (VO₂máx, L2/PCR, L1), zonas, margem de 2% no pace, ajuste como nova tabela e no gráfico, campo de peso, aviso de precisão do 3 km. **Corrige também o salvamento do teste de 3 km** (correção no servidor, vale já no deploy da API) | `apps/mobile/src/physicalTests/` | Vale no deploy do web |
-| 03/12/2026 | **Barra de rolagem sempre visível no menu** (três risquinhos), quando as opções não cabem na tela | `apps/mobile/src/ScrollViewWithBar.tsx`, `App.tsx` (AppMenu) | Vale no deploy do web |
-| 03/12/2026 | **Registro de treino não vem mais preenchido com o programado**: tempo, distância e ritmo começam vazios (ou com o realizado), com o texto "Programado: ..." abaixo | `apps/mobile/App.tsx` | Vale no deploy do web |
 | 01/11/2026 | **Dicas para montar a rotina** na tela de rotina: item 1 (maior parte da disponibilidade para corrida, rotina que consiga cumprir) para todos; item 2 (um dia com cerca de 240 min) só para quem tem prova alvo ativa de 21 km ou mais | `apps/mobile/App.tsx` (`RoutineEditScreen`) | Vale no deploy; aluna precisa reinstalar o ícone para ver |
 
 | 01/11/2026 | **Aviso de uso do ciclo menstrual pela IA** no topo da aba "Ciclo", com o texto de Elton (sem caixa de marcar; "ao registrar, você consente"). Substitui a frase antiga "não altera sua prescrição", que contradizia o servidor | `apps/mobile/App.tsx` (`MenstrualCycleScreen`) | Vale no deploy; aluna reinstala o ícone |
