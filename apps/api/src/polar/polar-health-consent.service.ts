@@ -40,7 +40,7 @@ export class PolarHealthConsentService {
       connected: await this.polarConnected(userId),
       decided: Boolean(row),
       granted,
-      // Texto mudou depois da autorizacao: nada e' importado ate' a aluna confirmar de novo.
+      // Texto mudou depois da autorizacao: o app pede para confirmar de novo (os dados novos do texto so' entram depois disso).
       needsNewAuthorization: Boolean(row && !row.disconnectedAt && !isPolarHealthConsentCurrent(row) && (Array.isArray(row.grantedCategories) ? row.grantedCategories.length : 0) > 0),
       grantedAt: row && granted.length > 0 ? row.consentedAt.toISOString() : null,
     };

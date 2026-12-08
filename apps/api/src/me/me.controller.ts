@@ -60,7 +60,7 @@ export class MeController {
       this.prisma.wearableSleepSummary.findMany({ where, select: { provider: true, providerSummaryId: true, calendarDate: true, durationSec: true } }),
       this.prisma.wearableHrvSummary.findMany({ where, select: { provider: true, providerSummaryId: true, calendarDate: true, lastNightAvg: true, hrvValues: true } }),
       this.prisma.wearableDailySummary.findMany({ where, select: { provider: true, providerSummaryId: true, calendarDate: true, steps: true, activeKilocalories: true, restingHeartRateBpm: true } }),
-      this.prisma.wearableMetricRecord.findMany({ where: { userId: user.sub, metricKind: { in: ['vo2_max', 'pulse_ox', 'respiratory_rate', 'nutrition', 'hydration', 'daily_energy'] }, startTimeSec: { gte: Math.floor(cutoff.getTime() / 1000) } }, select: { provider: true, providerSummaryId: true, metricKind: true, calendarDate: true, startTimeSec: true, values: true } }),
+      this.prisma.wearableMetricRecord.findMany({ where: { userId: user.sub, OR: [{ metricKind: { in: ['vo2_max', 'pulse_ox', 'respiratory_rate', 'nutrition', 'hydration', 'daily_energy'] }, startTimeSec: { gte: Math.floor(cutoff.getTime() / 1000) } }, { provider: 'polar', metricKind: { in: ['vo2_max', 'resting_heart_rate_profile'] } }] }, orderBy: { startTimeSec: 'asc' }, select: { provider: true, providerSummaryId: true, metricKind: true, calendarDate: true, startTimeSec: true, values: true } }),
     ]);
     // Apps de origem dos treinos do Health Connect (para saber, por exemplo, que a aluna usa Samsung mesmo sem outros dados de saude).
     const recent = await this.prisma.activityLog.findMany({ where: { userId: user.sub, provider: 'health_connect' }, orderBy: { startedAt: 'desc' }, take: 20, select: { providerMetrics: true } });

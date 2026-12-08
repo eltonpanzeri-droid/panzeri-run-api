@@ -1,4 +1,6 @@
-import { mapPolarDailyEnergy } from '../src/polar/polar-health-mapper';
+import { mapPolarBreathing, mapPolarDailyEnergy, mapPolarPhysicalInfo } from '../src/polar/polar-health-mapper';
+import { POLAR_HEALTH_PREVIOUS_CONSENT } from '../src/polar/polar-health-consent';
+import { buildRecoverySummary } from '../src/me/recovery-summary';
 import { POLAR_HEALTH_METRIC_KINDS } from '../src/polar/polar-health-consent';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,7 +31,7 @@ const row = (over: Partial<PolarHealthRow> = {}): PolarHealthRow => ({ disconnec
 describe('consentimento por categoria da Polar', () => {
   it('o texto tem versao e hash; o hash muda se uma palavra mudar; cobre sono, HRV e atividade diaria; NAO contradiz o Atlas (01/11/2026) e remete a autorizacao do Atlas a mesma pagina', () => {
     expect(polarHealthTextHash()).toMatch(/^[0-9a-f]{64}$/);
-    expect(POLAR_HEALTH_CONSENT.version).toBe('1.2');
+    expect(POLAR_HEALTH_CONSENT.version).toBe('1.5');
     expect(POLAR_HEALTH_CONSENT.groups.map((g) => g.id)).toEqual(['sleep', 'hrv', 'daily_activity', 'heart_rate']);
     const text = POLAR_HEALTH_CONSENT.paragraphs.join(' ');
     expect(text).toMatch(/seu treinador os verá no painel/);
@@ -108,7 +110,7 @@ describe('PolarHealthConsentService', () => {
     await service.set('u1', { categories: ['sleep', 'daily_activity'], ...doc() }); // retirou hrv
     expect(calls.filter((c) => c.op === 'deleteMany').map((c) => c.table)).toEqual(['hrv', 'metric', 'metric']); // hrv (resumo + extras do Nightly Recharge) e FC continua (nao marcada)
     expect(calls.find((c) => c.op === 'deleteMany')!.args.where).toEqual({ userId: 'u1', provider: 'polar' });
-    expect(calls.filter((c) => c.table === 'metric').map((c) => c.args.where.metricKind.in)).toEqual([['recovery_nightly'], ['heart_rate_continuous']]);
+    expect(calls.filter((c) => c.table === 'metric').map((c) => c.args.where.metricKind.in)).toEqual([['recovery_nightly', 'respiratory_rate'], ['heart_rate_continuous', 'vo2_max', 'resting_heart_rate_profile']]);
     calls.length = 0;
     const all = await service.set('u1', { categories: [] });
     expect(calls.filter((c) => c.op === 'deleteMany').map((c) => c.table).sort()).toEqual(['daily', 'hrv', 'metric', 'metric', 'metric', 'metric', 'sleep']);
@@ -233,6 +235,26 @@ describe('PolarHealthIngestionService', () => {
     (globalThis as { fetch: unknown }).fetch = fn;
     return fn;
   }
+
+  it('respiração e perfil só são lidos com o texto novo; com o anterior, os grupos de antes seguem importando', async () => {
+    process.env.POLAR_HEALTH_ENABLED = 'true';
+    const responses = {
+      '/v3/users/nightly-recharge': { status: 200, body: { recharges: [{ date: '2026-12-01', heart_rate_variability_avg: 40, breathing_rate_avg: 14 }] } },
+      '/v3/users/physical-info': { status: 200, body: { modified: '2026-03-02T10:00:00Z', vo2_max: 48, resting_heart_rate: 52 } },
+    };
+    const run = async (consent: PolarHealthRow) => {
+      const { db, calls } = fakeDb({ consent });
+      const fetchMock = stubFetch(responses);
+      await new PolarHealthIngestionService(db, polar as never).sync('u1');
+      return { kinds: calls.filter((c) => c.table === 'metric' && c.op === 'upsert').map((c) => c.args.create.metricKind), hrv: calls.some((c) => c.table === 'hrv' && c.op === 'upsert'), urls: fetchMock.mock.calls.map((c) => String(c[0])) };
+    };
+    const old = await run(row({ grantedCategories: ['hrv', 'heart_rate'], ...POLAR_HEALTH_PREVIOUS_CONSENT }));
+    expect(old.hrv).toBe(true);
+    expect(old.kinds).not.toContain('respiratory_rate');
+    expect(old.urls.some((u) => u.includes('physical-info'))).toBe(false);
+    const now = await run(row({ grantedCategories: ['hrv', 'heart_rate'] }));
+    expect(now.kinds).toEqual(expect.arrayContaining(['respiratory_rate', 'vo2_max', 'resting_heart_rate_profile']));
+  });
 
   it('desligado por padrao: nao chama a Polar nem grava nada', async () => {
     delete process.env.POLAR_HEALTH_ENABLED;
@@ -639,5 +661,29 @@ describe('gasto total do dia da Polar (08/12/2026)', () => {
     expect(mapPolarDailyEnergy({ date: '2026-10-22', steps: 10 })).toBeNull();
     expect(mapPolarDailyEnergy({ date: '2026-10-22', calories: 0 })).toBeNull();
     expect(POLAR_HEALTH_METRIC_KINDS.daily_activity).toContain('daily_energy');
+  });
+});
+
+describe('Polar: respiração, VO₂ máximo e FC de repouso do perfil (08/12/2026)', () => {
+  it('quem autorizou o texto anterior continua com os grupos que já tinha, mas é chamado a confirmar o novo', () => {
+    const previous = row({ ...POLAR_HEALTH_PREVIOUS_CONSENT });
+    expect(grantedPolarHealthCategories(previous)).toEqual(['sleep', 'hrv', 'daily_activity']);
+    expect(isPolarHealthConsentCurrent(previous)).toBe(false);
+  });
+  it('mapeia a respiração da noite e o perfil; fora da faixa ou sem data, nada', () => {
+    expect(mapPolarBreathing({ date: '2026-12-01', breathing_rate_avg: 14.1 })?.values).toEqual({ respiratoryRateBrpmAvg: 14.1 });
+    expect(mapPolarBreathing({ date: '2026-12-01', breathing_rate_avg: 0 })).toBeNull();
+    const info = mapPolarPhysicalInfo({ modified: '2026-03-02T10:00:00Z', vo2_max: 48, resting_heart_rate: 52 });
+    expect(info.map((r) => [r.metricKind, r.calendarDate])).toEqual([['vo2_max', '2026-03-02'], ['resting_heart_rate_profile', '2026-03-02']]);
+    expect(mapPolarPhysicalInfo({ vo2_max: 48 })).toEqual([]);
+  });
+  it('retirar o grupo apaga também os dados novos', () => {
+    expect(POLAR_HEALTH_METRIC_KINDS.hrv).toContain('respiratory_rate');
+    expect(POLAR_HEALTH_METRIC_KINDS.heart_rate).toEqual(expect.arrayContaining(['vo2_max', 'resting_heart_rate_profile']));
+  });
+  it('o valor do perfil aparece em Minha recuperação mesmo alterado há meses', () => {
+    const result = buildRecoverySummary({ sleep: [], hrv: [], daily: [], now: new Date('2026-12-08T12:00:00Z'), days: 30, sourceName: sourceDisplayName,
+      metrics: [{ provider: 'polar', providerSummaryId: 'polar:vo2_max:2026-03-02', metricKind: 'vo2_max', calendarDate: '2026-03-02', startTimeSec: 0, values: { vo2MaxMlKgMin: 48 } }] });
+    expect(result.indicators.find((i) => i.id === 'vo2')).toMatchObject({ last: 48, lastDate: '2026-03-02' });
   });
 });

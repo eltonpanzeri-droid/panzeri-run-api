@@ -33,6 +33,7 @@ export const INDICATOR_CATALOG: readonly IndicatorDef[] = [
   { kind: 'cardiac_events', key: 'irregularRhythmEvents', label: 'Avisos de ritmo irregular no dia', unit: 'avisos' },
   { kind: 'cardiac_events', key: 'lowCardioFitnessEvents', label: 'Avisos de baixa aptidão cardiorrespiratória', unit: 'avisos' },
   { kind: 'vo2_max', key: 'vo2MaxMlKgMin', label: 'VO₂ máximo estimado', unit: 'mL/(kg·min)' },
+  { kind: 'resting_heart_rate_profile', key: 'profileRestingHeartRateBpm', label: 'FC de repouso informada no perfil Polar (não é medida diária)', unit: 'bpm' },
   { kind: 'body_composition', key: 'bodyMassKg', label: 'Peso corporal', unit: 'kg' },
   { kind: 'body_composition', key: 'heightMeters', label: 'Altura', unit: 'm' },
   { kind: 'body_composition', key: 'bodyMassIndex', label: 'Índice de massa corporal', unit: 'kg/m²' },
@@ -92,7 +93,7 @@ export const INDICATOR_CATALOG: readonly IndicatorDef[] = [
 export const AI_INDICATOR_CATEGORY: Readonly<Record<string, string>> = {
   daily_energy: 'daily_activity', daily_movement: 'daily_activity', heart_rate_daily: 'heart_rate', cardiac_events: 'heart_rate', vo2_max: 'vo2_max', body_composition: 'body_composition',
   pulse_ox: 'pulse_ox', skin_temperature: 'skin_temperature', respiratory_rate: 'respiratory_rate', mobility: 'mobility', lifestyle_daily: 'lifestyle_load', nutrition: 'nutrition', hydration: 'nutrition', clinical_vitals: 'clinical_vitals', menstrual_cycle: 'menstrual_cycle', recovery_nightly: 'hrv',
-  heart_rate_continuous: 'heart_rate', cardio_load: 'daily_activity', sleepwise_alertness: 'sleep', sleepwise_circadian: 'sleep',
+  resting_heart_rate_profile: 'resting_heart_rate', heart_rate_continuous: 'heart_rate', cardio_load: 'daily_activity', sleepwise_alertness: 'sleep', sleepwise_circadian: 'sleep',
 };
 
 // Registros do ciclo do Apple Saude que sao CATEGORIAS (listas de codigos do HealthKit por dia). Rotulos fieis ao que o HealthKit define; nada e' calculado nem interpretado.

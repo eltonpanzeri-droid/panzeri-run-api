@@ -53,7 +53,7 @@ const NOTE_HRV: Record<string, string> = {
   sdnn: 'HRV medida como SDNN (milissegundos), padrão do Apple Saúde. Não é comparável à HRV de outras fontes (RMSSD).',
 };
 
-interface Raw { id: string; label: string; unit: string; why: string; note: string | null; sourceKey: string; byDate: Map<string, number> }
+interface Raw { id: string; label: string; unit: string; why: string; note: string | null; sourceKey: string; byDate: Map<string, number>; fromProfile?: boolean }
 
 function put(raws: Map<string, Raw>, spec: { id: string; label: string; unit: string; note?: string | null }, sourceKey: string, date: string, value: number, mode: 'last' | 'sum') {
   const key = `${spec.id}|${sourceKey}`;
@@ -80,12 +80,18 @@ export function buildRecoverySummary(input: { sleep: SleepRowLite[]; hrv: HrvRow
     if (r.steps != null) put(raws, spec.steps, key, r.calendarDate, r.steps, 'last');
     if (r.activeKilocalories != null) put(raws, spec.activeKcal, key, r.calendarDate, r.activeKilocalories, 'last');
   }
+  // Valor do perfil (VO2 maximo e FC de repouso da Polar): vale mesmo que a ultima alteracao seja anterior ao periodo da tela.
+  const profileValue = (item: { id: string; label: string; unit: string }, key: string, date: string, value: number) => {
+    put(raws, { ...item, note: 'Valor do seu perfil na Polar, na data da última alteração; não é medido todos os dias.' }, key, date, value, 'last');
+    raws.get(`${item.id}|${key}`)!.fromProfile = true;
+  };
   for (const r of input.metrics) {
     const v = (r.values && typeof r.values === 'object' ? r.values : {}) as Record<string, unknown>;
     const key = sourceKeyOf(r.provider, r.providerSummaryId);
     const date = dateOf(r);
     const pick = (...names: string[]) => names.map((n) => num(v[n])).find((x) => x !== null) ?? null;
-    if (r.metricKind === 'vo2_max') { const x = pick('vo2MillilitersPerMinuteKilogram', 'vo2MaxMlKgMin'); if (x !== null) put(raws, spec.vo2, key, date, x, 'last'); }
+    if (r.metricKind === 'vo2_max') { const x = pick('vo2MillilitersPerMinuteKilogram', 'vo2MaxMlKgMin'); if (x !== null) { if (r.provider === 'polar') profileValue(spec.vo2, key, date, x); else put(raws, spec.vo2, key, date, x, 'last'); } }
+    else if (r.metricKind === 'resting_heart_rate_profile') { const x = pick('profileRestingHeartRateBpm'); if (x !== null) profileValue({ id: 'restingHr.profile', label: 'Frequência cardíaca de repouso (perfil Polar)', unit: 'bpm' }, key, date, x); }
     else if (r.metricKind === 'pulse_ox') { const pct = num(v.percentage); const frac = num(v.oxygenSaturationFractionAvg); const x = pct ?? (frac !== null ? frac * 100 : null); if (x !== null) put(raws, spec.spo2, key, date, x, 'last'); }
     else if (r.metricKind === 'respiratory_rate') { const x = pick('ratePerMinute', 'respiratoryRateBrpmAvg'); if (x !== null) put(raws, spec.resp, key, date, x, 'last'); }
     else if (r.metricKind === 'daily_energy') { const x = pick('totalKilocalories'); if (x !== null && x > 0) put(raws, spec.totalKcal, key, date, x, 'last'); }
@@ -99,7 +105,7 @@ export function buildRecoverySummary(input: { sleep: SleepRowLite[]; hrv: HrvRow
   for (const raw of raws.values()) byId.set(raw.id, [...(byId.get(raw.id) ?? []), raw]);
   const indicators: RecoveryIndicator[] = [];
   for (const [, candidates] of byId) {
-    const prepared = candidates.map((raw) => ({ raw, points: [...raw.byDate.entries()].filter(([date]) => date >= cutoff).sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, value]) => ({ date, value })) })).filter((c) => c.points.length > 0);
+    const prepared = candidates.map((raw) => ({ raw, points: [...raw.byDate.entries()].filter(([date]) => raw.fromProfile || date >= cutoff).sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, value]) => ({ date, value })) })).filter((c) => c.points.length > 0);
     if (prepared.length === 0) continue;
     // fontes diferentes nao se misturam: fica a que tem o dado mais recente (empate: a com mais dias)
     prepared.sort((a, b) => (b.points[b.points.length - 1].date < a.points[a.points.length - 1].date ? -1 : b.points[b.points.length - 1].date > a.points[a.points.length - 1].date ? 1 : b.points.length - a.points.length));
@@ -115,7 +121,7 @@ export function buildRecoverySummary(input: { sleep: SleepRowLite[]; hrv: HrvRow
       avg30: round(values.reduce((s, n) => s + n, 0) / values.length), points: points.map((p) => ({ date: p.date, value: round(p.value) })),
     });
   }
-  const order = ['sleep', 'hrv.rmssd', 'hrv.sdnn', 'restingHr', 'steps', 'activeKcal', 'totalKcal', 'vo2', 'spo2', 'resp', 'nutrition', 'hydration'];
+  const order = ['sleep', 'hrv.rmssd', 'hrv.sdnn', 'restingHr', 'restingHr.profile', 'steps', 'activeKcal', 'totalKcal', 'vo2', 'spo2', 'resp', 'nutrition', 'hydration'];
   indicators.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   // Fontes conhecidas da aluna: de qualquer dado de saude recebido e dos treinos (a Samsung pode mandar treino e nao mandar o resto).
   const sourceKeys = new Set<string>([...[...raws.values()].map((r) => r.sourceKey), ...(input.activitySourceKeys ?? [])]);

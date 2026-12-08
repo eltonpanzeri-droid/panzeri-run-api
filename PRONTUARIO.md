@@ -5024,3 +5024,11 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - O resumo diário da Polar traz `calories` (total); o mapeador só lia passos, distância e calorias ativas. Agora grava `daily_energy` no grupo "Atividade diária" (já citava calorias); retirar o grupo apaga. A importação relê o que a Polar disponibilizar (normalmente 28 dias).
 - "Dados que não chegaram" afirmava que o aparelho não envia nem mede, o que era falso neste caso; texto agora diz que não chegou.
 - NÃO feito, decisão pendente: frequência respiratória vem no Nightly Recharge mas não é guardada porque a autorização não a cobre (mudar o texto exige reconfirmação); VO2máx e FC de repouso da Polar a investigar. Não validado com resposta real após a mudança.
+
+### 08/12/2026 — Polar: frequência respiratória, VO₂ máximo e FC de repouso do perfil (aprovado por Elton: "pode mudar")
+
+- Texto da autorização de saúde da Polar: 1.5 (percurso desligado) / 1.6 (ligado). Política de Privacidade: `2026-12-08.1`.
+- Quem autorizou o texto imediatamente anterior (1.2/1.4) CONTINUA importando o que já tinha; os dados novos só entram depois de confirmar o texto novo (cartão da Polar em Dispositivos e integrações). Não há aviso ativo para a aluna.
+- Novos: `respiratory_rate` (Nightly Recharge, grupo HRV; unidade não documentada pela Polar, tratada como resp/min), `vo2_max` e `resting_heart_rate_profile` (GET /v3/users/physical-info, grupo FC). São valores de PERFIL, datados pela última alteração.
+- NÃO validado com resposta real da Polar. Não conferido se o painel do treinador exibe os dados novos. O texto do Atlas (Polar) não foi alterado (alterá-lo exigiria reautorizar o Atlas).
+- Rollback: reverter o commit (os registros novos ficam no banco e saem com a retirada do grupo).

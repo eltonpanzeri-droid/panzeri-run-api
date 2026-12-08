@@ -2,8 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PolarService } from './polar.service';
-import { grantedPolarHealthCategories, POLAR_HEALTH_PROVIDER_ID, POLAR_WEARABLE_PROVIDER, type PolarHealthCategory, type PolarHealthRow } from './polar-health-consent';
-import { extractPolarList, mapPolarDailyActivity, mapPolarDailyEnergy, mapPolarMetric, mapPolarNightlyRecharge, mapPolarNightlyRechargeExtras, mapPolarSleep, type PolarMetricKind } from './polar-health-mapper';
+import { grantedPolarHealthCategories, isPolarHealthConsentCurrent, POLAR_HEALTH_PROVIDER_ID, POLAR_WEARABLE_PROVIDER, type PolarHealthCategory, type PolarHealthRow } from './polar-health-consent';
+import { extractPolarList, mapPolarDailyActivity, mapPolarBreathing, mapPolarDailyEnergy, mapPolarMetric, mapPolarPhysicalInfo, mapPolarNightlyRecharge, mapPolarNightlyRechargeExtras, mapPolarSleep, type PolarMetricKind } from './polar-health-mapper';
 
 const ACCESSLINK_BASE = 'https://www.polaraccesslink.com';
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -44,14 +44,14 @@ export class PolarHealthIngestionService {
   }
 
   // Escrita com a linha da autorizacao TRAVADA em modo compartilhado: a retirada de um grupo espera a escrita terminar e uma escrita que comece depois dela nao encontra o grupo.
-  private async writeWhileAuthorized<T>(userId: string, write: (tx: Prisma.TransactionClient, granted: PolarHealthCategory[]) => Promise<T>): Promise<T | null> {
+  private async writeWhileAuthorized<T>(userId: string, write: (tx: Prisma.TransactionClient, granted: PolarHealthCategory[], currentText: boolean) => Promise<T>): Promise<T | null> {
     return this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<Array<PolarHealthRow>>`SELECT "disconnectedAt", "grantedCategories", "consentVersion", "consentTextHash" FROM "ProviderConnection" WHERE "provider" = ${POLAR_HEALTH_PROVIDER_ID} AND "userId" = ${userId} FOR SHARE`;
       const granted = grantedPolarHealthCategories(rows[0] ?? null);
       if (granted.length === 0) return null;
       const connection = await tx.polarConnection.findUnique({ where: { userId }, select: { disconnectedAt: true } });
       if (!connection || connection.disconnectedAt) return null;
-      return write(tx, granted);
+      return write(tx, granted, isPolarHealthConsentCurrent(rows[0]));
     }, { timeout: 60_000 });
   }
 
@@ -69,7 +69,7 @@ export class PolarHealthIngestionService {
       const token = this.polar.decryptAccessToken(connection.accessTokenEncrypted);
 
       const result: PolarHealthSyncResult = { status: 'synced', categories: {} };
-      const plan: Array<{ category: PolarHealthCategory; path: string; keys: string[]; metricKind?: PolarMetricKind }> = [
+      const plan: Array<{ category: PolarHealthCategory; path: string; keys: string[]; metricKind?: PolarMetricKind; profile?: boolean }> = [
         { category: 'sleep', path: '/v3/users/sleep', keys: ['nights', 'sleep'] },
         { category: 'hrv', path: '/v3/users/nightly-recharge', keys: ['recharges', 'nightly_recharges', 'nightly-recharge'] },
         { category: 'daily_activity', path: '/v3/users/activities', keys: ['activities', 'activity-log'] },
@@ -79,14 +79,16 @@ export class PolarHealthIngestionService {
         { category: 'sleep', path: '/v3/users/sleepwise/alertness', keys: ['alertness', 'alertnesses'], metricKind: 'sleepwise_alertness' },
         { category: 'sleep', path: '/v3/users/sleepwise/circadian-bedtime', keys: ['circadian_bedtimes', 'circadian-bedtime'], metricKind: 'sleepwise_circadian' },
       ];
+      // VO2 maximo e FC de repouso do perfil (08/12/2026): so' com o texto que os cita.
+      if (isPolarHealthConsentCurrent(consent as PolarHealthRow)) plan.push({ category: 'heart_rate', path: '/v3/users/physical-info', keys: [], profile: true });
       for (const step of plan.filter((p) => categories.includes(p.category))) {
         const { status, body } = await this.get(step.path, token);
         if (status === 429) { result.categories[step.category] = { httpStatus: status, written: 0, skipped: 0 }; result.status = 'rate_limited'; break; }
         if (status === 401) { result.categories[step.category] = { httpStatus: status, written: 0, skipped: 0 }; result.status = 'token_invalid'; break; }
         // Endpoint extra (FC continua, Cardio Load, SleepWise) sem dado/permissao nao apaga o resultado do endpoint principal da mesma categoria.
-        if (status !== 200) { if (!step.metricKind || !result.categories[step.category]) result.categories[step.category] = { httpStatus: status, written: 0, skipped: 0 }; continue; } // 204/404 = nada novo; 403/outros: registrado, sem erro
-        const items = extractPolarList(body, step.keys);
-        const stats = await this.write(userId, step.category, items, step.metricKind);
+        if (status !== 200) { if (!(step.metricKind || step.profile) || !result.categories[step.category]) result.categories[step.category] = { httpStatus: status, written: 0, skipped: 0 }; continue; } // 204/404 = nada novo; 403/outros: registrado, sem erro
+        const items = step.profile ? [body] : extractPolarList(body, step.keys); // o perfil e' um objeto unico
+        const stats = await this.write(userId, step.category, items, step.metricKind, step.profile);
         const previous = result.categories[step.category];
         result.categories[step.category] = { httpStatus: previous?.httpStatus ?? status, written: stats.written + (previous?.written ?? 0), skipped: stats.skipped + (previous?.skipped ?? 0) };
       }
@@ -99,13 +101,28 @@ export class PolarHealthIngestionService {
     }
   }
 
-  private async write(userId: string, category: PolarHealthCategory, items: unknown[], metricKind?: PolarMetricKind): Promise<{ written: number; skipped: number }> {
+  private async write(userId: string, category: PolarHealthCategory, items: unknown[], metricKind?: PolarMetricKind, profile?: boolean): Promise<{ written: number; skipped: number }> {
     let written = 0; let skipped = 0;
     for (const item of items) {
       try {
-        const ok = await this.writeWhileAuthorized(userId, async (tx, granted) => {
+        const ok = await this.writeWhileAuthorized(userId, async (tx, granted, currentText) => {
           if (!granted.includes(category)) return false; // retirado no meio do processamento
           const provider = POLAR_WEARABLE_PROVIDER;
+          const saveMetric = async (kind: string, record: { calendarDate: string; startTimeSec: number; values: Record<string, number>; providerSummaryId: string }) => {
+            const identityKey = record.providerSummaryId;
+            const data = { calendarDate: record.calendarDate, startTimeSec: record.startTimeSec, providerSummaryId: record.providerSummaryId, values: record.values };
+            await tx.wearableMetricRecord.upsert({
+              where: { userId_provider_metricKind_identityKey: { userId, provider, metricKind: kind, identityKey } },
+              create: { userId, provider, metricKind: kind, identityKey, startOffsetSec: 0, ...data },
+              update: data,
+            });
+          };
+          if (profile) {
+            if (!currentText) return false;
+            const records = mapPolarPhysicalInfo(item);
+            for (const record of records) await saveMetric(record.metricKind, record);
+            return records.length > 0 ? true : null;
+          }
           if (metricKind) {
             const metric = mapPolarMetric(metricKind, item);
             if (!metric) return null;
@@ -128,6 +145,8 @@ export class PolarHealthIngestionService {
             return true;
           }
           if (category === 'hrv') {
+            const breathing = currentText ? mapPolarBreathing(item) : null;
+            if (breathing) await saveMetric('respiratory_rate', breathing);
             // Campos extras do Nightly Recharge (ANS charge etc.): registro proprio, no mesmo grupo "HRV" autorizado. Falha aqui nunca derruba a HRV da noite.
             const extras = mapPolarNightlyRechargeExtras(item);
             if (extras) {
@@ -147,15 +166,7 @@ export class PolarHealthIngestionService {
           }
           // Gasto total do dia: registro proprio, no mesmo grupo "Atividade diaria" autorizado. Falha aqui nunca derruba passos e calorias ativas.
           const energy = mapPolarDailyEnergy(item);
-          if (energy) {
-            const identityKey = energy.providerSummaryId;
-            const data = { calendarDate: energy.calendarDate, startTimeSec: energy.startTimeSec, providerSummaryId: energy.providerSummaryId, values: energy.values };
-            await tx.wearableMetricRecord.upsert({
-              where: { userId_provider_metricKind_identityKey: { userId, provider, metricKind: 'daily_energy', identityKey } },
-              create: { userId, provider, metricKind: 'daily_energy', identityKey, startOffsetSec: 0, ...data },
-              update: data,
-            }).catch((error: unknown) => this.logger.warn(`Gasto total do dia da Polar ignorado: ${error instanceof Error ? error.message.slice(0, 100) : 'erro'}`));
-          }
+          if (energy) await saveMetric('daily_energy', energy).catch((error: unknown) => this.logger.warn(`Gasto total do dia da Polar ignorado: ${error instanceof Error ? error.message.slice(0, 100) : 'erro'}`));
           const m = mapPolarDailyActivity(item);
           if (!m) return null;
           const { calendarDate, startTimeSec, ...data } = m;

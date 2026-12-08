@@ -83,7 +83,7 @@ export function mapPolarNightlyRecharge(item: unknown): MappedHrv | null {
 /**
  * Nightly Recharge, campos alem da HRV (10/11/2026, varredura "pegar tudo"): carga do sistema nervoso autonomo (ANS charge) e seu status, status do Nightly Recharge, FC media e intervalo
  * entre batimentos medios da noite. Sao valores que a Polar JA entrega no mesmo registro e que eram descartados. Unidades NAO convertidas nem presumidas; campo ausente nao entra (nunca vira zero).
- * A frequencia respiratoria da noite NAO e' guardada aqui: o grupo "HRV" autorizado pela aluna nao a cobre.
+ * A frequencia respiratoria da noite tem registro proprio (mapPolarBreathing), so' com o texto de autorizacao que a cita.
  */
 export function mapPolarNightlyRechargeExtras(item: unknown): { calendarDate: string; startTimeSec: number; values: Record<string, number>; providerSummaryId: string } | null {
   if (!item || typeof item !== 'object') return null;
@@ -147,6 +147,32 @@ export function mapPolarDailyEnergy(item: unknown): { calendarDate: string; star
   const total = num(a.calories);
   if (!calendarDate || total == null || total <= 0) return null;
   return { calendarDate, startTimeSec: dayStartSec(calendarDate), values: { totalKilocalories: total }, providerSummaryId: `polar:daily-energy:${calendarDate}` };
+}
+
+/** Frequencia respiratoria media da noite (Nightly Recharge, `breathing_rate_avg`). A documentacao nao informa a unidade; e' tratada como respiracoes por minuto, com faixa plausivel (fora dela nada e' gravado). */
+export function mapPolarBreathing(item: unknown): { calendarDate: string; startTimeSec: number; values: { respiratoryRateBrpmAvg: number }; providerSummaryId: string } | null {
+  if (!item || typeof item !== 'object') return null;
+  const r = item as Record<string, unknown>;
+  const calendarDate = dateOnly(r.date);
+  const rate = num(r.breathing_rate_avg);
+  if (!calendarDate || rate == null || rate < 4 || rate > 60) return null;
+  return { calendarDate, startTimeSec: dayStartSec(calendarDate), values: { respiratoryRateBrpmAvg: rate }, providerSummaryId: `polar:breathing:${calendarDate}` };
+}
+
+/** Informacoes fisicas do PERFIL Polar (GET /v3/users/physical-info): VO2 maximo e FC de repouso. Sao valores do perfil, datados pela ultima alteracao; nao sao medidas diarias. */
+export function mapPolarPhysicalInfo(item: unknown): Array<{ metricKind: 'vo2_max' | 'resting_heart_rate_profile'; calendarDate: string; startTimeSec: number; values: Record<string, number>; providerSummaryId: string }> {
+  if (!item || typeof item !== 'object') return [];
+  const r = item as Record<string, unknown>;
+  const calendarDate = dateOnly(r.modified) ?? dateOnly(r.created);
+  if (!calendarDate) return [];
+  const out: ReturnType<typeof mapPolarPhysicalInfo> = [];
+  const add = (metricKind: 'vo2_max' | 'resting_heart_rate_profile', key: string, raw: unknown, min: number, max: number) => {
+    const value = num(raw);
+    if (value != null && value >= min && value <= max) out.push({ metricKind, calendarDate, startTimeSec: dayStartSec(calendarDate), values: { [key]: value }, providerSummaryId: `polar:${metricKind}:${calendarDate}` });
+  };
+  add('vo2_max', 'vo2MaxMlKgMin', r.vo2_max, 10, 100);
+  add('resting_heart_rate_profile', 'profileRestingHeartRateBpm', r.resting_heart_rate, 25, 120);
+  return out;
 }
 
 /** Resumo diario da Polar. FC de repouso NAO e' mapeada: a Polar nao tem serie diaria de FC de repouso (o valor do perfil nao e' diario; a media da noite nao e' FC de repouso). */

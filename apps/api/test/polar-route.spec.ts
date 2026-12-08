@@ -48,18 +48,18 @@ describe('autorizacao e gate (POLAR_ROUTE_ENABLED)', () => {
   };
   afterAll(() => { delete process.env.POLAR_ROUTE_ENABLED; });
 
-  it('desligado (padrao): texto 1.2 de antes, sem o grupo e sem aceitar o id do percurso', () => {
+  it('desligado (padrao): texto 1.5, sem o grupo e sem aceitar o id do percurso', () => {
     const m = load(undefined);
-    expect(m.POLAR_HEALTH_CONSENT.version).toBe('1.2');
+    expect(m.POLAR_HEALTH_CONSENT.version).toBe('1.5');
     expect(m.POLAR_HEALTH_CONSENT.groups.map((g) => g.id)).toEqual(['sleep', 'hrv', 'daily_activity', 'heart_rate']);
     expect(m.isPolarHealthCategory('activity_route')).toBe(false); // desligado, o servidor recusa o grupo
     expect(m.POLAR_HEALTH_CATEGORIES).not.toContain('activity_route');
     expect(JSON.stringify(m.POLAR_HEALTH_CONSENT)).not.toContain('Percurso GPS');
   });
 
-  it('ligado: texto 1.3 com o grupo, aviso de dado sensivel e origem Polar', () => {
+  it('ligado: texto 1.6 com o grupo, aviso de dado sensivel e origem Polar', () => {
     const m = load('true');
-    expect(m.POLAR_HEALTH_CONSENT.version).toBe('1.4');
+    expect(m.POLAR_HEALTH_CONSENT.version).toBe('1.6');
     const group = m.POLAR_HEALTH_CONSENT.groups.find((g) => g.id === 'activity_route');
     expect(group?.description).toContain('Dado sensível');
     expect(group?.description).toContain('Polar');
@@ -72,7 +72,7 @@ describe('autorizacao e gate (POLAR_ROUTE_ENABLED)', () => {
     const ok = { disconnectedAt: null, grantedCategories: ['sleep', 'activity_route'], consentVersion: m.POLAR_HEALTH_CONSENT.version, consentTextHash: m.polarHealthTextHash() };
     expect(m.grantedPolarHealthCategories(ok)).toContain('activity_route');
     expect(m.grantedPolarHealthCategories({ ...ok, grantedCategories: ['sleep'] })).not.toContain('activity_route');
-    expect(m.grantedPolarHealthCategories({ ...ok, consentVersion: '1.2' })).toEqual([]);
+    expect(m.grantedPolarHealthCategories({ ...ok, consentVersion: '1.5' })).toEqual([]);
     expect(m.grantedPolarHealthCategories({ ...ok, disconnectedAt: new Date() })).toEqual([]);
   });
 });

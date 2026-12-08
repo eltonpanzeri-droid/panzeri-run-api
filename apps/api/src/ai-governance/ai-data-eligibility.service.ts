@@ -122,7 +122,11 @@ export class AiDataEligibility {
       where: { provider_userId: { provider: POLAR_HEALTH_PROVIDER_ID, userId } },
       select: { disconnectedAt: true, grantedCategories: true, consentVersion: true, consentTextHash: true },
     });
-    return new Set(grantedPolarHealthCategories(row));
+    // Os grupos da Polar tambem cobrem dados que a IA trata como categoria propria (08/12/2026): respiracao vem na recuperacao noturna; VO2 maximo e FC de repouso do perfil, no grupo de frequencia cardiaca.
+    const allowed = new Set<string>(grantedPolarHealthCategories(row));
+    if (allowed.has('hrv')) allowed.add('respiratory_rate');
+    if (allowed.has('heart_rate')) { allowed.add('vo2_max'); allowed.add('resting_heart_rate'); }
+    return allowed;
   }
 
   // Apple Health: respeita o consentimento por categoria ja' existente (nenhuma autorizacao nova para IA). Fail-closed quando ha registro retirado ou texto desatualizado.
