@@ -139,6 +139,16 @@ export function mapPolarMetric(kind: PolarMetricKind, item: unknown): MappedPola
   return { metricKind: kind, calendarDate, startTimeSec: dayStartSec(calendarDate), values, identityKey: `polar:${kind}:${calendarDate}`, providerSummaryId: `polar:${kind}:${calendarDate}` };
 }
 
+/** Gasto total do dia (campo `calories` do resumo diario, inclui o repouso). Ate 08/12/2026 era descartado. Ausente ou zero = nada. */
+export function mapPolarDailyEnergy(item: unknown): { calendarDate: string; startTimeSec: number; values: { totalKilocalories: number }; providerSummaryId: string } | null {
+  if (!item || typeof item !== 'object') return null;
+  const a = item as Record<string, unknown>;
+  const calendarDate = dateOnly(a.date) ?? dateOnly(a.start_time);
+  const total = num(a.calories);
+  if (!calendarDate || total == null || total <= 0) return null;
+  return { calendarDate, startTimeSec: dayStartSec(calendarDate), values: { totalKilocalories: total }, providerSummaryId: `polar:daily-energy:${calendarDate}` };
+}
+
 /** Resumo diario da Polar. FC de repouso NAO e' mapeada: a Polar nao tem serie diaria de FC de repouso (o valor do perfil nao e' diario; a media da noite nao e' FC de repouso). */
 export function mapPolarDailyActivity(item: unknown): MappedDaily | null {
   if (!item || typeof item !== 'object') return null;

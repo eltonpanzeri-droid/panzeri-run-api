@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PolarService } from './polar.service';
 import { grantedPolarHealthCategories, POLAR_HEALTH_PROVIDER_ID, POLAR_WEARABLE_PROVIDER, type PolarHealthCategory, type PolarHealthRow } from './polar-health-consent';
-import { extractPolarList, mapPolarDailyActivity, mapPolarMetric, mapPolarNightlyRecharge, mapPolarNightlyRechargeExtras, mapPolarSleep, type PolarMetricKind } from './polar-health-mapper';
+import { extractPolarList, mapPolarDailyActivity, mapPolarDailyEnergy, mapPolarMetric, mapPolarNightlyRecharge, mapPolarNightlyRechargeExtras, mapPolarSleep, type PolarMetricKind } from './polar-health-mapper';
 
 const ACCESSLINK_BASE = 'https://www.polaraccesslink.com';
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -144,6 +144,17 @@ export class PolarHealthIngestionService {
             const data = { ...rest, hrvValues: json(rest.hrvValues) };
             await tx.wearableHrvSummary.upsert({ where: { userId_provider_calendarDate_startTimeSec: { userId, provider, calendarDate, startTimeSec } }, create: { userId, provider, calendarDate, startTimeSec, ...data }, update: data });
             return true;
+          }
+          // Gasto total do dia: registro proprio, no mesmo grupo "Atividade diaria" autorizado. Falha aqui nunca derruba passos e calorias ativas.
+          const energy = mapPolarDailyEnergy(item);
+          if (energy) {
+            const identityKey = energy.providerSummaryId;
+            const data = { calendarDate: energy.calendarDate, startTimeSec: energy.startTimeSec, providerSummaryId: energy.providerSummaryId, values: energy.values };
+            await tx.wearableMetricRecord.upsert({
+              where: { userId_provider_metricKind_identityKey: { userId, provider, metricKind: 'daily_energy', identityKey } },
+              create: { userId, provider, metricKind: 'daily_energy', identityKey, startOffsetSec: 0, ...data },
+              update: data,
+            }).catch((error: unknown) => this.logger.warn(`Gasto total do dia da Polar ignorado: ${error instanceof Error ? error.message.slice(0, 100) : 'erro'}`));
           }
           const m = mapPolarDailyActivity(item);
           if (!m) return null;

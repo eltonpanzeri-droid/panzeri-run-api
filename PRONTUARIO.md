@@ -5018,3 +5018,9 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - Comparação da duração do sono nas mesmas noites (mínimo 5): até 15 min = próximo; acima = avisa a diferença. Limite: no relato a duração é em faixas de 1 hora (usa o meio da faixa).
 - Números identificam a fonte; desvio de horário em palavras (antes "-1 h -1 min"). Só API (vale no iPhone após o Deploy).
 - Textos sobre saúde são rascunho a revisar por Elton (e jurídico). Referência de 7 a 9 horas para adultos. Testes passam; não visto na tela. Bem-estar e carga seguem no formato curto.
+
+### 08/12/2026 — Polar: gasto total do dia era descartado (relato de Elton)
+
+- O resumo diário da Polar traz `calories` (total); o mapeador só lia passos, distância e calorias ativas. Agora grava `daily_energy` no grupo "Atividade diária" (já citava calorias); retirar o grupo apaga. A importação relê o que a Polar disponibilizar (normalmente 28 dias).
+- "Dados que não chegaram" afirmava que o aparelho não envia nem mede, o que era falso neste caso; texto agora diz que não chegou.
+- NÃO feito, decisão pendente: frequência respiratória vem no Nightly Recharge mas não é guardada porque a autorização não a cobre (mudar o texto exige reconfirmação); VO2máx e FC de repouso da Polar a investigar. Não validado com resposta real após a mudança.

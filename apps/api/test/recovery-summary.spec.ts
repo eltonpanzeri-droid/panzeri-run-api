@@ -27,9 +27,9 @@ describe('minha recuperação — gasto total e dados que o aparelho não envia'
   it('grupo não autorizado: diz que não foi autorizado e NÃO culpa o aparelho; autorizado e ausente: o aparelho não enviou', () => {
     const input = { ...base, sleep: [{ ...hc('com.garmin.connect|s1'), calendarDate: day(1), durationSec: 27000 }], authorizedCategories: new Set(['sleep', 'hrv']) };
     const by = Object.fromEntries(buildRecoverySummary(input).unavailable.map((u) => [u.id, u.reason]));
-    expect(by.hrv).toMatch(/não envia/);
+    expect(by.hrv).toMatch(/ainda não chegou/);
     expect(by.vo2).toMatch(/ainda não autorizou/);
-    expect(by.vo2).not.toMatch(/não envia/);
+    expect(by.vo2).not.toMatch(/ainda não chegou/);
   });
 
   it('sem nenhuma fonte conhecida: não lista nada (a tela mostra o passo a passo de conectar)', () => {

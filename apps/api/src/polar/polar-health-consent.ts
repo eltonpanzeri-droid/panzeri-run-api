@@ -80,7 +80,7 @@ export const POLAR_HEALTH_TABLE: Record<PolarHealthCategory, 'wearableSleepSumma
 export const POLAR_HEALTH_METRIC_KINDS: Record<PolarHealthCategory, readonly string[]> = {
   sleep: ['sleepwise_alertness', 'sleepwise_circadian'],
   hrv: ['recovery_nightly'],
-  daily_activity: ['cardio_load'],
+  daily_activity: ['cardio_load', 'daily_energy'],
   heart_rate: ['heart_rate_continuous'],
   activity_route: [],
 };

@@ -1,3 +1,5 @@
+import { mapPolarDailyEnergy } from '../src/polar/polar-health-mapper';
+import { POLAR_HEALTH_METRIC_KINDS } from '../src/polar/polar-health-consent';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BadRequestException, ConflictException } from '@nestjs/common';
@@ -628,5 +630,14 @@ describe('Polar: metricas novas (mapeador tolerante e apagamento por grupo)', ()
     expect(POLAR_HEALTH_CATEGORIES).toEqual(['sleep', 'hrv', 'daily_activity', 'heart_rate']);
     const all = Object.values(POLAR_HEALTH_METRIC_KINDS).flat();
     for (const kind of ['recovery_nightly', 'cardio_load', 'sleepwise_alertness', 'sleepwise_circadian', 'heart_rate_continuous']) expect(all).toContain(kind);
+  });
+});
+
+describe('gasto total do dia da Polar (08/12/2026)', () => {
+  it('o campo calories vira o gasto total; sem ele ou zero, nada', () => {
+    expect(mapPolarDailyEnergy({ start_time: '2026-10-22T00:00:00', calories: 2640 })).toMatchObject({ calendarDate: '2026-10-22', values: { totalKilocalories: 2640 } });
+    expect(mapPolarDailyEnergy({ date: '2026-10-22', steps: 10 })).toBeNull();
+    expect(mapPolarDailyEnergy({ date: '2026-10-22', calories: 0 })).toBeNull();
+    expect(POLAR_HEALTH_METRIC_KINDS.daily_activity).toContain('daily_energy');
   });
 });

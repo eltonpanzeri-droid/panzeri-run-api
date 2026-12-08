@@ -128,7 +128,7 @@ export function buildRecoverySummary(input: { sleep: SleepRowLite[]; hrv: HrvRow
     // Sem autorizacao do grupo nao ha o que cobrar do aparelho; so' se sabe disso para o Health Connect (unica fonte com a lista de autorizacoes aqui).
     reason: onlyHealthConnect && input.authorizedCategories && !input.authorizedCategories.has(c.category)
       ? 'Você ainda não autorizou este grupo de dados. Para ver este dado aqui, autorize em Dispositivos e integrações.'
-      : `O seu aparelho ou aplicativo (${names}) está conectado e enviou outros dados, mas não enviou este: ele não envia (ou não mede) este dado. Não é uma falha do Panzeri Run nem da sua conexão.`,
+      : `Recebemos outros dados de ${names}, mas este ainda não chegou ao Panzeri Run. O aparelho pode não medir, ou a integração não entregar este dado.`,
   }));
   return { generatedAt: input.now.toISOString(), periodDays: days, indicators, empty: indicators.length === 0, unavailable };
 }
