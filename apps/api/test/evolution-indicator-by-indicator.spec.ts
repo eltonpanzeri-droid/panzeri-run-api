@@ -65,9 +65,9 @@ describe('indicadores sem bom/ruim continuam so acompanhados (nao julgamos fase 
 describe('o card da area resume em poucas frases (08/12/2026), sem listar indicador por indicador', () => {
   it('sono: contagem, o que sinaliza e o que cuidar', () => {
     const area = buildAreaSummary('sleep', [result('workout.preSleepQuality', repeat(2, 60)), result('wearable.sleepRemMin', repeat(90, 40))]);
-    expect(area.guide.howYouAre).toHaveLength(2);
     expect(area.guide.howYouAre[0]).toContain('sinaliza');
-    expect(area.guide.howYouAre[1]).toBe('Vale cuidar de: qualidade do sono.');
+    expect(area.guide.howYouAre.join('\n')).toMatch(/Qualidade do sono .*merece atenção/);
+    expect(area.guide.howYouAre.join('\n')).toContain('O que o relógio mede no sono');
     expect(area.guide.howYouAre.join(' ')).not.toMatch(/bom ou ruim|bons nem ruins/);
   });
 });

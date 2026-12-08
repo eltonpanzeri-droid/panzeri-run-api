@@ -331,7 +331,11 @@ describe('blocos do desenho de Elton: indicador e área (14/11/2026)', () => {
     expect(g.numbers[0].value).toContain('média');
     const how = g.howYouAre.join(' ');
     expect(g.howYouAre[0]).toMatch(/^Como 4 dos 15 indicadores ficaram estáveis, eles sinalizam um sono.*Os outros 11 ainda não têm registros suficientes\.$/);
-    expect(g.howYouAre.length).toBeLessThanOrEqual(3);
+    const how2 = g.howYouAre.join('\n');
+    expect(how2).toContain('O que você relata (só nos dias em que treina):');
+    expect(how2).toMatch(/Qualidade do sono \(2.*Sono de boa qualidade está associado a melhor recuperação/);
+    expect(g.numbersNote).toContain('Relógio');
+    expect(g.numbers[0].label).toContain('(seu relato)');
     expect(g.limitations.join(' ')).toContain('únicos dados que olhamos');
     expect(how).not.toContain('não é diagnóstico');
   });
@@ -339,7 +343,7 @@ describe('blocos do desenho de Elton: indicador e área (14/11/2026)', () => {
 });
 
 // 15/11/2026 — textos de Elton para a Evolução do treinamento (molde do "Como você está?", contagem da área e textos próprios por indicador).
-import { standardHowYouAre, prescribedHowYouAre, areaHowYouAre, type IndicatorResult } from '../src/training-intelligence/evolution-summary';
+import { sleepComparisonSentence, formatValue, standardHowYouAre, prescribedHowYouAre, areaHowYouAre, type IndicatorResult } from '../src/training-intelligence/evolution-summary';
 import { GUIDE_TEXT_OVERRIDES, TRAINING_AREA_TEXTS } from '../src/training-intelligence/evolution-guide-texts';
 
 describe('frequência cardíaca média entra na leitura (08/12/2026)', () => {
@@ -349,6 +353,20 @@ describe('frequência cardíaca média entra na leitura (08/12/2026)', () => {
     expect(hr.guide.numbers[0].value).toBe('147 bpm');
     expect(hr.guide.howYouAre.join(' ')).not.toMatch(/bom ou ruim|acompanhado/);
     expect(buildAreaSummary('load', [hr]).guide.numbers[0].label).toBe('Frequência cardíaca média dos treinos');
+  });
+});
+
+describe('sono: relato x relógio e horários (08/12/2026)', () => {
+  const nightsOf = (reportedMin: number, watchMin: number, n = 6) => Array.from({ length: n }, () => ({ reportedMin, watchMin }));
+  it('até 15 minutos é próximo; acima disso avisa a diferença; poucas noites não compara', () => {
+    expect(sleepComparisonSentence(nightsOf(390, 380))).toBe('Relato e relógio: nas 6 noites em que temos os dois, você relata em média 6 h 30 min de sono e o relógio mede 6 h 20 min. Os dois estão próximos.');
+    expect(sleepComparisonSentence(nightsOf(390, 360))).toContain('o seu relato fica 30 minutos acima do relógio');
+    expect(sleepComparisonSentence(nightsOf(390, 360, 4))).toBeNull();
+  });
+  it('desvio de horário em palavras, sem número negativo', () => {
+    expect(formatValue(-61, 'wearable.bedtimeDeviationMin', 'min')).toBe('1 h 01 min mais tarde');
+    expect(formatValue(18, 'wearable.wakeDeviationMin', 'min')).toBe('18 min mais cedo');
+    expect(formatValue(-0.8, 'workout.bedtimeShiftScore')).toBe('0,8 ponto mais tarde');
   });
 });
 

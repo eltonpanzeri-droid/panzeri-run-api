@@ -5011,3 +5011,10 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - Retiradas as frases "não é bom nem ruim / apenas acompanhado" dos indicadores e áreas.
 - Gráfico sem leitura do servidor (ex.: Carga recente × hábito) não mostra mais "não calculamos" (só mobile: PWA no Deploy, iPhone no 1.0.8).
 - Textos são rascunho a revisar. Testes passam; não visto na tela.
+
+### 08/12/2026 — Sono: "Como você está?" detalhado, relato x relógio (ordem de Elton)
+
+- Cada indicador com média, situação e relação com recuperação, saúde e desempenho (sem diagnóstico), agrupado em relato (só dias de treino), relógio (noites) e sinais de recuperação; veredito pelo conjunto.
+- Comparação da duração do sono nas mesmas noites (mínimo 5): até 15 min = próximo; acima = avisa a diferença. Limite: no relato a duração é em faixas de 1 hora (usa o meio da faixa).
+- Números identificam a fonte; desvio de horário em palavras (antes "-1 h -1 min"). Só API (vale no iPhone após o Deploy).
+- Textos sobre saúde são rascunho a revisar por Elton (e jurídico). Referência de 7 a 9 horas para adultos. Testes passam; não visto na tela. Bem-estar e carga seguem no formato curto.

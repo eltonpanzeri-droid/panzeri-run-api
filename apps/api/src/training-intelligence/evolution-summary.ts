@@ -60,6 +60,16 @@ const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.le
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
 export function formatValue(value: number, variableId: string, unit?: string): string {
+  const side = value > 0 ? 'mais cedo' : 'mais tarde';
+  if (variableId === 'wearable.bedtimeDeviationMin' || variableId === 'wearable.wakeDeviationMin') {
+    const total = Math.round(Math.abs(value));
+    if (total === 0) return 'no horário habitual';
+    return `${total >= 60 ? `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')} min` : `${total} min`} ${side}`;
+  }
+  if (variableId === 'workout.bedtimeShiftScore' || variableId === 'workout.wakeTimeShiftScore') {
+    const points = Math.round(Math.abs(value) * 10) / 10;
+    return points === 0 ? 'no horário habitual' : `${String(points).replace('.', ',')} ${points < 2 ? 'ponto' : 'pontos'} ${side}`;
+  }
   if (variableId === 'activity.avgPaceSecondsKm') {
     const total = Math.round(value);
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}/km`;
@@ -448,7 +458,76 @@ function valueRose(indicator: IndicatorResult): boolean {
   return verdict === 'above' || (verdict === 'improved' && good === 'up') || (verdict === 'worsened' && good === 'down');
 }
 
-export function areaHowYouAre(id: AreaId, indicators: IndicatorResult[]): string[] {
+// Sono (08/12/2026, ordem de Elton): uma frase só é pouco para tantos indicadores. Cada um diz como está e o que tem a ver com recuperação, saúde e desempenho (nunca diagnóstico), separando o que a
+// pessoa relata (só nos dias de treino) do que o relógio mede (normalmente todas as noites); o veredito vem do conjunto. Textos são rascunho a revisar por Elton (tema saúde).
+const SLEEP_RELATION: Record<string, string> = {
+  'workout.preSleepQuality': 'Sono de boa qualidade está associado a melhor recuperação, menos lesões e melhor desempenho.',
+  'workout.sleepInterruption': 'Acordar várias vezes quebra o descanso e está associado a recuperação pior e mais cansaço no treino seguinte.',
+  'workout.sleepDifficulty': 'Demorar para pegar no sono costuma acompanhar estresse ou treino muito tarde e encurta o tempo de recuperação.',
+  'workout.sleepDurationHoursEstimate': 'Dormir pouco com frequência está associado a mais risco de adoecer e de se lesionar e a queda de desempenho.',
+  'workout.bedtimeShiftScore': 'Dormir em horários regulares ajuda o corpo a descansar melhor.',
+  'workout.wakeTimeShiftScore': 'Acordar em horários regulares ajuda a manter o sono e a disposição.',
+  'wearable.bedtimeDeviationMin': 'Variações grandes no horário de dormir costumam piorar a qualidade do sono e a disposição.',
+  'wearable.wakeDeviationMin': 'Variações grandes no horário de acordar costumam desorganizar o sono e a disposição.',
+  'wearable.sleepScore': 'É a nota do próprio relógio para a noite: notas mais altas costumam acompanhar melhor recuperação.',
+  'wearable.sleepDurationMin': 'Dormir pouco com frequência está associado a mais risco de adoecer e de se lesionar e a queda de desempenho.',
+  'wearable.sleepDeepMin': 'O sono profundo é a fase ligada à recuperação do corpo e dos músculos e às defesas do organismo.',
+  'wearable.sleepRemMin': 'O sono REM está ligado à recuperação mental, à memória e ao aprendizado dos movimentos.',
+  'wearable.sleepLightMin': 'O sono leve ocupa a maior parte da noite e deve ser lido junto com o profundo e o REM.',
+  'wearable.hrvLastNightAvg': 'Variabilidade dentro ou acima do seu normal costuma acompanhar boa recuperação; queda por vários dias pode aparecer com cansaço acumulado, estresse ou começo de doença.',
+  'wearable.restingHeartRateBpm': 'Frequência de repouso subindo por vários dias pode acompanhar cansaço acumulado, estresse, desidratação ou começo de doença.',
+};
+const SLEEP_GROUPS: Array<{ title: string; match: (id: string) => boolean }> = [
+  { title: 'O que você relata (só nos dias em que treina):', match: (id) => id.startsWith('workout.') },
+  { title: 'O que o relógio mede no sono (normalmente todas as noites):', match: (id) => id.startsWith('wearable.') && id !== 'wearable.hrvLastNightAvg' && id !== 'wearable.restingHeartRateBpm' },
+  { title: 'Sinais de recuperação medidos pelo relógio:', match: (id) => id === 'wearable.hrvLastNightAvg' || id === 'wearable.restingHeartRateBpm' },
+];
+function sleepLine(indicator: IndicatorResult): string {
+  const row = (label: string) => indicator.guide.numbers.find((item) => item.label === label)?.value;
+  const average = indicator.valueText ?? row('Sua média');
+  const recent = row('Tendência de curto prazo');
+  const numbers = average ? ` (${average}${!indicator.valueText && recent && recent !== '—' ? `; recente ${recent}` : ''})` : '';
+  // duração: além da tendência, como a média fica diante da referência de 7 a 9 horas para adultos
+  const hours = indicator.mean == null ? null : indicator.variableId === 'wearable.sleepDurationMin' ? indicator.mean / 60 : indicator.variableId === 'workout.sleepDurationHoursEstimate' ? indicator.mean : null;
+  const band = hours == null ? '' : hours < 7 ? 'abaixo das 7 a 9 horas indicadas para adultos; ' : hours <= 9 ? 'dentro das 7 a 9 horas indicadas para adultos; ' : 'acima das 9 horas; ';
+  return `${cap(indicator.name)}${numbers}: ${band}${indicator.headline ?? ''} ${SLEEP_RELATION[indicator.variableId] ?? ''}`.trim();
+}
+function sleepHowYouAre(indicators: IndicatorResult[], ok: IndicatorResult[], opening: string, comparison: string | null): string[] {
+  const tone = (t: Tone) => ok.filter((indicator) => indicator.tone === t).length;
+  const good = tone('good'), middle = tone('steady'), attention = tone('attention');
+  const judged = good + middle + attention;
+  const verdict = judged === 0 ? null
+    : attention / judged >= 0.4 ? 'o conjunto aponta que o seu sono está limitando a recuperação'
+      : good / judged >= 0.6 ? 'o conjunto aponta um sono que favorece a recuperação'
+        : 'o conjunto aponta um sono razoável, com espaço para melhorar a recuperação';
+  const lines = [opening];
+  if (verdict) lines.push(`Dos indicadores que têm um lado melhor, ${good} ${good === 1 ? 'está bom' : 'estão bons'}, ${middle} no meio e ${attention} ${attention === 1 ? 'pede' : 'pedem'} atenção: ${verdict}. Nenhum deles diz isso sozinho.`);
+  if (comparison) lines.push(comparison);
+  for (const group of SLEEP_GROUPS) {
+    const members = ok.filter((indicator) => group.match(indicator.variableId));
+    if (members.length > 0) lines.push(group.title, ...members.map(sleepLine));
+  }
+  const missing = indicators.filter((indicator) => indicator.status !== 'ok').map((indicator) => indicator.name);
+  if (missing.length > 0) lines.push(`Ainda sem registros suficientes: ${joinNames(missing)}.`);
+  return lines;
+}
+
+// Relato x relógio: duração do sono nas MESMAS noites (Elton: até 15 minutos de diferença é próximo; acima disso, dizemos que percebemos).
+export const SLEEP_CLOSE_MINUTES = 15;
+export const SLEEP_MIN_MATCHED_NIGHTS = 5;
+export function sleepComparisonSentence(pairs: Array<{ reportedMin: number; watchMin: number }>): string | null {
+  if (pairs.length < SLEEP_MIN_MATCHED_NIGHTS) return null;
+  const average = (pick: (pair: { reportedMin: number; watchMin: number }) => number) => mean(pairs.map(pick));
+  const reported = average((pair) => pair.reportedMin), watch = average((pair) => pair.watchMin);
+  const diff = Math.round(reported - watch);
+  const text = (minutes: number) => formatValue(minutes, 'sleep', 'min');
+  const base = `nas ${pairs.length} noites em que temos os dois, você relata em média ${text(reported)} de sono e o relógio mede ${text(watch)}`;
+  return Math.abs(diff) <= SLEEP_CLOSE_MINUTES
+    ? `Relato e relógio: ${base}. Os dois estão próximos.`
+    : `Relato e relógio: percebemos que eles estão diferentes. ${cap(base)}, ou seja, o seu relato fica ${Math.abs(diff)} minutos ${diff > 0 ? 'acima' : 'abaixo'} do relógio. Levamos os dois em conta.`;
+}
+
+export function areaHowYouAre(id: AreaId, indicators: IndicatorResult[], comparison: string | null = null): string[] {
   const ok = indicators.filter((indicator) => indicator.status === 'ok');
   if (ok.length === 0) return ['Ainda não há registros suficientes para dizer como você está aqui. Conforme você registra, esta leitura aparece.'];
   const tooEarly = ['Ainda é cedo para dizer para onde os seus indicadores estão indo.'];
@@ -512,11 +591,13 @@ export function areaHowYouAre(id: AreaId, indicators: IndicatorResult[]): string
   const meaning: Record<'up' | 'down' | 'stable' | 'mixed', string> = id === 'sleep'
     ? { up: 'melhor recuperação entre os treinos', down: 'menos recuperação entre os treinos', stable: heavy ? 'um sono que ainda limita a recuperação entre os treinos' : 'um sono que vem sustentando a recuperação', mixed: 'uma recuperação irregular' }
     : { up: 'mais disposição e capacidade de absorver os treinos', down: 'que a sua capacidade de treinar está reduzindo', stable: heavy ? 'uma rotina que está pesando na disposição para treinar' : 'uma disposição que vem dando suporte aos treinos', mixed: 'uma disposição que oscila' };
-  return [countSentence(directions, indicators.length, 'quality', meaning), ...signals];
+  const opening = countSentence(directions, indicators.length, 'quality', meaning);
+  if (id === 'sleep') return sleepHowYouAre(indicators, ok, opening, comparison);
+  return [opening, ...signals];
 }
 
 // Card da ÁREA (14/11/2026, desenho de Elton): "O que é?", "Como interpretar?", "Quais são os seus números?", "Como você está?" e "Limitações".
-function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[]): AreaGuide {
+function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[], comparison: string | null = null): AreaGuide {
   const info = AREA_INFO[id];
   // indicadores marcados como fora do card da área (ex.: volume extra) não entram nos números nem na contagem
   const indicators = allIndicators.filter((indicator) => !READING_CATALOG.find((entry) => entry.variableId === indicator.variableId)?.hiddenFromAreaGuide);
@@ -530,7 +611,7 @@ function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[]): AreaGuide
   });
 
   const missing = indicators.filter((indicator) => indicator.status !== 'ok').map((indicator) => indicator.name);
-  const howYouAre = areaHowYouAre(id, indicators);
+  const howYouAre = areaHowYouAre(id, indicators, comparison);
 
   const limitations = [
     'Estes não são os únicos dados que olhamos: aqui analisamos tendências, sempre junto com os demais dados.',
@@ -544,6 +625,15 @@ function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[]): AreaGuide
   // Bem-estar e rotina: textos de Elton/rascunho.
   if (id === 'wellbeing') {
     return { whatIs: [WELLBEING_AREA_TEXTS.whatIs], howToRead: WELLBEING_AREA_TEXTS.howToRead, numbers, howYouAre, limitations: [WELLBEING_AREA_TEXTS.limitation, ...(missing.length > 0 ? [`Alguns indicadores ainda não têm registros suficientes: ${joinNames(missing)}.`] : [])] };
+  }
+  if (id === 'sleep') {
+    const withSource = indicators.map((indicator, index) => {
+      const source = indicator.variableId.startsWith('wearable.') ? 'relógio' : 'seu relato';
+      const row = numbers[index];
+      return { source, row: row.label.includes('(') && /relato|relógio/.test(row.label) ? row : { ...row, label: `${row.label} (${source})` } };
+    });
+    const ordered = [...withSource.filter((item) => item.source === 'seu relato'), ...withSource.filter((item) => item.source === 'relógio')].map((item) => item.row);
+    return { whatIs, howToRead: info.howToRead, numbers: ordered, numbersNote: 'Seu relato: o que você responde, só nos dias em que treina. Relógio: o que o aparelho mede, normalmente todas as noites.', howYouAre, limitations: [...limitations, 'No relato, a duração do sono é escolhida em faixas de uma hora; a comparação com o relógio é aproximada.'] };
   }
   return { whatIs, howToRead: info.howToRead, numbers, howYouAre, limitations };
 }
@@ -561,7 +651,7 @@ function buildCustomAreaGuide(texts: { whatIs: string; howToRead: string; number
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-export function buildAreaSummary(id: AreaId, indicators: IndicatorResult[]): AreaSummary {
+export function buildAreaSummary(id: AreaId, indicators: IndicatorResult[], comparison: string | null = null): AreaSummary {
   const area = AREA_READING.find((a) => a.id === id) as (typeof AREA_READING)[number];
   const counts = { good: 0, steady: 0, attention: 0, tracked: 0, insufficient: 0, evaluated: 0 };
   for (const indicator of indicators) {
@@ -570,7 +660,7 @@ export function buildAreaSummary(id: AreaId, indicators: IndicatorResult[]): Are
   }
   if (counts.evaluated === 0) {
     const earlyText = `Nesse quesito (${area.title.toLowerCase()}), ainda não há registros suficientes para avaliar o seu padrão.`;
-    return { id, title: area.title, counts, text: earlyText, meaning: null, indicators, guide: buildAreaGuide(id, indicators) };
+    return { id, title: area.title, counts, text: earlyText, meaning: null, indicators, guide: buildAreaGuide(id, indicators, comparison) };
   }
   const parts: string[] = [];
   if (counts.good > 0) parts.push(`${counts.good} ${plural(counts.good, 'apresenta', 'apresentam')} melhora ou padrão bom`);
@@ -579,7 +669,7 @@ export function buildAreaSummary(id: AreaId, indicators: IndicatorResult[]): Are
   const missing = counts.insufficient > 0 ? ` ${counts.insufficient} ${plural(counts.insufficient, 'indicador ainda não tem', 'indicadores ainda não têm')} registros suficientes.` : '';
   const text = `Nesse quesito (${area.title.toLowerCase()}), dos ${counts.evaluated} ${plural(counts.evaluated, 'indicador avaliado', 'indicadores avaliados')}, ${parts.join('; ')}.${missing}`;
   const meaning = counts.good / counts.evaluated >= 0.6 ? area.meaning.favorable : counts.attention / counts.evaluated >= 0.4 ? area.meaning.attention : area.meaning.mixed;
-  return { id, title: area.title, counts, text, meaning, indicators, guide: buildAreaGuide(id, indicators) };
+  return { id, title: area.title, counts, text, meaning, indicators, guide: buildAreaGuide(id, indicators, comparison) };
 }
 
 export const EVOLUTION_SUMMARY_META = { version: EVOLUTION_READING_VERSION, status: EVOLUTION_READING_STATUS, since: EVOLUTION_SINCE.toISOString().slice(0, 10) } as const;

@@ -5,7 +5,7 @@ import { getVariableDefinition } from './variable-registry';
 import { AREA_READING, EVOLUTION_SINCE, READING_CATALOG, VOLUME_INCREASE_ID, type AreaId, type IndicatorReading } from './evolution-reading-catalog';
 import { chooseMainSource } from './wearable-source';
 import { isImpossiblePace, paceProvenanceSentence, type PaceProvenance } from './pace-plausibility';
-import { EVOLUTION_SUMMARY_META, buildAreaSummary, buildIndicatorResult, type AreaSummary, type IndicatorResult } from './evolution-summary';
+import { EVOLUTION_SUMMARY_META, buildAreaSummary, buildIndicatorResult, sleepComparisonSentence, type AreaSummary, type IndicatorResult } from './evolution-summary';
 
 // Evolução da aluna: leitura por regra de cada indicador e síntese por área (13/11/2026). SOMENTE LEITURA, sempre com o id da aluna autenticada. Reaproveita o leitor de observações e a camada
 // matemática existentes: nenhum cálculo novo de série. Os dados que a IA usa NÃO passam por aqui (a tela pode esconder gráficos sem afetar a IA).
@@ -116,6 +116,21 @@ export class EvolutionSummaryService {
     return { result: buildIndicatorResult(entry, definition, series, this.math, new Date(), provenanceNote), bars };
   }
 
+  // Duração do sono relatada x medida pelo relógio, só nas noites em que existem as duas (o dia do relato é o dia em que a pessoa acordou, como no relógio).
+  private async sleepComparison(userId: string): Promise<string | null> {
+    try {
+      const day = (o: { timestamp: Date; context: { calendarDate?: string; scheduledDate?: string } }) => o.context?.calendarDate?.slice(0, 10) ?? o.context?.scheduledDate ?? o.timestamp.toISOString().slice(0, 10);
+      const numeric = <T extends { value: unknown; timestamp: Date }>(rows: T[]) => rows.filter((o): o is T & { value: number } => typeof o.value === 'number' && Number.isFinite(o.value) && o.timestamp.getTime() >= EVOLUTION_SINCE.getTime());
+      const reported = numeric(await this.reader.getObservations(userId, 'workout.sleepDurationHoursEstimate'));
+      const watch = mainSourceOnly(numeric(await this.reader.getObservations(userId, 'wearable.sleepDurationMin')), new Date(), (await this.reader.preferredSourceProvider?.(userId)) ?? null);
+      const byDay = new Map(watch.map((o) => [day(o), o.value]));
+      return sleepComparisonSentence(reported.flatMap((o) => (byDay.has(day(o)) ? [{ reportedMin: o.value * 60, watchMin: byDay.get(day(o)) as number }] : [])));
+    } catch (error) {
+      this.logger.warn(`Evolucao: comparacao do sono falhou (${error instanceof Error ? error.message : String(error)}).`);
+      return null;
+    }
+  }
+
   async forStudent(userId: string): Promise<{ version: string; status: string; since: string; areas: AreaSummary[]; notes: string[] }> {
     const byArea = new Map<AreaId, IndicatorResult[]>();
     for (const entry of READING_CATALOG) {
@@ -124,7 +139,8 @@ export class EvolutionSummaryService {
       if (!out) continue;
       byArea.set(entry.area, [...(byArea.get(entry.area) ?? []), out.result]);
     }
-    const areas = AREA_READING.map((area) => buildAreaSummary(area.id, byArea.get(area.id) ?? []));
+    const comparison = await this.sleepComparison(userId);
+    const areas = AREA_READING.map((area) => buildAreaSummary(area.id, byArea.get(area.id) ?? [], area.id === 'sleep' ? comparison : null));
     return {
       ...EVOLUTION_SUMMARY_META,
       areas,
