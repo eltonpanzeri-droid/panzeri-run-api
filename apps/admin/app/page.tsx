@@ -3356,7 +3356,7 @@ function StudentPanel({
   // 01/09: o painel virou abas em vez de uma pagina so' com tudo empilhado (pedido do treinador —
   // ver studentViewMode no componente pai pro contexto completo dessa mudanca). "Treinos" e' a aba
   // padrao por ser a mais usada no dia a dia.
-  const [detailTab, setDetailTab] = useState<'treinos' | 'cadastro' | 'provas' | 'avaliacao' | 'rotina' | 'diretrizes' | 'semanas' | 'evolucao' | 'ciclo' | 'contexto' | 'timeline' | 'atividadesExternas' | 'integracoes' | 'calendario' | 'iaRecebeu'>('treinos');
+  const [detailTab, setDetailTab] = useState<'treinos' | 'cadastro' | 'provas' | 'avaliacao' | 'testes' | 'rotina' | 'diretrizes' | 'semanas' | 'evolucao' | 'ciclo' | 'contexto' | 'timeline' | 'atividadesExternas' | 'integracoes' | 'calendario' | 'iaRecebeu'>('treinos');
   // 11/09: período universal da aba Evolução — compartilhado por todos os gráficos e seções.
   // Padrão 12 semanas (~3 meses). Opções: 4/8/12/24/52/999(Tudo).
   // 27/10/2026: periodo unico da aba Evolucao (nova central). Compartilhado pela exploracao, pela comparacao e pelas analises de treino.
@@ -3893,6 +3893,7 @@ function StudentPanel({
       <div className="detailTabs">
         <button type="button" className={detailTab === 'cadastro' ? 'active' : ''} onClick={() => setDetailTab('cadastro')}>Cadastro</button>
         <button type="button" className={detailTab === 'avaliacao' ? 'active' : ''} onClick={() => setDetailTab('avaliacao')}>Avaliação</button>
+        <button type="button" className={detailTab === 'testes' ? 'active' : ''} onClick={() => setDetailTab('testes')}>Testes</button>
         <button type="button" className={detailTab === 'rotina' ? 'active' : ''} onClick={() => setDetailTab('rotina')}>Rotina</button>
         <button type="button" className={detailTab === 'diretrizes' ? 'active' : ''} onClick={() => setDetailTab('diretrizes')}>Diretrizes</button>
         <button type="button" className={detailTab === 'provas' ? 'active' : ''} onClick={() => setDetailTab('provas')}>Provas e objetivos</button>
@@ -4329,9 +4330,10 @@ function StudentPanel({
         );
       })() : null}
 
+      {detailTab === 'testes' ? <PhysicalTestsPanel key={student.id} studentId={student.id} accessToken={token} apiUrl={API_URL} /> : null}
+
       {detailTab === 'avaliacao' ? (
       <>
-      <PhysicalTestsPanel key={student.id} studentId={student.id} accessToken={token} apiUrl={API_URL} />
       <section className="miniSection observationsPanel">
         <div className="weekWorkspaceHeader">
           <div><p className="eyebrow">Registrado pelo aluno</p><h3>Observacoes</h3></div>

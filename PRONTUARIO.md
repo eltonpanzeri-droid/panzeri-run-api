@@ -4968,3 +4968,7 @@ Os testes eram gravados e a referência ia à IA (`referenciaFisiologicaOperacio
 - 3D: câmera fixa a 450 m enquanto o replay anda centenas de metros por segundo; agora a altura acompanha a velocidade e mira à frente.
 - Calorias ausentes nos cartões: o iPhone está na 1.0.7, anterior ao commit 81e3c1b; chegam no próximo build.
 - Boneco novo em `RunnerFigureShape.tsx` (4 quadros). Visto no navegador (sem mapa da Apple): botões e boneco. Câmera 3D e SATÉLITE 3D NÃO vistos em aparelho.
+
+### 08/12/2026 — Testes físicos ganharam aba própria no painel (ordem de Elton)
+
+Aba **Testes** na ficha do aluno, ao lado de Avaliação; vão chegar muitos testes no longo prazo. Só painel.
