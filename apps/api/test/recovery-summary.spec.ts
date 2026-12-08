@@ -7,7 +7,7 @@ const base = { sleep: [], hrv: [], daily: [], metrics: [], now: NOW, days: 30, s
 const hc = (summary = 'com.sec.android.app.shealth|x') => ({ provider: 'health_connect', providerSummaryId: summary });
 const day = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString().slice(0, 10);
 
-describe('minha recuperação — gasto total e dados que o aparelho não envia', () => {
+describe('minha recuperação — gasto total e dados que não chegaram', () => {
   const m = (kind: string, values: Record<string, unknown>, d: number, origin = 'com.google.android.apps.fitness') => ({ ...hc(`${origin}|x${d}`), metricKind: kind, calendarDate: day(d), startTimeSec: 0, values });
 
   it('gasto energético total do dia aparece (kcal, último valor do dia)', () => {
@@ -15,11 +15,11 @@ describe('minha recuperação — gasto total e dados que o aparelho não envia'
     expect(result.indicators.find((i) => i.id === 'totalKcal')).toMatchObject({ label: 'Gasto energético total do dia', unit: 'kcal', last: 2650 });
   });
 
-  it('QUALQUER marca: fonte conectada que enviou outros dados mas nunca este -> diz que o aparelho/app não envia; o que chegou não entra na lista', () => {
+  it('QUALQUER marca: fonte conectada que enviou outros dados mas nunca este -> diz que o dado ainda não chegou; o que chegou não entra na lista', () => {
     const sleepOnly = (origin: string) => ({ ...base, sleep: [{ ...hc(`${origin}|s1`), calendarDate: day(1), durationSec: 27000 }] });
     for (const origin of ['com.sec.android.app.shealth', 'com.garmin.connect', 'fi.polar.polarflow', 'com.marca.inventada']) {
       const by = Object.fromEntries(buildRecoverySummary(sleepOnly(origin)).unavailable.map((u) => [u.id, u.reason]));
-      expect(by.hrv).toMatch(/não envia \(ou não mede\) este dado/);
+      expect(by.hrv).toMatch(/ainda não chegou ao Panzeri Run/);
       expect(by.sleep).toBeUndefined();
     }
   });
