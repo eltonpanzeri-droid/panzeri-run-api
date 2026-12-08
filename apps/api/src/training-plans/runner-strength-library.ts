@@ -4,10 +4,12 @@ export interface StrengthExercise {
   name: string;
   videoUrl: string;
   description: string;
+  // Resumo enviado a IA (a descricao completa, que a aluna le, nao vai: custo).
+  summary: string;
   focus: string[];
   level: 'base' | 'intermediate' | 'advanced';
   equipment: 'bodyweight' | 'bench' | 'step' | 'box' | 'elastic' | 'jump';
-  // Quando evitar (palavras do treinador). Vai no catalogo que a IA recebe; a descricao nao vai.
+  // Quando evitar (palavras do treinador). Vai no catalogo que a IA recebe.
   caution?: string;
 }
 
@@ -17,6 +19,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'skip-123',
     category: runnerStrengthCategory,
+    summary: 'Skip ritmado 1,2,3. Rigidez tendinea (principalmente Aquiles), coordenacao e economia de corrida; ajuda quem corre pesado e sustenta o ritmo sob fadiga.',
     name: 'Skip 1,2,3',
     videoUrl: 'https://youtu.be/Em63-6BzgKI',
     description: 'Exercicio excelente para corredores. Ele e importante para manter o stiffness, que seria a rigidez tendinea. Importante para melhorar a forca especialmente do tendao de Aquiles. Para corredores que fazem uma corrida pesada, carregada, sem aproveitar a energia do impacto de cada passada. Esse exercicio e excelente para coordenacao motora de corredores e para melhorar a performance, especialmente ao final das provas, quando a fadiga se acumula e a eficiencia mecanica fica comprometida.',
@@ -27,6 +30,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'salto-lateral-troca-base',
     category: runnerStrengthCategory,
+    summary: 'Salto lateral trocando a base. Pliometria: tempo de contato com o solo, panturrilha e tendoes; gluteos e quadriceps estabilizam; coordenacao.',
     name: 'Salto lateral com troca de base',
     videoUrl: 'https://youtu.be/dP1hNWUQYpk',
     description: 'Exercicio importante para melhorar o tempo de contato com o solo, melhorando o ciclo alongamento encurtamento. Exige bastante de musculos e tendoes da panturrilha. Gluteos e quadriceps sao bem recrutados para estabilizar o movimento. Importante para a coordenacao motora.',
@@ -37,6 +41,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'levantar-unilateral-salto-lateral',
     category: runnerStrengthCategory,
+    summary: 'Levantar em uma perna seguido de salto lateral. Forca concentrica de gluteos, posterior e quadriceps; coordenacao e eficiencia mecanica.',
     name: 'Levantar unilateral com salto lateral',
     videoUrl: 'https://youtu.be/ddvjckGeUc0',
     description: 'Exercicio para correr melhor. Exige forca de gluteos e posterior da coxa. Quadriceps tambem precisa fazer bastante forca. Forte componente concentrico. Melhora coordenacao motora. Ajuda na eficiencia mecanica da corrida. Otimo para prevencao de lesoes em corredores.',
@@ -47,6 +52,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'agachamento-unilateral-isometrico-salto',
     category: runnerStrengthCategory,
+    summary: 'Agachamento em uma perna sustentado e depois salto. Forca contra a fadiga e musculos estabilizadores da postura.',
     name: 'Agachamento unilateral isometrico com salto',
     videoUrl: 'https://youtu.be/MaNB9VtAbUg',
     description: 'Exercicio de forca para correr melhor. Excelente para melhorar a fadiga durante a corrida. Otimo para treinar musculos estabilizadores da postura durante a corrida.',
@@ -57,6 +63,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'sapinho',
     category: runnerStrengthCategory,
+    summary: 'Saltos tipo sapo. Potencia das pernas (panturrilha e quadriceps) e eficiencia mecanica.',
     name: 'Sapinho',
     videoUrl: 'https://youtu.be/t_Q10chbArA',
     description: 'Excelente exercicio para melhorar a forca das pernas. Ajuda na corrida melhorando a forca da panturrilha e quadriceps. Muito importante para ajudar na eficiencia mecanica da corrida.',
@@ -67,6 +74,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'lunge',
     category: runnerStrengthCategory,
+    summary: 'Avanco. Gluteo e forca de quadril, ajudando a estabilizar o joelho; boa demanda de forca.',
     name: 'Lunge',
     videoUrl: 'https://youtu.be/kEkObS9dUT8',
     description: 'Excelente exercicio para gluteo. Otima opcao para corredores que precisam melhorar forca do quadril, inclusive para ajudar na estabilizacao dos joelhos durante a corrida. Grande demanda de forca, ajudando muito a cansar menos durante a corrida.',
@@ -77,6 +85,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'flexao-quadril-ajoelhado',
     category: runnerStrengthCategory,
+    summary: 'Ajoelhado, forca de quadriceps e fortalecimento de joelho. Com dor no joelho, comecar pela execucao mais facil e progredir.',
     name: 'Flexao quadril ajoelhado',
     videoUrl: 'https://youtu.be/aQNWWecGElc',
     description: 'Excelente exercicio para melhorar forca do quadriceps. Importante ressaltar que pessoas com dores no joelho podem fazer, mas pelo grau de dificuldade devem comecar com a execucao mais facil e depois ir dificultando. Ajuda muito a melhorar o fortalecimento de joelhos.',
@@ -87,6 +96,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'abdominal-mao-no-pe',
     category: runnerStrengthCategory,
+    summary: 'Abdominal levando a mao ao pe. Core para estabilidade, no fim de provas longas ou para iniciantes.',
     name: 'Abdominal mao no pe',
     videoUrl: 'https://youtu.be/L3FnilwSiLM',
     description: 'Excelente exercicio para abdomen e importante para ajudar na estabilidade durante a corrida, ajudando principalmente corredores no final de provas longas ou corredores iniciantes.',
@@ -97,6 +107,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'balancinho',
     category: runnerStrengthCategory,
+    summary: 'Abdominal em balanco. Core; mais dificil para iniciantes ou quem tem dor lombar.',
     name: 'Balancinho',
     videoUrl: 'https://youtu.be/DeswUt-qQZA',
     description: 'Excelente exercicio para abdomen e importante para ajudar na estabilidade durante a corrida, ajudando principalmente corredores no final de provas longas. Exercicio mais dificil para quem e iniciante ou tem dores na lombar.',
@@ -107,6 +118,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'mountain-climber',
     category: runnerStrengthCategory,
+    summary: 'Escalador. Flexores de quadril, abdomen e estabilidade.',
     name: 'Mountain climber',
     videoUrl: 'https://youtu.be/C8fdbCJ5PXM',
     description: 'Excelente exercicio para corredores que precisam melhorar forca de flexores de quadril. Excelente para ajudar na estabilidade durante a corrida. Importante para ter mais forca abdominal.',
@@ -117,6 +129,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'prancha-mao-no-ombro',
     category: runnerStrengthCategory,
+    summary: 'Prancha tocando o ombro. Core para manter a postura na segunda metade da prova; serve a iniciantes.',
     name: 'Prancha mao no ombro',
     videoUrl: 'https://youtu.be/IkPdOsqG3Ec',
     description: 'Excelente exercicio para quem deseja melhorar fortalecimento de core. Bom exercicio de fortalecimento para corredores que costumam cansar muito durante a segunda metade da prova. Ajuda a manter a postura ate o final da prova. Bom tambem para iniciantes na corrida correrem com mais firmeza e estabilidade.',
@@ -127,6 +140,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'prancha-abre-fecha',
     category: runnerStrengthCategory,
+    summary: 'Prancha abrindo e fechando as pernas. Estabilidade de tronco, protege costas e quadril, preserva a tecnica.',
     name: 'Prancha abre e fecha',
     videoUrl: 'https://youtu.be/yAImp7GIxbE',
     description: 'Para correr com mais estabilidade do tronco, protegendo mais as costas e quadril durante a corrida. Ajuda a nao perder a tecnica de corrida durante as provas mais longas e ajuda os corredores iniciantes a correrem com mais estabilidade do corpo.',
@@ -137,6 +151,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'elevacao-pelvica-alternada',
     category: runnerStrengthCategory,
+    summary: 'Ponte alternando as pernas. Posterior e gluteo com potencia; prevencao de lesao de posterior e equilibrio posterior x quadriceps (joelho).',
     name: 'Elevacao pelvica alternando',
     videoUrl: 'https://youtu.be/EowhdROF388',
     description: 'Para melhorar a corrida e importante melhorar a forca de posteriores de coxa e de gluteo. Esse exercicio ajuda muito na prevencao de lesoes no posterior de coxa, especialmente nos treinos de corrida mais intensa. Para quem deseja correr com seguranca, esse exercicio ajuda tambem na regulacao da diferenca de forca entre posteriores e quadriceps, protegendo o joelho, especialmente de quem corre ou mesmo joga futebol. Ele gera bastante potencia dos musculos envolvidos. Tambem melhora a coordenacao motora do atleta.',
@@ -147,6 +162,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'tibial-anterior-unilateral',
     category: runnerStrengthCategory,
+    summary: 'Tibial anterior em uma perna. Prevenir e tratar canelite; preparar para absorver o impacto.',
     name: 'Tibial anterior unilateral',
     videoUrl: 'https://youtu.be/1oBLee78bwE',
     description: 'Corredores precisam fortalecer musculos envolvidos com os movimentos dos pes. Esse exercicio de fortalecimento para corredores, voltado para regiao tibial, ajuda a evitar e tratar a canelite. Ajuda a preparar o corpo para absorver bem os impactos da corrida e usa-lo para gerar mais propulsao em cada passada.',
@@ -157,6 +173,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'tibial-anterior',
     category: runnerStrengthCategory,
+    summary: 'Fortalecimento do tibial anterior. Canelite e prevencao de dores; uso do impacto na tecnica.',
     name: 'Tibial anterior',
     videoUrl: 'https://youtu.be/jSgy_-ZKDmc',
     description: 'Importante exercicio para corredores que sofrem com canelite. Ajuda muito na prevencao de dores para corredores. Importante para fortalecer os musculos das pernas para ajudar na utilizacao do impacto da corrida, para melhorar a tecnica de corrida.',
@@ -167,6 +184,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'elevacao-pelvica-unilateral',
     category: runnerStrengthCategory,
+    summary: 'Ponte em uma perna. Gluteo e posterior; protege contra estiramento em velocidade, estabiliza quadril e preserva joelho.',
     name: 'Elevacao pelvica unilateral',
     videoUrl: 'https://youtu.be/2sYzzf_1iLA',
     description: 'Os musculos do gluteo e posterior da coxa sao fundamentais para corredores. Nas corridas com velocidades maiores os posteriores da coxa sao muito recrutados ao mesmo tempo que estao alongados e isso gera maior risco de estiramento. Jogadores de futebol sofrem muito com esse tipo de lesao, principalmente nos sprints e arrancadas. Esse exercicio ajuda na estabilidade do quadril, garantindo melhor eficiencia mecanica e inclusive tambem ajudando a preservar o joelho do corredor.',
@@ -177,6 +195,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'elevacao-pelvica',
     category: runnerStrengthCategory,
+    summary: 'Ponte no chao. Gluteo e posterior para absorver impacto e propulsionar; opcao basica e segura.',
     name: 'Elevacao pelvica',
     videoUrl: 'https://youtu.be/9h62LKgG94g',
     description: 'Os posteriores da coxa sao muito exigidos nas corridas, especialmente nos sprints e corridas com velocidades maiores. Os musculos do quadril, em especial o gluteo, tambem ajudam muito na fase de absorcao do impacto e na fase de propulsao. Treinar esses musculos com a elevacao pelvica no chao e uma excelente oportunidade de melhorar a qualidade e seguranca do corredor.',
@@ -187,6 +206,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'prancha-lateral',
     category: runnerStrengthCategory,
+    summary: 'Prancha lateral. Core, gluteo medio e estabilizadores do quadril (evita queda da pelve); boa para dores de joelho e quadril.',
     name: 'Prancha lateral',
     videoUrl: 'https://youtu.be/-WdRN4l3zeM',
     description: 'Exercicios de prancha sao usualmente utilizados para melhorar a forca abdominal. A prancha lateral e um excelente exercicio entre esses, mas tambem ajuda muito na forca de gluteo medio e outros estabilizadores do quadril. Inclusive e uma excelente opcao para quem corre e tem dores nos joelhos. Ele ajuda muito a evitar o famoso tilt pelvico. Sendo peca importante para um bom programa de prevencao e tratamento de dores tanto em joelhos quanto quadris.',
@@ -197,6 +217,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'reativo-despencando-salto',
     category: runnerStrengthCategory,
+    summary: 'Cair, frear e saltar em seguida. Ciclo alongamento-encurtamento e tendoes; pliometria exigente.',
     name: 'Reativo despencando + salto',
     videoUrl: 'https://youtu.be/27437VhvG-k',
     description: 'O ciclo alongamento encurtamento basicamente e aproveitar a energia da fase excentrica para ajudar na fase concentrica. Esse mecanismo e fundamental para correr com mais seguranca, prevenindo lesoes e fortalecendo tambem tendoes. Quem corre pode fazer esse exercicio que tem uma otima fase de frenagem do movimento para posterior reutilizacao dessa energia para gerar contracao muscular para realizar o salto seguinte. Corredores que possuem uma boa capacidade de saltar, especialmente com um contramovimento anterior, possuem mais protecao para sua corrida.',
@@ -207,6 +228,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'reativo-despencando',
     category: runnerStrengthCategory,
+    summary: 'Cair e frear (aterrissagem). Treina musculos e tendoes no ciclo alongamento-encurtamento; prevencao e performance.',
     name: 'Reativo despencando',
     videoUrl: 'https://youtu.be/gW6PfzVaE6Y',
     description: 'Excelente para melhorar a tecnica de corrida, pois treina o ciclo alongamento encurtamento do corredor. Alem de treinar os musculos das pernas, treina tambem os tendoes para gerarem forca. Dessa forma, esse exercicio pode ser feito por corredores que precisam melhorar a capacidade de correr mais rapido ou distancias maiores. Sendo protetivo contra lesoes e ainda ajudando na performance.',
@@ -217,6 +239,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'panturrilha-unilateral-saltitos',
     category: runnerStrengthCategory,
+    summary: 'Saltitos em uma perna. Panturrilha e tendao de Aquiles reativos; economia de corrida e prevencao. Tem impacto.',
     name: 'Panturrilha unilateral com saltitos',
     videoUrl: 'https://youtu.be/wvkQPLXvZuk',
     description: 'A panturrilha e um dos principais musculos da corrida e o tendao de Aquiles fornece grande energia para absorver e utilizar o impacto em cada passada. Usar esse exercicio vai tornar a corrida mais eficiente e ajudar a economizar energia, especialmente para corredores iniciantes e que ainda estao com mais peso, pois esse exercicio vai tornar os tendoes mais fortes e ajudar tambem na prevencao de lesoes.',
@@ -227,6 +250,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'panturrilha-saltitos',
     category: runnerStrengthCategory,
+    summary: 'Saltitos com as duas pernas. Rigidez tendinea de panturrilha; protege, melhora performance e ajuda no controle da fadiga.',
     name: 'Panturrilha com saltitos',
     videoUrl: 'https://youtu.be/4Gy4paBQHFc',
     description: 'Treinar a capacidade dos tendoes de gerar forca e tao importante quanto treinar os musculos. Esse exercicio vai ajudar corredores iniciantes e avancados a gerar a rigidez tendinea, importante fator de protecao e performance esportiva. Durante a corrida, longa e/ou intensa, o corredor perde a capacidade de aplicar forca. Isso faz o corredor gastar mais energia para um mesmo ritmo. Esse e um dos motivos pelo qual muitos corredores quebram na segunda parte da corrida. Esse exercicio e portanto um aliado no controle da fadiga.',
@@ -237,6 +261,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'panturrilha-unilateral',
     category: runnerStrengthCategory,
+    summary: 'Panturrilha em uma perna. Forca de panturrilha e tornozelo; indicado tambem a quem esta com sobrepeso.',
     name: 'Panturrilha unilateral',
     videoUrl: 'https://youtu.be/rmz5_eAdm90',
     description: 'A panturrilha e conhecida pelo seu importante papel na corrida. Treinar esse musculo e os tendoes relacionados com o tornozelo, faz todo sentido para o corredor que precisa sustentar maiores velocidades e distancias. Importante exercicio para quem deseja correr e ainda esta com sobrepeso.',
@@ -247,6 +272,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'panturrilha',
     category: runnerStrengthCategory,
+    summary: 'Panturrilha tradicional. Basico para iniciantes; prevencao de dores e estabilidade.',
     name: 'Panturrilha',
     videoUrl: 'https://youtu.be/t79kBan0iko',
     description: 'Esse e um tradicional e importante exercicio para corredores melhorarem sua corrida, em especial os iniciantes. Treinar a panturrilha ajuda na prevencao de dores e lesoes e melhora a estabilidade durante a corrida.',
@@ -257,6 +283,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'aviao-subir-degrau',
     category: runnerStrengthCategory,
+    summary: 'Aviaozinho seguido de subida no degrau. Coordena corpo todo; pes, joelhos e quadril; eficiencia mecanica.',
     name: 'Aviaozinho + subir no degrau',
     videoUrl: 'https://youtu.be/elX9_YQyYXc',
     description: 'Esse e um exercicio que envolve todo o corpo e por isso ajuda a treinar muitos musculos. Seu principal papel e ensinar aos musculos a trabalharem de forma sincronizada, harmoniosa e equilibrada. Portanto ele pode ser usado com objetivo de melhorar a eficiencia mecanica, bem como melhorar a qualidade de musculos dos pes, joelhos e quadril. Excelente opcao para iniciantes e avancados.',
@@ -267,6 +294,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'aviao-rodando-quadril',
     category: runnerStrengthCategory,
+    summary: 'Aviaozinho girando o quadril. Tratamento e prevencao de dor no quadril; coordenacao entre musculos.',
     name: 'Aviaozinho rodando o quadril',
     videoUrl: 'https://youtu.be/qk8JmNEz3lA',
     description: 'Alem de ajudar os musculos do corredor a trabalharem em equipe de forma harmoniosa, esse exercicio ajuda muito a cuidar de quem corre e sente dores no quadril. Sendo assim, importante para tratamento e prevencao de dores para quem corre e sente dores no quadril.',
@@ -277,6 +305,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'aviao-123',
     category: runnerStrengthCategory,
+    summary: 'Aviaozinho em sequencia 1,2,3. Postura e tecnica, estabilidade de quadril e tronco, panturrilha e flexores de quadril; sustentar a postura sob fadiga.',
     name: 'Aviaozinho 1,2,3',
     videoUrl: 'https://youtu.be/lJSNVN9Y2UA',
     description: 'Alem de ajudar na postura, esse exercicio ajuda na melhora da tecnica de corrida. Ajuda a treinar a estabilidade de quadril e tronco, bem como ajuda a treinar a producao de forca de panturrilha e flexores de quadril. Especialmente a medida que a fadiga se acumula, o corredor tende a correr com o corpo mais frouxo. Isso reduz a rigidez tendinea, o que pode aumentar o risco de lesoes e perda de desempenho. Esse e um dos melhores exercicios para quem deseja sustentar a postura ate a linha de chegada.',
@@ -287,6 +316,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'aviao',
     category: runnerStrengthCategory,
+    summary: 'Aviaozinho. Forca e equilibrio em uma perna; prevencao de dor em joelho, quadril e canela; serve a iniciantes e avancados.',
     name: 'Aviaozinho',
     videoUrl: 'https://youtu.be/DYSBwE6LFv4',
     description: 'Um dos melhores exercicios para corredores que precisam melhorar a forca e a estabilidade do corpo durante a corrida. Especialmente iniciantes que sentem dores, quanto corredores avancados que precisam sustentar o desempenho ate o final das provas. Por isso e excelente para treinar quem deseja prevenir lesoes em joelhos, quadril e ate mesmo a canelite.',
@@ -297,6 +327,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'levantar-subindo-banco',
     category: runnerStrengthCategory,
+    summary: 'Levantar do banco ja subindo. Posterior, gluteo e quadriceps; estabilidade de tronco, joelho e quadril.',
     name: 'Levantar subindo do banco',
     videoUrl: 'https://youtu.be/5LK2hHzWgto',
     description: 'Esse exercicio exige muito dos membros inferiores, tanto posteriores de coxa, gluteo, quanto quadriceps. Ele tambem ajuda na estabilidade de tronco, joelho e quadril e portanto pode ser usado para o corredor que deseja melhorar a capacidade do corpo de se movimentar com harmonia, estabilidade e eficiencia.',
@@ -307,6 +338,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'skip-chao-step',
     category: runnerStrengthCategory,
+    summary: 'Levantar do chao em skip sobre o step. Posterior, gluteo, quadriceps e sincronia; para correr rapido.',
     name: 'Skip levantando do chao com step',
     videoUrl: 'https://youtu.be/ShVV61fSH0Y',
     description: 'Um excelente exercicio para treinar posterior de coxas, gluteo e quadriceps. Especialmente pois exige sincronia do movimento, treinando os musculos a trabalharem de forma harmoniosa. Uma otima opcao para quem deseja correr rapido.',
@@ -317,6 +349,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'skip-chao',
     category: runnerStrengthCategory,
+    summary: 'Levantar do chao em skip. Forca de pernas, bom para quem ainda nao corre rapido.',
     name: 'Skip levantando do chao',
     videoUrl: 'https://youtu.be/RjrANf8qcEk',
     description: 'Exercicio excelente especialmente para corredores que ainda nao conseguem correr rapido, pois esse exercicio melhora muito a forca de membros inferiores.',
@@ -327,6 +360,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'passar-cima-caixa',
     category: runnerStrengthCategory,
+    summary: 'Passar por cima da caixa. Forca de pernas com estabilidade; prevencao e menos queda de desempenho.',
     name: 'Passar por cima da caixa',
     videoUrl: 'https://youtu.be/H5KdEUTlGiA',
     description: 'Esse exercicio treina muito a forca de membros inferiores para quem deseja correr com mais seguranca e estabilidade, prevenindo assim dores, lesoes e a queda da performance especialmente na segunda metade das provas.',
@@ -337,6 +371,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'step-up-lateral',
     category: runnerStrengthCategory,
+    summary: 'Subida lateral no step. Alta ativacao de gluteo maximo; forca, prevencao e eficiencia.',
     name: 'Step up lateral',
     videoUrl: 'https://youtu.be/W9hHUKNzAno',
     description: 'Esse e um dos exercicios que mais ativam o gluteo maximo. Mas ele e importante nao so para esse musculo, mas para todo o sistema locomotor de quem pratica corrida. Ajudando a aumentar a forca e assim prevenindo dores, lesoes e ajudando no desempenho. O corredor vai correr mais rapido sem gastar tanta energia. O que chamamos de eficiencia mecanica.',
@@ -347,6 +382,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'step-up',
     category: runnerStrengthCategory,
+    summary: 'Subida no step. Gluteo e quadriceps com estabilidade de quadril.',
     name: 'Step up',
     videoUrl: 'https://youtu.be/LqPt6hk4wEc',
     description: 'O exercicio que mais ativa o gluteo, mas importante tambem para corredores que desejam estabilidade do quadril e forca de membros inferiores.',
@@ -357,6 +393,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'bulgaro-saltos',
     category: runnerStrengthCategory,
+    summary: 'Agachamento bulgaro com saltos. Muita forca e potencia em uma perna; velocidade e sustentacao. Tem impacto.',
     name: 'Bulgaro com saltos',
     videoUrl: 'https://youtu.be/Os4QRKruZSk',
     description: 'Esse e um exercicio que exige muita forca e por isso e importante para o corredor que deseja melhorar sua forca para correr economizando energia e ainda garantindo maior seguranca e qualidade da propria corrida. Treinar esse exercicio tambem vai ajudar quem deseja correr com mais velocidade e ainda assim conseguir sustentar a performance.',
@@ -367,6 +404,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'bulgaro-saltitos',
     category: runnerStrengthCategory,
+    summary: 'Bulgaro com saltitos. Forca reativa em uma perna para economia e ritmo forte. Tem impacto.',
     name: 'Bulgaro com saltitos',
     videoUrl: 'https://youtu.be/bmQeWstkWUs',
     description: 'Importante exercicio para corredores que desejam melhorar a capacidade de forca das pernas para garantirem melhor performance na corrida. Correndo gastando menos energia e ate mesmo conseguindo correr mais forte.',
@@ -377,6 +415,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'bulgaro-despencando',
     category: runnerStrengthCategory,
+    summary: 'Bulgaro caindo e freando. Musculos e tendoes; bom para quem sente dor ou estiramento em corridas fortes; estabilidade e uso do impacto.',
     name: 'Bulgaro despencando',
     videoUrl: 'https://youtu.be/cittDSPxVr4',
     description: 'Esse exercicio e importante para treinar musculos e tendoes envolvidos na corrida. Excelente especialmente para corredores que sentem dores e estiramento quando fazem corridas mais fortes. Ele ajuda tanto na estabilidade do corpo durante a corrida, como na capacidade de usar a energia do impacto para conseguir correr mais forte sem cansar tanto. Sendo excelente para prevencao de dores e lesoes e otimo para economizar energia na corrida.',
@@ -387,6 +426,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'bulgaro',
     category: runnerStrengthCategory,
+    summary: 'Agachamento bulgaro. Gluteo e quadriceps; prevencao e tratamento de dores em joelho e quadril.',
     name: 'Bulgaro',
     videoUrl: 'https://youtu.be/7Gu1llqiH0I',
     description: 'Tradicional exercicio para membros inferiores, em especial o gluteo. Por isso ele ajuda corredores a cuidarem da prevencao e tratamento de dores e lesoes nas articulacoes dos joelhos e quadris.',
@@ -397,6 +437,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'bulgaro-isometrico-braco',
     category: runnerStrengthCategory,
+    summary: 'Bulgaro sustentado girando o braco. Isometria para dor ou tendinopatia em tornozelo, joelho e quadril; bom comeco de tratamento.',
     name: 'Bulgaro isometrico rodando o braco',
     videoUrl: 'https://youtu.be/1SMX1GL62wQ',
     description: 'Especialmente para quem sente dores e esta com tendinopatias em regioes que envolvem tornozelo, joelho e quadril, esse e um potente exercicio para iniciar o tratamento e prevencao de dores. Quem corre precisa cuidar bem das articulacoes e realizar exercicios de forca como esse.',
@@ -407,6 +448,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'levantar-banco-unilateral',
     category: runnerStrengthCategory,
+    summary: 'Levantar do banco em uma perna. Forca e estabilidade; banco alto para iniciantes e idosos, baixo para avancados; bom para dores articulares.',
     name: 'Levantar do banco unilateral',
     videoUrl: 'https://youtu.be/NZ9HyUMSN3g',
     description: 'Um dos melhores exercicios para treinar forca dos musculos inferiores e ainda treinar estabilidade ao mesmo tempo. Com o banco mais alto e excelente para treinar forca com idosos, a medida que o banco fica mais baixo a dificuldade aumenta e ate mesmo corredores de elite podem se aproveitar desse exercicio para melhorar a performance. Ele exige muita estabilidade o que e excelente para quem tem dores nas articulacoes de tornozelo, joelho e quadril.',
@@ -417,6 +459,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'levantar-saltando-banco',
     category: runnerStrengthCategory,
+    summary: 'Levantar do banco saltando. Fase concentrica e potencia; eficiencia mecanica.',
     name: 'Levantar saltando do banco',
     videoUrl: 'https://youtu.be/zigTLmgQIIU',
     description: 'Excelente forma de treinar a fase concentrica da forca de pernas. Isso ajuda corredores a terem mais forca durante a corrida, garantindo mais eficiencia mecanica. Corre mais, poupando energia e portanto cansando menos.',
@@ -427,6 +470,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'saltito-abre-fecha-step',
     category: runnerStrengthCategory,
+    summary: 'Saltitos abrindo e fechando no step. Tempo de contato, panturrilha e coordenacao.',
     name: 'Saltito abre e fecha no step',
     videoUrl: 'https://youtu.be/LDHm6bm5KTw',
     description: 'Excelente para corredores. Treinar tempo de contato com solo. Treinar ciclo alongamento encurtamento. Excelente para panturrilha. Excelente para coordenacao motora.',
@@ -437,6 +481,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'subir-step-1234',
     category: runnerStrengthCategory,
+    summary: 'Subir no step em sequencia 1,2,3,4. Tempo de contato, panturrilha e coordenacao.',
     name: 'Subir no step 1,2,3,4',
     videoUrl: 'https://youtu.be/Wtq_ocv6aV8',
     description: 'Objetivo treinar tempo de contato com solo. Excelente para corredores. Excelente para treinar panturrilha e coordenacao motora.',
@@ -447,6 +492,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'skip-com-step',
     category: runnerStrengthCategory,
+    summary: 'Skip usando o step. Tecnica, postura, coordenacao; panturrilha, gluteos e rigidez do tendao de Aquiles.',
     name: 'Skip com step',
     videoUrl: 'https://youtu.be/tMZW1pq46HM',
     description: 'Objetivo de melhorar a tecnica de corrida. Voltado para coordenacao motora entre os musculos envolvidos. Ajuda na postura para correr melhor, especialmente nos momentos que a fadiga se instaura. Importante para todos os musculos envolvidos na corrida, especialmente panturrilha, gluteos e o tendao de Aquiles. Excelente para melhorar a rigidez tendinea de todo sistema musculoesqueletico usado na corrida.',
@@ -457,6 +503,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'skip-triplo-alternado',
     category: runnerStrengthCategory,
+    summary: 'Skip triplo alternando as pernas. Postura, tempo de contato, panturrilha e Aquiles.',
     name: 'Skip triplo alternado',
     videoUrl: 'https://youtu.be/MoBEDY8WTmM',
     description: 'Importante exercicio para treinar a postura durante a corrida. Melhora o tempo de contato com o solo. Fortalece panturrilha e tendao de Aquiles. Mas tambem ajuda em todos os musculos que participam da estabilidade do movimento de correr. Excelente para melhorar a rigidez tendinea de todo sistema musculoesqueletico usado na corrida.',
@@ -467,6 +514,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'skip-triplo-unilateral',
     category: runnerStrengthCategory,
+    summary: 'Skip triplo em uma perna. Como o alternado, com mais exigencia de coordenacao; economia de corrida.',
     name: 'Skip triplo unilateral',
     videoUrl: 'https://youtu.be/Ngn1iR7X3nU',
     description: 'Importante exercicio para treinar a postura durante a corrida. Melhora o tempo de contato com o solo. Fortalece panturrilha e tendao de Aquiles. Mas tambem ajuda em todos os musculos que participam da estabilidade do movimento de correr. O fato de ser unilateral exige mais coordenacao motora do aluno. Treinar esse exercicio vai ajudar muito a correr economizando energia, ajudando a fadigar menos e a manter a performance por mais quilometros. Excelente para melhorar a rigidez tendinea de todo sistema musculoesqueletico usado na corrida.',
@@ -477,6 +525,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'skip-lateral-pratinhos',
     category: runnerStrengthCategory,
+    summary: 'Skip lateral entre pratinhos. Coordenacao, tempo de contato, panturrilha e estabilizadores de quadril.',
     name: 'Skip lateral com pratinhos',
     videoUrl: 'https://youtu.be/ino_8gacVLE',
     description: 'Otima opcao de exercicio para melhorar a eficiencia mecanica da corrida, atraves da melhora da coordenacao motora. Treina musculos envolvidos na corrida, ajudando a treinar o tempo de contato com o solo a cada pisada. Deslocamento lateral, alem de ajudar na panturrilha, ajuda no treino dos estabilizadores de quadril. Excelente para melhorar a rigidez tendinea de todo sistema musculoesqueletico usado na corrida.',
@@ -487,6 +536,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'exercicio-mao-no-pe-em-pe',
     category: runnerStrengthCategory,
+    summary: 'Em pe, levar a mao ao pe. Aceitacao do peso na passada, rigidez do pe a coluna; prevencao.',
     name: 'Exercicio mao no pe em pe',
     videoUrl: 'https://youtu.be/YOK4zTKFNzA',
     description: 'Exercicio para treinar a fase de aceitacao do peso durante a corrida, pois exige forca dos membros inferiores para nao deixar o corpo ficar relaxado durante essa fase da pisada. Importante para ajudar na rigidez tendinea em todas as articulacoes envolvidas na corrida, desde os dedos do pe ate a coluna. Importante para prevencao de lesoes.',
@@ -497,6 +547,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'quadril-reativo',
     category: runnerStrengthCategory,
+    summary: 'Movimento reativo de quadril. Forca e sincronia de quadril e quadriceps; protege quadril e joelhos.',
     name: 'Quadril reativo',
     videoUrl: 'https://youtu.be/0nq4hMW9_yI',
     description: 'Objetivo melhorar a forca e a sincronia dos musculos do quadril e a forca para o quadriceps. Ajuda os musculos que estabilizam o quadril a trabalharem em conjunto durante a corrida, melhorando a eficiencia mecanica e a protecao de quadril e joelhos.',
@@ -507,6 +558,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'skip-deslocamento',
     category: runnerStrengthCategory,
+    summary: 'Skip andando para frente. Tempo de contato, Aquiles, sincronia e potencia; ritmo e sustentacao.',
     name: 'Skip em deslocamento',
     videoUrl: 'https://youtu.be/6SNDxIxvptw',
     description: 'Exercicio para treinar o tempo de contato com o solo, melhorar a forca do tendao de Aquiles e melhorar a sincronia dos movimentos entre as articulacoes do pe, joelho, quadril e coluna. Muito importante para corredores melhorarem a forca e principalmente a potencia durante a corrida, ajudando a melhorar o pace e a capacidade de sustentacao do esforco ate o final da corrida.',
@@ -517,6 +569,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'calcanhar-levantado-isometrico-elastico',
     category: runnerStrengthCategory,
+    summary: 'Isometrico de calcanhar elevado com elastico. Pe e tornozelo; prevencao e reabilitacao (pe, Aquiles, canelite, joelho, quadril, coluna).',
     name: 'Calcanhar levantado isométrico com elástico',
     videoUrl: 'https://youtu.be/DhupRU2xQm8',
     description: 'Exercício para treinar os músculos do pé e tornozelo. Por isso é um exercício fundamental para corredores, pois o pé é o ponto de contato com o solo. Ele recebe, armazena e distribui o impacto para o restante do corpo e devolve toda a energia de volta para gerar a propulsão. Dessa forma, esse exercício deve ser usado para prevenção e reabilitação de vários tipos de lesões como dores no pé, tendinopatia do tendão de Aquiles, canelite, dores no joelho, dores no quadril e dores na coluna. Exercício isométrico: sustente a posição. Se o programa mostrar repetições, conte cada repetição como cerca de 2 segundos (exemplo: 10 repetições = 20 segundos).',
@@ -527,6 +580,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'equilibrio-unilateral-jump',
     category: runnerStrengthCategory,
+    summary: 'Equilibrio em uma perna no mini trampolim (jump). Pe e tornozelo; prevencao e reabilitacao.',
     name: 'Equilíbrio unilateral no jump',
     videoUrl: 'https://youtu.be/zxLgJUlhh9g',
     description: 'Exercício para treinar os músculos do pé e tornozelo. Por isso é um exercício fundamental para corredores, pois o pé é o ponto de contato com o solo. Ele recebe, armazena e distribui o impacto para o restante do corpo e devolve toda a energia de volta para gerar a propulsão. Dessa forma, esse exercício deve ser usado para prevenção e reabilitação de vários tipos de lesões como dores no pé, tendinopatia do tendão de Aquiles, canelite, dores no joelho, dores no quadril e dores na coluna. Exercício isométrico: sustente a posição. Se o programa mostrar repetições, conte cada repetição como cerca de 2 segundos (exemplo: 10 repetições = 20 segundos).',
@@ -537,6 +591,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'aterrissando-unilateral-elastico',
     category: runnerStrengthCategory,
+    summary: 'Aterrissagem em uma perna com elastico. Pe e tornozelo, absorcao do impacto; prevencao e reabilitacao.',
     name: 'Aterrizando unilateral com elástico',
     videoUrl: 'https://youtu.be/ExdNXOCtB1s',
     description: 'Exercício para treinar os músculos do pé e tornozelo. Por isso é um exercício fundamental para corredores, pois o pé é o ponto de contato com o solo. Ele recebe, armazena e distribui o impacto para o restante do corpo e devolve toda a energia de volta para gerar a propulsão. Dessa forma, esse exercício deve ser usado para prevenção e reabilitação de vários tipos de lesões como dores no pé, tendinopatia do tendão de Aquiles, canelite, dores no joelho, dores no quadril e dores na coluna.',
@@ -547,6 +602,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'levantar-saltando-vertical',
     category: runnerStrengthCategory,
+    summary: 'Levantar saltando na vertical. Forca de pernas, principalmente a fase concentrica.',
     name: 'Levantar saltando vertical',
     videoUrl: 'https://youtu.be/vWeuvNf1NQE',
     description: 'Importante exercício para corredores melhorarem a força das pernas, especialmente a fase concêntrica.',
@@ -557,6 +613,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'aterrissando-unilateral-saltos',
     category: runnerStrengthCategory,
+    summary: 'Aterrissagem em uma perna seguida de saltos. Reutiliza o impacto para propulsao; prevencao ou fase avancada de reabilitacao.',
     name: 'Aterrizando unilateral + saltos',
     videoUrl: 'https://youtu.be/1KmyJOGPDH4',
     description: 'Exercício para treinar a reutilização do impacto para gerar força propulsora. Importante para prevenir dores e lesões ou ser usado na fase avançada da reabilitação de todos os tipos de dores apresentados por corredores. Como tem impacto, deve ser evitado para quem está com relatos de dores mais elevados e constantes.',
@@ -568,6 +625,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'skip-tecnico',
     category: runnerStrengthCategory,
+    summary: 'Skip tecnico. Coordenacao, tecnica e economia de corrida; iniciantes e avancados.',
     name: 'Skip técnico',
     videoUrl: 'https://youtu.be/qScaJRxmmoo',
     description: 'Importante exercício para treinar a coordenação motora e a técnica de corrida, ajudando muito na economia de corrida. Pode ser usado por avançados e iniciantes.',
@@ -578,6 +636,7 @@ export const runnerStrengthExercises: StrengthExercise[] = [
   {
     id: 'skip-unilateral-tecnico',
     category: runnerStrengthCategory,
+    summary: 'Skip tecnico em uma perna. Coordenacao, tecnica e economia, principalmente em provas longas.',
     name: 'Skip unilateral técnico',
     videoUrl: 'https://youtu.be/ub7rF4-tGLg',
     description: 'Importante exercício que treina a coordenação motora e melhora a técnica de corrida. Ajuda especialmente na economia de corrida, principalmente em provas mais longas.',

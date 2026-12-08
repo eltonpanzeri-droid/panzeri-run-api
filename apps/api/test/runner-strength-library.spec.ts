@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { runnerStrengthExercises } from '../src/training-plans/runner-strength-library';
 
 describe('catalogo de fortalecimento para corredores', () => {
@@ -14,5 +16,19 @@ describe('catalogo de fortalecimento para corredores', () => {
 
   it('o exercicio com impacto leva o aviso de quando evitar', () => {
     expect(runnerStrengthExercises.find((exercise) => exercise.id === 'aterrissando-unilateral-saltos')?.caution).toMatch(/dor/);
+  });
+});
+
+describe('resumo enviado a IA', () => {
+  it('todo exercicio tem um resumo curto', () => {
+    for (const exercise of runnerStrengthExercises) {
+      expect(exercise.summary.length).toBeGreaterThan(20);
+      expect(exercise.summary.length).toBeLessThanOrEqual(180);
+    }
+  });
+
+  it('o catalogo da semana e o do dia avulso levam o resumo', () => {
+    const agent = readFileSync(join(__dirname, '../src/training-plans/prescription-agent.service.ts'), 'utf8');
+    expect((agent.match(/resumo: exercise\.summary/g) ?? []).length).toBe(2);
   });
 });
