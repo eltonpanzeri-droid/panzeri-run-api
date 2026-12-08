@@ -4937,3 +4937,7 @@ Ver `AUDITORIA_DADOS_EVOLUCAO_20261203.md`. Principais falhas confirmadas, **ain
 - Correção (só API): cada dia de corrida da rotina que faltar é pedido de novo, só ele, com a justificativa e a orientação da semana (`repairRunSessions`). Não repõe com diretriz do treinador ativa, corrida retirada por dor, dia de prova ou dia anterior a "gerar a partir de". Falha na reposição não derruba a semana (segue o aviso). Custo: uma chamada pequena a mais por dia faltante.
 - Teste `apps/api/test/run-day-repair.spec.ts`. Sem revisão independente; não testado com a IA real.
 - Pendente: Push + Deploy da API; refazer a semana de Lorena (a orientação que ela lê hoje promete treinos que não existem).
+
+### 08/12/2026 — 7 exercícios novos no Fortalecimento para corredores (ordem de Elton)
+
+Calcanhar levantado isométrico com elástico, Equilíbrio unilateral no jump, Aterrizando unilateral com elástico, Levantar saltando vertical, Aterrizando unilateral + saltos, Skip técnico e Skip unilateral técnico (no fim de `runner-strength-library.ts`). Isométricos: o programa segue em repetições (há um único campo de repetições por sessão); a descrição ensina cada repetição = ~2 s. Novo campo `caution` no catálogo, enviado à IA como `cuidado` (usado no exercício com impacto). Observação em aberto: a IA recebe só id, nome, foco, nível e `cuidado` — **não** a descrição, embora uma instrução mande decidir pela descrição. Nível de cada exercício foi atribuído pelo Claude, a revisar por Elton. Só vale após Deploy da API.

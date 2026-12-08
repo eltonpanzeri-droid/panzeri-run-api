@@ -6,7 +6,9 @@ export interface StrengthExercise {
   description: string;
   focus: string[];
   level: 'base' | 'intermediate' | 'advanced';
-  equipment: 'bodyweight' | 'bench' | 'step' | 'box';
+  equipment: 'bodyweight' | 'bench' | 'step' | 'box' | 'elastic' | 'jump';
+  // Quando evitar (palavras do treinador). Vai no catalogo que a IA recebe; a descricao nao vai.
+  caution?: string;
 }
 
 export const runnerStrengthCategory = 'Fortalecimento para corredores';
@@ -509,6 +511,77 @@ export const runnerStrengthExercises: StrengthExercise[] = [
     videoUrl: 'https://youtu.be/6SNDxIxvptw',
     description: 'Exercicio para treinar o tempo de contato com o solo, melhorar a forca do tendao de Aquiles e melhorar a sincronia dos movimentos entre as articulacoes do pe, joelho, quadril e coluna. Muito importante para corredores melhorarem a forca e principalmente a potencia durante a corrida, ajudando a melhorar o pace e a capacidade de sustentacao do esforco ate o final da corrida.',
     focus: ['tecnica', 'panturrilha', 'coordenacao', 'potencia'],
+    level: 'intermediate',
+    equipment: 'bodyweight',
+  },
+  {
+    id: 'calcanhar-levantado-isometrico-elastico',
+    category: runnerStrengthCategory,
+    name: 'Calcanhar levantado isométrico com elástico',
+    videoUrl: 'https://youtu.be/DhupRU2xQm8',
+    description: 'Exercício para treinar os músculos do pé e tornozelo. Por isso é um exercício fundamental para corredores, pois o pé é o ponto de contato com o solo. Ele recebe, armazena e distribui o impacto para o restante do corpo e devolve toda a energia de volta para gerar a propulsão. Dessa forma, esse exercício deve ser usado para prevenção e reabilitação de vários tipos de lesões como dores no pé, tendinopatia do tendão de Aquiles, canelite, dores no joelho, dores no quadril e dores na coluna. Exercício isométrico: sustente a posição. Se o programa mostrar repetições, conte cada repetição como cerca de 2 segundos (exemplo: 10 repetições = 20 segundos).',
+    focus: ['panturrilha', 'tornozelo', 'isometria'],
+    level: 'base',
+    equipment: 'elastic',
+  },
+  {
+    id: 'equilibrio-unilateral-jump',
+    category: runnerStrengthCategory,
+    name: 'Equilíbrio unilateral no jump',
+    videoUrl: 'https://youtu.be/zxLgJUlhh9g',
+    description: 'Exercício para treinar os músculos do pé e tornozelo. Por isso é um exercício fundamental para corredores, pois o pé é o ponto de contato com o solo. Ele recebe, armazena e distribui o impacto para o restante do corpo e devolve toda a energia de volta para gerar a propulsão. Dessa forma, esse exercício deve ser usado para prevenção e reabilitação de vários tipos de lesões como dores no pé, tendinopatia do tendão de Aquiles, canelite, dores no joelho, dores no quadril e dores na coluna. Exercício isométrico: sustente a posição. Se o programa mostrar repetições, conte cada repetição como cerca de 2 segundos (exemplo: 10 repetições = 20 segundos).',
+    focus: ['tornozelo', 'equilibrio', 'isometria'],
+    level: 'base',
+    equipment: 'jump',
+  },
+  {
+    id: 'aterrissando-unilateral-elastico',
+    category: runnerStrengthCategory,
+    name: 'Aterrizando unilateral com elástico',
+    videoUrl: 'https://youtu.be/ExdNXOCtB1s',
+    description: 'Exercício para treinar os músculos do pé e tornozelo. Por isso é um exercício fundamental para corredores, pois o pé é o ponto de contato com o solo. Ele recebe, armazena e distribui o impacto para o restante do corpo e devolve toda a energia de volta para gerar a propulsão. Dessa forma, esse exercício deve ser usado para prevenção e reabilitação de vários tipos de lesões como dores no pé, tendinopatia do tendão de Aquiles, canelite, dores no joelho, dores no quadril e dores na coluna.',
+    focus: ['tornozelo', 'aterrissagem', 'estabilidade'],
+    level: 'intermediate',
+    equipment: 'elastic',
+  },
+  {
+    id: 'levantar-saltando-vertical',
+    category: runnerStrengthCategory,
+    name: 'Levantar saltando vertical',
+    videoUrl: 'https://youtu.be/vWeuvNf1NQE',
+    description: 'Importante exercício para corredores melhorarem a força das pernas, especialmente a fase concêntrica.',
+    focus: ['potencia', 'quadriceps', 'gluteos'],
+    level: 'intermediate',
+    equipment: 'bodyweight',
+  },
+  {
+    id: 'aterrissando-unilateral-saltos',
+    category: runnerStrengthCategory,
+    name: 'Aterrizando unilateral + saltos',
+    videoUrl: 'https://youtu.be/1KmyJOGPDH4',
+    description: 'Exercício para treinar a reutilização do impacto para gerar força propulsora. Importante para prevenir dores e lesões ou ser usado na fase avançada da reabilitação de todos os tipos de dores apresentados por corredores. Como tem impacto, deve ser evitado para quem está com relatos de dores mais elevados e constantes.',
+    focus: ['pliometria', 'reatividade', 'aterrissagem', 'forca unilateral'],
+    level: 'advanced',
+    equipment: 'bodyweight',
+    caution: 'Tem impacto: evitar para quem tem relatos de dor mais elevada e constante. Na reabilitacao, so na fase avancada.',
+  },
+  {
+    id: 'skip-tecnico',
+    category: runnerStrengthCategory,
+    name: 'Skip técnico',
+    videoUrl: 'https://youtu.be/qScaJRxmmoo',
+    description: 'Importante exercício para treinar a coordenação motora e a técnica de corrida, ajudando muito na economia de corrida. Pode ser usado por avançados e iniciantes.',
+    focus: ['tecnica', 'coordenacao'],
+    level: 'base',
+    equipment: 'bodyweight',
+  },
+  {
+    id: 'skip-unilateral-tecnico',
+    category: runnerStrengthCategory,
+    name: 'Skip unilateral técnico',
+    videoUrl: 'https://youtu.be/ub7rF4-tGLg',
+    description: 'Importante exercício que treina a coordenação motora e melhora a técnica de corrida. Ajuda especialmente na economia de corrida, principalmente em provas mais longas.',
+    focus: ['tecnica', 'coordenacao', 'forca unilateral'],
     level: 'intermediate',
     equipment: 'bodyweight',
   },

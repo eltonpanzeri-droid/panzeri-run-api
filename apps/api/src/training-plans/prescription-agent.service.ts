@@ -1270,7 +1270,7 @@ export class PrescriptionAgentService {
           ? gymExerciseLibrary.map((exercise) => ({ id: exercise.id, name: exercise.name, group: exercise.group, level: exercise.level }))
           : [],
         catalogoExerciciosFortalecimentoCorredores: strengthSlots.some((slot) => slot.modality === 'fortalecimento_corredores')
-          ? runnerStrengthExercises.map((exercise) => ({ id: exercise.id, name: exercise.name, focus: exercise.focus, level: exercise.level }))
+          ? runnerStrengthExercises.map((exercise) => ({ id: exercise.id, name: exercise.name, focus: exercise.focus, level: exercise.level, ...(exercise.caution ? { cuidado: exercise.caution } : {}) }))
           : [],
         historicoSemanal: input.history,
         // Etapa 2.1: consolidacao determinística da semana anterior (indicadores medidos; sem texto do aluno). Null quando indisponivel.
@@ -1397,7 +1397,7 @@ export class PrescriptionAgentService {
           ? gymExerciseLibrary.map((exercise) => ({ id: exercise.id, name: exercise.name, group: exercise.group, level: exercise.level }))
           : [],
         catalogoExerciciosFortalecimentoCorredores: slot.modality === 'fortalecimento_corredores'
-          ? runnerStrengthExercises.map((exercise) => ({ id: exercise.id, name: exercise.name, focus: exercise.focus, level: exercise.level }))
+          ? runnerStrengthExercises.map((exercise) => ({ id: exercise.id, name: exercise.name, focus: exercise.focus, level: exercise.level, ...(exercise.caution ? { cuidado: exercise.caution } : {}) }))
           : [],
       },
     );
