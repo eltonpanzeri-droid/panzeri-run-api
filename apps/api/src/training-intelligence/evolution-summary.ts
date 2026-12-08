@@ -79,8 +79,8 @@ export function formatValue(value: number, variableId: string, unit?: string): s
   return text.replace(',0', '');
 }
 
-// Escala centrada (3 = normal): a partir de um quarto de ponto para um dos lados já conta como melhor ou pior.
-export const CENTERED_MARGIN = 0.25;
+// Escala centrada (Elton, 08/12): 4 e 5 = melhora, 3 = estável, 1 e 2 = piora; a média segue o arredondamento (meio ponto).
+export const CENTERED_MARGIN = 0.5;
 export function levelOf(value: number, scale: { min: number; max: number } | undefined, goodWhen: 'high' | 'low' | null, centered = false): Level | null {
   if (!goodWhen || !scale || scale.max <= scale.min) return null;
   if (centered) {
@@ -171,7 +171,7 @@ function howToReadText(entry: IndicatorReading, scale: { min: number; max: numbe
       : `até ${fmtNum(goodFrom)} é um bom nível e a partir de ${fmtNum(poorLimit)} pede atenção`;
     return `Neste indicador, ${side}. Olhamos a sua média na escala: ${bands}; entre os dois é um nível intermediário. ${direction} Uma mudança só conta quando passa de ${fmtNum(range * CHANGE_FRACTION)} na escala; abaixo disso, consideramos estabilidade.`;
   }
-  return `Este indicador não é "bom" nem "ruim" por si só: o que importa é a direção. ${direction} Uma mudança só conta quando passa de 10% do seu próprio valor; abaixo disso, consideramos estabilidade.`;
+  return `Neste indicador o que importa é a direção. ${direction} Uma mudança só conta quando passa de 10% do seu próprio valor; abaixo disso, consideramos estabilidade.`;
 }
 
 function limitationsText(entry: IndicatorReading, n: number, extra: { weekly: boolean; insufficient: boolean; provenanceNote: string | null }): string[] {
@@ -187,7 +187,7 @@ function limitationsText(entry: IndicatorReading, n: number, extra: { weekly: bo
     out.push('É uma estimativa do relógio, não uma medida clínica, e muda de uma marca para outra: usamos só a fonte principal do seu relógio.');
     out.push('Cada dado é uma parte de um todo e pode ajudar mais ou atrapalhar mais conforme o número: mostramos o seu padrão de longo prazo e para onde a tendência aponta, lidos junto com os demais dados.');
   }
-  if (entry.levelGoodWhen === null && !entry.wearable) out.push('Este indicador não é bom nem ruim por si só: depende da intenção dos seus treinos e do momento da preparação.');
+  if (entry.levelGoodWhen === null && !entry.wearable) out.push('O que este número quer dizer depende da intenção dos seus treinos e do momento da preparação.');
   if (entry.variableId === 'activity.avgPaceSecondsKm') {
     out.push('O ritmo médio depende do tipo de treino do dia (leve, longo ou intenso). Ritmo estimado pelo GPS não entra nesta média, e treinos com ritmo impossível ficam de fora.');
     if (extra.provenanceNote) out.push(extra.provenanceNote);
@@ -329,7 +329,7 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
   else if (entry.trendJudge && (trendKey === 'above' || trendKey === 'below')) tone = entry.trendJudge[trendKey];
   else if (entry.trendJudge && trendKey === 'stable') tone = 'steady';
   const regularText = entry.regularity && regular !== null ? (regular ? entry.regularity.regularMeaning : entry.regularity.irregularMeaning) : null;
-  const headline = headlineOf(entry, tone, trendVerdict, regular, level);
+  const headline = level && entry.levelHeadline ? entry.levelHeadline[level] : headlineOf(entry, tone, trendVerdict, regular, level);
   const regularityValue = entry.regularity ? mean(recent.map((p) => Math.abs(p.value))) : null;
   const valueText = regularityValue == null ? undefined : (unitOf(definition) === 'min' ? `variação média de ${Math.round(regularityValue)} min` : `variação média de ${fmtNum(regularityValue)} ${regularityValue === 1 ? 'ponto' : 'pontos'}`);
   const levelText = level ? (entry.meaning[level] ?? null) : band && entry.positionMeaning ? entry.positionMeaning[band] : regularText;
@@ -529,7 +529,6 @@ function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[]): AreaGuide
     return { label: cap(indicator.name), value: `média ${byLabel('Sua média')}`, note: `curto prazo ${byLabel('Tendência de curto prazo')} · longo prazo ${byLabel('Tendência de longo prazo')} · último ${byLabel('Seu último registro')}` };
   });
 
-  const tracked = indicators.filter((indicator) => indicator.status === 'ok' && indicator.bucket === 'tracked');
   const missing = indicators.filter((indicator) => indicator.status !== 'ok').map((indicator) => indicator.name);
   const howYouAre = areaHowYouAre(id, indicators);
 
@@ -537,7 +536,6 @@ function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[]): AreaGuide
     'Estes não são os únicos dados que olhamos: aqui analisamos tendências, sempre junto com os demais dados.',
     'Só entram registros desde 01/08/2026.',
     ...(missing.length > 0 ? [`Alguns indicadores ainda não têm registros suficientes: ${joinNames(missing)}.`] : []),
-    ...(tracked.length > 0 ? ['Alguns indicadores são apenas acompanhados, porque dependem da intenção dos seus treinos.'] : []),
     ...(indicators.some((indicator) => READING_CATALOG.find((entry) => entry.variableId === indicator.variableId)?.wearable) ? ['Os dados do relógio são estimativas do aparelho, não medidas clínicas, e muda de uma marca para outra.'] : []),
     ...(indicators.some((indicator) => SELF_REPORTED_PREFIXES.some((prefix) => indicator.variableId.startsWith(prefix))) ? ['Boa parte dos dados desta área é informada por você, então reflete a sua percepção no momento do registro.'] : []),
   ];
@@ -571,17 +569,15 @@ export function buildAreaSummary(id: AreaId, indicators: IndicatorResult[]): Are
     if (indicator.bucket === 'good' || indicator.bucket === 'steady' || indicator.bucket === 'attention') counts.evaluated += 1;
   }
   if (counts.evaluated === 0) {
-    const tracked = counts.tracked > 0 ? ` ${counts.tracked} ${plural(counts.tracked, 'indicador é acompanhado', 'indicadores são acompanhados')}, sem julgamento de bom ou ruim.` : '';
-    const earlyText = `Nesse quesito (${area.title.toLowerCase()}), ainda não há registros suficientes para avaliar o seu padrão.${tracked}`;
+    const earlyText = `Nesse quesito (${area.title.toLowerCase()}), ainda não há registros suficientes para avaliar o seu padrão.`;
     return { id, title: area.title, counts, text: earlyText, meaning: null, indicators, guide: buildAreaGuide(id, indicators) };
   }
   const parts: string[] = [];
   if (counts.good > 0) parts.push(`${counts.good} ${plural(counts.good, 'apresenta', 'apresentam')} melhora ou padrão bom`);
   if (counts.steady > 0) parts.push(`${counts.steady} ${plural(counts.steady, 'está', 'estão')} em nível intermediário ou estável`);
   if (counts.attention > 0) parts.push(`${counts.attention} ${plural(counts.attention, 'apresenta', 'apresentam')} piora ou padrão que merece atenção`);
-  const tracked = counts.tracked > 0 ? ` ${counts.tracked === 1 ? 'Outro' : 'Outros'} ${counts.tracked} ${plural(counts.tracked, 'indicador é apenas acompanhado', 'indicadores são apenas acompanhados')}, porque ${counts.tracked === 1 ? 'depende' : 'dependem'} da intenção dos treinos.` : '';
   const missing = counts.insufficient > 0 ? ` ${counts.insufficient} ${plural(counts.insufficient, 'indicador ainda não tem', 'indicadores ainda não têm')} registros suficientes.` : '';
-  const text = `Nesse quesito (${area.title.toLowerCase()}), dos ${counts.evaluated} ${plural(counts.evaluated, 'indicador avaliado', 'indicadores avaliados')}, ${parts.join('; ')}.${tracked}${missing}`;
+  const text = `Nesse quesito (${area.title.toLowerCase()}), dos ${counts.evaluated} ${plural(counts.evaluated, 'indicador avaliado', 'indicadores avaliados')}, ${parts.join('; ')}.${missing}`;
   const meaning = counts.good / counts.evaluated >= 0.6 ? area.meaning.favorable : counts.attention / counts.evaluated >= 0.4 ? area.meaning.attention : area.meaning.mixed;
   return { id, title: area.title, counts, text, meaning, indicators, guide: buildAreaGuide(id, indicators) };
 }

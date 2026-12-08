@@ -10,7 +10,6 @@ import { GuideAccordion, GuideSection, NumberRows, Paragraphs } from './GuideAcc
 // (GET /me/evolution/summary, por regra). Gráfico sem leitura do servidor (ex.: dor, cadência) mostra só "O que é?" (texto fixo) e as limitações gerais. Sem nenhum texto, não mostra nada.
 const GENERIC_LIMITATIONS = [
   'Este não é o único dado que olhamos: aqui analisamos tendências, sempre junto com os demais dados.',
-  'Ainda não calculamos a leitura detalhada deste dado; mostramos o gráfico e a explicação geral.',
 ];
 
 export function IndicatorMeaning({ id, modality }: { id: string | undefined | null; modality?: string | null }) {
@@ -27,10 +26,8 @@ export function IndicatorMeaning({ id, modality }: { id: string | undefined | nu
         { id: 'limits', title: 'Limitações desse dado', content: <Paragraphs lines={reading.guide.limitations} /> },
       ]
     : [
-        { id: 'numbers', title: 'Quais são os seus números?', content: <Paragraphs lines={['Ainda não calculamos a média e as tendências deste dado; os valores de cada registro estão no gráfico.']} /> },
         { id: 'what', title: 'O que é?', content: <Paragraphs lines={[fixed ?? 'Este gráfico mostra a evolução deste dado ao longo do tempo, a partir dos seus registros.']} /> },
         { id: 'how', title: 'Como interpretar?', content: <Paragraphs lines={['Observe para onde a linha caminha ao longo das semanas: subindo, descendo ou estável. O que importa é a direção e a sua faixa habitual, não um ponto isolado.']} /> },
-        { id: 'you', title: 'Como você está?', content: <Paragraphs lines={['Ainda não temos uma leitura detalhada deste dado; o gráfico mostra os seus registros.']} /> },
         { id: 'limits', title: 'Limitações desse dado', content: <Paragraphs lines={GENERIC_LIMITATIONS} /> },
       ];
   // Com modalidade escolhida, a cor dos botões é a dela (a aluna vê que os textos mudam por modalidade); sem escolha, a cor de sempre.

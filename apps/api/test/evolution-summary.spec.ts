@@ -129,7 +129,7 @@ describe('síntese da área (exemplo de Elton: "6 dos 10 indicadores…")', () =
     const tracked = buildAreaSummary('training', [result('training.volumeCompletedTotalKm', repeat(30, 20))]);
     expect(tracked.counts.tracked).toBe(1);
     expect(tracked.meaning).toBeNull();
-    expect(tracked.text).toContain('acompanhado');
+    expect(tracked.text).not.toContain('acompanhado');
   });
 });
 
@@ -342,13 +342,23 @@ describe('blocos do desenho de Elton: indicador e área (14/11/2026)', () => {
 import { standardHowYouAre, prescribedHowYouAre, areaHowYouAre, type IndicatorResult } from '../src/training-intelligence/evolution-summary';
 import { GUIDE_TEXT_OVERRIDES, TRAINING_AREA_TEXTS } from '../src/training-intelligence/evolution-guide-texts';
 
+describe('frequência cardíaca média entra na leitura (08/12/2026)', () => {
+  it('tem números e "Como você está?" e conta na visão geral da carga', () => {
+    const hr = result('activity.avgHeartRateBpm', repeat(147, 34));
+    expect(hr.status).toBe('ok');
+    expect(hr.guide.numbers[0].value).toBe('147 bpm');
+    expect(hr.guide.howYouAre.join(' ')).not.toMatch(/bom ou ruim|acompanhado/);
+    expect(buildAreaSummary('load', [hr]).guide.numbers[0].label).toBe('Frequência cardíaca média dos treinos');
+  });
+});
+
 describe('escala centrada: 3 é o normal (08/12/2026)', () => {
   it('3,8 em "mudança do estado mental" é bom; 3 é o normal; abaixo pede atenção', () => {
     const r = (value: number) => result('workout.mentalStateChangePrePost', repeat(value, 40));
     expect(r(3.8).level).toBe('good');
     expect(r(3).level).toBe('middle');
     expect(r(2.5).level).toBe('poor');
-    expect(r(3.8).headline).toBe('está bom e estável.');
+    expect(r(3.8).headline).toBe('o treino está te trazendo melhora emocional.');
   });
   it('cansaço depois do treino tem lado melhor: pouco cansaço é bom', () => {
     expect(result('workout.postMentalFatigue', repeat(1.1, 40)).level).toBe('good');

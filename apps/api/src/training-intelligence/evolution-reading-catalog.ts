@@ -23,6 +23,8 @@ export interface IndicatorReading {
   levelGoodWhen: LevelGoodWhen;
   /** 08/12/2026 (Elton): escala em que o MEIO (3 de 1 a 5) é "igual ao normal": um lado é melhor e o outro pior, sem exigir quase o topo para contar como bom. */
   centered?: boolean;
+  /** Frase de situação própria por nível (substitui "está bom/merece atenção"). */
+  levelHeadline?: { good: string; middle: string; poor: string };
   trendGoodWhen: TrendGoodWhen;
   /** O que a escala significa (frase completa, já com o nome do indicador). */
   scaleText: string;
@@ -185,13 +187,21 @@ export const READING_CATALOG: IndicatorReading[] = [
   },
   {
     variableId: 'workout.mentalStateChangePrePost', area: 'load', name: 'mudança do estado mental com o treino', levelGoodWhen: 'high', trendGoodWhen: 'up', centered: true,
+    levelHeadline: { good: 'o treino está te trazendo melhora emocional.', middle: 'o seu estado emocional tem ficado estável com o treino.', poor: 'o seu estado emocional tem piorado com o treino.' },
     scaleText: 'Nesse quesito (mudança do estado mental antes × depois do treino, de 1 a 5), 3 significa que você terminou como começou; mais perto de 5, que o treino te deixou muito melhor; mais perto de 1, muito pior.',
     why: 'Mostra se o treino está te fazendo bem do ponto de vista mental.',
     meaning: {
-      good: 'Por esse parâmetro, o treino tem te deixado melhor do que você chegou, o que favorece a constância.',
-      middle: 'Por esse parâmetro, você tem terminado os treinos parecido com como começou.',
-      poor: 'Por esse parâmetro, você tem saído dos treinos pior do que chegou, o que costuma acompanhar sobrecarga e merece atenção.',
+      good: 'Notas 4 e 5 mostram melhora: o treino tem te deixado melhor do que você chegou, o que favorece a constância.',
+      middle: 'Nota 3 mostra estabilidade: você tem terminado os treinos parecido com como começou.',
+      poor: 'Notas 1 e 2 mostram piora: você tem saído dos treinos pior do que chegou, o que costuma acompanhar sobrecarga e merece atenção.',
     },
+  },
+  {
+    variableId: 'activity.avgHeartRateBpm', area: 'load', name: 'frequência cardíaca média dos treinos', levelGoodWhen: null, trendGoodWhen: null,
+    scaleText: 'Nesse quesito (frequência cardíaca média de cada atividade, em bpm), números maiores significam que o coração trabalhou mais naquele treino.',
+    why: 'Mostra a resposta do coração aos treinos. Muda com a intensidade, o calor, o sono e o tipo de treino: escolha a modalidade para comparar treinos parecidos.',
+    meaning: {}, relativeChange: true,
+    phrases: { above: 'frequência cardíaca mais alta nos treinos', below: 'frequência cardíaca mais baixa nos treinos' },
   },
   {
     variableId: 'workout.sessionInternalLoad', area: 'load', name: 'carga de cada treino', levelGoodWhen: null, trendGoodWhen: null,
@@ -361,7 +371,7 @@ export const READING_CATALOG: IndicatorReading[] = [
   {
     variableId: 'training.volumeCompletedTotalKm', area: 'training', name: 'volume semanal realizado', levelGoodWhen: null, trendGoodWhen: null,
     scaleText: 'Nesse quesito (volume semanal realizado, em quilômetros), números maiores significam mais quilômetros percorridos na semana.',
-    why: 'Em geral, correr mais quilômetros por semana tende a levar a melhores resultados, mas também pode trazer maior risco de lesões e de sobrecarga. Por isso não qualificamos o seu volume como bom ou ruim: mostramos o seu padrão e a sua tendência.',
+    why: 'Em geral, correr mais quilômetros por semana tende a levar a melhores resultados, mas também pode trazer maior risco de lesões e de sobrecarga. Mostramos o seu padrão e a sua tendência.',
     meaning: {},
     relativeChange: true,
     weekly: { unitLabel: 'semana' },
@@ -520,6 +530,11 @@ const TREND_MEANING: Record<string, { above: string; below: string; stable: stri
     below: 'A sua HRV está abaixo do seu normal, o que pode acompanhar cansaço, estresse ou sono ruim.',
     stable: 'A sua HRV está estável, parecida com o seu normal.',
   },
+  'activity.avgHeartRateBpm': {
+    above: 'A sua frequência cardíaca nos treinos subiu: o coração está sendo mais exigido, o que pode vir de treinos mais intensos, calor, pouco sono ou cansaço.',
+    below: 'A sua frequência cardíaca nos treinos caiu: pode ser sinal de adaptação (o coração trabalhando menos para o mesmo treino) ou de treinos mais leves.',
+    stable: 'A sua frequência cardíaca nos treinos está estável: o coração vem respondendo como de costume.',
+  },
   'wearable.restingHeartRateBpm': {
     above: 'A sua frequência cardíaca de repouso está acima do seu normal, o que pode acompanhar cansaço, estresse ou sono ruim.',
     below: 'A sua frequência cardíaca de repouso está abaixo do seu normal, o que costuma acompanhar boa recuperação e melhor condicionamento.',
@@ -532,7 +547,7 @@ for (const entry of READING_CATALOG) entry.trendMeaning = TREND_MEANING[entry.va
 export const AREA_INFO: Record<AreaId, { whatIs: string; howToRead: string }> = {
   training: {
     whatIs: 'Aqui você acompanha a evolução do seu treinamento: quantos quilômetros você corre por semana, quanto o seu programa pediu, quanto do prescrito você realizou e como está o seu ritmo médio.',
-    howToRead: 'Volume e ritmo não são bons nem ruins por si só: o que importa é a direção. Veja se o seu volume vem subindo, estável ou caindo, e se o seu ritmo médio vem ficando mais rápido ou mais lento ao longo das semanas. Lembre que o ritmo médio muda devagar, principalmente no longo prazo.',
+    howToRead: 'Em volume e ritmo o que importa é a direção. Veja se o seu volume vem subindo, estável ou caindo, e se o seu ritmo médio vem ficando mais rápido ou mais lento ao longo das semanas. Lembre que o ritmo médio muda devagar, principalmente no longo prazo.',
   },
   load: {
     whatIs: 'Resposta à carga mostra como o seu corpo reage ao treino: o cansaço com que você chega aos treinos, o que cada treino te deixa, o esforço que você percebe e o quanto as suas semanas parecem exigentes.',
@@ -596,7 +611,7 @@ export const AREA_READING: AreaReading[] = [
     id: 'training', title: 'Evolução do treinamento',
     meaning: {
       favorable: 'Isso indica que a sua preparação está evoluindo de forma consistente.',
-      mixed: 'Isso indica que a sua preparação segue em andamento; esses indicadores são acompanhados junto com a intenção de cada treino.',
+      mixed: 'Isso indica que a sua preparação segue em andamento; o que conta é a direção, junto com a intenção de cada treino.',
       attention: 'Isso indica pontos da preparação que merecem atenção; esses indicadores são lidos junto com a intenção de cada treino.',
     },
   },

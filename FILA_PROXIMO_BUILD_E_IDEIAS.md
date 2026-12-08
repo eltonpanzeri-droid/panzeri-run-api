@@ -33,6 +33,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 
 **Tela inicial**
 - "Esta semana": sono e cansaço dizem como a pessoa está, em duas frases (08/12).
+- Evolução: textos fixos sem "não é bom nem ruim" e gráfico sem leitura sem a mensagem "não calculamos" (08/12).
 - Evolução: leitura da carga semanal sem escolher modalidade (apelido `load.weekly`); com modalidade o 1.0.7 já funciona após o Deploy da API (08/12).
 
 **Treinos e menu**

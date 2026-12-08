@@ -5003,3 +5003,11 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - Carga acumulada por semana mostrava "Ainda não calculamos": a tela pedia `load.weekly`, que o servidor não conhecia (apelido no servidor, vale no 1.0.7, e no mobile).
 - iPhone com texto antigo e PWA com o novo: os dois usam o mesmo servidor; HIPÓTESE de tela carregada antes do Deploy, não verificada.
 - Textos e limites (0,25 na escala centrada) são rascunho a revisar por Elton. Os indicadores um a um ele ainda vai conferir. Testes passam; não visto na tela.
+
+### 08/12/2026 — Evolução: frequência cardíaca média sem leitura, "só acompanhar" e régua do estado emocional (relato de Elton)
+
+- `activity.avgHeartRateBpm` não estava no catálogo de leitura: gráfico com dados e texto "ainda não calculamos", e fora da visão geral. Agora está na Resposta à carga.
+- Escala centrada pela regra de Elton: 4 e 5 = melhora, 3 = estável, 1 e 2 = piora (média com meio ponto de margem). Mudança do estado mental diz "o treino está te trazendo melhora emocional".
+- Retiradas as frases "não é bom nem ruim / apenas acompanhado" dos indicadores e áreas.
+- Gráfico sem leitura do servidor (ex.: Carga recente × hábito) não mostra mais "não calculamos" (só mobile: PWA no Deploy, iPhone no 1.0.8).
+- Textos são rascunho a revisar. Testes passam; não visto na tela.

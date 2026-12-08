@@ -67,7 +67,7 @@ export const INDICATOR_MEANINGS: Record<string, string> = {
   'workout.emotionalExperienceDuring':
     'Mostra como você se sentiu emocionalmente durante o treino (1 = muito mal, 5 = muito bem). Sentir prazer e bem-estar ao treinar ajuda a manter a regularidade; uma experiência ruim que se repete pode afetar a motivação. Treino difícil não é, por si só, experiência ruim.',
   'workout.mentalStateChangePrePost':
-    'Mostra como o treino mudou o seu estado mental, comparando antes e depois (1 = muito pior, 5 = muito melhor). O exercício costuma melhorar o humor, mas nem sempre. Piora que se repete, treino após treino, merece atenção.',
+    'Mostra como o treino mudou o seu estado mental, comparando antes e depois (4 e 5 = o treino trouxe melhora; 3 = ficou igual; 1 e 2 = piorou). O exercício costuma melhorar o humor, mas nem sempre. Piora que se repete, treino após treino, merece atenção.',
 
   // ---------------------------------------------------------------- Check-in da semana
   'checkin.bodyResponseVsNormal':
@@ -95,13 +95,13 @@ export const INDICATOR_MEANINGS: Record<string, string> = {
   'training.volume':
     'Mostra, semana a semana, o volume em km: o prescrito (o que o programa pediu), o percorrido (tudo o que você fez, incluindo extras) e os extras (iniciativa sua). O volume é só uma dimensão do treino: não diz nada sobre intensidade nem sobre o tipo de treino. Aumentos graduais costumam ser melhor tolerados pelo corpo do que saltos bruscos.',
   'training.volumeDiffAbsoluteKm':
-    'É a diferença entre o que você realizou e o que foi prescrito na semana, em km. Positivo significa que você fez mais do que o prescrito (os treinos extras entram no realizado); negativo, menos; zero, exatamente o prescrito. Mostra como a semana real se afastou do plano, sem dizer se foi bom ou ruim.',
+    'É a diferença entre o que você realizou e o que foi prescrito na semana, em km. Positivo significa que você fez mais do que o prescrito (os treinos extras entram no realizado); negativo, menos; zero, exatamente o prescrito. Mostra como a semana real se afastou do programa.',
   'training.volumeRatioCompletedPrescribed':
     'É quanto do volume prescrito você realizou (1,0 = exatamente o prescrito; 0,8 = 80%; 1,2 = 20% a mais). Os treinos extras entram no realizado. Mostra o tamanho da semana real em relação ao plano; semana sem volume prescrito não entra.',
   'activity.cadenceAvg':
     'A cadência é o número de passos por minuto. Ela costuma subir com o ritmo e variar com o terreno, o cansaço e o tipo de treino, e é bem individual: não existe valor certo para todas as pessoas. O que observamos é como a sua cadência muda ao longo do tempo para treinos parecidos.',
   'activity.avgPaceSecondsKm':
-    'O ritmo é o tempo médio que você levou para cada km. Depende do tipo de treino (leve, longão, intervalado), do terreno, do clima e do cansaço, por isso treinos diferentes não devem ser comparados entre si. Ritmo mais lento ou mais rápido não é bom nem ruim por si só: depende do objetivo daquele treino.',
+    'O ritmo é o tempo médio que você levou para cada km. Depende do tipo de treino (leve, longão, intervalado), do terreno, do clima e do cansaço, por isso treinos diferentes não devem ser comparados entre si. Se um ritmo foi adequado depende do objetivo daquele treino.',
   'activity.weeklyAvgPaceSecondsKm':
     'É o ritmo médio da semana: o tempo total de corrida dividido pela distância total, ou seja, quanto tempo você levou, em média, para cada km naquela semana. Uma corrida longa pesa mais que um tiro curto. Como mistura treinos leves, longões e intervalados, mostra o ritmo da semana como um todo, e uma semana com mais treinos leves tende a ter ritmo mais lento sem que isso seja um problema.',
   'execution.timeInBandPct':

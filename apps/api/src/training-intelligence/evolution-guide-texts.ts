@@ -22,7 +22,7 @@ export const GUIDE_TEXT_OVERRIDES: Record<string, GuideTextOverride> = {
   'training.volumeCompletedTotalKm': {
     whatIs: ['Aqui contabilizamos quantos quilômetros você realmente correu na semana.'],
     howToRead: [
-      'Não existe qualificação de bom ou ruim, pois cada corredor possui a sua individualidade. Sabemos que corredores que costumam correr maiores quantidades de quilômetros semanais tendem a apresentar melhores resultados, mas isso também pode trazer maior risco de fadiga e lesões.',
+      'Cada corredor possui a sua individualidade. Sabemos que corredores que costumam correr maiores quantidades de quilômetros semanais tendem a apresentar melhores resultados, mas isso também pode trazer maior risco de fadiga e lesões.',
       'Aqui olhamos qual é o seu padrão de longo prazo, se esse padrão está se alterando e se essa alteração está aumentando ou reduzindo o seu padrão.',
     ],
     limitations: [
@@ -53,7 +53,7 @@ export const GUIDE_TEXT_OVERRIDES: Record<string, GuideTextOverride> = {
       'Esse dado nos dá informação do quanto você está conseguindo cumprir aquilo que estamos propondo. Não usamos isso para julgar a conduta do aluno, mas para entender se o que estamos propondo está dentro da realidade dele. Entendemos que os contextos individuais permitem disponibilidades diferentes e pedem prescrições de acordo com o que cada aluno é capaz de fazer, e esse indicador nos dá informações e critérios para isso.',
       'Quanto mais acima de 100% estiver a sua tendência, significa que você está sempre treinando a mais. Isso não é necessariamente melhor nem pior.',
       'Quanto mais perto de 100%, mais alinhados estão o que prescrevemos e o que você consegue fazer. Queremos sempre o número mais perto de 100%, mas entendemos que nem sempre isso será possível.',
-      'Quanto mais abaixo de 100%, significa que você não está conseguindo completar aquilo que estamos propondo. Isso também não é necessariamente bom ou ruim.',
+      'Quanto mais abaixo de 100%, significa que você não está conseguindo completar aquilo que estamos propondo.',
     ],
     limitations: [
       'Esse indicador depende dos registros feitos por relato e pelos dispositivos integrados. Ele não é diagnóstico e sempre é analisado em conjunto com as outras informações do aluno.',
@@ -65,7 +65,7 @@ export const GUIDE_TEXT_OVERRIDES: Record<string, GuideTextOverride> = {
     whatIs: ['Aqui mostramos o número de passos por minuto.'],
     howToRead: [
       'Não existe um número correto para a cadência. Ela pode variar de acordo com características físicas individuais, ritmo de corrida, terreno e outros fatores.',
-      'O objetivo é avaliar como esse indicador se comporta no longo prazo e se ele apresenta alguma alteração de tendência no curto prazo. Usamos esse dado para fazer correlações com a evolução do ritmo, lesões e dores, eficiência mecânica, entre outros dados. Não existe bom ou ruim.',
+      'O objetivo é avaliar como esse indicador se comporta no longo prazo e se ele apresenta alguma alteração de tendência no curto prazo. Usamos esse dado para fazer correlações com a evolução do ritmo, lesões e dores, eficiência mecânica, entre outros dados.',
     ],
     limitations: ['Esse é um dado que depende da integração com dispositivos que medem o número de passadas.'],
     howYouAre: 'standard',
@@ -191,7 +191,7 @@ Object.assign(GUIDE_TEXT_OVERRIDES, {
 // Bem-estar e rotina (15/11/2026): rascunho meu no estilo da Evolução do treinamento, a revisar por Elton.
 export const WELLBEING_AREA_TEXTS = {
   whatIs: 'Aqui reunimos o que você sente no dia a dia e como é a sua rotina: o cansaço físico e mental com que você chega aos treinos, o estresse, a vontade de treinar, o seu check-in da semana e o que o seu relógio mostra do seu movimento diário (passos, calorias e distância). Nenhum desses dados é usado isoladamente.',
-  howToRead: 'Em cansaço físico, cansaço mental e estresse, números menores são melhores; em vontade de treinar e no check-in da semana, números maiores indicam mais disposição. Passos, calorias e distância não são bons nem ruins: mostram o quanto você se movimenta fora dos treinos, e isso pesa na sua carga total do dia. Quando o cansaço e o estresse sobem e a vontade cai de forma contínua, o corpo e a mente têm menos capacidade de absorver os treinos, o que costuma vir junto com pior desempenho e maior risco de lesão. Observamos o padrão de longo prazo, o de curto prazo e como o último registro se comportou em relação a eles.',
+  howToRead: 'Em cansaço físico, cansaço mental e estresse, números menores são melhores; em vontade de treinar e no check-in da semana, números maiores indicam mais disposição. Passos, calorias e distância mostram o quanto você se movimenta fora dos treinos, e isso pesa na sua carga total do dia. Quando o cansaço e o estresse sobem e a vontade cai de forma contínua, o corpo e a mente têm menos capacidade de absorver os treinos, o que costuma vir junto com pior desempenho e maior risco de lesão. Observamos o padrão de longo prazo, o de curto prazo e como o último registro se comportou em relação a eles.',
   limitation: 'Boa parte destes dados é informada por você e reflete a sua percepção no momento do registro, e os dados do relógio são estimativas do aparelho, que variam de uma marca para outra. A precisão da nossa análise depende da precisão dessas informações. Cada aluno tem o seu contexto de vida, trabalho e família, e isso interfere no bem-estar e na rotina. Estes indicadores não são os únicos que olhamos: sempre os lemos junto com os demais.',
 };
 
