@@ -4,10 +4,11 @@ import Svg, { Line, Path, Rect, Circle, Text as SvgText } from 'react-native-svg
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../PtText';
 import { InfoTip } from '../InfoTip';
-import { HOW_WE_USE, REPEAT_TESTS_BODY, REPEAT_TESTS_TITLE, THREE_KM_HOW_TO, THREE_KM_SAFETY, ZONE_CARD, ZONE_HELP, ZONES_USE_CARD } from './texts';
+import { HOW_WE_USE, REPEAT_TESTS_BODY, REPEAT_TESTS_TITLE, THREE_KM_HOW_TO, THREE_KM_SAFETY, ZONE_CARD, ZONE_HELP, ZONES_USE_CARD, THREE_KM_PRECISION } from './texts';
+import { ReferenceTableCard, type ReferenceTables } from './ReferenceTableCard';
 import {
   CONFIDENCE_LABELS, INDICATOR_LABELS, METHOD_OPTIONS, ORIGIN_LABELS, RAW_THREE_KM_TIME, brDateFromIso, buildSeries, describeRawResults, formatIndicatorValue, formatMinSec,
-  formatRange, formatSpeed, isoFromBrDate, maskBrDate, methodLabel, nextDueText, paceLabelFromKmh, parseDecimal, parseMinSec, parseMinSecParts, percentLabel, percentOfVvo2FromText, percentOfVvo2Kmh, todayBrDate, xPositions,
+  formatSpeed, isoFromBrDate, maskBrDate, methodLabel, nextDueText, paceLabelFromKmh, parseDecimal, parseMinSec, parseMinSecParts, percentLabel, percentOfVvo2FromText, todayBrDate, xPositions,
   type HistoryRow, type SpeedUnit,
 } from './format';
 
@@ -33,6 +34,16 @@ const SHAPES = ['circle', 'square', 'diamond', 'triangle'] as const;
 const SHAPE_BY_METHOD: Record<string, (typeof SHAPES)[number]> = { three_km: 'circle', ergospirometry: 'square', five_km: 'diamond', cooper_12min: 'triangle', lactate: 'diamond', incremental: 'triangle', other: 'circle', unknown: 'circle' };
 const shapeFor = (method: string) => SHAPE_BY_METHOD[method] ?? 'circle';
 const PLACEHOLDER = '#9aa5b1';
+// Ajuste de referência (treinos ou treinador): cor e forma próprias, para não se confundir com teste.
+METHOD_COLORS.adjustment = '#be185d';
+SHAPE_BY_METHOD.adjustment = 'diamond';
+// Peso opcional na data do teste: vazio não é enviado; fora do intervalo devolve null.
+const parseWeight = (text: string): number | undefined | null => {
+  if (!text.trim()) return undefined;
+  const value = parseDecimal(text);
+  return value !== null && value >= 25 && value <= 300 ? value : null;
+};
+const WEIGHT_PROBLEM = 'O peso deve estar entre 25 e 300 kg. Se preferir, deixe em branco.';
 
 async function api<T>(apiUrl: string, token: string, path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const response = await fetch(`${apiUrl}${path}`, { method: init?.method ?? 'GET', headers: { Authorization: `Bearer ${token}`, ...(init?.body ? { 'Content-Type': 'application/json' } : {}) }, body: init?.body ? JSON.stringify(init.body) : undefined });
@@ -48,6 +59,7 @@ export function PhysicalTestsScreen({ accessToken, apiUrl, onBack, initialView }
   const [view, setView] = useState<View_>(initialView ?? 'home');
   const [profile, setProfile] = useState<Profile | null>(null);
   const [history, setHistory] = useState<HistoryRow[]>([]);
+  const [tables, setTables] = useState<ReferenceTables | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [unit, setUnit] = useState<SpeedUnit>('pace');
@@ -55,8 +67,8 @@ export function PhysicalTestsScreen({ accessToken, apiUrl, onBack, initialView }
   const load = useCallback(async () => {
     setLoading(true); setLoadError(false);
     try {
-      const [p, h] = await Promise.all([api<Profile>(apiUrl, accessToken, '/physiology/profile'), api<HistoryRow[]>(apiUrl, accessToken, '/physiology/history')]);
-      setProfile(p); setHistory(h);
+      const [p, h, t] = await Promise.all([api<Profile>(apiUrl, accessToken, '/physiology/profile'), api<HistoryRow[]>(apiUrl, accessToken, '/physiology/history'), api<ReferenceTables>(apiUrl, accessToken, '/physiology/tables')]);
+      setProfile(p); setHistory(h); setTables(t);
     } catch { setLoadError(true); } finally { setLoading(false); }
   }, [apiUrl, accessToken]);
   useEffect(() => { void load(); }, [load]);
@@ -106,8 +118,8 @@ export function PhysicalTestsScreen({ accessToken, apiUrl, onBack, initialView }
 
   if (view === 'threeKm') return <ThreeKmForm apiUrl={apiUrl} token={accessToken} onBack={() => setView('aerobic')} onSaved={async () => { await load(); setView('results'); }} />;
   if (view === 'external') return <ExternalForm apiUrl={apiUrl} token={accessToken} onBack={() => setView('aerobic')} onSaved={async () => { await load(); setView('results'); }} />;
-  if (view === 'results') return <Results profile={profile} loading={loading} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} onEvolution={() => setView('evolution')} onHow={() => setView('how')} />;
-  if (view === 'evolution') return <Evolution rows={history} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} />;
+  if (view === 'results') return <Results profile={profile} tables={tables} loading={loading} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} onEvolution={() => setView('evolution')} onHow={() => setView('how')} />;
+  if (view === 'evolution') return <Evolution rows={history} tables={tables} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} />;
   return <HowWeUse onBack={() => setView('aerobic')} />;
 }
 
@@ -133,6 +145,7 @@ function ThreeKmForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; token
   const [hr, setHr] = useState('');
   const [environment, setEnvironment] = useState<'rua' | 'esteira'>('rua');
   const [date, setDate] = useState(todayBrDate());
+  const [weight, setWeight] = useState('');
   const [howOpen, setHowOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -145,9 +158,11 @@ function ThreeKmForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; token
     if (maxHeartRate !== undefined && (!Number.isFinite(maxHeartRate) || maxHeartRate < 40 || maxHeartRate > 240)) { setMessage('A frequência cardíaca deve estar entre 40 e 240 bpm. Se não tiver esse dado, deixe em branco.'); return; }
     const iso = isoFromBrDate(date);
     if (!iso) { setMessage('Informe a data do teste no formato DD/MM/AAAA.'); return; }
+    const weightKg = parseWeight(weight);
+    if (weightKg === null) { setMessage(WEIGHT_PROBLEM); return; }
     setSaving(true);
     try {
-      await api(apiUrl, token, '/fitness-tests/3km', { method: 'POST', body: { totalSeconds: total, environment, ...(maxHeartRate !== undefined ? { maxHeartRate } : {}), performedAt: iso } });
+      await api(apiUrl, token, '/fitness-tests/3km', { method: 'POST', body: { totalSeconds: total, environment, ...(weightKg !== undefined ? { weightKg } : {}), ...(maxHeartRate !== undefined ? { maxHeartRate } : {}), performedAt: iso } });
       await onSaved();
     } catch (error) { setMessage((error as Error).message); } finally { setSaving(false); }
   }
@@ -156,6 +171,7 @@ function ThreeKmForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; token
     <View style={styles.wrap}>
       <Pressable onPress={onBack} accessibilityRole="button"><Text style={styles.back}>← Voltar</Text></Pressable>
       <Text style={styles.title}>Teste de 3 km</Text>
+      <Text style={styles.intro}>{THREE_KM_PRECISION}</Text>
       <Pressable style={styles.card} onPress={() => setHowOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: howOpen }}>
         <View style={styles.rowBetween}><Text style={styles.cardTitle}>Como realizar o teste de 3 km?</Text><Ionicons name={howOpen ? 'chevron-up' : 'chevron-down'} size={20} color={COLORS.brand} /></View>
         {howOpen ? (
@@ -184,6 +200,9 @@ function ThreeKmForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; token
 
       <Text style={styles.label}>Data do teste</Text>
       <TextInput placeholderTextColor={PLACEHOLDER} style={styles.input} value={date} onChangeText={(v) => setDate(maskBrDate(v))} keyboardType="numeric" placeholder="DD/MM/AAAA" accessibilityLabel="Data do teste" />
+
+      <Text style={styles.label}>Seu peso no dia do teste, em kg (opcional)</Text>
+      <TextInput placeholderTextColor={PLACEHOLDER} style={styles.input} value={weight} onChangeText={setWeight} keyboardType="numbers-and-punctuation" placeholder="Ex.: 62,5" accessibilityLabel="Peso no dia do teste" />
 
       {message ? <Text style={styles.problem}>{message}</Text> : null}
       <Pressable style={[styles.primary, saving && styles.disabled]} disabled={saving} onPress={() => void submit()} accessibilityRole="button"><Text style={styles.primaryText}>{saving ? 'Calculando...' : 'Salvar e ver meus indicadores'}</Text></Pressable>
@@ -226,10 +245,12 @@ function ExternalForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; toke
     if (method === 'cooper_12min') num('distance', 'Distância', 'distanceMeters');
     if (!method) problems.push('Escolha o método da avaliação ou "Não sei informar".');
     if (Object.keys(results).length === 0 && problems.length === 0) problems.push('Informe ao menos um resultado. Campos em branco ficam em branco.');
+    const weightKg = parseWeight(f.weight ?? '');
+    if (weightKg === null) problems.push(WEIGHT_PROBLEM);
     if (problems.length > 0) { setErrors(problems); return; }
     setErrors([]); setSaving(true);
     try {
-      await api(apiUrl, token, '/physiology/assessments', { method: 'POST', body: { method, ...(method === 'other' && custom.trim() ? { methodLabel: custom.trim() } : {}), performedAt: iso, results } });
+      await api(apiUrl, token, '/physiology/assessments', { method: 'POST', body: { method, ...(method === 'other' && custom.trim() ? { methodLabel: custom.trim() } : {}), performedAt: iso, results, ...(typeof weightKg === 'number' ? { weightKg } : {}) } });
       await onSaved();
     } catch (error) { setErrors([(error as Error).message]); } finally { setSaving(false); }
   }
@@ -271,6 +292,8 @@ function ExternalForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; toke
       {method === 'three_km' || method === 'five_km' ? field('time', `Tempo total dos ${method === 'three_km' ? '3' : '5'} km (min:seg)`, 'Ex.: 25:40') : null}
       {method === 'cooper_12min' ? field('distance', 'Distância percorrida em 12 minutos (metros)', 'Ex.: 2800') : null}
 
+      {field('weight', 'Seu peso no dia da avaliação, em kg (opcional)', 'Ex.: 62,5')}
+
       <Text style={styles.label}>Resultados disponíveis</Text>
       <View style={styles.chips}>
         <Chip label="Velocidades em km/h" active={unit === 'kmh'} onPress={() => setUnit('kmh')} />
@@ -295,51 +318,37 @@ function UnitToggle({ unit, setUnit }: { unit: SpeedUnit; setUnit: (u: SpeedUnit
   return <View style={styles.chips}><Chip label="Ritmo (min/km)" active={unit === 'pace'} onPress={() => setUnit('pace')} /><Chip label="Velocidade (km/h)" active={unit === 'kmh'} onPress={() => setUnit('kmh')} /></View>;
 }
 
-function Results({ profile, loading, unit, setUnit, onBack, onEvolution, onHow }: { profile: Profile | null; loading: boolean; unit: SpeedUnit; setUnit: (u: SpeedUnit) => void; onBack: () => void; onEvolution: () => void; onHow: () => void }) {
+function Results({ profile, tables, loading, unit, setUnit, onBack, onEvolution, onHow }: { profile: Profile | null; tables: ReferenceTables | null; loading: boolean; unit: SpeedUnit; setUnit: (u: SpeedUnit) => void; onBack: () => void; onEvolution: () => void; onHow: () => void }) {
   const today = brToIso(todayBrDate()) ?? '';
+  const [showOthers, setShowOthers] = useState(false);
+  const current = tables?.tables.find((t) => t.current) ?? tables?.tables[0] ?? null;
+  const others = current ? tables!.tables.filter((t) => t.id !== current.id) : [];
+  const zones = tables?.zones ?? current?.zones ?? null;
   return (
     <View style={styles.wrap}>
       <Pressable onPress={onBack} accessibilityRole="button"><Text style={styles.back}>← Voltar</Text></Pressable>
       <Text style={styles.title}>Seus indicadores</Text>
       {loading ? <ActivityIndicator style={{ marginTop: 12 }} /> : null}
       {!loading && !profile?.reference ? <Text style={styles.hint}>Você ainda não registrou nenhuma avaliação.</Text> : null}
-      {profile?.reference ? (
+      {profile?.reference && current ? (
         <>
-          <View style={styles.refBox}><Text style={styles.refText}>{profile.reference.label}</Text></View>
-          <UnitToggle unit={unit} setUnit={setUnit} />
-          {profile.indicators.map((i) => (
-            <View key={i.key} style={styles.card}>
-              <Text style={styles.hint}>{INDICATOR_LABELS[i.key]?.label ?? i.key}</Text>
-              <Text style={styles.value}>{formatIndicatorValue(i.key, i.value, unit)}</Text>
-              {INDICATOR_LABELS[i.key]?.kind === 'speed' ? <Text style={styles.hint}>{unit === 'pace' ? formatSpeed(i.value, 'kmh') : paceLabelFromKmh(i.value)}</Text> : null}
-              {formatRange(i.key, i.rangeLow, i.rangeHigh, unit) ? <Text style={styles.hint}>Faixa de variação típica: {formatRange(i.key, i.rangeLow, i.rangeHigh, unit)}</Text> : null}
-              {percentText(i, profile.indicators)}
-              <Text style={styles.note}>{ORIGIN_LABELS[i.origin] ?? i.origin} | {CONFIDENCE_LABELS[i.confidence] ?? i.confidence}{i.from.fromReference ? '' : ` | de ${methodLabel(i.from.method)}, ${brDateFromIso(i.from.performedAt)}`}</Text>
-            </View>
-          ))}
-          {profile.zones ? (
+          <ReferenceTableCard table={current} heightCm={tables?.heightCm ?? null} />
+          {zones ? (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Zonas de treinamento</Text>
+              <UnitToggle unit={unit} setUnit={setUnit} />
               <InfoTip label="Como ler as zonas?">{ZONE_HELP}</InfoTip>
               <Text style={styles.hint}>{ZONES_USE_CARD}</Text>
-              <ZoneCard zones={profile.zones} unit={unit} />
+              <ZoneCard zones={zones} unit={unit} />
             </View>
           ) : <Text style={styles.hint}>As zonas aparecem quando existem velocidades de L1, L2 e VO₂máx.</Text>}
-          {profile.operationalReference && profile.operationalReference.source !== 'tests' && profile.operationalReference.payload?.adjustment ? (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Referências em uso no seu programa</Text>
-              <Text style={styles.hint}>{profile.operationalReference.source === 'coach_adjustment' ? 'Ajustadas pelo seu treinador' : 'Ajustadas com base nos seus treinos'} em {brDateFromIso(profile.operationalReference.createdAt.slice(0, 10))}. Os resultados originais dos seus testes continuam guardados.</Text>
-              {profile.operationalReference.payload.adjustment.changes.map((c) => (
-                <Text key={c.key} style={styles.label}>{INDICATOR_LABELS[c.key]?.label ?? c.key}: {formatIndicatorValue(c.key, c.from, unit)} → {formatIndicatorValue(c.key, c.to, unit)}</Text>
-              ))}
-              <Text style={styles.hint}>Motivo: {profile.operationalReference.justification}</Text>
-              {profile.operationalReference.payload.zones ? profile.operationalReference.payload.zones.map((z) => (
-                <View key={z.id} style={styles.zoneRow}>
-                  <Text style={styles.label}>{zoneTitle(z)}</Text>
-                  <Text style={styles.hint}>{zoneSpeedText(z, unit)}</Text>
-                </View>
-              )) : null}
-            </View>
+          {others.length > 0 ? (
+            <>
+              <Pressable onPress={() => setShowOthers((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showOthers }}>
+                <Text style={styles.link}>{showOthers ? 'Ocultar outras tabelas' : `Ver outras tabelas (${others.length})`}</Text>
+              </Pressable>
+              {showOthers ? others.map((t) => <ReferenceTableCard key={t.id} table={t} heightCm={tables?.heightCm ?? null} />) : null}
+            </>
           ) : null}
           {profile.limitations.length > 0 ? (
             <View style={styles.card}>
@@ -354,14 +363,6 @@ function Results({ profile, loading, unit, setUnit, onBack, onEvolution, onHow }
       <Pressable onPress={onHow} accessibilityRole="button"><Text style={styles.link}>Como utilizamos os resultados dos testes?</Text></Pressable>
     </View>
   );
-}
-
-// % do L1/L2 sobre a velocidade no VO₂máx, so quando os dois vem da mesma avaliacao.
-function percentText(indicator: Indicator, all: Indicator[]) {
-  if (indicator.key !== 'l1_speed_kmh' && indicator.key !== 'l2_speed_kmh') return null;
-  const vvo2 = all.find((i) => i.key === 'vvo2max_kmh' && i.from.assessmentId === indicator.from.assessmentId);
-  const percent = vvo2 ? percentOfVvo2Kmh(indicator.value, vvo2.value) : null;
-  return percent === null ? null : <Text style={styles.hint}>{percentLabel(percent)} da velocidade no VO₂máx (calculado pela velocidade, não pela frequência cardíaca).</Text>;
 }
 
 // Card das zonas: uma faixa colorida por zona com a velocidade (ritmo ou km/h, conforme a escolha do aluno); a explicação breve abre ao tocar.
@@ -401,8 +402,6 @@ function ZoneCard({ zones, unit }: { zones: Zone[]; unit: SpeedUnit }) {
   );
 }
 
-const zoneTitle = (z: Zone) => (z.id === 'Z1-Z2' ? z.label : `${z.id}: ${z.label}`);
-
 function zoneSpeedText(z: Zone, unit: SpeedUnit): string {
   const [from, to] = z.speedKmh;
   if (z.open === 'fast') return unit === 'pace' ? `Ritmo: mais rápido que ${formatMinSec(z.paceSecondsPerKm[0])}/km` : `Velocidade: acima de ${from.toFixed(1).replace('.', ',')} km/h`;
@@ -420,11 +419,17 @@ const INDICATOR_OPTIONS: Array<{ id: string; label: string }> = [
   { id: RAW_THREE_KM_TIME, label: 'Tempo dos 3 km' },
 ];
 
-function Evolution({ rows, unit, setUnit, onBack }: { rows: HistoryRow[]; unit: SpeedUnit; setUnit: (u: SpeedUnit) => void; onBack: () => void }) {
+function Evolution({ rows, tables, unit, setUnit, onBack }: { rows: HistoryRow[]; tables: ReferenceTables | null; unit: SpeedUnit; setUnit: (u: SpeedUnit) => void; onBack: () => void }) {
   const [method, setMethod] = useState('all');
   const [indicator, setIndicator] = useState('vo2max');
   const methodsPresent = useMemo(() => [...new Set(rows.map((r) => r.method))], [rows]);
-  const series = useMemo(() => buildSeries(rows, method, indicator), [rows, method, indicator]);
+  // Ajustes de referência entram só na visão "Todos os métodos", com marcador próprio.
+  const series = useMemo(() => {
+    const tests = buildSeries(rows, method, indicator);
+    const adjustments = method !== 'all' ? [] : (tables?.tables ?? []).filter((t) => t.kind === 'ajuste' && typeof t.chartValues[indicator] === 'number')
+      .map((t) => ({ assessmentId: t.id, date: t.date, value: t.chartValues[indicator], method: 'adjustment', origin: 'adjusted', isReference: false }));
+    return [...tests, ...adjustments].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }, [rows, tables, method, indicator]);
   const isSpeed = INDICATOR_LABELS[indicator]?.kind === 'speed';
   const isTime = indicator === RAW_THREE_KM_TIME;
   const fmt = (v: number) => (isTime ? formatMinSec(v) : formatIndicatorValue(indicator, v, unit));

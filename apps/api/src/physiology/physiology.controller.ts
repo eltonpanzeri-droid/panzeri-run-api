@@ -23,6 +23,11 @@ export class PhysiologyController {
     return this.physiology.profile(user.sub);
   }
 
+  @Get('tables')
+  tables(@CurrentUser() user: CurrentUserPayload) {
+    return this.physiology.tables(user.sub);
+  }
+
   @Get('history')
   history(@CurrentUser() user: CurrentUserPayload, @Query('method') method?: string, @Query('indicator') indicator?: string) {
     return this.physiology.history(user.sub, { method, indicator });
@@ -51,6 +56,11 @@ export class CoachPhysiologyController {
   @Get('students/:studentId/profile')
   profile(@Param('studentId') studentId: string) {
     return this.physiology.profile(studentId);
+  }
+
+  @Get('students/:studentId/tables')
+  tables(@Param('studentId') studentId: string) {
+    return this.physiology.tables(studentId);
   }
 
   @Get('students/:studentId/history')

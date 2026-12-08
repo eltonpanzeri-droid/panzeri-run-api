@@ -5,6 +5,7 @@ import { confidenceFor, REPORTED_RESULTS_LIMITATION, withCurrentZones, type Refe
 import { ageOn, estimateFromPerformance, estimateThresholdsAndZones, formatPaceSeconds, kmhToPaceSeconds, MODEL_VERSION, normalizeSex, resolveHrMax, zonesFrom, type Indicator, type Origin } from './physiology-models';
 import { ASSESSMENT_METHODS, INDICATOR_UNITS, METHOD_LABELS, normalizeExternalResults, parsePerformedAt, type CanonicalKey, type ExternalResultsInput } from './physiology-input';
 import { composeIndicators, nextReassessmentDue, selectReference } from './reference-selection';
+import { buildRows, buildZonesFromValues, THREE_KM_PRECISION_NOTE, type ReferenceTable } from './reference-tables';
 
 // Testes físicos, Lote 2 (30/10/2026). Três camadas separadas:
 //  1) PhysiologicalAssessment.rawResults (e FitnessTest.totalSeconds/FC/notes): o que foi informado, nunca recalculado;
@@ -14,8 +15,8 @@ import { composeIndicators, nextReassessmentDue, selectReference } from './refer
 
 type Tx = Prisma.TransactionClient;
 export interface Actor { id: string; role: string }
-export interface ThreeKmInput { totalSeconds: number; avgHeartRate?: number | null; maxHeartRate?: number | null; environment: string; notes?: string | null; performedAt?: string | null }
-export interface ExternalInput { method: string; methodLabel?: string | null; performedAt: string; results: ExternalResultsInput; notes?: string | null }
+export interface ThreeKmInput { totalSeconds: number; avgHeartRate?: number | null; maxHeartRate?: number | null; environment: string; notes?: string | null; performedAt?: string | null; weightKg?: number | null }
+export interface ExternalInput { method: string; methodLabel?: string | null; performedAt: string; results: ExternalResultsInput; notes?: string | null; weightKg?: number | null }
 
 const MEASURED_BY_PROFESSIONAL = new Set(['ergospirometry', 'lactate']);
 const brtToday = (now: Date) => new Date(now.getTime() - 3 * 3_600_000);
@@ -62,7 +63,7 @@ export class PhysiologyService {
       : await tx.fitnessTest.create({ data: { userId, testType: '3km', totalSeconds: input.totalSeconds, avgHeartRate: input.avgHeartRate, maxHeartRate: input.maxHeartRate, environment: input.environment, notes: input.notes, ...derived }, select: { id: true, testType: true, totalSeconds: true, paceSecondsPerKm: true, vo2maxEstimated: true, vvo2Kmh: true, environment: true, createdAt: true } });
     await this.persistAssessment(tx, {
       userId, method: 'three_km', methodLabel: null, performedAt: input.performedAt, source: input.source ?? 'student', enteredByUserId: userId,
-      rawResults: raw, limitations: estimate.limitations, notes: input.notes ?? null, fitnessTestId: test.id, indicators: estimate.indicators, createdAt: input.assessmentCreatedAt,
+      rawResults: raw, limitations: estimate.limitations, notes: input.notes ?? null, weightKg: input.weightKg, fitnessTestId: test.id, indicators: estimate.indicators, createdAt: input.assessmentCreatedAt,
     });
     return test;
   }
@@ -107,17 +108,18 @@ export class PhysiologyService {
     return this.prisma.$transaction(async (tx) => {
       const assessment = await this.persistAssessment(tx, {
         userId, method: input.method, methodLabel: input.method === 'other' ? label : null, performedAt, source: professional ? 'coach' : 'student', enteredByUserId: actor.id,
-        rawResults: input.results as unknown as Prisma.InputJsonValue, limitations, notes: input.notes?.trim() || null, fitnessTestId: null, indicators,
+        rawResults: input.results as unknown as Prisma.InputJsonValue, limitations, notes: input.notes?.trim() || null, weightKg: input.weightKg, fitnessTestId: null, indicators,
       });
       await this.refreshReference(tx, userId);
       return { id: assessment.id };
     });
   }
 
-  private async persistAssessment(tx: Tx, a: { userId: string; method: string; methodLabel: string | null; performedAt: Date; source: string; enteredByUserId: string | null; rawResults: unknown; limitations: string[]; notes: string | null; fitnessTestId: string | null; indicators: Indicator[]; createdAt?: Date }) {
+  private async persistAssessment(tx: Tx, a: { userId: string; method: string; methodLabel: string | null; performedAt: Date; source: string; enteredByUserId: string | null; rawResults: unknown; limitations: string[]; notes: string | null; weightKg?: number | null; fitnessTestId: string | null; indicators: Indicator[]; createdAt?: Date }) {
     const data = {
       method: a.method, methodLabel: a.methodLabel, performedAt: a.performedAt, source: a.source, enteredByUserId: a.enteredByUserId,
       rawResults: a.rawResults as Prisma.InputJsonValue, limitations: a.limitations as unknown as Prisma.InputJsonValue, notes: a.notes,
+      ...(a.weightKg != null ? { weightKg: a.weightKg } : {}),
     };
     const existing = a.fitnessTestId ? await tx.physiologicalAssessment.findUnique({ where: { fitnessTestId: a.fitnessTestId }, select: { id: true, createdAt: true } }) : null;
     // A edição de um teste de 3 km do próprio aluno substitui o resultado informado; a data de cadastro original permanece.
@@ -224,6 +226,37 @@ export class PhysiologyService {
       ],
       program: plan ? { planCode: plan.planCode, createdAt: plan.createdAt, status: programStatus } : { planCode: null, createdAt: null, status: programStatus },
     };
+  }
+
+  // Tabelas de referência (08/12/2026): uma por teste e uma por ajuste de referência (treinos ou treinador), da mais nova para a mais antiga.
+  async tables(userId: string) {
+    const [user, assessments, adjustments, latest] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: userId }, select: { heightCm: true } }),
+      this.prisma.physiologicalAssessment.findMany({ where: { userId, domain: 'aerobic' }, include: { indicators: true }, orderBy: [{ performedAt: 'desc' }, { createdAt: 'desc' }] }),
+      this.prisma.operationalReference.findMany({ where: { userId, source: { in: ['ai_adjustment', 'coach_adjustment'] } }, orderBy: { version: 'desc' } }),
+      this.prisma.operationalReference.findFirst({ where: { userId }, orderBy: { version: 'desc' }, select: { id: true, source: true, payload: true } }),
+    ]);
+    const adjusted = latest && latest.source !== 'tests' ? latest.id : null;
+    const referenceId = adjusted ? null : selectReference(assessments)?.reference.id ?? null;
+    const fromTests: ReferenceTable[] = assessments.map((a) => ({
+      id: a.id, kind: 'teste', method: a.method, title: a.methodLabel ?? METHOD_LABELS[a.method] ?? a.method, date: dateKey(a.performedAt), current: a.id === referenceId,
+      weightKg: a.weightKg ?? null, note: a.method === 'three_km' ? THREE_KM_PRECISION_NOTE : null, justification: null,
+      rows: buildRows(a.indicators), zones: buildZonesFromValues(a.indicators),
+      chartValues: Object.fromEntries(a.indicators.map((i) => [i.key, i.value])), changes: [],
+    }));
+    const fromAdjustments: ReferenceTable[] = adjustments.map((row) => {
+      const payload = row.payload as unknown as ReferencePayload;
+      const changes = payload.adjustment?.changes ?? [];
+      return {
+        id: row.id, kind: 'ajuste', method: null, title: row.source === 'coach_adjustment' ? 'Ajustada pelo treinador' : 'Ajustada pelos treinos',
+        date: dateKey(brtToday(row.createdAt)), current: row.id === adjusted, weightKg: null, note: null, justification: row.justification,
+        rows: buildRows(payload.indicators), zones: buildZonesFromValues(payload.indicators),
+        chartValues: Object.fromEntries(changes.map((c) => [c.key, c.to])), changes: changes.map((c) => ({ key: c.key, from: c.from, to: c.to })),
+      };
+    });
+    // `zones` = zonas em uso agora (as que a IA recebe), que podem combinar indicadores de mais de um teste.
+    const zones = latest ? withCurrentZones(latest.payload as unknown as ReferencePayload).zones : null;
+    return { heightCm: user?.heightCm ?? null, zones, tables: [...fromAdjustments, ...fromTests].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)) };
   }
 
   // Histórico para gráfico e tabela: só pontos que existem (nada de ponto artificial quando o indicador falta).

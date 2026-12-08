@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import ReferenceTables from './reference-tables';
 
 // Testes físicos do aluno (08/12/2026): mostra TODOS os testes registrados (3 km, ergoespirometria e outros) e a referência que a IA recebe. Só leitura.
 // GET /coach/physiology/students/:id/tests — `aiReference` é o mesmo objeto enviado ao agente de prescrição.
@@ -82,6 +83,8 @@ export default function PhysicalTestsPanel({ studentId, accessToken, apiUrl }: {
       {data && !data.tests.length ? <p>Nenhum teste registrado.</p> : null}
       {data && data.tests.length ? (
         <>
+          <ReferenceTables studentId={studentId} accessToken={accessToken} apiUrl={apiUrl} />
+          <h4 style={{ marginBottom: 4 }}>Todos os testes registrados</h4>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ fontSize: 13, borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr><th style={cell}>Data do teste</th><th style={cell}>Teste</th><th style={cell}>Resultados informados</th><th style={cell}>Registrado por</th></tr></thead>

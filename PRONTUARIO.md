@@ -4953,3 +4953,11 @@ Os testes eram gravados e a referência ia à IA (`referenciaFisiologicaOperacio
 ### 08/12/2026 — Teste registrado pelo aluno tem confiança ALTA (decisão de Elton)
 
 "Precisamos respeitar o aluno, especialmente ergoespirometria. Se os treinos mostrarem que não sustenta ou que está muito melhor, o agente ajusta." Resultado informado pelo aluno passa a ter confiança alta (era moderada), com o mesmo peso de um medido; a origem continua "informado pelo aluno". Vale também para os já gravados (regra aplicada na leitura, `confidenceFor`). A ressalva "o Panzeri Run não confere os valores" segue na tela do aluno, mas não vai mais à IA. Valores calculados por modelo (ex.: VO2 e limiares estimados do 3 km) mantêm a confiança do modelo. O ajuste pela IA continua exigindo ao menos 3 treinos em datas diferentes.
+
+### 08/12/2026 — Tabelas dos testes físicos, gráfico, peso por teste; teste de 3 km não salvava (pedido de Elton)
+
+- **Falha grave encontrada e corrigida:** desde 30/10 a validação da data em `create-three-km-test.dto.ts` estava sem as barras (`/^d{4}.../`) e o servidor recusava (400) todo teste de 3 km enviado pela tela, que sempre manda a data. Teste de regressão em `reference-tables.spec.ts`. Alunos que tentaram precisam registrar de novo.
+- `GET /physiology/tables` e `GET /coach/physiology/students/:id/tables` (`reference-tables.ts`): uma tabela por teste e uma por ajuste de referência; painel e celular mostram os mesmos números.
+- Decisões de Elton: Z5 segue com 3%; margem de 2% no pace de L1 e L2 em todos os casos; calculado aparece como "estimado", ausente como "não coletado"; no celular as colunas são VO₂máx, L2/PCR e L1.
+- Migração `20261208120000_assessment_weight`: peso opcional por teste (testes antigos ficam "não informado"; não altera o peso do cadastro; o peso não entra no cálculo).
+- Verificado em tela com dados de exemplo (celular em 375 px e painel); não verificado com dados de produção; sem revisão independente.

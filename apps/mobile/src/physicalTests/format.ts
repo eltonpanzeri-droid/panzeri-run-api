@@ -86,7 +86,7 @@ export const METHOD_OPTIONS: Array<{ id: string; label: string }> = [
   { id: 'other', label: 'Outro método' },
   { id: 'unknown', label: 'Não sei informar' },
 ];
-export const methodLabel = (id: string, custom?: string | null) => (id === 'other' && custom ? custom : METHOD_OPTIONS.find((o) => o.id === id)?.label ?? id);
+export const methodLabel = (id: string, custom?: string | null) => (id === 'adjustment' ? 'Ajuste de referência' : id === 'other' && custom ? custom : METHOD_OPTIONS.find((o) => o.id === id)?.label ?? id);
 
 export const ORIGIN_LABELS: Record<string, string> = { measured: 'Medido', reported: 'Informado', estimated: 'Estimado' };
 export const CONFIDENCE_LABELS: Record<string, string> = { alta: 'Confiança alta', moderada: 'Confiança moderada', baixa: 'Confiança baixa' };

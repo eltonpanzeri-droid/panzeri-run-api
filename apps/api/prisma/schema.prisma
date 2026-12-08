@@ -523,6 +523,7 @@ model PhysiologicalAssessment {
   method          String
   methodLabel     String?
   performedAt     DateTime @db.Date
+  weightKg        Float?
   // student | coach
   source          String
   enteredByUserId String?

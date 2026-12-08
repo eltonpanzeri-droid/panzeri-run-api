@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsNumber, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateNested } from 'class-validator';
+import { IsIn, IsNumber, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { ASSESSMENT_METHODS } from '../physiology-input';
 
 // Os limites numéricos e as relações entre campos (L1 < L2 < VO₂máx) são validados em normalizeExternalResults, com mensagens em português.
@@ -28,4 +28,5 @@ export class CreateExternalAssessmentDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'performedAt deve estar no formato AAAA-MM-DD.' }) performedAt!: string;
   @IsObject() @ValidateNested() @Type(() => ExternalResultsDto) results!: ExternalResultsDto;
   @IsOptional() @IsString() @MaxLength(500) notes?: string;
+  @IsOptional() @IsNumber() @Min(25) @Max(300) weightKg?: number;
 }
