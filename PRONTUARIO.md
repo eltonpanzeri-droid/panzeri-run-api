@@ -4989,3 +4989,9 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - O texto antigo explicava o cálculo e falava em "3 semanas (20 dias com registro)": era a janela curta da tendência, não falta de dados, mas lia-se como se só houvesse 3 semanas.
 - Agora duas frases curtas de estado (`home/weekHowYouAre.ts`), pela leitura do servidor desde 01/08 (nível e direção dos registros mais recentes). Sem registro há mais de 14 dias, não afirma nada. Textos são rascunho a revisar por Elton.
 - Só mobile (PWA no Deploy do web; iPhone no 1.0.8). Testes automatizados passam; não visto na tela. As telas de detalhe de sono/prontidão continuam com o texto antigo.
+
+### 08/12/2026 — Evolução: "Como você está?" de cada área direto, com contagem e o que ela sinaliza (ordem de Elton)
+
+- Saiu a lista indicador por indicador, a explicação da conta e a repetição de números; fica no molde dele: "Como 3 dos 6 indicadores apresentaram aumento, eles sinalizam mais suporte à carga...". Aplicado às cinco áreas; Elton só olhou a Evolução do treinamento (falta conferir as outras). Substitui os formatos de 26/11 e 01/12.
+- Os textos de cada indicador, separadamente, NÃO mudaram (Elton gostou deles).
+- Textos são rascunho a revisar; as frases usam "sinaliza", sem certeza. Mudança só na API (vale no iPhone 1.0.7 após o Deploy). Não visto na tela.

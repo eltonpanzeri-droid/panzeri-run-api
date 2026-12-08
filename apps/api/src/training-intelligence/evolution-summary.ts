@@ -386,75 +386,86 @@ export interface AreaSummary {
 
 const joinNames = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`);
 
-// Uma linha por indicador (26/11/2026, ordem de Elton): nome (media): situacao em uma frase + o que isso representa para a aluna. Agrupado por tom, comecando pelo que merece atencao.
-function indicatorLine(indicator: IndicatorResult): string {
-  const meaning = indicator.texts.meaning;
-  return `${cap(indicator.name)} (${indicator.valueText ?? indicator.guide.numbers[0].value}): ${indicator.headline ?? ''}${meaning ? ` ${meaning}` : ''}`.replace(/\s+/g, ' ').trim();
-}
-const TONE_GROUP_LABEL: Record<Tone, string> = {
-  attention: 'Merecem atenção:',
-  steady: 'Em nível intermediário ou estável:',
-  good: 'Estão bons:',
-  neutral: 'Apenas acompanhados (não são bons nem ruins por si só):',
+// "Como você está?" da ÁREA (08/12/2026, ordem de Elton): direto, no molde dele: "Como 3 dos 6 indicadores apresentaram aumento, eles sinalizam ...". Pode não dar certeza ("sinalizam"), mas diz
+// algo ao aluno. Sem listar indicador por indicador, sem repetir números (têm bloco próprio), sem explicar a conta e sem ficar dizendo se é bom ou ruim. Textos são rascunho a revisar por Elton.
+type Direction = 'up' | 'down' | 'stable';
+const MOVED: Record<'size' | 'quality', Record<Direction, [string, string]>> = {
+  size: { up: ['apresentou aumento', 'apresentaram aumento'], down: ['apresentou redução', 'apresentaram redução'], stable: ['ficou estável', 'ficaram estáveis'] },
+  quality: { up: ['apresentou melhora', 'apresentaram melhora'], down: ['apresentou piora', 'apresentaram piora'], stable: ['ficou estável', 'ficaram estáveis'] },
 };
-export function groupedIndicatorLines(indicators: IndicatorResult[]): string[] {
-  const lines: string[] = [];
-  for (const tone of ['attention', 'steady', 'good', 'neutral'] as Tone[]) {
-    const group = indicators.filter((indicator) => (indicator.tone ?? TONE_OF_BUCKET[indicator.bucket]) === tone);
-    if (group.length === 0) continue;
-    lines.push(TONE_GROUP_LABEL[tone], ...group.map(indicatorLine));
-  }
-  return lines;
+function countSentence(directions: Direction[], words: 'size' | 'quality', meaning: Record<Direction | 'mixed', string>): string {
+  const total = directions.length;
+  const k = (d: Direction) => directions.filter((x) => x === d).length;
+  // o maior grupo manda; empate entre subir e descer, sem estáveis que superem, é um momento misto
+  const dominant: Direction | 'mixed' = k('stable') >= Math.max(k('up'), k('down')) ? 'stable' : k('up') > k('down') ? 'up' : k('down') > k('up') ? 'down' : 'mixed';
+  if (dominant === 'mixed') return `Como os indicadores se dividem entre ${words === 'size' ? 'aumento e redução' : 'melhora e piora'}, eles sinalizam ${meaning.mixed}.`;
+  const n = k(dominant);
+  const verb = MOVED[words][dominant][n === 1 ? 0 : 1];
+  if (total === 1) return `Como o único indicador com leitura ${verb}, ele sinaliza ${meaning[dominant]}.`;
+  const subject = n === total ? `os ${total} indicadores` : `${n} dos ${total} indicadores`;
+  return `Como ${subject} ${verb}, ${n === 1 ? 'isso sinaliza' : 'eles sinalizam'} ${meaning[dominant]}.`;
 }
 
-// "Como você está?" da ÁREA em 4 partes (01/12/2026, formato proposto a Elton): (1) SITUAÇÃO em uma frase; (2) COMO ISSO INTERFERE no treino e na recuperação; (3) os indicadores em listas, agrupadas por tema quando a área
-// tem muitos (sono: horários e percepção / medido pelo relógio / recuperação); (4) os números numa frase só. Só descreve o que já foi calculado; os textos de (2) são RASCUNHO a revisar por Elton e pelo jurídico (tema saúde).
-const AREA_INTERFERES: Record<AreaId, string> = {
-  training: 'O volume, o ritmo e a regularidade dos seus treinos mostram se a carga está sendo construída do jeito planejado; é a base para decidir quanto aumentar, manter ou aliviar nas próximas semanas.',
-  load: 'A carga de treino que o seu corpo recebeu, comparada com o que ele costuma suportar, ajuda a ver se a semana foi leve, adequada ou pesada demais; isso orienta o quanto exigir de você no programa seguinte.',
-  adherence: 'Quando você cumpre o que foi prescrito, o treino consegue construir a adaptação planejada; quando falta, o programa seguinte precisa ser ajustado, e isso muda a carga das próximas semanas.',
-  sleep: 'Dormir pouco ou mal costuma reduzir a capacidade de absorver o treino e de se recuperar entre as sessões; por isso cruzamos o seu sono com a carga e com o esforço percebido antes de decidir quanto exigir.',
-  wellbeing: 'Estresse, motivação e cansaço mudam como o corpo responde ao treino; quando pioram, pesamos a carga com mais cuidado, e quando melhoram ficamos mais confortáveis para exigir.',
-};
-const AREA_SUBGROUPS: Partial<Record<AreaId, Array<{ title: string; ids: string[] }>>> = {
-  sleep: [
-    { title: 'Seus horários e a sua percepção do sono:', ids: ['workout.preSleepQuality', 'workout.sleepInterruption', 'workout.sleepDifficulty', 'workout.sleepDurationHoursEstimate', 'workout.bedtimeShiftScore', 'workout.wakeTimeShiftScore', 'wearable.bedtimeDeviationMin', 'wearable.wakeDeviationMin'] },
-    { title: 'Sono medido pelo relógio:', ids: ['wearable.sleepScore', 'wearable.sleepDurationMin', 'wearable.sleepLightMin', 'wearable.sleepDeepMin', 'wearable.sleepRemMin'] },
-    { title: 'Recuperação (variabilidade da frequência cardíaca e frequência cardíaca de repouso):', ids: ['wearable.hrvLastNightAvg', 'wearable.restingHeartRateBpm'] },
-  ],
-};
-function situationLine(counts: AreaSummary['counts'], text: string): string {
-  if (counts.evaluated === 0) return `Situação: ${text}`;
-  const verdict = counts.attention > 0 && counts.attention >= counts.good ? 'esta área precisa de atenção' : counts.good > 0 && counts.attention === 0 ? 'esta área está boa' : 'esta área está em nível intermediário, com pontos a observar';
-  return `Situação: ${verdict}. ${text}`;
-}
-function areaIndicatorLists(id: AreaId, ok: IndicatorResult[]): string[] {
-  const groups = AREA_SUBGROUPS[id];
-  if (!groups) return groupedIndicatorLines(ok);
-  const lines: string[] = [];
-  const used = new Set<string>();
-  for (const group of groups) {
-    const members = ok.filter((indicator) => group.ids.includes(indicator.variableId));
-    members.forEach((indicator) => used.add(indicator.variableId));
-    if (members.length === 0) continue;
-    lines.push(group.title, ...groupedIndicatorLines(members));
+export function areaHowYouAre(id: AreaId, indicators: IndicatorResult[]): string[] {
+  const ok = indicators.filter((indicator) => indicator.status === 'ok');
+  if (ok.length === 0) return ['Ainda não há registros suficientes para dizer como você está aqui. Conforme você registra, esta leitura aparece.'];
+  const tooEarly = ['Ainda é cedo para dizer para onde os seus indicadores estão indo.'];
+  const of = (variableId: string) => ok.find((indicator) => indicator.variableId === variableId);
+  const attention = ok.filter((indicator) => indicator.bucket === 'attention');
+  const care = attention.length > 0 ? [`Vale cuidar de: ${joinNames(attention.slice(0, 3).map((indicator) => indicator.name))}.`] : [];
+  const withTrend = ok.filter((indicator) => indicator.short);
+
+  if (id === 'training' || id === 'load') {
+    if (withTrend.length === 0) return tooEarly;
+    const directions = withTrend.map((indicator): Direction => {
+      const verdict = (indicator.short as TrendReading).verdict;
+      if (verdict === 'stable') return 'stable';
+      if (id === 'load') return verdict === 'above' || verdict === 'worsened' ? 'up' : 'down';
+      // ritmo é em segundos por km: valor menor = ritmo maior
+      const raised = verdict === 'above' || verdict === 'improved';
+      return (indicator.variableId === 'activity.avgPaceSecondsKm' ? !raised : raised) ? 'up' : 'down';
+    });
+    if (id === 'load') {
+      return [countSentence(directions, 'size', {
+        up: 'que o corpo está sendo mais exigido e que a recuperação ganha importância',
+        down: 'menos exigência sobre o corpo neste momento',
+        stable: 'que o corpo vem acompanhando os treinos',
+        mixed: 'uma carga em ajuste',
+      }), ...care];
+    }
+    const ratio = of('training.volumeRatioCompletedPrescribed')?.mean;
+    const complete = ratio == null || ratio >= 0.85;
+    const lighterProgram = of('training.volumePrescribedKm')?.short?.verdict === 'below';
+    return [countSentence(directions, 'size', {
+      up: complete ? 'mais suporte à carga e boa adesão aos treinos' : 'mais suporte à carga, embora parte do volume do programa venha ficando por fazer',
+      down: lighterProgram ? 'um momento de treino mais leve, acompanhando o programa' : 'que a sua capacidade de treinar está diminuindo neste momento',
+      stable: complete ? 'regularidade nos treinos e boa capacidade de suportar o volume' : 'regularidade, mas com parte do volume do programa ficando por fazer',
+      mixed: 'um momento de ajuste nos treinos',
+    })];
   }
-  const rest = ok.filter((indicator) => !used.has(indicator.variableId));
-  if (rest.length > 0) lines.push('Outros indicadores:', ...groupedIndicatorLines(rest));
-  return lines;
-}
-function numbersSentence(ok: IndicatorResult[]): string | null {
-  const parts = ok.map((indicator) => {
-    const row = (label: string) => indicator.guide.numbers.find((item) => item.label === label)?.value;
-    const mean = row('Sua média');
-    const short = row('Tendência de curto prazo');
-    return mean ? `${indicator.name} ${mean}${short && short !== '—' ? ` (recente ${short})` : ''}` : null;
-  }).filter((part): part is string => !!part);
-  return parts.length > 0 ? `Seus números em resumo (média e, entre parênteses, a média recente): ${parts.join('; ')}.` : null;
+  if (id === 'adherence') {
+    const adherence = of('training.adherencePercent');
+    if (adherence?.mean != null) {
+      const main = adherence.mean >= 80 ? 'Você vem cumprindo o programa com regularidade.' : adherence.mean >= 60 ? 'Você vem cumprindo boa parte do programa, com algumas falhas.' : 'Muitos treinos do programa vêm ficando por fazer, e isso segura a evolução.';
+      const verdict = adherence.short?.verdict;
+      return [main, ...(verdict === 'improved' ? ['Nas últimas semanas a regularidade melhorou.'] : verdict === 'worsened' ? ['Nas últimas semanas a regularidade caiu.'] : [])];
+    }
+  }
+  // sono e bem-estar: só os indicadores com lado melhor entram na contagem
+  const directions = withTrend.flatMap((indicator): Direction[] => {
+    const verdict = (indicator.short as TrendReading).verdict;
+    return verdict === 'improved' ? ['up'] : verdict === 'worsened' ? ['down'] : verdict === 'stable' ? ['stable'] : [];
+  });
+  if (directions.length === 0) return tooEarly;
+  const heavy = attention.length / ok.length >= 0.4;
+  const meaning: Record<Direction | 'mixed', string> = id === 'sleep'
+    ? { up: 'melhor recuperação entre os treinos', down: 'menos recuperação entre os treinos', stable: heavy ? 'um sono que ainda limita a recuperação entre os treinos' : 'um sono que vem sustentando a recuperação', mixed: 'uma recuperação irregular' }
+    : { up: 'mais disposição e capacidade de absorver os treinos', down: 'que a sua capacidade de treinar está reduzindo', stable: heavy ? 'uma rotina que está pesando na disposição para treinar' : 'uma disposição que vem dando suporte aos treinos', mixed: 'uma disposição que oscila' };
+  return [countSentence(directions, 'quality', meaning), ...care];
 }
 
-// Card da ÁREA (14/11/2026, desenho de Elton): "O que é?", "Como interpretar?", "Quais são os seus números?", "Como você está?" (análise detalhada e CRUZADA dos indicadores) e "Limitações".
-function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[], text: string, meaning: string | null, counts: AreaSummary['counts']): AreaGuide {
+// Card da ÁREA (14/11/2026, desenho de Elton): "O que é?", "Como interpretar?", "Quais são os seus números?", "Como você está?" e "Limitações".
+function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[]): AreaGuide {
   const info = AREA_INFO[id];
   // indicadores marcados como fora do card da área (ex.: volume extra) não entram nos números nem na contagem
   const indicators = allIndicators.filter((indicator) => !READING_CATALOG.find((entry) => entry.variableId === indicator.variableId)?.hiddenFromAreaGuide);
@@ -467,28 +478,9 @@ function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[], text: stri
     return { label: cap(indicator.name), value: `média ${byLabel('Sua média')}`, note: `curto prazo ${byLabel('Tendência de curto prazo')} · longo prazo ${byLabel('Tendência de longo prazo')} · último ${byLabel('Seu último registro')}` };
   });
 
-  const ok = indicators.filter((indicator) => indicator.status === 'ok');
-  const good = ok.filter((indicator) => indicator.bucket === 'good').map((indicator) => indicator.name);
-  const attention = ok.filter((indicator) => indicator.bucket === 'attention').map((indicator) => indicator.name);
-  const steady = ok.filter((indicator) => indicator.bucket === 'steady').map((indicator) => indicator.name);
-  const tracked = ok.filter((indicator) => indicator.bucket === 'tracked');
+  const tracked = indicators.filter((indicator) => indicator.status === 'ok' && indicator.bucket === 'tracked');
   const missing = indicators.filter((indicator) => indicator.status !== 'ok').map((indicator) => indicator.name);
-
-  const summaryNumbers = numbersSentence(ok);
-  const howYouAre: string[] = [situationLine(counts, text), `Como isso interfere no seu treino e na sua recuperação: ${AREA_INTERFERES[id]}`, ...areaIndicatorLists(id, ok), ...(summaryNumbers ? [summaryNumbers] : [])];
-  // cruzamento entre indicadores (regra): o que vários sinais juntos dizem
-  if (counts.evaluated >= 2 && attention.length >= 2) {
-    howYouAre.push(`Lendo em conjunto: ${joinNames(attention)} apontam para a mesma direção de atenção. Quando mais de um sinal aponta para o mesmo lado, a leitura ganha peso: não é um número isolado, é um padrão.`);
-  } else if (counts.evaluated >= 2 && good.length >= 2 && attention.length === 0) {
-    howYouAre.push(`Lendo em conjunto: ${joinNames(good)} vão bem ao mesmo tempo. Um reforça o outro, o que dá mais firmeza à leitura de que esta área está favorecendo o seu treino.`);
-  } else if (good.length >= 1 && attention.length >= 1) {
-    howYouAre.push(`Lendo em conjunto: ${joinNames(good)} vão bem, enquanto ${joinNames(attention)} pedem atenção. A sua situação tem pontos fortes e pontos a cuidar, e é esse cruzamento que usamos para decidir onde ajustar.`);
-  } else if (steady.length > 0 && attention.length === 0 && good.length === 0) {
-    howYouAre.push(`Lendo em conjunto: ${joinNames(steady)} estão num nível intermediário ou estável, sem sinal forte para nenhum dos lados neste momento.`);
-  }
-  if (missing.length > 0) howYouAre.push(`Ainda sem leitura por falta de registros: ${joinNames(missing)}.`);
-  if (meaning) howYouAre.push(meaning);
-  howYouAre.push('É assim que cruzamos os seus dados para montar treinos mais assertivos: cada indicador é uma parte de um todo, e o conjunto diz mais do que qualquer número sozinho.');
+  const howYouAre = areaHowYouAre(id, indicators);
 
   const limitations = [
     'Estes não são os únicos dados que olhamos: aqui analisamos tendências, sempre junto com os demais dados.',
@@ -498,64 +490,16 @@ function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[], text: stri
     ...(indicators.some((indicator) => READING_CATALOG.find((entry) => entry.variableId === indicator.variableId)?.wearable) ? ['Os dados do relógio são estimativas do aparelho, não medidas clínicas, e muda de uma marca para outra.'] : []),
     ...(indicators.some((indicator) => SELF_REPORTED_PREFIXES.some((prefix) => indicator.variableId.startsWith(prefix))) ? ['Boa parte dos dados desta área é informada por você, então reflete a sua percepção no momento do registro.'] : []),
   ];
-  if (id === 'training') return buildCustomAreaGuide(TRAINING_AREA_TEXTS, null, indicators, numbers, missing);
-  if (id === 'load') return buildCustomAreaGuide(LOAD_AREA_TEXTS, LOAD_AREA_TEXTS, indicators, numbers, missing);
-  // Bem-estar e rotina: textos de Elton/rascunho; a análise cruzada ("Como você está?") segue a de sempre.
+  if (id === 'training') return buildCustomAreaGuide(TRAINING_AREA_TEXTS, howYouAre, numbers, missing);
+  if (id === 'load') return buildCustomAreaGuide(LOAD_AREA_TEXTS, howYouAre, numbers, missing);
+  // Bem-estar e rotina: textos de Elton/rascunho.
   if (id === 'wellbeing') {
     return { whatIs: [WELLBEING_AREA_TEXTS.whatIs], howToRead: WELLBEING_AREA_TEXTS.howToRead, numbers, howYouAre, limitations: [WELLBEING_AREA_TEXTS.limitation, ...(missing.length > 0 ? [`Alguns indicadores ainda não têm registros suficientes: ${joinNames(missing)}.`] : [])] };
   }
   return { whatIs, howToRead: info.howToRead, numbers, howYouAre, limitations };
 }
 
-const countWord = (n: number) => `${n} ${n === 1 ? 'indicador' : 'indicadores'}`;
-const verbOf = (n: number, one: string, many: string) => (n === 1 ? one : many);
-
-// Evolução do treinamento no molde de Elton (15/11/2026): quantos indicadores principais, como estão o longo e o curto prazo e quantos sugerem mudança. Só conta; não qualifica o volume nem o ritmo.
-export function trainingHowYouAre(indicators: IndicatorResult[]): string[] {
-  const ok = indicators.filter((indicator) => indicator.status === 'ok');
-  if (ok.length === 0) return ['Ainda não há registros suficientes para avaliar este quesito. Conforme você registra os treinos, esta leitura aparece aqui.'];
-  const out: string[] = [];
-  const missing = indicators.length - ok.length;
-  out.push(`Nesse quesito, observamos ${indicators.length} indicadores principais${missing > 0 ? `; ${ok.length} já têm registros suficientes para esta leitura` : ''}.`);
-  const directional = ok.filter((indicator) => indicator.bucket !== 'tracked');
-  const levelLine = (label: string, levels: Array<Level | null>) => {
-    const known = levels.filter((level): level is Level => level !== null);
-    if (known.length === 0) return null;
-    const good = known.filter((l) => l === 'good').length;
-    const middle = known.filter((l) => l === 'middle').length;
-    const poor = known.filter((l) => l === 'poor').length;
-    return `${label}, ${countWord(good)} ${good === 1 ? 'está mais próximo' : 'estão mais próximos'} de uma classificação boa, ${countWord(middle)} ${middle === 1 ? 'apresenta' : 'apresentam'} comportamento neutro e ${countWord(poor)} ${poor === 1 ? 'apresenta' : 'apresentam'} um comportamento mais negativo.`;
-  };
-  const longLine = levelLine('No longo prazo', directional.map((indicator) => indicator.longLevel));
-  const shortLine = levelLine('No curto prazo', directional.map((indicator) => indicator.shortLevel));
-  if (longLine) out.push(longLine);
-  if (shortLine) out.push(shortLine);
-  const withShort = ok.filter((indicator) => indicator.short);
-  if (withShort.length > 0) {
-    const verdicts = withShort.map((indicator) => (indicator.short as TrendReading).verdict);
-    const count = (v: Verdict) => verdicts.filter((x) => x === v).length;
-    const bits: string[] = [];
-    if (count('worsened') > 0) bits.push(`${countWord(count('worsened'))} ${verbOf(count('worsened'), 'sugere', 'sugerem')} tendência de mudança para pior`);
-    if (count('improved') > 0) bits.push(`${countWord(count('improved'))} ${verbOf(count('improved'), 'sugere', 'sugerem')} tendência de mudança para melhor`);
-    if (count('above') > 0) bits.push(`${countWord(count('above'))} ${verbOf(count('above'), 'mostra', 'mostram')} tendência de aumento`);
-    if (count('below') > 0) bits.push(`${countWord(count('below'))} ${verbOf(count('below'), 'mostra', 'mostram')} tendência de redução`);
-    bits.push(`${countWord(count('stable'))} ${verbOf(count('stable'), 'mostra', 'mostram')} tendência de manutenção`);
-    out.push(`Olhando a tendência de curto prazo de ${withShort.length} ${withShort.length === 1 ? 'indicador' : 'indicadores'}: ${bits.join('; ')}.`);
-  }
-  return out;
-}
-
-function buildCustomAreaGuide(
-  texts: { whatIs: string; howToRead: string; numbersNote: string; limitation: string },
-  closings: { closingWorse: string; closingOk: string } | null,
-  indicators: IndicatorResult[], numbers: GuideRow[], missing: string[],
-): AreaGuide {
-  const howYouAre = trainingHowYouAre(indicators);
-  howYouAre.push(...groupedIndicatorLines(indicators.filter((indicator) => indicator.status === 'ok')));
-  if (closings && indicators.some((indicator) => indicator.status === 'ok')) {
-    const worse = indicators.some((indicator) => indicator.status === 'ok' && (indicator.bucket === 'attention' || indicator.short?.verdict === 'worsened' || indicator.short?.verdict === 'above'));
-    howYouAre.push(worse ? closings.closingWorse : closings.closingOk);
-  }
+function buildCustomAreaGuide(texts: { whatIs: string; howToRead: string; numbersNote: string; limitation: string }, howYouAre: string[], numbers: GuideRow[], missing: string[]): AreaGuide {
   return {
     whatIs: [texts.whatIs],
     howToRead: texts.howToRead,
@@ -578,7 +522,7 @@ export function buildAreaSummary(id: AreaId, indicators: IndicatorResult[]): Are
   if (counts.evaluated === 0) {
     const tracked = counts.tracked > 0 ? ` ${counts.tracked} ${plural(counts.tracked, 'indicador é acompanhado', 'indicadores são acompanhados')}, sem julgamento de bom ou ruim.` : '';
     const earlyText = `Nesse quesito (${area.title.toLowerCase()}), ainda não há registros suficientes para avaliar o seu padrão.${tracked}`;
-    return { id, title: area.title, counts, text: earlyText, meaning: null, indicators, guide: buildAreaGuide(id, indicators, earlyText, null, counts) };
+    return { id, title: area.title, counts, text: earlyText, meaning: null, indicators, guide: buildAreaGuide(id, indicators) };
   }
   const parts: string[] = [];
   if (counts.good > 0) parts.push(`${counts.good} ${plural(counts.good, 'apresenta', 'apresentam')} melhora ou padrão bom`);
@@ -588,7 +532,7 @@ export function buildAreaSummary(id: AreaId, indicators: IndicatorResult[]): Are
   const missing = counts.insufficient > 0 ? ` ${counts.insufficient} ${plural(counts.insufficient, 'indicador ainda não tem', 'indicadores ainda não têm')} registros suficientes.` : '';
   const text = `Nesse quesito (${area.title.toLowerCase()}), dos ${counts.evaluated} ${plural(counts.evaluated, 'indicador avaliado', 'indicadores avaliados')}, ${parts.join('; ')}.${tracked}${missing}`;
   const meaning = counts.good / counts.evaluated >= 0.6 ? area.meaning.favorable : counts.attention / counts.evaluated >= 0.4 ? area.meaning.attention : area.meaning.mixed;
-  return { id, title: area.title, counts, text, meaning, indicators, guide: buildAreaGuide(id, indicators, text, meaning, counts) };
+  return { id, title: area.title, counts, text, meaning, indicators, guide: buildAreaGuide(id, indicators) };
 }
 
 export const EVOLUTION_SUMMARY_META = { version: EVOLUTION_READING_VERSION, status: EVOLUTION_READING_STATUS, since: EVOLUTION_SINCE.toISOString().slice(0, 10) } as const;

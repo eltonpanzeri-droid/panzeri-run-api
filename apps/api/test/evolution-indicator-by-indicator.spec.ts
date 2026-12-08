@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { MathLayerService } from '../src/training-intelligence/math-layer.service';
 import { getVariableDefinition } from '../src/training-intelligence/variable-registry';
 import { READING_CATALOG } from '../src/training-intelligence/evolution-reading-catalog';
-import { buildAreaSummary, buildIndicatorResult, groupedIndicatorLines } from '../src/training-intelligence/evolution-summary';
+import { buildAreaSummary, buildIndicatorResult } from '../src/training-intelligence/evolution-summary';
 
 // 26/11/2026 — ordem de Elton: a aluna quer saber se esta bem em CADA indicador, como ele esta ficando e o que isso representa para ela
 // ("voce esta regular e isso e bom"; "em tendencia de piora, merece atencao"). Series sinteticas, uma observacao por dia.
@@ -62,29 +62,13 @@ describe('indicadores sem bom/ruim continuam so acompanhados (nao julgamos fase 
   });
 });
 
-describe('o card da area lista cada indicador, agrupado por situacao', () => {
-  it('sono: horario, HRV e qualidade aparecem um a um, atencao primeiro (nada de lista unica entre parenteses)', () => {
-    const indicators = [
-      result('workout.preSleepQuality', repeat(2, 60)),
-      result('wearable.bedtimeDeviationMin', repeat(5, 40)),
-      result('wearable.hrvLastNightAvg', repeat(55, 50)),
-      result('wearable.sleepRemMin', repeat(90, 40)),
-    ];
-    const lines = groupedIndicatorLines(indicators);
-    expect(lines[0]).toBe('Merecem atenção:');
-    expect(lines.some((l) => l.startsWith('Qualidade do sono (2): merece atenção'))).toBe(true);
-    expect(lines.some((l) => l.startsWith('Horário de dormir (relógio)') && l.includes('você está regular, e isso é bom.'))).toBe(true);
-    expect(lines.some((l) => l.startsWith('Variabilidade da frequência cardíaca (HRV) da noite'))).toBe(true);
-    expect(lines).toContain('Apenas acompanhados (não são bons nem ruins por si só):');
-    const area = buildAreaSummary('sleep', indicators);
-    expect(area.guide.howYouAre.join('\n')).not.toContain('Os indicadores que apenas acompanhamos (');
-    expect(area.guide.howYouAre).toEqual(expect.arrayContaining(lines));
-  });
-  it('areas de treinamento e carga tambem listam indicador por indicador', () => {
-    const load = buildAreaSummary('load', [result('workout.perceivedEffort', repeat(5, 40))]);
-    expect(load.guide.howYouAre).toContain('Apenas acompanhados (não são bons nem ruins por si só):');
-    const training = buildAreaSummary('training', [result('training.volumeCompletedTotalKm', repeat(30, 30))]);
-    expect(training.guide.howYouAre.some((l) => l.startsWith('Volume semanal realizado'))).toBe(true);
+describe('o card da area resume em poucas frases (08/12/2026), sem listar indicador por indicador', () => {
+  it('sono: contagem, o que sinaliza e o que cuidar', () => {
+    const area = buildAreaSummary('sleep', [result('workout.preSleepQuality', repeat(2, 60)), result('wearable.sleepRemMin', repeat(90, 40))]);
+    expect(area.guide.howYouAre).toHaveLength(2);
+    expect(area.guide.howYouAre[0]).toContain('sinaliza');
+    expect(area.guide.howYouAre[1]).toBe('Vale cuidar de: qualidade do sono.');
+    expect(area.guide.howYouAre.join(' ')).not.toMatch(/bom ou ruim|bons nem ruins/);
   });
 });
 

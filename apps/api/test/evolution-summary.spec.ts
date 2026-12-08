@@ -330,26 +330,16 @@ describe('blocos do desenho de Elton: indicador e área (14/11/2026)', () => {
     expect(g.numbers.length).toBe(sleep.indicators.length);
     expect(g.numbers[0].value).toContain('média');
     const how = g.howYouAre.join(' ');
-    expect(how).toContain('Lendo em conjunto'); // mais de um sinal na mesma direção
-    expect(how).toContain('cruzamos os seus dados');
+    expect(g.howYouAre[0]).toMatch(/^Como os \d+ indicadores ficaram estáveis, eles sinalizam um sono/);
+    expect(g.howYouAre.length).toBeLessThanOrEqual(2);
     expect(g.limitations.join(' ')).toContain('únicos dados que olhamos');
     expect(how).not.toContain('não é diagnóstico');
   });
 
-  it('"Como você está?" da área em 4 partes: situação, como isso interfere, listas agrupadas por tema (sono) e os números numa frase só', async () => {
-    const reader = { getObservations: jest.fn(async (_u: string, v: string) => (v.startsWith('workout.pre') || v.startsWith('workout.sleep') ? nights(repeat(2, 60)) : [])), getManualPaceObservations: jest.fn(async () => []) };
-    const out = await new EvolutionSummaryService(reader as never, math).forStudent('u1');
-    const lines = out.areas.find((a) => a.id === 'sleep')!.guide.howYouAre;
-    expect(lines[0]).toMatch(/^Situação: /); // 1) situacao
-    expect(lines[1]).toMatch(/^Como isso interfere no seu treino e na sua recuperação: /); // 2) como interfere
-    expect(lines).toContain('Seus horários e a sua percepção do sono:'); // 3) lista agrupada por tema
-    expect(lines.findIndex((line) => line.startsWith('Seus números em resumo'))).toBeGreaterThan(lines.indexOf('Seus horários e a sua percepção do sono:')); // 4) numeros em uma frase
-    expect(lines.filter((line) => line.startsWith('Seus números em resumo'))).toHaveLength(1);
-  });
 });
 
 // 15/11/2026 — textos de Elton para a Evolução do treinamento (molde do "Como você está?", contagem da área e textos próprios por indicador).
-import { standardHowYouAre, prescribedHowYouAre, trainingHowYouAre, type IndicatorResult } from '../src/training-intelligence/evolution-summary';
+import { standardHowYouAre, prescribedHowYouAre, areaHowYouAre, type IndicatorResult } from '../src/training-intelligence/evolution-summary';
 import { GUIDE_TEXT_OVERRIDES, TRAINING_AREA_TEXTS } from '../src/training-intelligence/evolution-guide-texts';
 
 describe('textos de Elton (15/11/2026)', () => {
@@ -379,12 +369,16 @@ describe('textos de Elton (15/11/2026)', () => {
     expect(prescribedHowYouAre({ meanText: '45 km', chronic: 44, acute: 50, fmt: km, verdict: 'above' })).toBe('A média de volume semanal prescrito é 45 km, no longo prazo prescrevemos 44 km, no curto prazo 50 km e a tendência está de alta.');
     expect(prescribedHowYouAre({ meanText: '45 km', chronic: null, acute: null, fmt: km, verdict: undefined })).toBe('A média de volume semanal prescrito é 45 km e a tendência está de estabilidade.');
   });
-  it('contagem da área: indicadores principais e tendência de curto prazo (aumento, redução, manutenção)', () => {
-    const ind = (short: IndicatorResult['short'], status: IndicatorResult['status'] = 'ok'): IndicatorResult => ({ variableId: 'x', name: 'x', status, bucket: 'tracked', level: null, mean: 1, n: 10, short, long: null, shortLevel: null, longLevel: null, texts: { whatItMeasures: '', habitual: '', trend: null, meaning: null }, guide: { whatIs: '', howToRead: '', numbers: [], howYouAre: [], limitations: [] } });
-    const lines = trainingHowYouAre([ind({ verdict: 'above', delta: 1 }), ind({ verdict: 'stable', delta: 0 }), ind({ verdict: 'stable', delta: 0 }), ind(null, 'insufficient')]);
-    expect(lines[0]).toBe('Nesse quesito, observamos 4 indicadores principais; 3 já têm registros suficientes para esta leitura.');
-    expect(lines[1]).toBe('Olhando a tendência de curto prazo de 3 indicadores: 1 indicador mostra tendência de aumento; 2 indicadores mostram tendência de manutenção.');
-    expect(trainingHowYouAre([ind(null, 'insufficient')])[0]).toContain('Ainda não há registros suficientes');
+  it('"Como você está?" da área (08/12/2026): contagem + o que ela sinaliza; ritmo mais rápido conta como aumento', () => {
+    const ind = (short: IndicatorResult['short'], variableId = 'x', status: IndicatorResult['status'] = 'ok'): IndicatorResult => ({ variableId, name: 'x', status, bucket: 'tracked', level: null, mean: 1, n: 10, short, long: null, shortLevel: null, longLevel: null, texts: { whatItMeasures: '', habitual: '', trend: null, meaning: null }, guide: { whatIs: '', howToRead: '', numbers: [], howYouAre: [], limitations: [] } });
+    const up = { verdict: 'above' as const, delta: 1 };
+    const flat = { verdict: 'stable' as const, delta: 0 };
+    const down = { verdict: 'below' as const, delta: -1 };
+    expect(areaHowYouAre('training', [ind(up), ind(up), ind(down, 'activity.avgPaceSecondsKm'), ind(flat), ind(flat), ind(down)])).toEqual(['Como 3 dos 6 indicadores apresentaram aumento, eles sinalizam mais suporte à carga e boa adesão aos treinos.']);
+    expect(areaHowYouAre('training', [ind(down), ind(down), ind(flat)])).toEqual(['Como 2 dos 3 indicadores apresentaram redução, eles sinalizam que a sua capacidade de treinar está diminuindo neste momento.']);
+    expect(areaHowYouAre('training', [ind(flat), ind(flat), ind(up)])).toEqual(['Como 2 dos 3 indicadores ficaram estáveis, eles sinalizam regularidade nos treinos e boa capacidade de suportar o volume.']);
+    expect(areaHowYouAre('wellbeing', [ind({ verdict: 'worsened', delta: 1 })])).toEqual(['Como o único indicador com leitura apresentou piora, ele sinaliza que a sua capacidade de treinar está reduzindo.']);
+    expect(areaHowYouAre('training', [ind(null, 'x', 'insufficient')])[0]).toContain('Ainda não há registros suficientes');
   });
   it('textos próprios cobrem os seis indicadores e a nota da semana atual da área', () => {
     for (const id of ['training.volumeCompletedTotalKm', 'training.volumePrescribedKm', 'training.volumeRatioCompletedPrescribed', 'activity.cadenceAvg', 'activity.avgPaceSecondsKm', 'execution.timeInBandPct']) {
