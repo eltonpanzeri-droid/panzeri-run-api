@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { IS_WEB, makeCardFile, shareCardFile, shareCardNative, useWebCardFile } from './shareImage';
 import * as Sharing from 'expo-sharing';
@@ -10,7 +10,7 @@ import { EFFORT_ONLY_TEMPLATES, EFFORT_OPTIONAL_TEMPLATES, EffortRow, ExtraRunCa
 import { WatchNumbers, bodyEffortStats, formatPlace, runEffort } from './shareCardData';
 import { RouteMap, ROUTE_COLOR, hasNativeMap } from './RouteMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayPosition, replayStats, splitsFromRoute } from './route';
+import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayCameraAltitude, replayPosition, replayStats, splitsFromRoute } from './route';
 
 // Cartao de compartilhamento e replay do trajeto (21/11/2026, Elton): qualquer treino com percurso (gravado no Panzeri Run ou vindo de um relogio) vira um cartao com a marca do Panzeri Run para a aluna
 // postar onde quiser. O mapa mostra o percurso do inicio ao fim, exatamente como foi (nenhum trecho e' escondido). Credito do fabricante so' onde ele exige (Garmin: "Garmin [modelo]"; Polar), em toda imagem.
@@ -139,7 +139,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   }
   // Um unico botao Compartilhar para qualquer atividade (ordem de Elton, 02/12/2026): treino sem percurso (esteira, relogio sem GPS) abre os modelos que nao usam mapa.
   const hasPath = route.points.length >= 2;
-  if (mode === 'replay' && hasPath) return <Replay route={route} onClose={() => setMode('card')} top={insets.top} />;
+  if (mode === 'replay' && hasPath) return <Replay route={route} calories={runEffort(detail?.summary, route.points)?.caloriesKcal ?? null} onClose={() => setMode('card')} top={insets.top} bottom={insets.bottom} />;
 
   const planAvailable = Boolean(detail?.executionSummary);
   // Sem percurso (esteira): o modelo "Esteira" e' o padrao; com percurso ele nao aparece.
@@ -322,41 +322,67 @@ const PlanCard = React.forwardRef<View, { route: RouteData; variant: Variant; ef
 });
 
 // Replay: o trajeto se desenha do inicio ao fim em 15 ou 30 segundos, com a posicao andando. A aluna grava a tela para postar como video. O credito do fabricante fica sempre visivel.
-function Replay({ route, onClose, top }: { route: RouteData; onClose: () => void; top: number }) {
+function Replay({ route, calories, onClose, top, bottom }: { route: RouteData; calories: number | null; onClose: () => void; top: number; bottom: number }) {
   const [seconds, setSeconds] = useState<15 | 30>(15);
   const [fraction, setFraction] = useState(0);
   const [running, setRunning] = useState(false);
-  // Vista 3D (01/12/2026): so' onde ha' mapa nativo (iPhone; no Android depende da chave do Google Maps). Padrao: de cima.
-  const [view3d, setView3d] = useState(false);
+  // Vista 3D (01/12/2026): so' onde ha' mapa nativo (iPhone; no Android depende da chave do Google Maps). Satelite com relevo: so' iPhone. Padrao: de cima.
+  const [view, setView] = useState<'top' | '3d' | 'satellite'>('top');
+  // Botoes durante o replay (08/12/2026, Elton): aparecem ao tocar na tela e somem sozinhos, para nao sujar a gravacao da tela.
+  const [controlsShown, setControlsShown] = useState(false);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastHeading = useRef(0);
-  const startedAt = useRef(0);
+  const fractionRef = useRef(0);
+  const { height: windowHeight } = useWindowDimensions();
   const stats = cardStats(route);
+  const altitude = useMemo(() => replayCameraAltitude(route.points, seconds), [route, seconds]);
+
+  const reveal = () => {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    setControlsShown(true);
+    hideTimer.current = setTimeout(() => setControlsShown(false), 3000);
+  };
+  useEffect(() => () => { if (hideTimer.current) clearTimeout(hideTimer.current); }, []);
 
   useEffect(() => {
     if (!running) return undefined;
-    startedAt.current = Date.now();
+    const startedAt = Date.now() - fractionRef.current * seconds * 1000; // continua de onde parou
     const timer = setInterval(() => {
-      const f = Math.min(1, (Date.now() - startedAt.current) / (seconds * 1000));
+      const f = Math.min(1, (Date.now() - startedAt) / (seconds * 1000));
+      fractionRef.current = f;
       setFraction(f);
       if (f >= 1) { clearInterval(timer); setRunning(false); }
     }, 50);
     return () => clearInterval(timer);
   }, [running, seconds]);
 
+  const restart = () => { fractionRef.current = 0; setFraction(0); setRunning(true); setControlsShown(false); };
+  const paused = !running && fraction > 0 && fraction < 1;
+
   const position = replayPosition(route.points, fraction);
   // Relogio ao vivo: enquanto o replay anda, tempo, distancia, ritmo do momento e frequencia cardiaca acompanham a posicao no trajeto. Parado no inicio ou no fim, mostra o resumo do treino.
   const live = replayStats(route, fraction);
-  // camera atualizada a cada ~0,4 s (nao a cada 50 ms): mais suave e mais leve no aparelho
-  const steppedFraction = Math.round(fraction * seconds * 2.5) / (seconds * 2.5);
-  const camera = view3d && running ? replayCamera(route.points, steppedFraction) : null;
+  // camera atualizada a cada ~0,4 s (nao a cada 50 ms): mais suave e mais leve no aparelho. Mira onde o corredor ESTARA' ao fim do movimento.
+  const steps = seconds * 2.5;
+  const steppedFraction = Math.min(1, (Math.floor(fraction * steps) + 1) / steps);
+  const camera = view !== 'top' && (running || paused) ? replayCamera(route.points, steppedFraction) : null;
   if (camera?.heading != null) lastHeading.current = camera.heading;
-  const camera3d = camera ? { lat: camera.lat, lon: camera.lon, heading: lastHeading.current } : null;
+  const camera3d = useMemo(
+    () => (camera ? { lat: camera.lat, lon: camera.lon, heading: lastHeading.current, altitude } : null),
+    [camera?.lat, camera?.lon, altitude], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // De cima, o boneco vira para o lado em que esta' indo; em 3D a camera ja' acompanha a direcao.
+  const heading = view === 'top' ? replayCamera(route.points, fraction)?.heading : null;
+  const runner = position && fraction > 0 && fraction < 1 ? { lat: position.lat, lon: position.lon, frame: fraction * seconds * 8, flip: heading != null && heading > 180 } : null;
   const showLive = fraction > 0 && fraction < 1;
+  const mapHeight = Math.max(240, Math.min(420, windowHeight - top - bottom - 500));
   const paceText = (sec: number | null) => (sec == null ? '--' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}/km`);
   const hrValues = route.points.filter((p) => typeof p.hr === 'number').map((p) => p.hr as number);
   const avgHr = hrValues.length > 0 ? Math.round(hrValues.reduce((x, y) => x + y, 0) / hrValues.length) : null;
   return (
-    <View style={[styles.replay, { paddingTop: top + 12 }]}>
+    <ScrollView style={styles.page} contentContainerStyle={[styles.replay, { paddingTop: top + 8, paddingBottom: bottom + 16 }]} onTouchEnd={running ? reveal : undefined}>
+      {/* Parado: Voltar sempre no alto. Rodando: so' com os botoes, para o video ficar limpo. */}
+      <Pressable style={[styles.back, running && !controlsShown && styles.hidden]} disabled={running && !controlsShown} onPress={onClose} accessibilityRole="button"><Text style={styles.linkText}>← Voltar</Text></Pressable>
       <View style={styles.cardHead}>
         <View style={styles.brand}>
           <Image source={require('../../assets/brand/icone-panzeri-run-para-cartao.webp')} style={styles.logo} />
@@ -365,31 +391,49 @@ function Replay({ route, onClose, top }: { route: RouteData; onClose: () => void
         <Text style={styles.cardDate}>{stats.date}</Text>
       </View>
       <Text style={[styles.bigNumber, styles.tabular]}>{showLive ? (live.distanceKm ?? 0).toFixed(2).replace('.', ',') : stats.distance}<Text style={styles.bigUnit}> km</Text></Text>
-      <RouteMap points={route.points} height={420} camera3d={camera3d} upTo={fraction} marker={position && fraction > 0 && fraction < 1 ? { lat: position.lat, lon: position.lon } : null} />
+      <RouteMap points={route.points} height={mapHeight} camera3d={camera3d} satellite={view === 'satellite'} upTo={fraction} marker={runner} />
       <View style={styles.stats}>
         <View><Text style={[styles.statValue, styles.tabular]}>{showLive ? formatDurationSec(live.elapsedSec) : stats.time}</Text><Text style={styles.statLabel}>TEMPO</Text></View>
         <View><Text style={[styles.statValue, styles.tabular]}>{showLive ? paceText(live.paceSecondsKm) : stats.pace}</Text><Text style={styles.statLabel}>RITMO</Text></View>
         <View><Text style={[styles.statValue, styles.tabular]}>{showLive ? (live.heartRate != null ? `${live.heartRate} bpm` : '--') : avgHr != null ? `${avgHr} bpm` : '--'}</Text><Text style={styles.statLabel}>FC</Text></View>
+        {calories != null && !showLive ? <View><Text style={[styles.statValue, styles.tabular]}>{calories}</Text><Text style={styles.statLabel}>CALORIAS</Text></View> : null}
       </View>
       {sourceLine(route) ? <Text style={styles.attribution}>{sourceLine(route)}</Text> : null}
-      {!running ? (
+      {running ? (
+        controlsShown ? (
+          <View style={styles.row}>
+            <Pressable style={styles.chip} onPress={() => setRunning(false)} accessibilityRole="button"><Text style={styles.chipText}>PAUSAR</Text></Pressable>
+            <Pressable style={styles.chip} onPress={restart} accessibilityRole="button"><Text style={styles.chipText}>REINICIAR</Text></Pressable>
+          </View>
+        ) : null
+      ) : (
         <View style={styles.controls}>
-          {hasNativeMap ? (
+          {paused ? (
             <View style={styles.row}>
-              <Pressable style={[styles.chip, !view3d && styles.chipOn]} onPress={() => setView3d(false)}><Text style={[styles.chipText, !view3d && styles.chipTextOn]}>DE CIMA</Text></Pressable>
-              <Pressable style={[styles.chip, view3d && styles.chipOn]} onPress={() => setView3d(true)}><Text style={[styles.chipText, view3d && styles.chipTextOn]}>VISTA 3D</Text></Pressable>
+              <Pressable style={[styles.chip, styles.chipOn]} onPress={() => { setRunning(true); setControlsShown(false); }} accessibilityRole="button"><Text style={[styles.chipText, styles.chipTextOn]}>CONTINUAR</Text></Pressable>
+              <Pressable style={styles.chip} onPress={restart} accessibilityRole="button"><Text style={styles.chipText}>REINICIAR</Text></Pressable>
             </View>
           ) : null}
-          <View style={styles.row}>
-            <Pressable style={[styles.chip, seconds === 15 && styles.chipOn]} onPress={() => setSeconds(15)}><Text style={[styles.chipText, seconds === 15 && styles.chipTextOn]}>15 SEG</Text></Pressable>
-            <Pressable style={[styles.chip, seconds === 30 && styles.chipOn]} onPress={() => setSeconds(30)}><Text style={[styles.chipText, seconds === 30 && styles.chipTextOn]}>30 SEG</Text></Pressable>
-          </View>
-          <Pressable style={styles.primary} onPress={() => { setFraction(0); setRunning(true); }}><Text style={styles.primaryText}>{fraction >= 1 ? 'Ver de novo' : 'Iniciar replay'}</Text></Pressable>
-          <Text style={styles.hint}>Para postar como vídeo, comece a gravar a tela do celular e toque em Iniciar replay.</Text>
-          <Pressable style={styles.link} onPress={onClose}><Text style={styles.linkText}>Voltar</Text></Pressable>
+          {hasNativeMap ? (
+            <View style={styles.row}>
+              <Pressable style={[styles.chip, view === 'top' && styles.chipOn]} onPress={() => setView('top')}><Text style={[styles.chipText, view === 'top' && styles.chipTextOn]}>DE CIMA</Text></Pressable>
+              <Pressable style={[styles.chip, view === '3d' && styles.chipOn]} onPress={() => setView('3d')}><Text style={[styles.chipText, view === '3d' && styles.chipTextOn]}>VISTA 3D</Text></Pressable>
+              {Platform.OS === 'ios' ? <Pressable style={[styles.chip, view === 'satellite' && styles.chipOn]} onPress={() => setView('satellite')}><Text style={[styles.chipText, view === 'satellite' && styles.chipTextOn]}>SATÉLITE 3D</Text></Pressable> : null}
+            </View>
+          ) : null}
+          {!paused ? (
+            <>
+              <View style={styles.row}>
+                <Pressable style={[styles.chip, seconds === 15 && styles.chipOn]} onPress={() => setSeconds(15)}><Text style={[styles.chipText, seconds === 15 && styles.chipTextOn]}>15 SEG</Text></Pressable>
+                <Pressable style={[styles.chip, seconds === 30 && styles.chipOn]} onPress={() => setSeconds(30)}><Text style={[styles.chipText, seconds === 30 && styles.chipTextOn]}>30 SEG</Text></Pressable>
+              </View>
+              <Pressable style={styles.primary} onPress={restart}><Text style={styles.primaryText}>{fraction >= 1 ? 'Ver de novo' : 'Iniciar replay'}</Text></Pressable>
+              <Text style={styles.hint}>Para postar como vídeo, grave a tela do celular e toque em Iniciar replay. Durante o replay, toque na tela para pausar, reiniciar ou voltar.</Text>
+            </>
+          ) : null}
         </View>
-      ) : null}
-    </View>
+      )}
+    </ScrollView>
   );
 }
 
@@ -439,6 +483,8 @@ const styles = StyleSheet.create({
   onClearMuted: { color: '#F1F5F9', textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   onClearShadow: { textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   attribution: { color: '#E2E8F0', fontSize: 11, fontWeight: '700', letterSpacing: 1, marginTop: 2 },
-  replay: { flex: 1, backgroundColor: NAVY, padding: 22, gap: 12 },
+  replay: { paddingHorizontal: 22, gap: 12 },
+  back: { alignSelf: 'flex-start', paddingVertical: 4 },
+  hidden: { opacity: 0 },
   controls: { gap: 12, alignItems: 'center' },
 });

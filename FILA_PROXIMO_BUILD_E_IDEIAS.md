@@ -27,6 +27,9 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - "Compartilhar" nos treinos extras e na corrida registrada à mão (000283d, 83807f6). Musculação extra digitada à mão segue sem cartão.
 - As correções 03101b2 e 8c68264 são do PWA (Compartilhar no iPhone pelo navegador).
 
+**Replay do trajeto (relato de Elton, 08/12)**
+- Voltar sempre visível; durante o replay, tocar na tela mostra Pausar e Reiniciar; boneco sem bola com as pernas em movimento; câmera 3D mais alta e adiantada para o corredor não sair da tela; calorias no replay; opção experimental SATÉLITE 3D (iPhone).
+
 **Treinos e menu**
 - Registro de treino não vem preenchido com o programado (a19d1b8).
 - Arrastar e reagendar treino para o dia em que foi feito (f7d1c9f).
@@ -36,6 +39,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Seletor de números que trava nas respostas (relato no Android, 03/12).
 - Musculação: séries, repetições e pausa por exercício; tempo estimado do treino; "fiz como proposto" + tempo real.
 - Imagens dos exercícios: NÃO colocar até Elton corrigir.
+- Relevo 3D de verdade no replay (montanhas em qualquer lugar): exige trocar o mapa (ex.: Mapbox, já usado no Panz Fit), com custo possível, dependência nativa e o percurso enviado a mais um serviço. DECISÃO de Elton pendente.
 
 ### 3. Antes de gerar
 - Subir `app.json` de 1.0.7 para 1.0.8.
@@ -45,6 +49,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 
 ### 4. Validar no aparelho (nada disto foi visto em aparelho)
 - Cartões: musculação do relógio e manual, corrida com e sem GPS, esteira, com e sem foto, com e sem cidade.
+- Replay no iPhone: vista 3D (corredor sempre na tela), SATÉLITE 3D (há relevo na região?), boneco no mapa, botões.
 - Arrastar treino, "Compartilhar" em extra, barra do menu, registro de treino em branco.
 - Testes físicos: salvar um 3 km real, informar o peso, abrir a tabela e o gráfico.
 

@@ -4961,3 +4961,10 @@ Os testes eram gravados e a referência ia à IA (`referenciaFisiologicaOperacio
 - Decisões de Elton: Z5 segue com 3%; margem de 2% no pace de L1 e L2 em todos os casos; calculado aparece como "estimado", ausente como "não coletado"; no celular as colunas são VO₂máx, L2/PCR e L1.
 - Migração `20261208120000_assessment_weight`: peso opcional por teste (testes antigos ficam "não informado"; não altera o peso do cadastro; o peso não entra no cálculo).
 - Verificado em tela com dados de exemplo (celular em 375 px e painel); não verificado com dados de produção; sem revisão independente.
+
+### 08/12/2026 — Replay do trajeto: botões, vista 3D, boneco e calorias (relato de Elton, iPhone)
+
+- Sem botões: durante o replay os controles sumiam por inteiro e a tela não rolava (o Voltar ficava no fim). Agora: Voltar no alto; toque na tela mostra Pausar/Reiniciar por 3 s.
+- 3D: câmera fixa a 450 m enquanto o replay anda centenas de metros por segundo; agora a altura acompanha a velocidade e mira à frente.
+- Calorias ausentes nos cartões: o iPhone está na 1.0.7, anterior ao commit 81e3c1b; chegam no próximo build.
+- Boneco novo em `RunnerFigureShape.tsx` (4 quadros). Visto no navegador (sem mapa da Apple): botões e boneco. Câmera 3D e SATÉLITE 3D NÃO vistos em aparelho.

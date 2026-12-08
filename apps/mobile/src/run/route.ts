@@ -190,6 +190,13 @@ export function replayCamera(points: RoutePoint[], fraction: number): { lat: num
   }
   return { lat: position.lat, lon: position.lon, heading: used > 0 ? (Math.atan2(sy, sx) * (180 / Math.PI) + 360) % 360 : null };
 }
+// Altura da camera 3D conforme a velocidade do replay (08/12/2026): um percurso longo em poucos segundos anda centenas de metros por segundo, e com a camera
+// baixa o corredor saia da tela.
+export function replayCameraAltitude(points: RoutePoint[], seconds: number): number {
+  let meters = 0;
+  for (let i = 1; i < points.length; i += 1) meters += haversine(points[i - 1], points[i]);
+  return Math.round(Math.min(4000, Math.max(800, (meters / Math.max(1, seconds)) * 7)));
+}
 const distanceMetersBetween = (a: { lat: number; lon: number }, b: { lat: number; lon: number }): number => haversine(a, b);
 
 // Percurso do treino recem-gravado no Panzeri Run (ainda no celular), no mesmo formato do que o servidor devolve.
