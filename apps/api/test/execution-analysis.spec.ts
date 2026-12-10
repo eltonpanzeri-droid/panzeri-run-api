@@ -1,7 +1,6 @@
 import { ExecutionAnalysisService } from '../src/activity-execution/execution-analysis.service';
 import {
-  analyzeRunExecution, analyzeStrengthExecution, buildIntervals, EXECUTION_THRESHOLDS, extractPrescribedBlocks, mergeTimeInBand, RunInputs, SeriesSample,
-} from '../src/activity-execution/execution-analysis';
+  analyzeRunExecution, analyzeStrengthExecution, buildIntervals, EXECUTION_THRESHOLDS, extractPrescribedBlocks, mergeTimeInBand, RunInputs, SeriesSample, shiftSegments, warmupOffsetKm } from '../src/activity-execution/execution-analysis';
 import { buildWeeklyExecutionIndicators, renderSessionReport, renderWeeklyReport } from '../src/activity-execution/execution-report';
 
 // Etapa 2.1 — comportamentos ESPERADOS (definidos antes dos testes), com series sinteticas controladas de 1 amostra por segundo:
@@ -324,3 +323,20 @@ describe('consolidacao semanal', () => {
     expect(renderWeeklyReport(buildWeeklyExecutionIndicators('2026-10-05', []))).toEqual(['Não havia treinos prescritos na semana anterior.']);
   });
 });
+
+describe('aquecimento fora dos blocos (10/12/2026)', () => {
+  const step = (label: string, km: number, pace: string) => ({ label, distanceValue: km, distanceUnit: 'km', paceRange: pace });
+  const intervals = { blocks: [{ label: 'Serie', repeatCount: 3, steps: [step('tiro', 0.6, '4:00/km a 4:20/km'), step('trote', 0.4, '6:30/km a 7:00/km')] }] };
+
+  it('treino que comeca no tiro conta a partir do primeiro esforco gravado', () => {
+    expect(warmupOffsetKm(intervals, { bouts: [{ startKm: 2.01, distanceKm: 0.6 }] })).toBe(2.01);
+    expect(shiftSegments(extractPrescribedBlocks(intervals), 2)![0].startKm).toBe(2);
+  });
+
+  it('sem aquecimento gravado, sem esforco reconhecido ou em programa que ja comeca em trecho continuo, nada muda', () => {
+    expect(warmupOffsetKm(intervals, { bouts: [{ startKm: 0.05, distanceKm: 0.6 }] })).toBe(0);
+    expect(warmupOffsetKm(intervals, null)).toBe(0);
+    expect(warmupOffsetKm({ blocks: [step('leve', 2, '5:40/km a 6:00/km'), ...intervals.blocks] }, { bouts: [{ startKm: 2, distanceKm: 0.6 }] })).toBe(0);
+  });
+});
+

@@ -105,17 +105,9 @@ interface RunBlock extends Partial<RunStep> {
 const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'];
 const planEngineVersion = 'rules-v11-' + PANZERI_METHODOLOGY_VERSION;
 
-// Instrucao de aquecimento/resfriamento generica e padrao para todo treino de corrida — decisao
-// deliberada do treinador: isso e boilerplate pratico igual pra qualquer aluno, nao uma decisao
-// de treino que precisa de raciocinio da IA a cada sessao. Fixo em codigo, sem custo de IA,
-// apendado ao final do texto explicativo (notes) — MAS so quando o proprio treino ainda nao
-// comecar com uma caminhada de verdade (ver shouldSkipStandardWarmupCooldown abaixo). Pedido
-// explicito do treinador (10/08): nao faz sentido repetir "aqueca antes de comecar" quando o
-// treino ja se inicia com pelo menos 5 minutos de caminhada descritos como parte real do treino.
+// Aquecimento e volta a calma NAO sao treino (treinador, 10/12/2026): nunca entram nos blocos nem na distancia; vao so' como orientacao no texto de toda corrida.
 const STANDARD_WARMUP_COOLDOWN_TEXT =
-  // 12/09: removido "seguido de alongamento leve" do resfriamento — pedido do treinador.
-  'Aquecimento: 5-10 min de corrida bem leve ou caminhada rapida antes de comecar o treino prescrito. Resfriamento: 5 min de corrida bem leve ou caminhada logo apos terminar.';
-const STANDARD_WARMUP_COOLDOWN_MIN_LEADING_WALK_MIN = 5;
+  'Aquecimento: 5 a 10 min de corrida bem leve ou caminhada rápida antes do treino. Volta à calma: 5 min de corrida bem leve ou caminhada ao terminar.';
 
 // Disjuntor contra gasto em loop: current() e chamado toda vez que ALGUEM SO ABRE a pagina do
 // aluno (painel do treinador ou app da aluna) — nao e uma acao explicita de "gerar treino". Se a
@@ -1422,9 +1414,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
           title: runDecision.title,
           sessionType: this.deriveSessionTypeLabel(runDecision),
           durationMin: runDecision.durationMin,
-          notes: this.shouldSkipStandardWarmupCooldown(runDecision.parts)
-            ? runDecision.notes
-            : `${runDecision.notes} ${STANDARD_WARMUP_COOLDOWN_TEXT}`,
+          notes: `${runDecision.notes} ${STANDARD_WARMUP_COOLDOWN_TEXT}`,
         } : baseTemplate;
         const modalityDurations = normalizeModalityDurations('modalityDurations' in day ? day.modalityDurations : undefined);
         const requestedDuration = modalityDurations?.[modality] ?? day.availableMin ?? template.durationMin;
@@ -1546,9 +1536,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
           intensityZone: null,
           paceMinSec: prescription.representativePaceSecondsPerKm != null ? formatPace(prescription.representativePaceSecondsPerKm) : null,
           structure: prescription as unknown as Prisma.InputJsonObject,
-          notes: this.shouldSkipStandardWarmupCooldown(runDecision.parts)
-            ? runDecision.notes
-            : `${runDecision.notes} ${STANDARD_WARMUP_COOLDOWN_TEXT}`,
+          notes: `${runDecision.notes} ${STANDARD_WARMUP_COOLDOWN_TEXT}`,
           videoRefs: [],
           routineMismatchNote: activeDirectives.length === 0
             ? (methodology.sessionMismatches?.[mismatchKeyFor(weekday, 'corrida')] ?? 'Este treino foi gerado a mais, alem do combinado na sua rotina para este dia.')
@@ -2680,9 +2668,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         runUpdate = {
           durationMin: prescription.durationMin ?? decidedDurationMin,
           sessionType: this.deriveSessionTypeLabel(runDecision.decision),
-          notes: this.shouldSkipStandardWarmupCooldown(runDecision.decision.parts)
-            ? runDecision.decision.notes
-            : `${runDecision.decision.notes} ${STANDARD_WARMUP_COOLDOWN_TEXT}`,
+          notes: `${runDecision.decision.notes} ${STANDARD_WARMUP_COOLDOWN_TEXT}`,
         };
       }
     }
@@ -3205,13 +3191,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
     if (!decision.parts.length) {
       throw new InternalServerErrorException(`Nenhuma parte preenchida ao montar a sessao (durationMin=${durationMin}) — bug de sincronizacao entre a decisao da IA e a montagem da sessao.`);
     }
-    // Aquecimento e desaquecimento GENERICOS nao fazem parte do treino prescrito nem da distancia/
-    // duracao total quando o dia e simples (1 parte) — viram um texto padrao apendado ao final de
-    // "notes" so nesse caso (ver STANDARD_WARMUP_COOLDOWN_TEXT/shouldSkipStandardWarmupCooldown).
-    // Quando o dia tem varias partes, cada uma (inclusive uma caminhada real no inicio/fim) conta
-    // de verdade pra distancia/duracao total — isso evita o erro que ja aconteceu na pratica: um
-    // treino misto onde a caminhada real do inicio/fim nao entrava no total, subestimando o
-    // volume/tempo real do aluno naquele dia (incidente real 10/08).
+    // Aquecimento e volta a calma nao sao partes do treino (ver STANDARD_WARMUP_COOLDOWN_TEXT): tudo o que esta em parts conta na distancia e na duracao.
     const multiPart = decision.parts.length > 1;
     const blocks: RunBlock[] = decision.parts.map((part, index) => this.blockForPart(part, multiPart ? `Parte ${index + 1}` : null));
 
@@ -3252,19 +3232,6 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
       };
     }
     return this.runDistanceBlock(forcedLabel ?? 'Principal', part.distanceKm, part.paceSecondsPerKmMin, part.paceSecondsPerKmMax);
-  }
-
-  // Skip do texto fixo de aquecimento/resfriamento (ver STANDARD_WARMUP_COOLDOWN_TEXT) quando o
-  // proprio treino ja se inicia com uma caminhada de verdade — pedido explicito do treinador
-  // (10/08): nao faz sentido repetir a instrucao quando a primeira parte do treino ja e uma
-  // caminhada de pelo menos 5 minutos, descrita pela propria IA.
-  private shouldSkipStandardWarmupCooldown(parts: SessionPartDecision[]): boolean {
-    if (parts.length < 2) return false;
-    const first = parts[0];
-    if (first.kind !== 'continua') return false;
-    const averagePaceSecondsPerKm = (first.paceSecondsPerKmMin + first.paceSecondsPerKmMax) / 2;
-    const firstPartDurationMin = (first.distanceKm * averagePaceSecondsPerKm) / 60;
-    return firstPartDurationMin >= STANDARD_WARMUP_COOLDOWN_MIN_LEADING_WALK_MIN;
   }
 
   private runDistanceBlock(label: string, distanceKm: number, paceSecondsPerKmMin: number, paceSecondsPerKmMax: number, guidance?: string) {

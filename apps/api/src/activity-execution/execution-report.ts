@@ -44,7 +44,8 @@ export function renderSessionReport(analysis: SessionAnalysis): string[] {
 function renderRun(run: RunExecutionAnalysis): string[] {
   const lines: string[] = [];
   const t = run.totals;
-  if (t.realizedKm != null && t.prescribedKm != null) lines.push(`Você percorreu ${fmtKm(t.realizedKm)} dos ${fmtKm(t.prescribedKm)} km previstos${run.dataLevel === 'manual_only' ? ' (registro manual)' : ''}.`);
+  if (t.realizedKm != null && t.prescribedKm != null && t.realizedKm > t.prescribedKm + 0.5) lines.push(`Você percorreu ${fmtKm(t.realizedKm)} km ao todo; o treino previa ${fmtKm(t.prescribedKm)} km.`);
+  else if (t.realizedKm != null && t.prescribedKm != null) lines.push(`Você percorreu ${fmtKm(t.realizedKm)} dos ${fmtKm(t.prescribedKm)} km previstos${run.dataLevel === 'manual_only' ? ' (registro manual)' : ''}.`);
   else if (t.realizedKm != null) lines.push(`Você percorreu ${fmtKm(t.realizedKm)} km${run.dataLevel === 'manual_only' ? ' (registro manual)' : ''}.`);
   if (run.blocks && run.intensity.status !== 'indeterminado') {
     for (const role of ROLE_ORDER) {

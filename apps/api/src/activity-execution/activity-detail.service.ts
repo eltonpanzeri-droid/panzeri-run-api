@@ -5,6 +5,7 @@ import { ActivityTimeSeriesService, NORMALIZATION_VERSION } from '../activity-ti
 import { buildSplits } from './activity-splits';
 import { buildChartSeries } from './activity-chart';
 import { extractPrescribedSegments } from './prescribed-segments';
+import { buildIntervals, detectSignature, shiftSegments, warmupOffsetKm } from './execution-analysis';
 import { assignSegments, summarizeSegments } from './activity-segments';
 import { buildExecutionSummary } from './execution-summary';
 import { ExecutionAnalysisService } from './execution-analysis.service';
@@ -122,7 +123,7 @@ export class ActivityDetailService {
       }
     }
 
-    const segments = link ? extractPrescribedSegments(link.trainingSession.structure) : null;
+    const segments = link ? shiftSegments(extractPrescribedSegments(link.trainingSession.structure), warmupOffsetKm(link.trainingSession.structure, detectSignature(buildIntervals(points)))) : null;
     const splits = assignSegments(buildSplits(points), segments);
     const chartSeries = buildChartSeries(points);
 

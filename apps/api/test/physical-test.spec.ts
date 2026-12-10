@@ -6,21 +6,20 @@ import { effectiveReference } from '../src/physiology/operational-reference';
 const date = (v: string) => new Date(`${v}T00:00:00.000Z`);
 
 describe('teste de 3 km na semana', () => {
-  it('mantem aquecimento e desaquecimento e tira a meta de ritmo do trecho de 3 km', () => {
+  it('fica so o trecho de 3 km, sem aquecimento nos blocos, e tira a meta de ritmo do trecho de 3 km', () => {
     const block = (distanceValue: number) => ({ label: 'x', distanceValue, paceRange: 'a', speedRange: 'b', durationMinLower: distanceValue * 360, durationMinUpper: distanceValue * 360 });
     const out = toThreeKmTest({ type: 'run', blocks: [block(1.5), block(3), block(1)] });
     expect(out.physicalTest).toBe('3km');
-    expect(out.blocks.map((b) => b.label)).toEqual(['Aquecimento', 'Teste de 3 km (o melhor que puder)', 'Desaquecimento']);
-    expect(out.blocks[1].paceRange).toBeUndefined();
-    expect(out.blocks[0].paceRange).toBe('a');
-    expect(out.distanceKm).toBe(5.5);
-    expect(out.durationMin).toBe(33);
+    expect(out.blocks.map((b) => b.label)).toEqual(['Teste de 3 km (o melhor que puder)']);
+    expect(out.blocks[0].paceRange).toBeUndefined();
+    expect(out.distanceKm).toBe(3);
+    expect(out.durationMin).toBe(18);
   });
 
-  it('sem trecho de 3 km na resposta, usa 1 km + 3 km + 1 km sem ritmo prescrito', () => {
+  it('sem trecho de 3 km na resposta, cria o bloco de 3 km sem ritmo prescrito', () => {
     const out = toThreeKmTest({ type: 'run', blocks: [], representativePaceSecondsPerKm: 360 });
-    expect(out.distanceKm).toBe(5);
-    expect(out.durationMin).toBe(30);
+    expect(out.distanceKm).toBe(3);
+    expect(out.durationMin).toBe(18);
     expect(out.blocks.some((b) => Boolean((b as { paceRange?: string }).paceRange))).toBe(false);
   });
 
