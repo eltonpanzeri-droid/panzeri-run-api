@@ -1462,6 +1462,7 @@ export default function AdminHome() {
               <button className="menuButton" type="button" onClick={goBackAdmin} aria-label="Voltar" title="Voltar"><ChevronLeft size={22} /></button>
             ) : null}
             <div>
+              <p className="marcaPanzeri"><span className="marcaBarras" aria-hidden="true"><i /><i /><i /></span>PANZERI <b>RUN</b></p>
               <p className="eyebrow">Painel do treinador</p>
               <h1>{activeView === 'dashboard' ? 'Visao geral' : activeView === 'students' ? 'Alunos' : activeView === 'prospects' ? 'Prospectos' : activeView === 'exStudents' ? 'Ex-alunos' : activeView === 'weeks' ? 'Planejamento semanal' : activeView === 'coupons' ? 'Cupons' : activeView === 'notifications' ? 'Notificacoes' : activeView === 'funnel' ? 'Funil de cadastro' : activeView === 'raceCalendar' ? 'Calendario de provas' : activeView === 'equipment' ? 'Equipamentos' : activeView === 'testAccounts' ? 'Alunas de teste' : activeView === 'observatory' ? 'Observatório Panzeri Run' : activeView === 'knowledge' ? 'Conteúdos' : activeView === 'trainingIntelligence' ? 'Training Intelligence' : activeView === 'tools' ? 'Ferramentas' : activeView === 'ai' ? 'Programas e IA' : activeView === 'problemReports' ? 'Relatos de problema' : 'Financeiro'}</h1>
               <small className="apiVersion">API {apiVersion}</small>
@@ -2285,7 +2286,7 @@ function trailingMean(values: number[], size: number): Array<number | null> {
 const PROSPECT_CHARTS: Array<{ series: keyof ProspectsSeriesResponse['series']; title: string; description: string; color: string }> = [
   { series: 'signups', title: 'Geral: novos cadastros por dia', description: 'Contas criadas por dia. Todo cadastro entra como prospecto; quem paga vira aluna e sai desta visão.', color: '#2f6fed' },
   { series: 'accessed', title: 'Só acessaram o app', description: 'Sessões que abriram o app e não terminaram em cadastro. São sessões, não pessoas.', color: '#8b5cf6' },
-  { series: 'interview', title: 'Fizeram o cadastro e aguardam o pagamento', description: 'Cadastro curto concluído (nome, e-mail, telefone e CPF), por dia. Quem usa uma versão antiga do aplicativo entra aqui ao terminar as 5 perguntas.', color: '#0d9488' },
+  { series: 'interview', title: 'Fizeram o cadastro e aguardam o pagamento', description: 'Cadastro curto concluído (nome, e-mail, telefone e CPF), por dia. Quem usa uma versão antiga do aplicativo entra aqui ao terminar as 5 perguntas.', color: '#157a4a' },
   { series: 'checkout', title: 'Cobrança gerada e não paga', description: 'Cobranças criadas por dia para quem segue pendente e nunca pagou. Quem pagou já virou aluna.', color: '#d97706' },
 ];
 
@@ -3055,8 +3056,8 @@ function DueDatesSection({ accessToken }: { accessToken: string }) {
               <button key={day} type="button" onClick={() => choose(day)} title={`${dayLabel(day)}: ${count} vencimento(s)`}
                 style={{ flex: '0 0 26px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, background: 'transparent', border: 0, padding: 0, cursor: 'pointer' }}>
                 <span style={{ fontSize: 11, fontWeight: 700, minHeight: 14 }}>{count || ''}</span>
-                <span style={{ width: 20, height: Math.max(3, Math.round((count / maxCount) * 70)), borderRadius: 3, background: count ? (isPicked ? '#115e59' : '#0f766e') : '#cbd5e1' }} />
-                <span style={{ fontSize: 10, color: isPicked ? '#115e59' : 'var(--muted)', fontWeight: isPicked ? 800 : 400 }}>{day.slice(8, 10)}</span>
+                <span style={{ width: 20, height: Math.max(3, Math.round((count / maxCount) * 70)), borderRadius: 3, background: count ? (isPicked ? '#08492f' : '#0b6b43') : '#cbd5e1' }} />
+                <span style={{ fontSize: 10, color: isPicked ? '#08492f' : 'var(--muted)', fontWeight: isPicked ? 800 : 400 }}>{day.slice(8, 10)}</span>
               </button>
             );
           })}
@@ -3882,7 +3883,7 @@ function StudentPanel({
           momento — feedback direto dele depois da 1ª versao das abas. Foi pra dentro da aba Cadastro. */}
       <div className="studentIdentityHeader">
         <p className="eyebrow">Aluno selecionado</p>
-        <h2><StudentAvatar studentId={student.id} name={student.name} accessToken={token} apiUrl={API_URL} size={52} /><span>{student.name} <small className="studentCodeTag">Cod. {student.studentCode}</small></span><WatchBadges studentId={student.id} accessToken={token} apiUrl={API_URL} /></h2>
+        <h2><StudentAvatar studentId={student.id} name={student.name} accessToken={token} apiUrl={API_URL} size={52} /><span>{student.name} <small className="studentCodeTag">Cod. {student.studentCode}</small></span><span className={`seloAluno ${student.accountStatus === 'active' ? '' : 'alerta'}`}>{({ active: 'Ativo', paused: 'Pausado', overdue: 'Vencido', canceled: 'Cancelado', archived: 'Arquivado' } as Record<string, string>)[student.accountStatus ?? ''] ?? student.accountStatus}</span><WatchBadges studentId={student.id} accessToken={token} apiUrl={API_URL} /></h2>
       </div>
 
       {/* 01/09: o resto do painel virou abas (pedido do treinador — antes era uma pagina so' com
@@ -3962,9 +3963,9 @@ function StudentPanel({
       ) : null}
 
       {detailTab === 'cadastro' ? (
-      <>
-      <section className="miniSection">
-        <h3>Dados de contato</h3>
+      <div className="detailFull fichaAluno">
+      <section className="miniSection fichaContato">
+        <h3 className="fichaTitulo"><span className="fichaIcone"><UserRound size={20} /></span>Dados de contato</h3>
         <div className="interviewAnswerGrid">
           <div className="interviewAnswerRow"><span className="interviewAnswerLabel">E-mail</span><span className="interviewAnswerValue">{student.email}</span></div>
           <div className="interviewAnswerRow"><span className="interviewAnswerLabel">WhatsApp</span><span className="interviewAnswerValue">{student.phone ?? 'Nao informado'}</span></div>
@@ -3977,12 +3978,16 @@ function StudentPanel({
         <div className="interviewAnswerRow addressRow"><span className="interviewAnswerLabel">Endereco</span><span className="interviewAnswerValue">{student.address ?? 'Nao informado'}{student.addressCheck && !student.addressCheck.complete ? <strong style={{ color: '#b54708', marginLeft: 8 }}>⚠ Endereço incompleto: falta {student.addressCheck.missing.join(', ')}</strong> : null}</span></div>
       </section>
 
-      {/* 15/10/2026 (pedido de Elton): "Prova alvo" saiu do Cadastro e foi para a aba propria "Provas e objetivos". */}
-
-      <section className="miniSection adminForm">
-        <h3>Dados de acesso</h3>
-        <input value={editName} onChange={(event) => setEditName(event.target.value)} placeholder="Nome" />
-        <input value={editEmail} onChange={(event) => setEditEmail(event.target.value)} placeholder="E-mail" />
+      <section className="miniSection adminForm fichaAcesso">
+        <h3 className="fichaTitulo"><span className="fichaIcone"><ShieldCheck size={20} /></span>Dados de acesso</h3>
+        <div className="fichaCampos">
+        <label className="adminFieldLabel">Nome
+          <input value={editName} onChange={(event) => setEditName(event.target.value)} placeholder="Nome" />
+        </label>
+        <label className="adminFieldLabel">E-mail de acesso
+          <input value={editEmail} onChange={(event) => setEditEmail(event.target.value)} placeholder="E-mail" />
+        </label>
+        <label className="adminFieldLabel">Status
         <select value={editStatus} onChange={(event) => setEditStatus(event.target.value)}>
           <option value="active">Ativo</option>
           <option value="paused">Pausado</option>
@@ -3990,6 +3995,7 @@ function StudentPanel({
           <option value="canceled">Cancelado</option>
           <option value="archived">Arquivado</option>
         </select>
+        </label>
         <label className="adminFieldLabel">Assinatura
           <select value={subscriptionStatus} onChange={(event) => setSubscriptionStatus(event.target.value)}>
             <option value="pending">Pendente (prospecto, ainda nao pagou)</option>
@@ -4000,6 +4006,11 @@ function StudentPanel({
             <option value="canceled">Assinatura cancelada</option>
           </select>
         </label>
+        </div>
+      </section>
+
+      <section className="miniSection adminForm fichaPagamento">
+        <h3 className="fichaTitulo"><span className="fichaIcone"><CreditCard size={20} /></span>Pagamentos</h3>
         {student.subscriptionManualOverride ? (
           <p className="formHintText">Protegido: esse status foi definido manualmente e nao sera sobrescrito pela sincronizacao automatica com o Asaas. Use "Verificar pagamento no Asaas" abaixo para voltar a sincronizar de verdade.</p>
         ) : student.billing?.paidByStore ? (
@@ -4036,20 +4047,6 @@ function StudentPanel({
             <p className="formHintText">Nenhuma fatura encontrada pra esse aluno.</p>
           )
         ) : null}
-        <button type="button" onClick={saveStudent}>Salvar dados</button>
-        <PasswordInput value={newPassword} onChange={setNewPassword} placeholder="Nova senha" />
-        <button type="button" onClick={resetPassword}>Trocar senha</button>
-        <button className="secondaryButton" type="button" onClick={createInvite}>Gerar convite</button>
-        <button className="secondaryButton" type="button" onClick={copyAccessText}>Copiar acesso</button>
-        {inviteText ? (
-          <div className="inviteBox compactInvite">
-            <strong>Convite do aluno</strong>
-            <textarea readOnly value={inviteText} />
-            <button type="button" onClick={() => copyText(inviteText)}>
-              Copiar convite
-            </button>
-          </div>
-        ) : null}
         <label className="adminFieldLabel">CPF (para pagamento)
           <input value={manualCpf} onChange={(event) => setManualCpf(event.target.value)} placeholder="Somente numeros" maxLength={14} />
         </label>
@@ -4067,8 +4064,8 @@ function StudentPanel({
         ) : null}
       </section>
 
-      <section className="miniSection adminForm messageSection">
-        <h3>Enviar mensagem para o aluno</h3>
+      <section className="miniSection adminForm messageSection fichaMensagem">
+        <h3 className="fichaTitulo"><span className="fichaIcone"><Bell size={20} /></span>Enviar mensagem para o aluno</h3>
         <textarea
           value={messageText}
           onChange={(event) => setMessageText(event.target.value)}
@@ -4084,7 +4081,24 @@ function StudentPanel({
           {sendingMessage ? 'Enviando...' : 'Enviar mensagem'}
         </button>
       </section>
-      </>
+
+      <section className="miniSection adminForm fichaAcoes">
+        <button type="button" onClick={saveStudent}>Salvar dados</button>
+        <PasswordInput value={newPassword} onChange={setNewPassword} placeholder="Nova senha" />
+        <button type="button" onClick={resetPassword}>Trocar senha</button>
+        <button className="secondaryButton" type="button" onClick={createInvite}>Gerar convite</button>
+        <button className="secondaryButton" type="button" onClick={copyAccessText}>Copiar acesso</button>
+        {inviteText ? (
+          <div className="inviteBox compactInvite">
+            <strong>Convite do aluno</strong>
+            <textarea readOnly value={inviteText} />
+            <button type="button" onClick={() => copyText(inviteText)}>
+              Copiar convite
+            </button>
+          </div>
+        ) : null}
+      </section>
+      </div>
       ) : null}
 
       {detailTab === 'diretrizes' ? (
@@ -8158,7 +8172,7 @@ function modalityOrderRank(modality: string) {
 }
 
 function modalityAccentColor(modality: string) {
-  if (modality === 'corrida' || modality === 'esteira') return '#0f766e';
+  if (modality === 'corrida' || modality === 'esteira') return '#0b6b43';
   if (modality === 'fortalecimento_corredores') return '#d97706';
   if (modality === 'forca') return '#7c3aed';
   return '#64748b';
@@ -8916,7 +8930,7 @@ function InterviewAnswersView({ answers }: { answers: Record<string, unknown> })
     'Saude': { icon: <HeartPulse size={16} />, color: '#dc2626' },
     'Experiencia com corrida': { icon: <Footprints size={16} />, color: '#2563eb' },
     'Treinamento de forca': { icon: <Dumbbell size={16} />, color: '#7c3aed' },
-    'Habitos': { icon: <ClipboardList size={16} />, color: '#0d9488' },
+    'Habitos': { icon: <ClipboardList size={16} />, color: '#157a4a' },
     'Avaliacao fisica recente': { icon: <Ruler size={16} />, color: '#d97706' },
     'Autoavaliacao': { icon: <Gauge size={16} />, color: '#0891b2' },
     'Informacoes adicionais': { icon: <FileText size={16} />, color: '#64748b' },

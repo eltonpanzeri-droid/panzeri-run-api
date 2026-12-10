@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './styles.css';
+import './theme-panzeri.css';
 
 export const metadata: Metadata = {
   title: 'Panzeri Run Admin',

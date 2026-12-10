@@ -6,8 +6,8 @@
   --paper: #ffffff;
   --bg: #f6f8fb;
   --panel: #f8fafc;
-  --accent: #0f766e;
-  --accent-soft: #ccfbf1;
+  --accent: #0b6b43;
+  --accent-soft: #e5f8bd;
   --warn: #b45309;
   --warn-soft: #fef3c7;
   --danger: #b91c1c;
@@ -288,7 +288,7 @@ button {
 .compactMenu button:hover,
 .compactMenu button.active {
   background: var(--accent-soft);
-  color: #115e59;
+  color: #08492f;
 }
 
 .topActions {
@@ -915,7 +915,7 @@ h3 {
 .row select.good {
   background: var(--accent-soft);
   border-color: var(--accent-soft);
-  color: #115e59;
+  color: #08492f;
 }
 
 .row select.warn {
@@ -956,7 +956,7 @@ h3 {
 .rowButton:hover,
 .rowButton.selected {
   border-color: var(--accent);
-  background: #f0fdfa;
+  background: #f4fbe6;
 }
 
 .row small {
@@ -969,7 +969,7 @@ h3 {
   width: fit-content;
   border-radius: 8px;
   background: var(--accent-soft);
-  color: #115e59;
+  color: #08492f;
   padding: 6px 10px;
   font-size: 13px;
   font-weight: 800;
@@ -987,7 +987,7 @@ h3 {
 
 .status.good {
   background: var(--accent-soft);
-  color: #115e59;
+  color: #08492f;
 }
 
 .sidePanel {
@@ -1391,7 +1391,7 @@ h3 {
   margin: 0;
   background: #ecfdf5;
   padding: 7px;
-  color: #115e59;
+  color: #08492f;
   font-size: 12px;
   font-weight: 700;
 }
@@ -1536,7 +1536,7 @@ h3 {
 
 .decisionSourceAi {
   background: var(--accent-soft);
-  color: #115e59;
+  color: #08492f;
 }
 
 .decisionSourceDeterministic {
@@ -1603,7 +1603,7 @@ h3 {
 .generatingBar {
   height: 6px;
   border-radius: 999px;
-  background: rgba(15, 118, 110, 0.18);
+  background: rgba(11, 107, 67, 0.18);
   overflow: hidden;
 }
 
@@ -1755,7 +1755,7 @@ h3 {
 .execution-done,
 .execution-adjusted {
   background: var(--accent-soft);
-  color: #115e59;
+  color: #08492f;
 }
 
 .execution-missed {
@@ -1808,7 +1808,7 @@ h3 {
 }
 
 .recommendationsBox {
-  border: 1px solid #ccfbf1;
+  border: 1px solid #e5f8bd;
   background: #f0fdf9;
   border-radius: 8px;
   padding: 8px 10px;
@@ -1820,11 +1820,11 @@ h3 {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #0f766e;
+  color: #0b6b43;
 }
 
 .recommendationsBox p {
-  color: #134e4a;
+  color: #07281e;
   font-size: 13px;
   line-height: 1.4;
 }
@@ -1863,7 +1863,7 @@ h3 {
 
 .routineCellOn {
   background: var(--accent-soft);
-  color: #115e59;
+  color: #08492f;
   font-weight: 700;
 }
 
@@ -2338,7 +2338,7 @@ h3 {
 .modalSaveMessage.saveSuccess {
   border-left-color: var(--accent);
   background: var(--accent-soft);
-  color: #115e59;
+  color: #08492f;
 }
 
 .sessionEditorHeader {
@@ -2912,7 +2912,7 @@ h3 {
 .integrationCard:not(.live) { background: var(--panel); }
 .integrationCard:not(.live) .integrationLogo { filter: grayscale(1); opacity: 0.55; }
 .integrationCard:not(.live) h3 { color: var(--muted); }
-.integrationCard.live { border-color: var(--accent); box-shadow: 0 1px 0 rgba(15, 118, 110, 0.15), 0 4px 14px rgba(15, 118, 110, 0.08); }
+.integrationCard.live { border-color: var(--accent); box-shadow: 0 1px 0 rgba(11, 107, 67, 0.15), 0 4px 14px rgba(11, 107, 67, 0.08); }
 .integrationCard.live.tone-bad { border-color: var(--danger); box-shadow: 0 4px 14px rgba(185, 28, 28, 0.08); }
 .integrationCard.live.tone-warn { border-color: var(--warn); box-shadow: 0 4px 14px rgba(180, 83, 9, 0.08); }
 .integrationCard header { display: flex; align-items: center; gap: 12px; }

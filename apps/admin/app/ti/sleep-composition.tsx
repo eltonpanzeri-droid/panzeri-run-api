@@ -27,7 +27,7 @@ type Result = { period: { from: string; to: string }; availableRange: { from: st
 const STATE_LABEL: Record<State, string> = {
   ok: 'Recebendo', sem_dados_no_periodo: 'Sem dados neste período', sem_dados: 'Sem dados ainda', nao_autorizada: 'Não autorizada pela aluna', fonte_sem_este_indicador: 'Esta fonte não tem este indicador',
 };
-const COLORS = { deep: '#1d4ed8', light: '#60a5fa', rem: '#8b5cf6', awake: '#f59e0b', total: '#0f766e', nap: '#94a3b8', undetermined: '#cbd5e1', score: '#e11d48' };
+const COLORS = { deep: '#1d4ed8', light: '#60a5fa', rem: '#8b5cf6', awake: '#f59e0b', total: '#0b6b43', nap: '#94a3b8', undetermined: '#cbd5e1', score: '#e11d48' };
 
 // Variavel cuja serie de referencias e' sobreposta. Cada uma tem as proprias medias e faixa (nunca se misturam grandezas): a duracao total, cada etapa ou a pontuacao.
 const REFERENCE_TARGETS: Array<{ id: string; label: string; axis: 'min' | 'score' }> = [

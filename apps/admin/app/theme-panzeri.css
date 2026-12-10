@@ -1,0 +1,125 @@
+/* 10/12/2026 (pedido de Elton): visual Panzeri Run em todo o painel (verde-escuro + verde-limao, cartoes claros).
+   So' aparencia. Para voltar ao visual anterior: tirar o import em layout.tsx. */
+:root {
+  --ink: #0d1f17;
+  --muted: #55695f;
+  --line: #dbe6df;
+  --paper: #ffffff;
+  --bg: #edf3ef;
+  --panel: #f5f9f6;
+  --accent: #0b6b43;
+  --accent-soft: #e5f8bd;
+  --forest: #07281e;
+  --forest-2: #0e4a33;
+  --lime: #b6f500;
+  --sombra: 0 10px 28px rgba(7, 40, 30, 0.08);
+}
+
+html:not([data-tema="escuro"]) body {
+  background: linear-gradient(180deg, #0d3a29 0, #d9e8df 190px, var(--bg) 320px) no-repeat, var(--bg);
+}
+
+/* ----- topo ----- */
+.topbar {
+  background: linear-gradient(115deg, transparent 0 68%, rgba(182, 245, 0, 0.9) 68% 72%, transparent 72% 74%, rgba(182, 245, 0, 0.35) 74% 78%, transparent 78%), linear-gradient(100deg, var(--forest), var(--forest-2));
+  color: #ffffff;
+  border-radius: 20px;
+  padding: 14px 20px;
+  box-shadow: var(--sombra);
+  flex-wrap: wrap;
+}
+.topbar h1 { color: #ffffff; margin: 0; }
+.topbar .eyebrow { color: var(--lime); margin-bottom: 2px; }
+.topbar .apiVersion { color: rgba(255, 255, 255, 0.65); }
+.topbar .archivedToggle { color: #ffffff; }
+.topbar .ghostButton { background: #ffffff; color: var(--forest); padding: 0 16px; }
+.topbar .iconButton { background: #ffffff; color: var(--forest); min-width: 42px; }
+.marcaPanzeri { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 19px; font-weight: 900; font-style: italic; letter-spacing: 0.5px; }
+.marcaPanzeri b { color: var(--lime); }
+.marcaBarras { display: inline-flex; gap: 3px; transform: skewX(-14deg); }
+.marcaBarras i { width: 5px; height: 18px; background: var(--lime); border-radius: 1px; }
+/* no tema escuro a pagina inteira e' invertida: o topo e' desinvertido para continuar verde */
+html[data-tema="escuro"] .topbar { filter: invert(1) hue-rotate(180deg); }
+html[data-tema="escuro"] .topbar .eyebrow, html[data-tema="escuro"] .topbar .iconButton { filter: none; }
+
+/* ----- cartoes ----- */
+.stat, .chartCard, .miniSection, .detailPanel, .notificationStrip, .loginCard, .sidePanel {
+  border-radius: 18px;
+}
+.stat, .chartCard, .detailPanel, .notificationStrip, .loginCard {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--sombra);
+}
+.stat { border-top: 4px solid var(--lime); }
+.stat strong { color: var(--forest); }
+.chartCard h3, .miniSection h3 { color: var(--forest); }
+.compactMenu { border-radius: 16px; box-shadow: 0 18px 42px rgba(7, 40, 30, 0.22); }
+.compactMenu button { border-radius: 10px; }
+.menuButton, .roleSelect, .searchBox, .adminForm input, .adminForm select, .adminForm textarea { border-radius: 10px; }
+
+/* ----- botoes ----- */
+button { transition: filter 0.15s ease; }
+button:hover:not(:disabled) { filter: brightness(1.05); }
+.adminForm button:not(.secondaryButton):not(.secondaryOutlineButton), .primaryButton, .loginCard button:not(.linkButton) {
+  background: linear-gradient(100deg, var(--forest), var(--forest-2));
+  color: #ffffff;
+  border-radius: 12px;
+}
+.secondaryButton, .adminForm .secondaryButton, .secondaryOutlineButton {
+  background: #ffffff;
+  color: var(--forest);
+  border: 1px solid #b9d3c3;
+  border-radius: 12px;
+}
+.detailTabs button.active { background: var(--forest); color: var(--lime); }
+.status.good { background: var(--accent-soft); color: var(--forest); }
+
+/* ----- cabecalho do aluno ----- */
+.studentIdentityHeader {
+  background: linear-gradient(115deg, transparent 0 74%, rgba(182, 245, 0, 0.8) 74% 77%, transparent 77%), linear-gradient(100deg, var(--forest), var(--forest-2));
+  color: #ffffff;
+  border-radius: 18px;
+  padding: 14px 18px;
+}
+.studentIdentityHeader h2 { color: #ffffff; margin: 0; }
+.studentIdentityHeader .eyebrow { color: var(--lime); margin: 0; }
+.studentIdentityHeader .studentCodeTag { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+.seloAluno { background: var(--lime); color: var(--forest); font-size: 13px; font-weight: 800; border-radius: 999px; padding: 4px 14px; }
+.seloAluno.alerta { background: #ffe9a8; }
+html[data-tema="escuro"] .studentIdentityHeader { filter: invert(1) hue-rotate(180deg); }
+html[data-tema="escuro"] .studentIdentityHeader .eyebrow { filter: none; }
+
+/* ----- ficha do aluno (aba Cadastro) ----- */
+.fichaAluno {
+  display: grid;
+  grid-template-columns: minmax(250px, 1fr) minmax(0, 1.5fr) minmax(0, 1.1fr);
+  grid-template-areas: "contato acesso acesso" "contato pagamento mensagem" "contato acoes acoes";
+  gap: 14px;
+  align-items: start;
+}
+.fichaAluno > .miniSection { background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sombra); padding: 18px; margin: 0; min-width: 0; align-content: start; }
+.fichaContato { grid-area: contato; align-self: stretch; border-bottom: 6px solid var(--lime) !important; }
+.fichaAcesso { grid-area: acesso; }
+.fichaPagamento { grid-area: pagamento; }
+.fichaMensagem { grid-area: mensagem; }
+.fichaAluno > .fichaAcoes { grid-area: acoes; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.fichaAcoes > button, .fichaAcoes > .passwordField { flex: 1 1 170px; }
+.fichaAcoes > .inviteBox { flex: 1 1 100%; }
+.fichaTitulo { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: 17px; }
+.fichaIcone { width: 38px; height: 38px; flex: none; border-radius: 12px; background: var(--forest); color: var(--lime); display: grid; place-items: center; }
+.fichaCampos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 16px; }
+.fichaContato .interviewAnswerGrid { grid-template-columns: 1fr; }
+.fichaContato .interviewAnswerRow { flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 0; }
+.fichaContato .interviewAnswerValue { text-align: left; font-size: 14px; }
+.fichaPagamento .interviewAnswerGrid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.fichaPagamento .formHintText { background: var(--panel); border-radius: 12px; padding: 10px 12px; }
+.fichaMensagem .messageTextarea { min-height: 200px; }
+.fichaMensagem button:not(.secondaryButton) { background: var(--lime) !important; color: var(--forest) !important; }
+
+@media (max-width: 1200px) {
+  .fichaAluno { grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr); grid-template-areas: "contato acesso" "contato pagamento" "contato mensagem" "contato acoes"; }
+}
+@media (max-width: 760px) {
+  .fichaAluno { grid-template-columns: 1fr; grid-template-areas: "contato" "acesso" "pagamento" "mensagem" "acoes"; }
+}

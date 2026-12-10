@@ -307,7 +307,7 @@ function SessionsChart({ ref_ }: { ref_: RefView }) {
           <Tooltip content={<SessionTooltip />} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
           <Area dataKey="band" name="Faixa habitual (P10–P90 das sessões anteriores)" stroke="none" fill="#7c3aed" fillOpacity={0.14} isAnimationActive={false} connectNulls={false} />
-          <Bar dataKey="load" name="Carga da sessão (UA)" fill="#0f766e" isAnimationActive={false} />
+          <Bar dataKey="load" name="Carga da sessão (UA)" fill="#0b6b43" isAnimationActive={false} />
           <Line type="monotone" dataKey="mm7" name="Média móvel das 7 sessões anteriores" stroke="#7c3aed" strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls={false} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
@@ -342,7 +342,7 @@ function AccumulatedChart({ weeks, view }: { weeks: Week[]; view: View }) {
           <YAxis yAxisId="ratio" orientation="right" fontSize={11} domain={[0, 'auto']} />
           <Tooltip content={<WeekTooltip />} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Line yAxisId="ua" type="monotone" dataKey="acute" name={`Aguda: soma de 7 dias (UA${view === 'geral' ? ', agregada' : ''})`} stroke="#0f766e" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
+          <Line yAxisId="ua" type="monotone" dataKey="acute" name={`Aguda: soma de 7 dias (UA${view === 'geral' ? ', agregada' : ''})`} stroke="#0b6b43" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
           <Line yAxisId="ua" type="monotone" dataKey="chronic" name="Crônica: média semanal de 28 dias (UA)" stroke="#64748b" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
           <Line yAxisId="ratio" type="monotone" dataKey="ratio" name="Razão aguda ÷ crônica" stroke="#7c3aed" strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls={false} isAnimationActive={false} />
           <ReferenceLine yAxisId="ratio" y={1} stroke="#64748b" strokeDasharray="5 4" label={{ value: '1,0 = igual ao hábito', fontSize: 11, fill: '#64748b', position: 'insideTopRight' }} />
@@ -365,7 +365,7 @@ function WeeksChart({ weeks, view, empty }: { weeks: Week[]; view: View; empty: 
           <YAxis yAxisId="ratio" orientation="right" fontSize={11} domain={[0, 'auto']} />
           <Tooltip content={<WeekTooltip />} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Bar yAxisId="ua" dataKey="load" name={view === 'geral' ? 'Carga da semana (UA, soma de modalidades)' : `Carga da semana (UA, ${VIEW_LABEL[view].toLowerCase()})`} fill="#0f766e" isAnimationActive={false} />
+          <Bar yAxisId="ua" dataKey="load" name={view === 'geral' ? 'Carga da semana (UA, soma de modalidades)' : `Carga da semana (UA, ${VIEW_LABEL[view].toLowerCase()})`} fill="#0b6b43" isAnimationActive={false} />
           <Line yAxisId="ratio" type="monotone" dataKey="ratio" name="Razão aguda ÷ crônica" stroke="#7c3aed" strokeWidth={2} dot={{ r: 3 }} connectNulls={false} isAnimationActive={false} />
           <ReferenceLine yAxisId="ratio" y={1} stroke="#64748b" strokeDasharray="5 4" label={{ value: '1,0 = igual ao hábito', fontSize: 11, fill: '#64748b', position: 'insideTopRight' }} />
         </ComposedChart>
