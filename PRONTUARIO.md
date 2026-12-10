@@ -5065,5 +5065,5 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - Teste de 3 km: só o bloco de 3 km. Só servidor (Deploy da API). Não testado com IA real. Rollback: reverter os dois commits do tema.
 - Intervalados (mantido): recuperação sempre ativa e por distância, porque relógios não aceitam pausa parada e quem não recebe o treino (ex.: Polar) grava tudo numa atividade só. Melhorias em discussão.
 - Elton (mesmo dia): o tempo da rotina é todo treino (aquecimento por fora); formatos livres (misto ou intervalado puro com pausa caminhando); pausa convertida em distância redonda de 50 em 50 m; o relatório continua contando pela distância do programa (não alinhar por repetição).
-- Elton (mesmo dia): seis zonas e funções de cada treino na orientação da IA; **Z3 deixou de ser proibida** (conta como moderado); 80% = Z1+Z2, 20% = Z4+Z5+Z6, e a 80/20 é consequência, não objetivo.
-- IDEIA APROVADA, falta desenhar: tela com a proporção de intensidade nas seis zonas.
+- Elton (mesmo dia): **Z3 deixou de ser proibida** na orientação da IA (conta como moderado). É a ÚNICA mudança autorizada nesse ponto: definições de zonas e funções dos treinos foram retiradas.
+- Tela de proporção por zona: pedido de Elton, proposta feita, aguardando decisão.
