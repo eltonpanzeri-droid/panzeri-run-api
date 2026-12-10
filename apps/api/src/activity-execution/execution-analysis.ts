@@ -146,19 +146,6 @@ export function extractPrescribedBlocks(structure: unknown): PrescribedBlock[] |
   return segments.map((s, i) => ({ ...s, role: roleOf.get(i) ?? 'continuo', ...meta[i] }));
 }
 
-// 10/12/2026: o programa nao tem mais aquecimento nos blocos, mas o relogio grava o aquecimento junto. Em treino que comeca direto no estimulo, a prescricao
-// passa a contar a partir do primeiro esforco reconhecido na serie. Programas antigos (que comecam com trecho continuo) nao mudam.
-export function warmupOffsetKm(structure: unknown, signature: { bouts: Array<{ startKm: number; distanceKm: number }> } | null): number {
-  const first = extractPrescribedBlocks(structure)?.[0];
-  if (!first || first.role !== 'estimulo' || !signature) return 0;
-  const bout = signature.bouts.find((b) => b.distanceKm >= (first.endKm - first.startKm) * 0.5);
-  return bout && bout.startKm >= 0.2 ? bout.startKm : 0;
-}
-
-export function shiftSegments<T extends PrescribedSegment>(segments: T[] | null, km: number): T[] | null {
-  return segments && km > 0 ? segments.map((s) => ({ ...s, startKm: Math.round((s.startKm + km) * 1000) / 1000, endKm: Math.round((s.endKm + km) * 1000) / 1000 })) : segments;
-}
-
 // ── resultados ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface TimeInBand { classifiedSec: number; inSec: number; fastSec: number; slowSec: number; inPct: number | null; fastPct: number | null; slowPct: number | null }
@@ -488,8 +475,7 @@ export function analyzeRunExecution(input: RunInputs): RunExecutionAnalysis {
   const stoppedSec = valid.filter((i) => !i.moving).reduce((s, i) => s + i.dt, 0);
   const coverage = { elapsedSec: round(elapsed), validSec: round(validSec), coveragePct: elapsed > 0 ? round((validSec / elapsed) * 100) : null, stoppedSec: round(stoppedSec), unreliableSec: round(elapsed - validSec), samples: input.points.length };
 
-  const signature = detectSignature(intervals);
-  const blocks = shiftSegments(extractPrescribedBlocks(input.structure), warmupOffsetKm(input.structure, signature));
+  const blocks = extractPrescribedBlocks(input.structure);
   if (!blocks) limitations.push('Prescricao sem blocos por distancia (ex.: por tempo): nao ha alinhamento confiavel para comparar por bloco.');
   const analyzed = blocks ? analyzeBlocks(intervals, blocks) : null;
   const byRole: Partial<Record<SegmentRole, TimeInBand>> = {};
@@ -518,7 +504,7 @@ export function analyzeRunExecution(input: RunInputs): RunExecutionAnalysis {
     return total >= 60 ? weightedAvg(inBand, (i) => i.hr) : null; // exige >= 60 s dentro da faixa para ser comparavel
   })();
   const structure = classifyStructure(blocks, analyzed, coverage.coveragePct, intervals, realizedKm, status);
-  return { kind: 'run', version: EXECUTION_ANALYSIS_VERSION, signature, dataLevel, totals, coverage, blocks: analyzed, blocksLimitation: blocks ? null : 'prescricao_sem_blocos_por_distancia', intensity: { status, overall, byRole }, structure, avgHeartRateInBandBpm: hrInBand, limitations };
+  return { kind: 'run', version: EXECUTION_ANALYSIS_VERSION, signature: detectSignature(intervals), dataLevel, totals, coverage, blocks: analyzed, blocksLimitation: blocks ? null : 'prescricao_sem_blocos_por_distancia', intensity: { status, overall, byRole }, structure, avgHeartRateInBandBpm: hrInBand, limitations };
 }
 
 // ── musculacao ──────────────────────────────────────────────────────────────────────────────────────────────────

@@ -105,9 +105,8 @@ interface RunBlock extends Partial<RunStep> {
 const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'];
 const planEngineVersion = 'rules-v11-' + PANZERI_METHODOLOGY_VERSION;
 
-// Aquecimento e volta a calma NAO sao treino (treinador, 10/12/2026): nunca entram nos blocos nem na distancia; vao so' como orientacao no texto de toda corrida.
-const STANDARD_WARMUP_COOLDOWN_TEXT =
-  'Aquecimento: 5 a 10 min de corrida bem leve ou caminhada rápida antes do treino. Volta à calma: 5 min de corrida bem leve ou caminhada ao terminar.';
+// Orientacao de aquecimento (treinador, 10/12/2026): so' texto. Nao e' treino, nao entra em blocos nem conta no volume. Nao ha' texto de desaquecimento.
+const STANDARD_WARMUP_TEXT = 'Faça de 5 a 15 minutos de aquecimento com uma caminhada ou trote leve.';
 
 // Disjuntor contra gasto em loop: current() e chamado toda vez que ALGUEM SO ABRE a pagina do
 // aluno (painel do treinador ou app da aluna) — nao e uma acao explicita de "gerar treino". Se a
@@ -1414,7 +1413,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
           title: runDecision.title,
           sessionType: this.deriveSessionTypeLabel(runDecision),
           durationMin: runDecision.durationMin,
-          notes: `${runDecision.notes} ${STANDARD_WARMUP_COOLDOWN_TEXT}`,
+          notes: `${runDecision.notes} ${STANDARD_WARMUP_TEXT}`,
         } : baseTemplate;
         const modalityDurations = normalizeModalityDurations('modalityDurations' in day ? day.modalityDurations : undefined);
         const requestedDuration = modalityDurations?.[modality] ?? day.availableMin ?? template.durationMin;
@@ -1536,7 +1535,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
           intensityZone: null,
           paceMinSec: prescription.representativePaceSecondsPerKm != null ? formatPace(prescription.representativePaceSecondsPerKm) : null,
           structure: prescription as unknown as Prisma.InputJsonObject,
-          notes: `${runDecision.notes} ${STANDARD_WARMUP_COOLDOWN_TEXT}`,
+          notes: `${runDecision.notes} ${STANDARD_WARMUP_TEXT}`,
           videoRefs: [],
           routineMismatchNote: activeDirectives.length === 0
             ? (methodology.sessionMismatches?.[mismatchKeyFor(weekday, 'corrida')] ?? 'Este treino foi gerado a mais, alem do combinado na sua rotina para este dia.')
@@ -2668,7 +2667,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         runUpdate = {
           durationMin: prescription.durationMin ?? decidedDurationMin,
           sessionType: this.deriveSessionTypeLabel(runDecision.decision),
-          notes: `${runDecision.decision.notes} ${STANDARD_WARMUP_COOLDOWN_TEXT}`,
+          notes: `${runDecision.decision.notes} ${STANDARD_WARMUP_TEXT}`,
         };
       }
     }
@@ -3191,7 +3190,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
     if (!decision.parts.length) {
       throw new InternalServerErrorException(`Nenhuma parte preenchida ao montar a sessao (durationMin=${durationMin}) — bug de sincronizacao entre a decisao da IA e a montagem da sessao.`);
     }
-    // Aquecimento e volta a calma nao sao partes do treino (ver STANDARD_WARMUP_COOLDOWN_TEXT): tudo o que esta em parts conta na distancia e na duracao.
+    // O aquecimento nao e' parte do treino (ver STANDARD_WARMUP_TEXT): tudo o que esta em parts conta na distancia e na duracao.
     const multiPart = decision.parts.length > 1;
     const blocks: RunBlock[] = decision.parts.map((part, index) => this.blockForPart(part, multiPart ? `Parte ${index + 1}` : null));
 

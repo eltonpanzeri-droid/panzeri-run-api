@@ -5057,10 +5057,10 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - NÃO testado: chamada real à IA, aparelho, envio do teste ao relógio. Texto do "Saiba mais" e do aviso de saúde: passar pela revisão jurídica.
 - Rollback: reverter o commit (as duas colunas novas podem ficar).
 
-### 10/12/2026 — Aquecimento e volta à calma NÃO são treino (ordem de Elton; substitui a regra de 10/08 sobre caminhada inicial/final contar)
+### 10/12/2026 — Sem aquecimento nem desaquecimento na prescrição (ordem de Elton, versão final)
 
-- A IA não cria partes, distância nem duração de aquecimento/volta à calma (`NO_WARMUP_INSTRUCTION`); o texto fixo entra em `notes` de TODA corrida (o pulo por "começa com caminhada" foi removido). Teste de 3 km: só o bloco de 3 km.
-- Como o relógio grava o aquecimento junto, o relatório/gráfico de intervalado que começa direto no tiro passa a contar a partir do primeiro esforço reconhecido (`warmupOffsetKm`).
-- LIMITE conhecido: em treino contínuo gravado junto com o aquecimento, os primeiros km ainda são comparados com a faixa do treino. Treino enviado ao relógio começa direto no treino.
-- Programas já gerados não mudam. Não testado com a IA real nem em aparelho. Só servidor (Deploy da API). Rollback: reverter o commit.
-
+- A IA nunca prescreve aquecimento/desaquecimento. PODE colocar trecho mais lento antes/depois quando for TREINO (conta no volume e não recebe esse nome).
+- Texto fixo em toda corrida, único: "Faça de 5 a 15 minutos de aquecimento com uma caminhada ou trote leve." Não existe texto de desaquecimento. Não é treino, não conta volume.
+- Relógio: se o aluno gravar o aquecimento junto, CONTA como treino e como diferente do prescrito (decisão de Elton; não corrigir no relatório). Se gravar separado, chega como segunda atividade e ele classifica como extra.
+- Teste de 3 km: só o bloco de 3 km. Só servidor (Deploy da API). Não testado com IA real. Rollback: reverter os dois commits do tema.
+- Intervalados (mantido): recuperação sempre ativa e por distância, porque relógios não aceitam pausa parada e quem não recebe o treino (ex.: Polar) grava tudo numa atividade só. Melhorias em discussão.

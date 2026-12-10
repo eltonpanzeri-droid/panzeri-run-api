@@ -2838,7 +2838,7 @@ function Today({
         icon="walk"
         title="Corrida leve com caminhada"
         detail="35 min - Z2 - conforto respiratorio"
-        note="Aquecimento 8 min, bloco principal 22 min, desaquecimento 5 min. Se precisar, alternar 3 min correndo e 1 min caminhando."
+        note="Bloco principal de 22 min. Se precisar, alternar 3 min correndo e 1 min caminhando."
       />
       <SessionCard
         icon="barbell"

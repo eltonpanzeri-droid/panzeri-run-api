@@ -5,9 +5,9 @@
 export const TEST_MARKER = 'TESTE_3KM';
 export const TEST_VALID_MONTHS = 6;
 export const TEST_SESSION_TITLE = 'Teste de 3 km';
-export const TEST_SESSION_NOTES = 'Corra os 3 km no menor tempo que conseguir. Se não der para correr o tempo todo, tudo bem: faça o melhor que puder. Antes, aqueça com 5 a 10 min bem leves; depois, 5 min leves para voltar à calma. Anote o tempo e, se possível, a frequência cardíaca. Com dor forte, que atrapalhe a corrida, cancele o teste. Com um incômodo que não atrapalha correr, pode fazer. Passando mal, doente, com dor no peito ou tontura, não faça e procure um médico.';
+export const TEST_SESSION_NOTES = 'Corra os 3 km no menor tempo que conseguir. Se não der para correr o tempo todo, tudo bem: faça o melhor que puder. Faça de 5 a 15 minutos de aquecimento com uma caminhada ou trote leve. Anote o tempo e, se possível, a frequência cardíaca. Com dor forte, que atrapalhe a corrida, cancele o teste. Com um incômodo que não atrapalha correr, pode fazer. Passando mal, doente, com dor no peito ou tontura, não faça e procure um médico.';
 
-export const TEST_PROMPT_INSTRUCTION = `O aluno pediu para fazer o teste de 3 km nesta semana. Escolha UM dos dias de corrida da rotina para o teste, no lugar do treino daquele dia (nunca como treino extra), preferindo um dia descansado e longe de um treino forte. Nesse dia escreva title exatamente como "${TEST_MARKER}" e monte uma unica parte continua de exatamente 3 km (o teste), sem aquecimento nem volta a calma. Monte o restante da semana considerando que o teste e' um esforco maximo.`;
+export const TEST_PROMPT_INSTRUCTION = `O aluno pediu para fazer o teste de 3 km nesta semana. Escolha UM dos dias de corrida da rotina para o teste, no lugar do treino daquele dia (nunca como treino extra), preferindo um dia descansado e longe de um treino forte. Nesse dia escreva title exatamente como "${TEST_MARKER}" e monte uma unica parte continua de exatamente 3 km (o teste), sem trechos antes ou depois. Monte o restante da semana considerando que o teste e' um esforco maximo.`;
 
 export function testIsStale(lastTestDate: Date | null, now: Date): boolean {
   if (!lastTestDate) return true;
@@ -25,7 +25,7 @@ function plainBlock(label: string, distanceKm: number, secondsPerKm: number): Bl
   return { label, durationType: 'distance', distanceValue: distanceKm, distanceUnit: 'km', durationMin: Math.round(seconds / 60), durationMinLower: seconds, durationMinUpper: seconds };
 }
 
-// Transforma a corrida do dia escolhido no teste: fica so' o trecho de 3 km, sem meta de ritmo (esforco maximo). Aquecimento e volta a calma vao no texto, nunca em blocos.
+// Transforma a corrida do dia escolhido no teste: fica so' o trecho de 3 km, sem meta de ritmo (esforco maximo). O aquecimento vai no texto, nunca em blocos.
 export function toThreeKmTest<T extends { blocks?: unknown; representativePaceSecondsPerKm?: number | null; durationMin?: number | null; distanceKm?: number | null }>(structure: T) {
   const blocks = (Array.isArray(structure.blocks) ? structure.blocks : []) as Block[];
   const found = blocks.find(isTestBlock);

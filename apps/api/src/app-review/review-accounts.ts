@@ -83,7 +83,7 @@ export function buildWeekDrafts(week: number): DraftSession[] {
   });
   drafts.push({
     offset: 3, modality: 'corrida', title: 'Corrida', sessionType: 'misto',
-    notes: 'Aquecimento leve, tiros em ritmo forte com trote de recuperação e desaquecimento caminhando.',
+    notes: 'Tiros em ritmo forte com trote de recuperação.',
     prescription: builders.runPrescription(50, 'corrida', { parts: [continua(1.5, 420, 450), intervalada(5, 0.6, 335, 0.4, 470), continua(1, 450, 480)] }),
     outcome: week === 2 ? 'adjusted' : 'done',
   });
