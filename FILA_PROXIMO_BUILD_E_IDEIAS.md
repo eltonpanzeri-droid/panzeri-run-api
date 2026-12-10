@@ -57,6 +57,9 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Testes físicos: "Quero fazer um novo teste", "usar como referência principal?" com zonas lado a lado, "Trocar", zonas em primeiro lugar.
 - A pergunta e as telas exigem build nos apps instalados (PWA no Deploy do web). Servidor: Deploy da API (tem migração).
 
+**Proporção de intensidade por zona (10/12, pedido de Elton) — a desenhar**
+- Tela mostrando a relação entre as zonas (Z1+Z2 leve, Z3 moderado, Z4 a Z6 intenso). Precisa de build nos apps instalados.
+
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 - Imagens dos exercícios: NÃO colocar até Elton corrigir.
 - Relevo 3D de verdade no replay (montanhas em qualquer lugar): exige trocar o mapa (ex.: Mapbox, já usado no Panz Fit), com custo possível, dependência nativa e o percurso enviado a mais um serviço. DECISÃO de Elton pendente.

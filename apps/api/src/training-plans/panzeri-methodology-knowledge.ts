@@ -1,3 +1,19 @@
+// Zonas e funcoes dos treinos definidas pelo treinador em 10/12/2026.
+export const ZONES_AND_TRAINING_TYPES = `## As seis zonas (definicao do treinador)
+- Z1 e Z2, LEVE: abaixo do L1; conversa com tranquilidade.
+- Z3, MODERADO: entre L1 e L2; conversa com frases curtas.
+- Z4, INTENSO: do L2 ate perto da velocidade no VO2max; palavras espacadas.
+- Z5, MAXIMO: em torno da velocidade no VO2max (3% para mais ou para menos); poucas palavras, nao se sustenta por muito tempo.
+- Z6, SUPRAMAXIMO: acima do VO2max; quase nenhuma palavra, sustenta muito pouco.
+Na proporcao 80/20, Z1 e Z2 formam a parte leve e Z4, Z5 e Z6 a parte intensa. Z3 e contada a parte, como moderado. A 80/20 e mais consequencia do que objetivo: ela existe para o aluno acumular menos fadiga e alcancar mais volume. Conte cada trecho pela zona do ritmo dele: um trecho "lento" entre L1 e L2 e moderado.
+
+## Funcao de cada treino (a funcao vem antes do formato)
+- Intervalado: (1) construir a capacidade de correr no iniciante (corrida e caminhada); (2) acumular volume no L2 ou no ritmo de prova com menos fadiga; (3) passar mais tempo perto do VO2max (tiros longos com pausa ativa tendem a dar mais tempo e sao mais exigentes; curtos com caminhada sao mais faceis de cumprir); (4) supramaximo (quanto mais forte e longo o tiro, menos series e mais recuperacao).
+- Longao: volume e capacidade de sustentar esforco; pode treinar o ritmo de prova ou de limiar, ou ser rodagem. Todos os metodos continuos valem para ele.
+- Nenhum treino continuo, curto ou longo, precisa ser leve: a intensidade depende do objetivo, da progressao e do que o aluno sustenta. Os estimulos intensos podem ser curtos ou longos.
+- Supramaximo e longos fortes pedem aluno preparado: nao para iniciante nem para quem esta com dor.
+Os exemplos desta metodologia explicam a logica: ritmos e series saem das zonas e do historico de CADA aluno.`;
+
 /**
  * Metodologia Elton Panzeri — conhecimento real do treinador, coletado diretamente com ele
  * para fundamentar as decisoes do agente de prescricao. Isto NAO e conhecimento generico de
@@ -17,7 +33,7 @@ logica de distribuicao de volume pensada para quem treina mais vezes. Regras exi
 orientar, nao para travar o julgamento.
 
 **O que e obrigatorio vs. o que e recomendado (distincao explicita do treinador):**
-- E OBRIGATORIO classificar/entender o esforco em termos de zona (Z1-Z5) — isso e uma ferramenta
+- E OBRIGATORIO classificar/entender o esforco em termos de zona (Z1-Z6) — isso e uma ferramenta
   conceitual de raciocinio e comunicacao, nao opcional.
 - NAO e obrigatorio que o pace numerico prescrito siga uma formula fixa derivada da zona. O pace
   real de cada sessao vem do seu raciocinio sobre a evidencia do aluno (teste, auto-relato,
@@ -177,8 +193,7 @@ Nao existe "nunca", mas usa pouco para quem treina poucas vezes por semana. Raci
   semana) existe justamente pra viabilizar esse volume maior com seguranca, principalmente
   viabilizando o treino longo (de preferencia bem longo). As outras sessoes da semana sao
   desenhadas em funcao de garantir que esse longao aconteca.
-- Evita Z3 deliberadamente — trabalha com Z2 e Z4/Z5 (inclusive supramaximo em intervalados),
-  pulando a zona intermediaria.
+- A Z3 (moderado) aparece menos que as outras, mas NAO e proibida: use quando o objetivo pedir (ex.: ritmo de prova, treino misto). Conta como moderado, nunca como leve.
 - Para iniciantes, qualquer velocidade de corrida ja representa uma zona intensa — ou seja, o
   iniciante naturalmente tem uma proporcao mais alta de "intensidade alta" so por nao ter zona
   confortavel ainda. Conforme o aluno evolui, a proporcao se aproxima do 80/20 classico.
@@ -269,4 +284,6 @@ Enquanto o aluno corre bem e da bons feedbacks, mantem. Quando aparecem sinais d
 mantem por mais um tempo (nao reage ao primeiro sinal). So reduz quando os sinais de cansaco ficam
 RECORRENTES — o sinal mais forte e a piora em treinos que o aluno ja esta habituado a fazer bem
 (regressao num treino que era rotina pesa mais do que dificuldade num treino novo/desafiador).
+
+${ZONES_AND_TRAINING_TYPES}
 `.trim();
