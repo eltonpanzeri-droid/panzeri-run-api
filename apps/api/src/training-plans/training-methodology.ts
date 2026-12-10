@@ -388,6 +388,8 @@ export interface StrengthSessionDecision {
   // Estimativa da IA (<= tempo da rotina). Ausente/null: usa-se o tempo da rotina.
   durationMin?: number | null;
   exerciseIds: string[];
+  // Series/reps/pausa por exercicio, na mesma ordem de exerciseIds; o que faltar usa o padrao da sessao abaixo.
+  exercisePlan?: Array<{ sets?: number; reps?: string; restSeconds?: number }>;
   sets: number;
   reps: string;
   restSeconds: number;

@@ -48,9 +48,11 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Texto do teste de 3 km: dados usados como referência e ajustados com outros indicadores (também no servidor).
 
 
+**Roda de números e musculação (10/12, "pode fazer os dois" — prontos no código, nada visto em aparelho)**
+- Roda: rola dentro da tela no Android, não volta sozinha, resposta aparece na hora e grava no "Continuar"; dá para digitar o número.
+- Musculação: séries, repetições e pausa por exercício (Deploy da API); tempo estimado do treino montado; "Segui o treino como planejado" sem tempo e sem relógio grava o estimado.
+
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
-- Seletor de números que trava nas respostas (relato no Android, 03/12).
-- Musculação: séries, repetições e pausa por exercício; tempo estimado do treino; "fiz como proposto" + tempo real.
 - Imagens dos exercícios: NÃO colocar até Elton corrigir.
 - Relevo 3D de verdade no replay (montanhas em qualquer lugar): exige trocar o mapa (ex.: Mapbox, já usado no Panz Fit), com custo possível, dependência nativa e o percurso enviado a mais um serviço. DECISÃO de Elton pendente.
 

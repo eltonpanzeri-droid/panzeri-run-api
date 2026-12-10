@@ -1,4 +1,5 @@
 import { declaredExecutionDay, keepLinksAsStudentDecision, moveSessionToExecutedDate } from '../activity-execution/executed-date-move';
+import { estimateStrengthMinutes } from '../training-plans/strength-entry';
 import { parseEmailList } from '../common/staff-roles';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -63,6 +64,7 @@ export class WorkoutCompletionsService {
         id: dto.sessionId,
         userId,
       },
+      include: { executionLinks: { where: { status: 'active' }, select: { id: true } } },
     });
 
     if (!session) {
@@ -212,6 +214,12 @@ export class WorkoutCompletionsService {
       dto.avgPaceSecondsKm = undefined;
       dto.avgHeartRate = undefined;
       dto.maxHeartRate = undefined;
+    }
+    // 10/12/2026 (Elton): forca seguida "como planejado", sem tempo informado e sem relogio, vale o tempo estimado do treino montado.
+    const structure = session.structure as { type?: string; exercises?: unknown } | null;
+    if ((dto.status === 'done' || dto.status === 'adjusted') && dto.executionBehavior === 'as_planned' && dto.durationMin == null && previous?.durationMin == null
+      && structure?.type === 'strength' && !session.executionLinks?.length) {
+      dto.durationMin = estimateStrengthMinutes(structure.exercises) ?? undefined;
     }
     const executionOnUpdate = dto.status === 'missed'
       ? { durationMin: null, distanceKm: null, avgPaceSecondsKm: null, avgHeartRate: null, maxHeartRate: null }

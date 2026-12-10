@@ -260,6 +260,8 @@ interface WeekPlanSession {
   zone: string;
   durationMin?: number | null;
   distanceKm?: number | null;
+  // 10/12/2026: tempo estimado do treino de forca montado (vem do servidor; null quando nao da' para contar)
+  estimatedStrengthMin?: number | null;
   structure?: SessionStructure;
   notes?: string;
   routineMismatchNote?: string | null;
@@ -2858,14 +2860,42 @@ function Today({
 }
 
 const WHEEL_ITEM_HEIGHT = 44;
+const WHEEL_TYPES = ['wheel_number', 'wheel_pace', 'wheel_duration_hms', 'wheel_date'];
+
+// Digitar o numero em vez de girar a roda (10/12/2026). So' vale quando o numero esta' dentro do intervalo da pergunta.
+function TypedWheelNumber({ min, max, onValue }: { min: number; max: number; onValue: (value: number) => void }) {
+  const [text, setText] = useState('');
+  return (
+    <TextInput
+      style={styles.compactInput}
+      value={text}
+      keyboardType="number-pad"
+      placeholder={`Ou digite (${min} a ${max})`}
+      maxLength={String(max).length}
+      onChangeText={(next) => {
+        const digits = next.replace(/\D/g, '');
+        setText(digits);
+        const number = Number(digits);
+        if (digits && number >= min && number <= max) onValue(number);
+      }}
+    />
+  );
+}
 const WHEEL_VISIBLE_ITEMS = 5;
 
 function WheelColumn({ values, selectedIndex, onChangeIndex, width }: { values: string[]; selectedIndex: number; onChangeIndex: (index: number) => void; width?: number }) {
   const scrollRef = useRef<ScrollView>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 10/12/2026 (relato Android: a roda travava): quando a selecao veio da propria rolagem, nao reposiciona (o reposicionamento brigava com o dedo).
+  const fromScroll = useRef<number | null>(null);
+  const selectedRef = useRef(selectedIndex);
+  selectedRef.current = selectedIndex;
   const paddingVertical = WHEEL_ITEM_HEIGHT * Math.floor(WHEEL_VISIBLE_ITEMS / 2);
 
   useEffect(() => {
+    const own = fromScroll.current === selectedIndex;
+    fromScroll.current = null;
+    if (own) return;
     scrollRef.current?.scrollTo({ y: selectedIndex * WHEEL_ITEM_HEIGHT, animated: false });
   }, [selectedIndex, values.length]);
 
@@ -2903,11 +2933,14 @@ function WheelColumn({ values, selectedIndex, onChangeIndex, width }: { values: 
   function reportIndexFromOffset(offsetY: number) {
     if (settleTimer.current) clearTimeout(settleTimer.current);
     const index = Math.max(0, Math.min(values.length - 1, Math.round(offsetY / WHEEL_ITEM_HEIGHT)));
-    settleTimer.current = setTimeout(() => onChangeIndex(index), 150);
+    if (index === selectedRef.current) return; // inclui o aviso do posicionamento automatico, que nao e' resposta da pessoa
+    settleTimer.current = setTimeout(() => { fromScroll.current = index; onChangeIndex(index); }, 150);
   }
   function reportIndexImmediately(offsetY: number) {
     if (settleTimer.current) clearTimeout(settleTimer.current);
     const index = Math.max(0, Math.min(values.length - 1, Math.round(offsetY / WHEEL_ITEM_HEIGHT)));
+    if (index === selectedRef.current) return;
+    fromScroll.current = index;
     onChangeIndex(index);
   }
   function step(delta: number) {
@@ -2925,6 +2958,7 @@ function WheelColumn({ values, selectedIndex, onChangeIndex, width }: { values: 
           showsVerticalScrollIndicator={false}
           snapToInterval={WHEEL_ITEM_HEIGHT}
           decelerationRate="fast"
+          nestedScrollEnabled
           contentContainerStyle={{ paddingVertical }}
           scrollEventThrottle={16}
           onScroll={(event) => reportIndexFromOffset(event.nativeEvent.contentOffset.y)}
@@ -3247,6 +3281,11 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
     // resposta nunca ter chegado no banco. Agora so' marca como respondido depois que o servidor
     // confirma — se falhar, a pergunta continua sem resposta de verdade e o "Continuar" continua
     // bloqueado, com uma mensagem clara em vez de deixar passar batido.
+    // 10/12/2026: nas rodas a resposta aparece na hora e e' gravada no "Continuar" (que so' avanca se gravar). Gravar a cada parada travava a roda.
+    if (WHEEL_TYPES.includes(question.type)) {
+      setAnswers((current) => ({ ...current, [question.key]: nextValue }));
+      return;
+    }
     const saved = await persist(question.key, nextValue, step);
     if (!saved) return;
     const nextAnswers = { ...answers, [question.key]: nextValue };
@@ -3332,7 +3371,7 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
     // 06/09: campo opcional — nao bloqueia o avanco se o save falhar (rede instavel).
     // O erro ja apareceu em persist(); limpa a mensagem e continua sem travar o aluno.
     const saved = await persist(question.key, question.type === 'notice' ? true : value ?? '', step + 1);
-    if (!saved && !question.optional) return;
+    if (!saved && (!question.optional || WHEEL_TYPES.includes(question.type))) return;
     if (!saved) setStatus('');
     await finishOrAdvance(step + 1);
   }
@@ -3493,7 +3532,12 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
         const max = question.wheelMax ?? 10 ** digits - 1;
         const values = wheelNumberValues(min, max, digits);
         const current = Math.max(min, Math.min(max, Number(value ?? min) || min));
-        return <WheelPicker columns={[{ label: question.wheelUnit, values, selectedIndex: current - min, onChangeIndex: (index) => choose(String(min + index)) }]} />;
+        return (
+          <View style={{ gap: 8 }}>
+            <WheelPicker columns={[{ label: question.wheelUnit, values, selectedIndex: current - min, onChangeIndex: (index) => choose(String(min + index)) }]} />
+            <TypedWheelNumber key={question.key} min={min} max={max} onValue={(number) => choose(String(number))} />
+          </View>
+        );
       })() : null}
       {question?.type === 'wheel_pace' ? (() => {
         const raw = typeof value === 'string' ? value : '6:00';
@@ -3571,7 +3615,7 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
       {status ? <Text style={styles.statusMessage}>{status}</Text> : null}
       {/* 10/09: em fixModule no passo 0, "Voltar" vai para a lista de categorias (onLater),
           nao fica desabilitado, o aluno precisa conseguir sair sem ter que concluir. */}
-      <View style={styles.interviewActions}><Pressable style={[styles.secondaryButton, (step === 0 && mode !== 'fixModule') && styles.disabledButton]} disabled={step === 0 && mode !== 'fixModule'} onPress={() => { if (step === 0 && mode === 'fixModule') { onLater(); return; } setStep(Math.max(0, step - 1)); setStatus(''); }}><Text style={styles.secondaryButtonText}>Voltar</Text></Pressable><Pressable style={[styles.primaryButton, saving && styles.disabledButton]} disabled={saving} onPress={next}><Text style={styles.primaryButtonText}>{step === visibleQuestions.length - 1 ? 'Concluir' : 'Continuar'}</Text></Pressable></View>
+      <View style={styles.interviewActions}><Pressable style={[styles.secondaryButton, (step === 0 && mode !== 'fixModule') && styles.disabledButton]} disabled={step === 0 && mode !== 'fixModule'} onPress={() => { if (step === 0 && mode === 'fixModule') { onLater(); return; } if (question && WHEEL_TYPES.includes(question.type) && value !== undefined) void persist(question.key, value, step - 1); setStep(Math.max(0, step - 1)); setStatus(''); }}><Text style={styles.secondaryButtonText}>Voltar</Text></Pressable><Pressable style={[styles.primaryButton, saving && styles.disabledButton]} disabled={saving} onPress={next}><Text style={styles.primaryButtonText}>{step === visibleQuestions.length - 1 ? 'Concluir' : 'Continuar'}</Text></Pressable></View>
     </View>
   );
 }
@@ -12098,7 +12142,7 @@ function sessionShareFor(session: WeekPlanSession): SessionShare | null {
     const exercises = structure.exercises ?? [];
     const runner = structure.category === 'Fortalecimento para corredores';
     const can = runner ? exercises.length > 0 : strengthShareData(exercises).groups.length > 0;
-    return can ? { kind: 'strength', title: session.title, dateLabel: session.date, durationMin: session.durationMin ?? null, informedMin: session.completion && session.completion.status !== 'missed' ? session.completion.durationMin ?? null : null, exercises, runner } : null;
+    return can ? { kind: 'strength', title: session.title, dateLabel: session.date, durationMin: session.estimatedStrengthMin ?? session.durationMin ?? null, informedMin: session.completion && session.completion.status !== 'missed' ? session.completion.durationMin ?? null : null, exercises, runner } : null;
   }
   if (session.realized) return { kind: 'run' };
   // Treino extra (06/12/2026, Elton: extras nao tinham compartilhar): vindo do relogio, usa a atividade; digitado a mao, monta o cartao com os numeros que a aluna informou (sem percurso).
@@ -12367,6 +12411,7 @@ function SessionPrescription({
     return (
       <StrengthExerciseList
         category={structure.category}
+        estimatedMin={session.estimatedStrengthMin}
         exercises={structure.exercises ?? []}
         exerciseFeedback={exerciseFeedback}
         onExerciseFeedbackChange={onExerciseFeedbackChange}
@@ -12491,11 +12536,13 @@ function SessionPrescription({
 
 function StrengthExerciseList({
   category,
+  estimatedMin,
   exercises,
   exerciseFeedback,
   onExerciseFeedbackChange,
   feedbackLocked,
 }: {
+  estimatedMin?: number | null;
   category?: string;
   exercises: NonNullable<Extract<SessionStructure, { type: 'strength' }>['exercises']>;
   // 08/09: feedback inline por exercicio — kg + Otimo/Ok/Dificil aparecem dentro do proprio
@@ -12511,7 +12558,7 @@ function StrengthExerciseList({
       {category ? <Text style={styles.prescriptionCategory}>{category}</Text> : null}
       <View style={styles.strengthListHeader}>
         <Text style={styles.strengthHeaderText}>Exercícios</Text>
-        <Text style={styles.strengthHeaderText}>{exercises.length} itens</Text>
+        <Text style={styles.strengthHeaderText}>{exercises.length} itens{estimatedMin ? ` · cerca de ${estimatedMin} min` : ''}</Text>
       </View>
       {exercises.map((exercise, index) => {
         const isOpen = openExercise === index;
@@ -13205,6 +13252,7 @@ function CompletionForm({
               <>
                 <Text style={[styles.formHint, { marginBottom: 8 }]}>
                   {programmedExecutionHint(session, isRun)}Preencha o que você realmente fez. Se ainda for sincronizar o relógio, pode deixar em branco: os dados dele entram quando chegarem.
+                  {session.estimatedStrengthMin ? ` Se você seguiu o treino como planejado e não informar o tempo, vale o estimado (cerca de ${session.estimatedStrengthMin} min).` : ''}
                 </Text>
                 {/* Tempo e distancia lado a lado como displays tapaveis que abrem Modal com rodas */}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'stretch', marginBottom: 12 }}>

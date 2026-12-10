@@ -5038,3 +5038,11 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - Dois cartões novos (gráfico do ritmo com a faixa prescrita; relatório do treino), seletor de modelos sem rolagem lateral, tempo da força na ordem relógio → informado → programado, texto do 3 km trocado.
 - Mobile: exige build 1.0.8 (PWA no Deploy do web). Servidor: só o texto do 3 km. NÃO visto em aparelho.
 - Semana 16–22/11 do Elton (31 km num dia): o treino de sábado foi feito na sexta; ele mesmo move pelo "Arrastar/Reagendar" no PWA (o 1.0.7 nativo não tem). Nenhum dado alterado no banco.
+
+### 10/12/2026 — Roda de números e musculação por exercício (ordem de Elton: "pode fazer os dois")
+
+- **Roda (relato de aluno no Android, 03/12; não reproduzido):** causas prováveis lidas no código: rolagem dentro da rolagem da tela sem `nestedScrollEnabled`, gravação no servidor a cada parada e reposicionamento brigando com o dedo; o posicionamento automático também podia gravar o valor de mostruário. Agora a entrevista grava a roda no "Continuar"/"Voltar"; número inteiro também pode ser digitado.
+- **Musculação por exercício:** a IA escreve cada item de `exerciseIds` como `id|séries|reps|pausa` (`strength-entry.ts`). O FORMATO da resposta não mudou (campo novo já derrubou geração por "compiled grammar"). Item sem os valores usa o padrão da sessão. Vale para programas gerados depois do Deploy. NÃO testado com chamada real à IA: conferir o primeiro programa gerado.
+- **Tempo estimado:** contagem (2 s por repetição, o dobro se "cada lado", pausas, 60 s entre exercícios); se não der para contar, não mostra.
+- **"Fiz como proposto":** é a opção que já existia ("Segui o treino como estava planejado"). Sem tempo informado e sem relógio, o servidor grava o estimado como tempo do treino de força.
+- Rollback: reverter o commit (programas já gerados continuam válidos).

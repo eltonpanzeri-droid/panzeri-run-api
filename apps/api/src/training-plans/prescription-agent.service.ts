@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Anthropic from '@anthropic-ai/sdk';
+import { parseStrengthEntry } from './strength-entry';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { AgentReferenceView } from '../physiology/operational-reference';
 import { z } from 'zod';
@@ -134,6 +135,8 @@ export const STRENGTH_TIME_INSTRUCTION_SINGLE_DAY = STRENGTH_TIME_INSTRUCTION.re
 export const STRENGTH_INTENSITY_DIRECTION = '- DIRECAO DA MUSCULACAO (orientacao do treinador, 23/11/2026 — e uma DIRECAO a longo prazo, nao uma formula nem um padrao fixo para toda sessao): conduza a aluna aos poucos para treinar com MAIS INTENSIDADE e MENOS REPETICOES (de 1 a 5 por serie), com PAUSAS MAIORES (90 segundos ou mais entre as series), de modo que a densidade do estimulo tenha mais tempo de descanso do que de execucao. A intencao e mover com maior intencao de velocidade e buscar a amplitude maxima de movimento — isso orienta a sua escolha de exercicios e cargas; nao escreva instrucao de cadencia ou velocidade para a aluna. O programa e de longo prazo e tem fases: a aluna NAO precisa treinar sempre assim; use fases anteriores (mais repeticoes, pausas menores, adaptacao) quando o contexto pedir e va se aproximando da direcao. Relatos de dor, dificuldade de execucao, inseguranca ou inexperiencia afastam o programa dessa direcao (mais repeticoes, menos carga relativa, pausas conforme a seguranca). Na quantidade de exercicios, predominem os MULTIARTICULARES; isso nao exclui os monoarticulares. A medida que a aluna melhora na corrida e na execucao dos exercicios, direcione os treinos para essa intensidade, sem precisar ficar assim o tempo todo (momentos diferentes sao esperados). FORTALECIMENTO PARA CORREDORES segue o mesmo raciocinio de intensidade, pausa, repeticoes, densidade e fases, com uma diferenca: alguns exercicios tem tempo de contato muito curto e pedem mais repeticoes, outros exigem poucas repeticoes — decida pelo resumo de cada exercicio no catalogo, aliada ao contexto da aluna.';
 export const NO_CADENCE_INSTRUCTION = '- NAO prescreva cadencia/tempo de execucao dos movimentos na forca (nada de "3 segundos na descida", "controle na descida", "2-0-2", "execucao lenta" etc.), nem em notes nem em reps: deixe livre, sem dizer que e livre — simplesmente nao fale disso.';
 
+export const STRENGTH_PER_EXERCISE_INSTRUCTION = '- SERIES, REPETICOES E PAUSA DE CADA EXERCICIO: em exerciseIds, escreva cada item no formato "id|series|repeticoes|pausaEmSegundos" (exemplo: "id-do-exercicio|4|6-8|90"). Decida cada um conforme o exercicio e a aluna (por exemplo, pausa maior nos mais pesados e menor nos acessorios). Os campos sets, reps e restSeconds da sessao continuam obrigatorios e valem como padrao. Repeticoes sempre com numero ou faixa (exercicio por tempo: "30 s"; unilateral: "10 cada lado"). Esse formato e interno: nunca o escreva em notes.';
+
 // Corpo da decisao de UM dia de corrida (regeneracao isolada): partes + raciocinio declarado.
 export const AiRunDaySchema = z.object({ parts: AiSessionPartsSchema, reasoning: AiReasoningSchema.nullable() });
 
@@ -191,7 +194,7 @@ export const AiStrengthSessionSchema = z.object({
   // 04/09: sem .min(1), mesmo motivo do AiSessionSchema acima — title de forca tambem e descartado
   // e substituido por fixedModalityTitle(modality) em codigo, nunca exibido de verdade.
   title: z.string(), // sem .max(): o titulo e' descartado depois
-  exerciseIds: z.array(z.string().min(1).max(60)).min(3).max(10),
+  exerciseIds: z.array(z.string().min(1).max(120)).min(3).max(10), // cada item pode vir como "id|series|reps|pausa" (strength-entry.ts)
   sets: z.number().int().min(2).max(5),
   reps: z.string().min(1),
   // 22/11/2026: NAO adicionar campos a este schema sem testar contra a API — um durationMin nullish aqui estourou o limite de "compiled grammar" da Anthropic (400) e derrubou a geracao de varias alunas. O tempo da forca vem da rotina (validateStrengthSessions/montagem), a IA so respeita o limite pela instrucao.
@@ -966,12 +969,14 @@ export class PrescriptionAgentService {
 
       // 22/11/2026: a IA nao declara tempo (campo no schema estourou a gramatica); a montagem usa o tempo da rotina (limite).
       const declaredDuration: number | null = null;
+      const entries = session.exerciseIds.map(parseStrengthEntry);
       result.push({
         weekday: session.weekday,
         modality: session.modality,
         title: session.title,
         durationMin: declaredDuration,
-        exerciseIds: session.exerciseIds,
+        exerciseIds: entries.map((entry) => entry.id),
+        exercisePlan: entries,
         sets: session.sets,
         reps: truncateText(session.reps, 120),
         restSeconds: session.restSeconds,
@@ -1112,6 +1117,7 @@ export class PrescriptionAgentService {
       '- A modalidade de cada item em diasDisponiveisParaForca vem da rotina real do aluno e normalmente nao muda — copie o campo modality literalmente. Uma diretriz sobre forca/fortalecimento normalmente muda foco/exercicios/intensidade daquele dia, nao a modalidade em si; so mude a modalidade se a diretriz pedir isso explicitamente.',
       '- exerciseIds normalmente vem de catalogoExerciciosMusculacao (modality "forca") ou catalogoExerciciosFortalecimentoCorredores (modality "fortalecimento_corredores") — prefira sempre o catalogo, que ja tem video/descricao prontos pro aluno. Só cite um exercicio fora do catalogo se uma diretriz especifica do treinador pedir aquele exercicio por nome; nesse caso ele aparece pro aluno so como texto, sem video. Escolha entre 3 e 10 exercicios conforme o tempo disponivel do dia.',
       STRENGTH_TIME_INSTRUCTION,
+      STRENGTH_PER_EXERCISE_INSTRUCTION,
       STRENGTH_EXERCISE_PRIORITY,
       NO_CADENCE_INSTRUCTION,
       STRENGTH_INTENSITY_DIRECTION,
@@ -1358,6 +1364,7 @@ export class PrescriptionAgentService {
       '- INFORMACOES DO ALUNO POR TEXTO (equipamento da academia, aparelhos que nao existem, limitacoes fisicas sao RESTRICOES REAIS para a escolha dos exercicios): relatosEstruturadosDoAluno (relatos do proprio aluno ja interpretados, cronologicos, o mais recente por ultimo — o mais recente prevalece sobre o mais antigo no mesmo assunto; RESOLVIDO encerra uma restricao anterior; PERSISTENTE_ATE_CONTRARIO vale ate um relato posterior dizer o contrario), relatosAindaNaoInterpretadosDoAluno e eventosDoProntuarioAindaNaoCondensados (texto bruto ainda nao interpretado: leia e nao ignore). Respeite RESTRICOES REAIS (equipamento, limite da esteira, local, saude); preferencias podem ser acomodadas sem sacrificar seguranca; dificuldade de execucao relatada e evidencia a ponderar. Um relato isolado nao vira regra permanente. lacunasDeContexto lista o que nao pode ser recuperado: a ausencia nao significa normalidade, seja conservador onde a parte faltante seria decisiva.',
       '- exerciseIds normalmente vem do catalogo informado (catalogoExerciciosMusculacao para modality "forca", catalogoExerciciosFortalecimentoCorredores para "fortalecimento_corredores"), que ja tem video/descricao prontos. So cite um exercicio fora do catalogo se uma diretriz especifica pedir aquele exercicio por nome (aparece pro aluno so como texto, sem video). Escolha entre 3 e 10 exercicios conforme a duracao do dia.',
       STRENGTH_TIME_INSTRUCTION_SINGLE_DAY,
+      STRENGTH_PER_EXERCISE_INSTRUCTION,
       STRENGTH_EXERCISE_PRIORITY,
       NO_CADENCE_INSTRUCTION,
       STRENGTH_INTENSITY_DIRECTION,

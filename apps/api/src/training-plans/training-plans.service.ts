@@ -2,6 +2,7 @@ import { keepLinksAsStudentDecision } from '../activity-execution/executed-date-
 import { BadRequestException, HttpException, Injectable, InternalServerErrorException, Logger, NotFoundException, OnApplicationBootstrap, Optional } from '@nestjs/common';
 import { requestZeppWorkoutSync } from '../zepp/zepp-workout-trigger';
 import { sanitizeStructuredExtra } from './structured-extra';
+import { estimateStrengthMinutes } from './strength-entry';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseStrengthSplitRecord, strengthSplitForPrompt } from '../common/strength-split';
@@ -3310,16 +3311,16 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
       durationMin,
       distanceKm: null,
       representativePaceSecondsPerKm: null as number | null,
-      exercises: exercises.map((exercise) => ({
+      exercises: exercises.map((exercise, index) => ({
         id: exercise.id,
         category,
         name: exercise.name,
         description: exercise.description,
         videoUrl: 'videoUrl' in exercise ? exercise.videoUrl : null,
-        sets: decision.sets,
-        reps: decision.reps,
+        sets: decision.exercisePlan?.[index]?.sets ?? decision.sets,
+        reps: decision.exercisePlan?.[index]?.reps ?? decision.reps,
         intensity: decision.intensity,
-        restSeconds: decision.restSeconds,
+        restSeconds: decision.exercisePlan?.[index]?.restSeconds ?? decision.restSeconds,
         // 22/11/2026, ordem do treinador: a Panzeri Run nao prescreve cadencia (fica livre). Campo mantido (null) por compatibilidade com treinos antigos e com a edicao manual no painel.
         cadence: null,
         loadField: !isRunnerStrength && 'group' in exercise && exercise.group !== 'core',
@@ -3541,6 +3542,8 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
             durationMin: session.durationMin,
             distanceKm: session.distanceKm,
             structure: session.structure,
+            // 10/12/2026: tempo estimado do treino de forca montado (null quando nao da' para contar).
+            estimatedStrengthMin: estimateStrengthMinutes((session.structure as { type?: string; exercises?: unknown } | null)?.type === 'strength' ? (session.structure as { exercises?: unknown }).exercises : null),
             // Campo unico de texto explicativo — antes existia "recommendations" separado, removido
             // em 07/08. Sessoes antigas que ainda tem algo la (dado historico, nao apagado do banco)
             // continuam aparecendo, so que juntas com notes num unico texto pro aluno.
