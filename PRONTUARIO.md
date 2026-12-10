@@ -5064,3 +5064,4 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - Relógio: se o aluno gravar o aquecimento junto, CONTA como treino e como diferente do prescrito (decisão de Elton; não corrigir no relatório). Se gravar separado, chega como segunda atividade e ele classifica como extra.
 - Teste de 3 km: só o bloco de 3 km. Só servidor (Deploy da API). Não testado com IA real. Rollback: reverter os dois commits do tema.
 - Intervalados (mantido): recuperação sempre ativa e por distância, porque relógios não aceitam pausa parada e quem não recebe o treino (ex.: Polar) grava tudo numa atividade só. Melhorias em discussão.
+- Elton (mesmo dia): o tempo da rotina é todo treino (aquecimento por fora); formatos livres (misto ou intervalado puro com pausa caminhando); pausa convertida em distância redonda de 50 em 50 m; o relatório continua contando pela distância do programa (não alinhar por repetição).
