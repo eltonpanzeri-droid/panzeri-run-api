@@ -41,6 +41,13 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Arrastar e reagendar treino para o dia em que foi feito (f7d1c9f).
 - Barra de rolagem visível no menu (8cca336).
 
+**Pedidos de 10/12 (prontos no código)**
+- Cartões novos de compartilhar: GRÁFICO DO RITMO (prescrito × realizado) e RELATÓRIO DO TREINO (só quando o treino tem esses dados).
+- Todos os modelos de cartão visíveis em linhas, sem rolar para o lado (corrida e força).
+- Cartão de força: tempo do relógio; sem ele, o informado pelo aluno; programado só sem os dois (saiu a opção "Programado" quando há relógio).
+- Texto do teste de 3 km: dados usados como referência e ajustados com outros indicadores (também no servidor).
+
+
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 - Seletor de números que trava nas respostas (relato no Android, 03/12).
 - Musculação: séries, repetições e pausa por exercício; tempo estimado do treino; "fiz como proposto" + tempo real.

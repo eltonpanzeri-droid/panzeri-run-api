@@ -4,7 +4,7 @@ import { formatPaceSeconds, kmhToPaceSeconds, zonesFrom, type Zone } from './phy
 
 // Margem mostrada ao aluno em torno do pace de L1 e L2 (para todos os casos, decisão de Elton).
 export const THRESHOLD_PACE_MARGIN = 0.02;
-export const THREE_KM_PRECISION_NOTE = 'O teste de 3 km é um teste de campo. VO₂máx, L1 e L2 são estimados a partir do seu desempenho e têm menor precisão que os de uma ergoespirometria.';
+export const THREE_KM_PRECISION_NOTE = 'Os dados dos testes são usados como referência. À medida que outros indicadores analisados apresentarem mudanças relevantes, vamos ajustar esses valores.';
 
 export interface TableValue { key: string; value: number; origin: string }
 export interface TableCell { value: number; estimated: boolean }

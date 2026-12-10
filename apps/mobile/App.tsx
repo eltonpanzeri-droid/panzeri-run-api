@@ -12091,14 +12091,14 @@ function ActivityDetailModal({ activityLogId, accessToken, visible, onClose }: {
 }
 
 // Cartao de compartilhar da musculacao: so' quando a sessao e' de forca e algum exercicio tem grupo conhecido na biblioteca (ou e' fortalecimento para corredores).
-type SessionShare = { kind: 'run'; route?: RouteData } | { kind: 'strength'; title: string; dateLabel: string; durationMin: number | null; exercises: NonNullable<Extract<WeekPlanSession['structure'], { type: 'strength' }>['exercises']>; runner: boolean };
+type SessionShare = { kind: 'run'; route?: RouteData } | { kind: 'strength'; title: string; dateLabel: string; durationMin: number | null; informedMin: number | null; exercises: NonNullable<Extract<WeekPlanSession['structure'], { type: 'strength' }>['exercises']>; runner: boolean };
 function sessionShareFor(session: WeekPlanSession): SessionShare | null {
   const structure = session.structure;
   if (structure?.type === 'strength') {
     const exercises = structure.exercises ?? [];
     const runner = structure.category === 'Fortalecimento para corredores';
     const can = runner ? exercises.length > 0 : strengthShareData(exercises).groups.length > 0;
-    return can ? { kind: 'strength', title: session.title, dateLabel: session.date, durationMin: session.durationMin ?? null, exercises, runner } : null;
+    return can ? { kind: 'strength', title: session.title, dateLabel: session.date, durationMin: session.durationMin ?? null, informedMin: session.completion && session.completion.status !== 'missed' ? session.completion.durationMin ?? null : null, exercises, runner } : null;
   }
   if (session.realized) return { kind: 'run' };
   // Treino extra (06/12/2026, Elton: extras nao tinham compartilhar): vindo do relogio, usa a atividade; digitado a mao, monta o cartao com os numeros que a aluna informou (sem percurso).
@@ -12133,7 +12133,7 @@ function ActivityDetailButton({ activityLogId, accessToken, share }: { activityL
       {activityLogId ? <ActivityDetailModal activityLogId={activityLogId} accessToken={accessToken} visible={open} onClose={() => setOpen(false)} /> : null}
       {share ? (
         <Modal visible={sharing} animationType="slide" onRequestClose={() => setSharing(false)}>
-          {sharing && share.kind === 'strength' ? <StrengthShareScreen title={share.title} dateLabel={share.dateLabel} durationMin={share.durationMin} exercises={share.exercises} kind={share.runner ? 'runner' : 'gym'} activityLogId={activityLogId} apiUrl={API_URL} accessToken={accessToken} onClose={() => setSharing(false)} /> : null}
+          {sharing && share.kind === 'strength' ? <StrengthShareScreen title={share.title} dateLabel={share.dateLabel} durationMin={share.durationMin} informedMin={share.informedMin} exercises={share.exercises} kind={share.runner ? 'runner' : 'gym'} activityLogId={activityLogId} apiUrl={API_URL} accessToken={accessToken} onClose={() => setSharing(false)} /> : null}
           {sharing && share.kind === 'run' && share.route ? <ShareActivityScreen apiUrl={API_URL} accessToken={accessToken} source={{ route: share.route }} onClose={() => setSharing(false)} /> : null}
           {sharing && share.kind === 'run' && !share.route && activityLogId ? <ShareActivityScreen apiUrl={API_URL} accessToken={accessToken} source={{ activityLogId }} onClose={() => setSharing(false)} /> : null}
         </Modal>

@@ -182,12 +182,14 @@ interface DetailChartProps {
   seriesLabel?: string;
   // 13/11/2026: serie ESTIMADA (ritmo calculado pelo GPS): linha tracejada e legenda avisando.
   estimated?: boolean;
+  // 10/12/2026: grafico parado (imagem de compartilhar): sem a linha de toque e sem falar em lista de blocos.
+  still?: boolean;
 }
 
 const HEIGHT = 190;
 const M = { left: 46, right: 10, top: 12, bottom: 24 };
 
-export function DetailChart({ title, unit, points, xLabel, formatY, higherIsUp, bands, boundaries, formatX, yDomain, secondary, band, channel, seriesLabel, estimated }: DetailChartProps) {
+export function DetailChart({ title, unit, points, xLabel, formatY, higherIsUp, bands, boundaries, formatX, yDomain, secondary, band, channel, seriesLabel, estimated, still }: DetailChartProps) {
   const [width, setWidth] = useState(320);
   const [cursor, setCursor] = useState<number | null>(null);
 
@@ -266,11 +268,13 @@ export function DetailChart({ title, unit, points, xLabel, formatY, higherIsUp, 
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ fontSize: 12, fontWeight: '700', color: MUTED }}>{title}</Text>
-      <Text style={{ fontSize: 12, color: cursorPoint ? '#0f172a' : '#94a3b8', minHeight: 16 }}>
-        {cursorPoint
-          ? `${formatX ? formatX(cursorPoint.x) : xLabel === 'km' ? `km ${roundKm(cursorPoint.x)}` : `${Math.round(cursorPoint.x)} min`} · ${formatY(cursorPoint.y)} ${unit}${cursorBand ? ` · bloco ${cursorBand.shortLabel ?? ''}: ${cursorBand.label}` : ''}`
-          : 'Toque no gráfico para ver o valor em cada ponto'}
-      </Text>
+      {still ? null : (
+        <Text style={{ fontSize: 12, color: cursorPoint ? '#0f172a' : '#94a3b8', minHeight: 16 }}>
+          {cursorPoint
+            ? `${formatX ? formatX(cursorPoint.x) : xLabel === 'km' ? `km ${roundKm(cursorPoint.x)}` : `${Math.round(cursorPoint.x)} min`} · ${formatY(cursorPoint.y)} ${unit}${cursorBand ? ` · bloco ${cursorBand.shortLabel ?? ''}: ${cursorBand.label}` : ''}`
+            : 'Toque no gráfico para ver o valor em cada ponto'}
+        </Text>
+      )}
       <View
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
@@ -334,7 +338,7 @@ export function DetailChart({ title, unit, points, xLabel, formatY, higherIsUp, 
         </Svg>
       </View>
       <Text style={{ fontSize: 11, color: '#94a3b8' }}>
-        {unit}{bands && bands.length ? ' · faixa laranja = ritmo prescrito (números = blocos da lista abaixo; toque para ver o bloco)' : ''}
+        {unit}{bands && bands.length ? (still ? ' · faixa laranja = ritmo prescrito' : ' · faixa laranja = ritmo prescrito (números = blocos da lista abaixo; toque para ver o bloco)') : ''}
         {seriesLabel ? ` · linha azul: ${seriesLabel}` : ''}
         {estimated ? ' · linha tracejada: ritmo estimado pelo GPS (menos preciso)' : ''}
         {secondary ? ` · tracejado: ${secondary.label}` : ''}
@@ -404,20 +408,14 @@ function SplitsTable({ splits, segments }: { splits: ActivityDetailSplit[]; segm
 
 const sectionTitle = { fontSize: 12, fontWeight: '700' as const, color: MUTED };
 
-export function ActivityDetailBody({ detail }: { detail: ActivityDetail }) {
-  const s = detail.summary;
+// Dados do grafico de ritmo com a faixa prescrita. Usado na tela do treino e no cartao de compartilhar (uma so' montagem).
+export function paceChartData(detail: Pick<ActivityDetail, 'chart' | 'chartAxis' | 'prescribedSegments'>) {
   const segments = detail.prescribedSegments ?? [];
   const byDistance = detail.chartAxis === 'distance' && detail.chart.every((p) => p.distanceMeters != null);
   const xOf = (p: ActivityDetailChartPoint) => (byDistance ? (p.distanceMeters as number) / 1000 : p.offsetSec / 60);
-  const xLabel: 'km' | 'min' = byDistance ? 'km' : 'min';
-
-  const pacePoints = detail.chart.map((p) => ({ x: xOf(p), y: p.speedKmh != null && p.speedKmh > 0 ? 3600 / p.speedKmh : null }));
-  const hrPoints = detail.chart.map((p) => ({ x: xOf(p), y: p.heartRateBpm }));
-  const cadPoints = detail.chart.map((p) => ({ x: xOf(p), y: p.cadenceSpm }));
-  const hasData = (pts: Array<{ y: number | null }>) => pts.some((p) => p.y != null);
-
+  const points = detail.chart.map((p) => ({ x: xOf(p), y: p.speedKmh != null && p.speedKmh > 0 ? 3600 / p.speedKmh : null }));
   // Faixas/limites de partes so' no eixo de distancia (km prescritos nao fazem sentido sobre tempo).
-  const paceBands: ChartBand[] | undefined = byDistance
+  const bands: ChartBand[] | undefined = byDistance
     ? segments.map((seg) => ({
         from: seg.startKm,
         to: seg.endKm,
@@ -430,6 +428,16 @@ export function ActivityDetailBody({ detail }: { detail: ActivityDetail }) {
       }))
     : undefined;
   const boundaries = byDistance ? segments.slice(1).map((seg) => seg.startKm) : undefined;
+  return { xOf, xLabel: (byDistance ? 'km' : 'min') as 'km' | 'min', points, bands, boundaries };
+}
+
+export function ActivityDetailBody({ detail }: { detail: ActivityDetail }) {
+  const s = detail.summary;
+  const segments = detail.prescribedSegments ?? [];
+  const { xOf, xLabel, points: pacePoints, bands: paceBands, boundaries } = paceChartData(detail);
+  const hrPoints = detail.chart.map((p) => ({ x: xOf(p), y: p.heartRateBpm }));
+  const cadPoints = detail.chart.map((p) => ({ x: xOf(p), y: p.cadenceSpm }));
+  const hasData = (pts: Array<{ y: number | null }>) => pts.some((p) => p.y != null);
 
   return (
     <>

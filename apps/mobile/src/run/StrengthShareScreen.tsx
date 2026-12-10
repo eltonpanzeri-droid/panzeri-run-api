@@ -26,8 +26,9 @@ type Template = 'body' | 'list' | 'sets' | 'bodyOnly' | 'photo';
 const TEMPLATES: Array<{ id: Template; label: string }> = [{ id: 'body', label: 'CORPO + DADOS' }, { id: 'list', label: 'LISTA DE EXERCÍCIOS' }, { id: 'sets', label: 'SÉRIES EM DESTAQUE' }, { id: 'bodyOnly', label: 'SÓ O CORPO' }, { id: 'photo', label: 'FOTO + NÚMEROS' }];
 
 // kind 'gym' = musculacao (corpo com os musculos do treino); 'runner' = Fortalecimento para corredores (silhueta de um corredor e a lista dos exercicios).
-// activityLogId = treino do relogio ligado a este treino (null quando ainda nao sincronizou). durationMin = tempo do PROGRAMA.
-export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: plannedMin, kind = 'gym', activityLogId, apiUrl, accessToken, onClose }: { title: string; dateLabel: string; exercises: ShareExercise[]; durationMin?: number | null; kind?: 'gym' | 'runner'; activityLogId: string | null; apiUrl: string; accessToken: string; onClose: () => void }) {
+// activityLogId = treino do relogio ligado a este treino (null quando ainda nao sincronizou). durationMin = tempo do PROGRAMA; informedMin = tempo que a aluna informou no registro.
+// Ordem do tempo no cartao (10/12/2026, Elton): relogio; sem ele, o informado; o programado so' quando nenhum dos dois existe.
+export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: plannedMin, informedMin, kind = 'gym', activityLogId, apiUrl, accessToken, onClose }: { title: string; dateLabel: string; exercises: ShareExercise[]; durationMin?: number | null; informedMin?: number | null; kind?: 'gym' | 'runner'; activityLogId: string | null; apiUrl: string; accessToken: string; onClose: () => void }) {
   const [variant, setVariant] = useState<Variant>('dark');
   const [template, setTemplate] = useState<Template>('body');
   const [canShare, setCanShare] = useState(false);
@@ -43,7 +44,6 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
   // Dados do relogio (duracao, calorias, FC) e a fonte que o cartao precisa creditar. Enquanto carrega, o botao Compartilhar espera: evita publicar o programado achando que e' o feito.
   const [watch, setWatch] = useState<{ numbers: WatchNumbers; source: string | null } | null>(null);
   const [watchState, setWatchState] = useState<'loading' | 'ready' | 'failed' | 'none'>(activityLogId ? 'loading' : 'none');
-  const [usePlanned, setUsePlanned] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!activityLogId) return undefined;
@@ -64,9 +64,10 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
     })();
     return () => { alive = false; };
   }, [accessToken, activityLogId, apiUrl, attempt]);
-  const device = !usePlanned && watch ? watch.numbers : null;
-  const durationMin = device ? device.durationMin : plannedMin;
-  const durationLabel = device ? 'DURAÇÃO' : 'PROGRAMADO';
+  const device = watch ? watch.numbers : null;
+  const doneMin = device?.durationMin ?? (informedMin ? Math.round(informedMin) : null);
+  const durationMin = doneMin ?? plannedMin;
+  const durationLabel = doneMin ? 'DURAÇÃO' : 'PROGRAMADO';
   const effort = bodyEffortStats(device);
   const heart = heartRateSummary(device);
   const source = device ? watch?.source ?? null : null;
@@ -93,7 +94,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
     } catch { setMessage('Não consegui gerar a imagem agora. Tente de novo.'); } finally { setBusy(false); }
   };
 
-  const webCard = useWebCardFile(cardRef, !(watchState === 'loading' && template !== 'bodyOnly') && !(template === 'photo' && !photoUri), [template, variant, usePlanned, photoUri, watch]);
+  const webCard = useWebCardFile(cardRef, !(watchState === 'loading' && template !== 'bodyOnly') && !(template === 'photo' && !photoUri), [template, variant, photoUri, watch]);
   const clear = variant === 'clear';
   const shadow = clear ? styles.onClearShadow : undefined;
   const waiting = watchState === 'loading' && template !== 'bodyOnly';
@@ -103,17 +104,11 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
         <Pressable style={[styles.chip, variant === 'dark' && styles.chipOn]} onPress={() => setVariant('dark')}><Text style={[styles.chipText, variant === 'dark' && styles.chipTextOn]}>COM FUNDO</Text></Pressable>
         <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, alignSelf: 'stretch' }} contentContainerStyle={{ gap: 10, paddingHorizontal: 2 }}>
+      <View style={[styles.row, { flexWrap: 'wrap', gap: 8, alignSelf: 'stretch' }]}>
         {TEMPLATES.map((item) => (
           <Pressable key={item.id} style={[styles.chip, template === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, template === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
         ))}
-      </ScrollView>
-      {watch && template !== 'bodyOnly' ? (
-        <View style={styles.row}>
-          <Pressable style={[styles.chip, !usePlanned && styles.chipOn]} onPress={() => setUsePlanned(false)}><Text style={[styles.chipText, !usePlanned && styles.chipTextOn]}>DADOS DO RELÓGIO</Text></Pressable>
-          <Pressable style={[styles.chip, usePlanned && styles.chipOn]} onPress={() => setUsePlanned(true)}><Text style={[styles.chipText, usePlanned && styles.chipTextOn]}>PROGRAMADO</Text></Pressable>
-        </View>
-      ) : null}
+      </View>
       <View style={clear ? styles.checker : undefined}>
         {template === 'photo' ? (
           <ShareFrame
@@ -122,7 +117,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
             label={kind === 'runner' ? 'Fortalecimento' : 'Musculação'}
             labelIcon={kind === 'runner' ? 'fitness-outline' : 'barbell-outline'}
             stats={[
-              { icon: 'stopwatch-outline', value: durationMin ? String(durationMin) : '--', unit: durationMin ? 'min' : undefined, caption: device ? 'Tempo' : 'Tempo programado' },
+              { icon: 'stopwatch-outline', value: durationMin ? String(durationMin) : '--', unit: durationMin ? 'min' : undefined, caption: doneMin ? 'Tempo' : 'Tempo programado' },
               // Com relogio: calorias e FC no lugar de exercicios/series (a moldura so' comporta tres linhas). Sem eles, ficam exercicios e series.
               ...(device && (device.caloriesKcal != null || heart)
                 ? [
@@ -175,7 +170,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
             <View><Text style={[styles.statValue, shadow]}>{data.totalSets > 0 ? data.totalSets : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>SÉRIES</Text></View>
             <View><Text style={[styles.statValue, shadow]}>{durationMin ? `${durationMin} min` : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>{durationLabel}</Text></View>
           </View> : null}
-          {template === 'list' && device && durationMin ? (
+          {template === 'list' && doneMin ? (
             <Text style={[styles.groups, shadow]}>DURAÇÃO {durationMin} MIN</Text>
           ) : null}
           {template !== 'bodyOnly' && effort.length > 0 ? (

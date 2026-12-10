@@ -5032,3 +5032,9 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - Novos: `respiratory_rate` (Nightly Recharge, grupo HRV; unidade não documentada pela Polar, tratada como resp/min), `vo2_max` e `resting_heart_rate_profile` (GET /v3/users/physical-info, grupo FC). São valores de PERFIL, datados pela última alteração.
 - NÃO validado com resposta real da Polar. Não conferido se o painel do treinador exibe os dados novos. O texto do Atlas (Polar) não foi alterado (alterá-lo exigiria reautorizar o Atlas).
 - Rollback: reverter o commit (os registros novos ficam no banco e saem com a retirada do grupo).
+
+### 10/12/2026 — Cartões de compartilhar, tempo na força e texto do 3 km (pedido de Elton)
+
+- Dois cartões novos (gráfico do ritmo com a faixa prescrita; relatório do treino), seletor de modelos sem rolagem lateral, tempo da força na ordem relógio → informado → programado, texto do 3 km trocado.
+- Mobile: exige build 1.0.8 (PWA no Deploy do web). Servidor: só o texto do 3 km. NÃO visto em aparelho.
+- Semana 16–22/11 do Elton (31 km num dia): o treino de sábado foi feito na sexta; ele mesmo move pelo "Arrastar/Reagendar" no PWA (o 1.0.7 nativo não tem). Nenhum dado alterado no banco.
