@@ -145,6 +145,15 @@ describe('7 a 9. ajustes da referência pela IA', () => {
     expect((await ref.proposeAdjustment(A, GOOD({ indicadores: [{ chave: 'l2_speed_kmh', novoValor: 14.1 }], evidencias: evidence(['2026-10-21', '2026-10-22', '2026-11-02']) }), next)).accepted).toBe(true);
   });
 
+  it('observação em dia sem corrida realizada não conta como evidência', async () => {
+    const { db, t } = fakeDb({ [A]: { birthDate: new Date('1985-05-10'), sex: 'masculino' } });
+    await new PhysiologyService(db).saveThreeKm(A, { totalSeconds: 780, environment: 'pista', performedAt: '2026-10-01' });
+    t.runDays = ['2026-10-12'];
+    const out = await new OperationalReferenceService(db).proposeAdjustment(A, GOOD(), NOW);
+    expect(out.accepted).toBe(false);
+    expect(out.reasons.join(' ')).toContain('evidencia insuficiente');
+  });
+
   it('ajuste do treinador (Gerente Técnico) dispensa a evidência, mas continua validando estrutura e justificativa, e fica identificado', async () => {
     const { ref, t } = await withTest();
     const ok = await ref.proposeAdjustment(A, { indicadores: [{ chave: 'l1_speed_kmh', novoValor: 11.5 }], evidencias: [], justificativa: 'Treinador observou evolucao nos longoes recentes.', proposedBy: 'technical_manager', coachInitiated: true }, NOW);

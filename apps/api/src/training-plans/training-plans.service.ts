@@ -3,6 +3,9 @@ import { BadRequestException, HttpException, Injectable, InternalServerErrorExce
 import { requestZeppWorkoutSync } from '../zepp/zepp-workout-trigger';
 import { sanitizeStructuredExtra } from './structured-extra';
 import { estimateStrengthMinutes } from './strength-entry';
+import { isRunModality } from '../activity-execution/canonical-modality';
+import { TEST_MARKER, TEST_SESSION_NOTES, TEST_SESSION_TITLE, toThreeKmTest } from './physical-test';
+import { hasMainRaceInWeek, lastTestDate, testIsStale } from './test-offer';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseStrengthSplitRecord, strengthSplitForPrompt } from '../common/strength-split';
@@ -783,7 +786,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
   // corpo gigante da funcao.
   async generateWeek(
     userId: string,
-    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null },
+    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null; includeTest?: boolean },
   ) {
     await this.acquireGenerationLock(userId);
     const startedAt = Date.now();
@@ -845,7 +848,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
 
   private async generateWeekLocked(
     userId: string,
-    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null },
+    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null; includeTest?: boolean },
   ) {
     // Rastreabilidade obrigatoria: antes de qualquer leitura, condensacao ou chamada de IA desta geracao.
     this.requireTrace();
@@ -861,7 +864,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     // sem acesso pago podia gerar/substituir o plano ativo indefinidamente via chamada direta a
     // API. generateFirstWeekIfNeeded ja faz essa mesma checagem antes de chamar generateWeek, entao
     // repetir aqui e' seguro (idempotente) pra esse caminho.
-    const accessUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { subscriptionStatus: true } });
+    const accessUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { subscriptionStatus: true, testRequestedAt: true } });
     if (!accessUser || !hasSubscriptionAccess(accessUser.subscriptionStatus)) {
       throw new BadRequestException('Este aluno nao tem acesso pago ativo no momento — nao e possivel gerar treino.');
     }
@@ -1186,7 +1189,10 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     const strengthSplitPreference = await this.prisma.weeklyRoutineState.findUnique({ where: { userId }, select: { strengthSplit: true } })
       .then((state) => strengthSplitForPrompt(parseStrengthSplitRecord(state?.strengthSplit), routineAtStart.revision, availability.filter((day) => day.modalities.includes('forca')).map((day) => day.weekday)))
       .catch((error) => { this.logger.warn(`Preferencia de divisao da musculacao indisponivel para ${userId}: ${describeError(error)}`); return null; });
+    // 10/12/2026: teste de 3 km pedido pelo aluno (nesta geracao ou pela tela de testes). Nunca em semana de prova principal.
+    const includeTest = Boolean(options?.includeTest || accessUser.testRequestedAt) && !(await hasMainRaceInWeek(this.prisma, userId, weekStart));
     const methodologyInput: MethodologyInput = {
+      includeThreeKmTest: includeTest,
       goal: user.preferences?.mainGoal ?? 'Evoluir com consistencia',
       physiologicalReference,
       experience: user.preferences?.experienceLevel ?? '',
@@ -1394,6 +1400,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       runDecisionsByWeekday.set(decision.weekday, list);
     }
 
+    const runDrafts: Array<{ draft: { title: string; notes: unknown; structure: Prisma.InputJsonObject; durationMin: number | null; distanceKm: number | null; paceMinSec: string | null; scheduledDate: Date }; marked: boolean }> = [];
     const sessions = availableDays.slice(0, 7).flatMap((day) => {
       const scheduledDate = addDays(weekStart, weekdayOffsetFromMonday(day.weekday));
       const modalities = day.modalities.length ? day.modalities : ['corrida'];
@@ -1482,6 +1489,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
         };
         const declared = strengthDecision ? strengthDecision.declared : runDecision?.declared;
         if (declared) declaredByDraft.set(draft, declared);
+        if (!strengthDecision && runDecision) runDrafts.push({ draft, marked: Boolean(runDecision.title?.includes(TEST_MARKER)) });
         return [draft];
       });
     });
@@ -1552,6 +1560,17 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       });
     });
     sessions.push(...extraRunSessions);
+
+    // 10/12/2026: o teste de 3 km aceito pelo aluno ocupa o lugar de UMA corrida futura (a que a IA marcou; sem marca, a primeira que ainda vai acontecer).
+    if (includeTest) {
+      const startFrom = todayInSaoPaulo().getTime() + (options?.allowToday ? 0 : 1);
+      const future = runDrafts.filter((item) => item.draft.scheduledDate.getTime() >= startFrom);
+      const chosen = future.find((item) => item.marked) ?? future[0];
+      if (chosen) {
+        const test = toThreeKmTest(chosen.draft.structure as unknown as Parameters<typeof toThreeKmTest>[0]);
+        Object.assign(chosen.draft, { structure: test as unknown as Prisma.InputJsonObject, title: TEST_SESSION_TITLE, notes: TEST_SESSION_NOTES, durationMin: test.durationMin, distanceKm: test.distanceKm, paceMinSec: null, routineMismatchNote: null });
+      }
+    }
 
     // Correcao definitiva do ciclo de vida da prescricao (25/09/2026, fechamento do Passo 2) —
     // "hoje ja executado" protege aquela MODALIDADE especifica mesmo com allowToday=true (regra
@@ -1635,6 +1654,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
           data: { status: 'archived' },
         });
       }
+      if (includeTest && sessionsToCreate.some((item) => (item.structure as { physicalTest?: string } | undefined)?.physicalTest)) await tx.user.update({ where: { id: userId }, data: { testRequestedAt: null } });
       const createdPlan = await tx.trainingPlan.create({
         data: {
           userId,
@@ -1947,11 +1967,11 @@ export class TrainingPlansService implements OnApplicationBootstrap {
   // nenhuma execucao (ver routineAlignment). Nesse caso a aluna pode refazer o programa sozinha com a rotina nova; em qualquer outro caso o programa existente fica como esta' ('ja_gerado' /
   // 'nao_pode_refazer'). Conta como uma das tentativas da semana e respeita todas as travas (reavaliacao, tentativas, intervalo). O check-in semanal nao e' pedido de novo: ja' foi feito
   // para gerar este mesmo programa.
-  async generateCurrentWeekOnDemand(userId: string, includeToday?: boolean, useNewRoutine?: boolean): Promise<{ generated: boolean; reason: string }> {
+  async generateCurrentWeekOnDemand(userId: string, includeToday?: boolean, useNewRoutine?: boolean, includeTest?: boolean): Promise<{ generated: boolean; reason: string; testIncluded?: boolean }> {
     const inFlight = this.currentWeekGenerationInFlight.get(userId);
     if (inFlight) return inFlight;
 
-    const promise = this.doGenerateCurrentWeekOnDemand(userId, includeToday, useNewRoutine === true).finally(() => {
+    const promise = this.doGenerateCurrentWeekOnDemand(userId, includeToday, useNewRoutine === true, includeTest === true).finally(() => {
       this.currentWeekGenerationInFlight.delete(userId);
     });
     this.currentWeekGenerationInFlight.set(userId, promise);
@@ -1985,7 +2005,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     return { status: 'pode_refazer', stale: true, canRegenerate: true, weekStart };
   }
 
-  private async doGenerateCurrentWeekOnDemand(userId: string, includeToday?: boolean, useNewRoutine = false): Promise<{ generated: boolean; reason: string }> {
+  private async doGenerateCurrentWeekOnDemand(userId: string, includeToday?: boolean, useNewRoutine = false, includeTest = false): Promise<{ generated: boolean; reason: string; testIncluded?: boolean }> {
     const [anyPlanEver, user, routine] = await Promise.all([
       this.prisma.trainingPlan.findFirst({ where: { userId }, select: { id: true } }),
       this.prisma.user.findUnique({
@@ -2083,7 +2103,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       ? addDays(todayInSaoPaulo(), 1).toISOString().slice(0, 10)
       : null;
     try {
-      await this.generateWeek(userId, { allowToday, generateFrom });
+      await this.generateWeek(userId, { allowToday, generateFrom, ...(includeTest ? { includeTest: true } : {}) });
     } catch (error) {
       // generateWeek() ja alerta o treinador por Telegram a CADA falha individual (ver o throw la
       // dentro) — aqui so cuidamos do alerta ADICIONAL "esgotou as tentativas", um sinal diferente
@@ -2106,7 +2126,41 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       )
       .catch(() => undefined);
 
-    return { generated: true, reason: 'ok' };
+    if (!includeTest) return { generated: true, reason: 'ok' };
+    const testSession = await this.prisma.trainingSession.findFirst({
+      where: { userId, plan: { status: 'active', startDate: targetWeekStart }, structure: { path: ['physicalTest'], equals: '3km' } },
+      select: { id: true },
+    });
+    return { generated: true, reason: 'ok', testIncluded: Boolean(testSession) };
+  }
+
+  // 10/12/2026: o app pergunta antes de gerar se o aluno quer o teste de 3 km na semana. So' leitura.
+  async testOffer(userId: string): Promise<{ ask: boolean; reason: 'sem_teste' | 'vencido' | null; lastTestDate: string | null }> {
+    const routine = await readRoutineState(this.prisma, userId);
+    const last = await lastTestDate(this.prisma, userId);
+    const none = { ask: false, reason: null, lastTestDate: last ? last.toISOString().slice(0, 10) : null };
+    if (!testIsStale(last, new Date()) || !routine.configured || !routine.activeDays.some((day) => day.modalities.some(isRunModality))) return none;
+    const initial = startOfWeek(new Date());
+    const weekStart = anyAvailableDayIsFuture(routine.activeDays, initial, todayInSaoPaulo()) ? initial : addDays(initial, 7);
+    if (await hasMainRaceInWeek(this.prisma, userId, weekStart)) return none;
+    return { ...none, ask: true, reason: last ? 'vencido' : 'sem_teste' };
+  }
+
+  // 10/12/2026: o aluno cancela o teste (dor, indisposicao). So' um treino de teste ainda sem registro e sem atividade vinculada.
+  async cancelTestSession(userId: string, sessionId: string) {
+    const session = await this.prisma.trainingSession.findFirst({
+      where: { id: sessionId, userId },
+      select: { id: true, structure: true, completion: { select: { id: true } }, executionLinks: { where: { status: 'active' }, select: { id: true } } },
+    });
+    if (!session || !(session.structure as { physicalTest?: string } | null)?.physicalTest) throw new NotFoundException('Teste nao encontrado.');
+    if (session.completion || session.executionLinks.length) throw new BadRequestException('Este teste ja foi registrado e nao pode ser cancelado.');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.workoutDelivery.deleteMany({ where: { trainingSessionId: sessionId } });
+      await tx.sessionExecutionLink.deleteMany({ where: { trainingSessionId: sessionId } }); // so ha vinculos desfeitos aqui (ativo bloqueia acima)
+      await tx.trainingSession.delete({ where: { id: sessionId } });
+    });
+    requestZeppWorkoutSync(userId, 'session_removed');
+    return { cancelled: true };
   }
 
   // Chamado pelo botao "Liberar mais uma tentativa" no painel (pedido explicito do treinador

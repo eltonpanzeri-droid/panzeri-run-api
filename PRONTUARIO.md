@@ -5046,3 +5046,13 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 - **Tempo estimado:** contagem (2 s por repetição, o dobro se "cada lado", pausas, 60 s entre exercícios); se não der para contar, não mostra.
 - **"Fiz como proposto":** é a opção que já existia ("Segui o treino como estava planejado"). Sem tempo informado e sem relógio, o servidor grava o estimado como tempo do treino de força.
 - Rollback: reverter o commit (programas já gerados continuam válidos).
+
+### 10/12/2026 — Teste de 3 km na semana e referência principal das zonas (desenho de Elton, "pode implementar")
+
+**Decisões de Elton:** pergunta antes de gerar ("Sim / Não / Saiba mais") quando não há teste ou o MAIS RECENTE (data do teste) passou de 6 meses; "sim" sempre inclui o teste, no lugar de uma corrida (aviso de dor no cartão, não decidido pela IA); sem pergunta em semana de prova principal nem sem dia de corrida; a partir do 2º teste perguntar se vira a referência principal (contar 6 meses pelo mais recente); pedido de novo teste antes do prazo; **descartado:** usar o melhor 3 km das corridas.
+- Servidor: migração `20261210150000_physical_test_main_reference` (`User.mainAssessmentId`, `User.testRequestedAt`). Escolha do aluno vale mais que a regra dos 60 dias até registrar outro teste; ajuste feito pelos treinos em outra avaliação não passa para a escolhida. Lembrete de reavaliação: 4 -> 6 meses.
+- Geração: campo `testeDe3kmNestaSemana` só no pedido do usuário (instruções fixas e FORMATO da resposta inalterados); a IA marca o dia com title `TESTE_3KM`; o servidor monta o cartão e tira a meta de ritmo dos 3 km. Sem marca, usa a primeira corrida futura.
+- **Ajuste de referência pela IA:** observação só conta se houver corrida realizada naquele dia (antes não era conferido).
+- Respostas ao "usar como principal?" não dadas (fechou a tela): vale a regra automática.
+- NÃO testado: chamada real à IA, aparelho, envio do teste ao relógio. Texto do "Saiba mais" e do aviso de saúde: passar pela revisão jurídica.
+- Rollback: reverter o commit (as duas colunas novas podem ficar).

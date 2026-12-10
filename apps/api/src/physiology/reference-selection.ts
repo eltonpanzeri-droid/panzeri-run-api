@@ -27,12 +27,15 @@ export function compareAssessments(a: SelectableAssessment, b: SelectableAssessm
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-export interface ReferenceChoice<T extends SelectableAssessment> { reference: T; latest: T; reason: 'unica' | 'mais_recente' | 'ergoespirometria_ate_60_dias' | 'mais_recente_ergoespirometria_antiga'; gapDays: number | null }
+export interface ReferenceChoice<T extends SelectableAssessment> { reference: T; latest: T; reason: 'escolha_do_aluno' | 'unica' | 'mais_recente' | 'ergoespirometria_ate_60_dias' | 'mais_recente_ergoespirometria_antiga'; gapDays: number | null }
 
-export function selectReference<T extends SelectableAssessment>(assessments: T[]): ReferenceChoice<T> | null {
+export function selectReference<T extends SelectableAssessment>(assessments: T[], chosenId?: string | null): ReferenceChoice<T> | null {
   if (assessments.length === 0) return null;
   const sorted = [...assessments].sort(compareAssessments);
   const latest = sorted[0];
+  // 10/12/2026: a escolha do aluno vale mais que a regra automatica.
+  const chosen = chosenId ? sorted.find((a) => a.id === chosenId) : undefined;
+  if (chosen) return { reference: chosen, latest, reason: 'escolha_do_aluno', gapDays: null };
   if (assessments.length === 1) return { reference: latest, latest, reason: 'unica', gapDays: null };
   const ergo = sorted.find((a) => a.method === 'ergospirometry');
   if (!ergo) return { reference: latest, latest, reason: 'mais_recente', gapDays: null };
@@ -62,12 +65,12 @@ export function composeIndicators<T extends SelectableAssessment>(
   return [...out.values()];
 }
 
-// Lembrete de reavaliação: 4 meses de calendário depois da avaliação aeróbia mais recente (data real do teste).
+// Lembrete de reavaliação: 6 meses de calendário (10/12/2026; antes 4) depois da avaliação aeróbia mais recente (data real do teste).
 export function nextReassessmentDue(assessments: SelectableAssessment[]): Date | null {
   if (assessments.length === 0) return null;
   const latest = [...assessments].sort(compareAssessments)[0].performedAt;
-  const due = new Date(Date.UTC(latest.getUTCFullYear(), latest.getUTCMonth() + 4, latest.getUTCDate()));
-  // 31/out + 4 meses não existe em fevereiro/junho: o JS rola para o mês seguinte; volta para o último dia do mês certo
+  const due = new Date(Date.UTC(latest.getUTCFullYear(), latest.getUTCMonth() + 6, latest.getUTCDate()));
+  // 31/ago + 6 meses não existe em fevereiro: o JS rola para o mês seguinte; volta para o último dia do mês certo
   if (due.getUTCDate() !== latest.getUTCDate()) due.setUTCDate(0);
   return due;
 }

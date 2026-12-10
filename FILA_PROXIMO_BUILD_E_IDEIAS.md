@@ -52,6 +52,11 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Roda: rola dentro da tela no Android, não volta sozinha, resposta aparece na hora e grava no "Continuar"; dá para digitar o número.
 - Musculação: séries, repetições e pausa por exercício (Deploy da API); tempo estimado do treino montado; "Segui o treino como planejado" sem tempo e sem relógio grava o estimado.
 
+**Testes físicos: pergunta na semana e referência principal (10/12, "pode implementar" — prontos no código, nada visto em aparelho)**
+- Pergunta antes de gerar a semana (sem teste ou teste mais recente com mais de 6 meses); "Saiba mais"; cartão próprio do teste com cancelar e registrar resultado.
+- Testes físicos: "Quero fazer um novo teste", "usar como referência principal?" com zonas lado a lado, "Trocar", zonas em primeiro lugar.
+- A pergunta e as telas exigem build nos apps instalados (PWA no Deploy do web). Servidor: Deploy da API (tem migração).
+
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 - Imagens dos exercícios: NÃO colocar até Elton corrigir.
 - Relevo 3D de verdade no replay (montanhas em qualquer lugar): exige trocar o mapa (ex.: Mapbox, já usado no Panz Fit), com custo possível, dependência nativa e o percurso enviado a mais um serviço. DECISÃO de Elton pendente.

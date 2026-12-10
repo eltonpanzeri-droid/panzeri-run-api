@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ageOn, estimateFromPerformance, formatPaceSeconds, kmhToPaceSeconds, MODEL_VERSION, normalizeSex } from './physiology-models';
 import { LATEST_TEST_ORDER } from '../fitness-tests/performance-calculations';
+import { isRunModality } from '../activity-execution/canonical-modality';
 import { buildAgentView, effectiveReference, validateAdjustment, type AdjustmentProposal, type AgentReferenceView, type ReferencePayload, type ReferenceRow } from './operational-reference';
 
 // Camada 3 (referência operacional) vista pelos agentes de IA (Testes físicos, Lote 4, 30/10/2026).
@@ -28,6 +29,22 @@ export class OperationalReferenceService {
     const rows = await this.rows(userId);
     const { current } = effectiveReference(rows);
     return { latest: current?.version ?? null, fromTests: rows.find((r) => r.source === 'tests')?.version ?? null, source: current?.source ?? null };
+  }
+
+  private async withRealRuns(userId: string, evidencias: AdjustmentProposal['evidencias']): Promise<AdjustmentProposal['evidencias']> {
+    const sessions = await this.prisma.trainingSession.findMany({
+      where: { userId, OR: [{ completion: { status: { in: ['done', 'adjusted'] } } }, { executionLinks: { some: { status: 'active' } } }] },
+      select: { modality: true, scheduledDate: true, completion: { select: { completedAt: true } }, executionLinks: { where: { status: 'active' }, select: { activityLog: { select: { startedAt: true } } } } },
+    });
+    const days = new Set<string>();
+    const local = (date: Date) => dateKey(new Date(date.getTime() - 3 * 3_600_000));
+    for (const s of sessions) {
+      if (!isRunModality(s.modality)) continue;
+      days.add(dateKey(s.scheduledDate));
+      if (s.completion?.completedAt) days.add(local(s.completion.completedAt));
+      for (const link of s.executionLinks ?? []) days.add(local(link.activityLog.startedAt));
+    }
+    return evidencias.filter((e) => days.has(e?.data));
   }
 
   async getAgentView(userId: string, now: Date = new Date()): Promise<AgentReferenceView | null> {
@@ -77,11 +94,13 @@ export class OperationalReferenceService {
       const { current: latest, adjustments } = effectiveReference(rows);
       if (!latest) return { accepted: false, reasons: ['aluno sem referencia operacional (nenhuma avaliacao registrada)'] };
       const lastAi = adjustments.find((r) => r.source === 'ai_adjustment');
-      const outcome = validateAdjustment(latest.payload, proposal, lastAi?.createdAt ?? null, now);
+      // 10/12/2026: so' conta observacao de um dia em que existe treino de corrida realizado.
+      const checked = proposal.coachInitiated ? proposal : { ...proposal, evidencias: await this.withRealRuns(userId, proposal.evidencias ?? []) };
+      const outcome = validateAdjustment(latest.payload, checked, lastAi?.createdAt ?? null, now);
       if (!outcome.ok) return { accepted: false, reasons: outcome.reasons };
       const payload: ReferencePayload = {
         ...latest.payload, indicators: outcome.merged!, zones: outcome.zones ?? latest.payload.zones,
-        adjustment: { proposedBy: proposal.proposedBy, evidencias: proposal.evidencias ?? [], justificativa: proposal.justificativa.trim(), changes: outcome.changes!, basedOnVersion: latest.version },
+        adjustment: { proposedBy: proposal.proposedBy, evidencias: checked.evidencias ?? [], justificativa: proposal.justificativa.trim(), changes: outcome.changes!, basedOnVersion: latest.version },
       };
       try {
         const created = await this.prisma.operationalReference.create({

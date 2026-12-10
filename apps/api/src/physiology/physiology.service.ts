@@ -127,6 +127,8 @@ export class PhysiologyService {
     const assessment = existing
       ? await tx.physiologicalAssessment.update({ where: { id: existing.id }, data })
       : await tx.physiologicalAssessment.create({ data: { ...data, userId: a.userId, fitnessTestId: a.fitnessTestId, ...(a.createdAt ? { createdAt: a.createdAt } : {}) } });
+    // Teste NOVO (nao edicao nem recalculo): a escolha anterior do aluno deixa de valer e o pedido de teste foi atendido.
+    if (!existing && !a.createdAt) await tx.user.update({ where: { id: a.userId }, data: { mainAssessmentId: null, testRequestedAt: null } });
     await tx.physiologicalIndicator.deleteMany({ where: { assessmentId: assessment.id } });
     if (a.indicators.length > 0) {
       await tx.physiologicalIndicator.createMany({
@@ -159,7 +161,8 @@ export class PhysiologyService {
 
   private async buildProfile(db: Pick<PrismaService, 'physiologicalAssessment' | 'user'> | Tx, userId: string) {
     const rows = await db.physiologicalAssessment.findMany({ where: { userId, domain: 'aerobic' }, include: { indicators: true } });
-    const choice = selectReference(rows);
+    const chosen = await db.user.findUnique({ where: { id: userId }, select: { mainAssessmentId: true } });
+    const choice = selectReference(rows, chosen?.mainAssessmentId);
     if (!choice) return null;
     const byAssessment = new Map(rows.map((r) => [r.id, r.indicators.map((i) => ({ key: i.key, value: i.value, origin: i.origin }))]));
     const merged = composeIndicators(choice, rows, byAssessment);
@@ -179,6 +182,7 @@ export class PhysiologyService {
     const ref = choice.reference;
     const referenceLabel = `${ref.methodLabel ?? METHOD_LABELS[ref.method] ?? ref.method} | ${brDate(ref.performedAt)}`;
     const reasonText = {
+      escolha_do_aluno: 'escolhida pelo aluno como referência principal.',
       unica: 'única avaliação registrada.', mais_recente: 'avaliação mais recente.',
       ergoespirometria_ate_60_dias: 'ergoespirometria feita até 60 dias antes da avaliação mais recente.',
       mais_recente_ergoespirometria_antiga: 'avaliação mais recente (a ergoespirometria tem mais de 60 dias de diferença).',
@@ -195,11 +199,29 @@ export class PhysiologyService {
     return { profile, signature, referenceLabel, reasonText };
   }
 
+  // 10/12/2026: o aluno escolhe qual avaliacao e' a principal das zonas (so' as proprias).
+  async setMainReference(userId: string, assessmentId: string) {
+    const found = await this.prisma.physiologicalAssessment.findFirst({ where: { id: assessmentId, userId, domain: 'aerobic' }, select: { id: true } });
+    if (!found) throw new NotFoundException('Avaliação não encontrada.');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { mainAssessmentId: assessmentId } });
+      await this.refreshReference(tx, userId);
+    });
+    return this.profile(userId);
+  }
+
+  async requestThreeKmTest(userId: string, requested: boolean) {
+    await this.prisma.user.update({ where: { id: userId }, data: { testRequestedAt: requested ? new Date() : null } });
+    return { requested };
+  }
+
   async profile(userId: string) {
     const built = await this.buildProfile(this.prisma, userId);
     const assessments = await this.prisma.physiologicalAssessment.findMany({ where: { userId }, orderBy: [{ performedAt: 'desc' }, { createdAt: 'desc' }], select: { id: true, method: true, methodLabel: true, performedAt: true, source: true, rawResults: true, createdAt: true } });
     const operational = (await this.effective(userId))?.row ?? null;
+    const choices = await this.prisma.user.findUnique({ where: { id: userId }, select: { testRequestedAt: true } });
     return {
+      testRequested: Boolean(choices?.testRequestedAt),
       ...(built?.profile ?? { reference: null, indicators: [], zones: null, limitations: [], modelVersion: MODEL_VERSION, nextReassessmentDueAt: null }),
       assessments: assessments.map((a) => ({ id: a.id, method: a.method, methodLabel: a.methodLabel ?? METHOD_LABELS[a.method] ?? a.method, performedAt: dateKey(a.performedAt), source: a.source, rawResults: a.rawResults, createdAt: a.createdAt })),
       operationalReference: operational ? { version: operational.version, source: operational.source, justification: operational.justification, createdAt: operational.createdAt, payload: withCurrentZones(operational.payload) } : null,
@@ -239,13 +261,13 @@ export class PhysiologyService {
   // Tabelas de referência (08/12/2026): uma por teste e uma por ajuste de referência (treinos ou treinador), da mais nova para a mais antiga.
   async tables(userId: string) {
     const [user, assessments, adjustments, latest] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: userId }, select: { heightCm: true } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { heightCm: true, mainAssessmentId: true } }),
       this.prisma.physiologicalAssessment.findMany({ where: { userId, domain: 'aerobic' }, include: { indicators: true }, orderBy: [{ performedAt: 'desc' }, { createdAt: 'desc' }] }),
       this.prisma.operationalReference.findMany({ where: { userId, source: { in: ['ai_adjustment', 'coach_adjustment'] } }, orderBy: { version: 'desc' } }),
       this.effective(userId),
     ]);
     const adjusted = latest && latest.row.source !== 'tests' ? latest.row.id : null;
-    const referenceId = adjusted ? null : selectReference(assessments)?.reference.id ?? null;
+    const referenceId = adjusted ? null : selectReference(assessments, user?.mainAssessmentId)?.reference.id ?? null;
     const fromTests: ReferenceTable[] = assessments.map((a) => ({
       id: a.id, kind: 'teste', method: a.method, title: a.methodLabel ?? METHOD_LABELS[a.method] ?? a.method, date: dateKey(a.performedAt), current: a.id === referenceId,
       weightKg: a.weightKg ?? null, note: a.method === 'three_km' ? THREE_KM_PRECISION_NOTE : null, justification: null,

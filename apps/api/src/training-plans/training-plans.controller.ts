@@ -32,8 +32,18 @@ export class TrainingPlansController {
   // (aluno escolheu "Nao, a partir de amanha" no dialogo do app — ver generateCurrentWeekNow).
   // useNewRoutine=true (01/11/2026, botao "Gerar de novo com a minha rotina nova"): so' refaz o programa se a rotina mudou depois da geracao E nada foi executado (ver routineAlignment).
   @Post('generate-current-week')
-  generateCurrentWeek(@CurrentUser() user: CurrentUserPayload, @Body() dto: { includeToday?: boolean; useNewRoutine?: boolean }) {
-    return this.trainingPlansService.generateCurrentWeekOnDemand(user.sub, dto?.includeToday, dto?.useNewRoutine === true);
+  generateCurrentWeek(@CurrentUser() user: CurrentUserPayload, @Body() dto: { includeToday?: boolean; useNewRoutine?: boolean; includeTest?: boolean }) {
+    return this.trainingPlansService.generateCurrentWeekOnDemand(user.sub, dto?.includeToday, dto?.useNewRoutine === true, dto?.includeTest === true);
+  }
+
+  @Get('test-offer')
+  testOffer(@CurrentUser() user: CurrentUserPayload) {
+    return this.trainingPlansService.testOffer(user.sub);
+  }
+
+  @Post('sessions/:sessionId/cancel-test')
+  cancelTest(@CurrentUser() user: CurrentUserPayload, @Param('sessionId') sessionId: string) {
+    return this.trainingPlansService.cancelTestSession(user.sub, sessionId);
   }
 
   // Leitura pura: o programa desta semana-alvo bate com a rotina atual? A aluna pode refaze-lo? O app usa para mostrar (ou nao) o botao "Gerar de novo com a minha rotina nova".

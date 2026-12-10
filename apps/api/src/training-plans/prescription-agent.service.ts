@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Anthropic from '@anthropic-ai/sdk';
 import { parseStrengthEntry } from './strength-entry';
+import { TEST_PROMPT_INSTRUCTION } from './physical-test';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { AgentReferenceView } from '../physiology/operational-reference';
 import { z } from 'zod';
@@ -1145,6 +1146,8 @@ export class PrescriptionAgentService {
         },
         // Referencia fisiologica operacional atual (Testes fisicos, Lote 4): dado rotulado, nunca limite. null = aluno sem avaliacao.
         referenciaFisiologicaOperacional: input.physiologicalReference ?? null,
+        // 10/12/2026: so' existe quando o aluno aceitou o teste (nao altera o texto das instrucoes fixas).
+        ...(input.includeThreeKmTest ? { testeDe3kmNestaSemana: TEST_PROMPT_INSTRUCTION } : {}),
         respostasEntrevista: input.answers,
         avisoSobreRespostasEntrevista: 'Estas respostas vem da entrevista inicial, que pode ter sido feita ha muito tempo. Se reavaliacaoMaisRecente estiver preenchida abaixo, ela reflete a situacao mais atual do aluno e deve ter prioridade sempre que contradizer a entrevista inicial (ex: quilometragem semanal, sensacao nos treinos, objetivo, dor nova, peso).',
         reavaliacaoMaisRecente: input.recentReassessment ? {

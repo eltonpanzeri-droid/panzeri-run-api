@@ -229,7 +229,7 @@ export class NotificationTriggersService {
     });
   }
 
-  // Testes fisicos (30/10/2026): lembrete de reavaliacao 4 meses depois da avaliacao aerobica mais recente (data real do teste). Um aviso por
+  // Testes fisicos (30/10/2026): lembrete de reavaliacao 6 meses depois da avaliacao aerobica mais recente (data real do teste). Um aviso por
   // avaliacao (externalRef), pelo sino do app e push. Nao bloqueia nada e nao exige o teste. Chave PHYSICAL_TESTS_REMINDERS: off (padrao), web
   // (so quem nao tem push nativo, enquanto a secao existe so no PWA) ou all (depois da atualizacao nativa).
   private async checkPhysicalTestReminder(student: { id: string; expoPushToken?: string | null }) {
@@ -246,7 +246,7 @@ export class NotificationTriggersService {
       student.id,
       {
         title: 'Hora de repetir seus testes físicos',
-        message: 'Já se passaram quatro meses desde a sua última avaliação. Repetir os testes ajuda a acompanhar sua evolução e a atualizar suas referências de intensidade e zonas de treino. Abra Testes físicos no menu quando quiser.',
+        message: 'Já se passaram seis meses desde a sua última avaliação. Repetir os testes ajuda a acompanhar sua evolução e a atualizar suas referências de intensidade e zonas de treino. Abra Testes físicos no menu quando quiser.',
         type: 'physical_test_reminder',
         externalRef: `physical-test-reminder:${latest.id}`,
       },

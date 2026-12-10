@@ -5,7 +5,7 @@ const nextId = () => `f${++seq}`;
 export type FakeUsers = Record<string, { birthDate: Date | null; sex: string | null }>;
 
 export function fakeDb(users: FakeUsers) {
-  const t = { fitness: [] as any[], assess: [] as any[], ind: [] as any[], ref: [] as any[], touched: [] as string[] };
+  const t = { runDays: null as string[] | null, fitness: [] as any[], assess: [] as any[], ind: [] as any[], ref: [] as any[], touched: [] as string[] };
   const match = (row: any, where: any = {}): boolean => Object.entries(where).every(([k, v]) => {
     if (k === 'OR') return (v as any[]).some((w) => match(row, w));
     if (v && typeof v === 'object' && 'not' in (v as any)) return row[k] !== (v as any).not;
@@ -25,7 +25,9 @@ export function fakeDb(users: FakeUsers) {
   };
   const ref: { current: any } = { current: null };
   const db: any = {
-    user: { findUnique: async ({ where }: any) => users[where.id] ?? null },
+    user: { findUnique: async ({ where }: any) => users[where.id] ?? null, update: async ({ where, data }: any) => Object.assign(users[where.id], data) },
+    // So' leitura (conferencia das observacoes de um ajuste): por padrao ha corrida realizada em todos os dias de 2026; t.runDays troca a lista.
+    trainingSession: { findMany: async () => (t.runDays ?? Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10))).map((day: string) => ({ modality: 'corrida', scheduledDate: new Date(`${day}T00:00:00.000Z`), completion: { completedAt: null }, executionLinks: [] })) },
     fitnessTest: {
       findFirst: async ({ where, orderBy }: any) => order(t.fitness.filter((r) => match(r, where)), orderBy)[0] ?? null,
       findMany: async ({ where, orderBy }: any) => order(t.fitness.filter((r) => match(r, where)), orderBy),
@@ -55,7 +57,7 @@ export function fakeDb(users: FakeUsers) {
   // Qualquer acesso a tabelas de programa/tentativas explode: salvar um teste nunca pode gerar programa nem gastar tentativa.
   const guarded = new Proxy(db, {
     get(target, prop: string) {
-      if (['trainingPlan', 'trainingPlanGenerationLock', 'trainingSession'].includes(prop)) { t.touched.push(prop); throw new Error(`acesso proibido a ${prop}`); }
+      if (['trainingPlan', 'trainingPlanGenerationLock'].includes(prop)) { t.touched.push(prop); throw new Error(`acesso proibido a ${prop}`); }
       return target[prop];
     },
   });

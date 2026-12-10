@@ -6,6 +6,7 @@ import { Text } from '../PtText';
 import { InfoTip } from '../InfoTip';
 import { HOW_WE_USE, REPEAT_TESTS_BODY, REPEAT_TESTS_TITLE, THREE_KM_HOW_TO, THREE_KM_SAFETY, ZONE_CARD, ZONE_HELP, ZONES_USE_CARD, THREE_KM_PRECISION } from './texts';
 import { ReferenceTableCard, type ReferenceTables } from './ReferenceTableCard';
+import { TestLearnMore } from './testWeek';
 import {
   CONFIDENCE_LABELS, INDICATOR_LABELS, METHOD_OPTIONS, ORIGIN_LABELS, RAW_THREE_KM_TIME, brDateFromIso, buildSeries, describeRawResults, formatIndicatorValue, formatMinSec,
   formatSpeed, isoFromBrDate, maskBrDate, methodLabel, nextDueText, paceLabelFromKmh, parseDecimal, parseMinSec, parseMinSecParts, percentLabel, percentOfVvo2FromText, todayBrDate, xPositions,
@@ -16,12 +17,13 @@ import {
 // Os cálculos são do servidor (Daniels e Gilbert, Esteve-Lanao, Tanaka e Gulati); esta tela só informa o que o aluno fez e mostra o que volta,
 // sempre com origem (medido, informado, estimado), confiança e faixa. Nada aqui calcula treino.
 
-type View_ = 'home' | 'aerobic' | 'threeKm' | 'external' | 'results' | 'evolution' | 'how';
+type View_ = 'home' | 'aerobic' | 'threeKm' | 'external' | 'results' | 'evolution' | 'how' | 'choose';
 interface Indicator { key: string; value: number; unit: string; origin: string; confidence: string; rangeLow?: number | null; rangeHigh?: number | null; pace?: string; from: { assessmentId: string; method: string; performedAt: string; fromReference: boolean } }
 interface Zone { id: string; label: string; speedKmh: [number, number]; paceSecondsPerKm: [number, number | null]; heartRate?: [number, number]; open?: 'fast' }
 interface Profile {
   reference: { assessmentId: string; method: string; methodLabel: string; performedAt: string; label: string } | null;
   indicators: Indicator[]; zones: Zone[] | null; limitations: string[]; nextReassessmentDueAt: string | null;
+  testRequested?: boolean;
   assessments: Array<{ id: string; method: string; methodLabel: string; performedAt: string }>;
   // Referência operacional vigente (camada 3). Quando vem de ajuste feito pela análise dos treinos, o aluno vê o que mudou e por quê.
   operationalReference?: { version: number; source: string; justification: string; createdAt: string; payload?: { zones?: Zone[] | null; adjustment?: { changes: Array<{ key: string; from: number; to: number }> } } } | null;
@@ -63,13 +65,18 @@ export function PhysicalTestsScreen({ accessToken, apiUrl, onBack, initialView }
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [unit, setUnit] = useState<SpeedUnit>('pace');
+  // 10/12/2026: apos registrar um teste (a partir do segundo), pergunta se ele passa a ser a referencia principal.
+  const [pending, setPending] = useState<{ previousId: string; newId: string } | null>(null);
+  const [learnMore, setLearnMore] = useState(false);
+  const [actionError, setActionError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true); setLoadError(false);
     try {
       const [p, h, t] = await Promise.all([api<Profile>(apiUrl, accessToken, '/physiology/profile'), api<HistoryRow[]>(apiUrl, accessToken, '/physiology/history'), api<ReferenceTables>(apiUrl, accessToken, '/physiology/tables')]);
       setProfile(p); setHistory(h); setTables(t);
-    } catch { setLoadError(true); } finally { setLoading(false); }
+      return p;
+    } catch { setLoadError(true); return null; } finally { setLoading(false); }
   }, [apiUrl, accessToken]);
   useEffect(() => { void load(); }, [load]);
 
@@ -77,6 +84,24 @@ export function PhysicalTestsScreen({ accessToken, apiUrl, onBack, initialView }
     <Pressable onPress={() => setView(to)} accessibilityRole="button"><Text style={styles.back}>← Voltar</Text></Pressable>
   );
   const hasData = (profile?.assessments.length ?? 0) > 0;
+  async function afterSave() {
+    const previousId = profile?.reference?.assessmentId ?? null;
+    const known = new Set(profile?.assessments.map((a) => a.id) ?? []);
+    const next = await load();
+    const newId = next?.assessments.find((a) => !known.has(a.id))?.id ?? null;
+    if (previousId && newId) { setPending({ previousId, newId }); setView('choose'); } else setView('results');
+  }
+  async function chooseReference(assessmentId: string) {
+    setActionError('');
+    try {
+      await api(apiUrl, accessToken, '/physiology/main-reference', { method: 'POST', body: { assessmentId } });
+      await load(); setPending(null); setView('results');
+    } catch (error) { setActionError((error as Error).message); }
+  }
+  async function requestTest(requested: boolean) {
+    setActionError('');
+    try { await api(apiUrl, accessToken, '/physiology/test-request', { method: 'POST', body: { requested } }); await load(); } catch (error) { setActionError((error as Error).message); }
+  }
 
   if (view === 'home') return (
     <View style={styles.wrap}>
@@ -110,15 +135,30 @@ export function PhysicalTestsScreen({ accessToken, apiUrl, onBack, initialView }
         <Text style={styles.cardTitle}>Informar resultados de outro teste</Text>
         <Text style={styles.hint}>Ergoespirometria, teste de Cooper, 5 km, lactato ou outra avaliação que você já fez.</Text>
       </Pressable>
+      {profile?.testRequested ? (
+        <View style={styles.card}>
+          <Text style={styles.label}>Pedido anotado: o teste de 3 km entra no próximo programa que você gerar.</Text>
+          <Pressable onPress={() => void requestTest(false)} accessibilityRole="button"><Text style={styles.link}>Desfazer o pedido</Text></Pressable>
+        </View>
+      ) : (
+        <Pressable style={styles.card} onPress={() => void requestTest(true)} accessibilityRole="button">
+          <Text style={styles.cardTitle}>Quero fazer um novo teste</Text>
+          <Text style={styles.hint}>O teste de 3 km entra na próxima semana que você gerar, no lugar de um treino de corrida.</Text>
+        </Pressable>
+      )}
+      {actionError ? <Text style={styles.problem}>{actionError}</Text> : null}
+      <Pressable onPress={() => setLearnMore((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: learnMore }}><Text style={styles.link}>Saiba mais sobre os testes</Text></Pressable>
+      {learnMore ? <TestLearnMore /> : null}
       {hasData ? <Pressable onPress={() => setView('evolution')} accessibilityRole="button"><Text style={styles.link}>Evolução dos testes físicos</Text></Pressable> : null}
       <Pressable onPress={() => setView('how')} accessibilityRole="button"><Text style={styles.link}>Como utilizamos os resultados dos testes?</Text></Pressable>
       {hasData && profile?.nextReassessmentDueAt ? <Text style={styles.hint}>{nextDueText(profile.nextReassessmentDueAt, brToIso(todayBrDate()) ?? '')}</Text> : null}
     </View>
   );
 
-  if (view === 'threeKm') return <ThreeKmForm apiUrl={apiUrl} token={accessToken} onBack={() => setView('aerobic')} onSaved={async () => { await load(); setView('results'); }} />;
-  if (view === 'external') return <ExternalForm apiUrl={apiUrl} token={accessToken} onBack={() => setView('aerobic')} onSaved={async () => { await load(); setView('results'); }} />;
-  if (view === 'results') return <Results profile={profile} tables={tables} loading={loading} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} onEvolution={() => setView('evolution')} onHow={() => setView('how')} />;
+  if (view === 'threeKm') return <ThreeKmForm apiUrl={apiUrl} token={accessToken} onBack={() => setView('aerobic')} onSaved={afterSave} />;
+  if (view === 'external') return <ExternalForm apiUrl={apiUrl} token={accessToken} onBack={() => setView('aerobic')} onSaved={afterSave} />;
+  if (view === 'choose' && pending) return <ChooseReference profile={profile} tables={tables} unit={unit} setUnit={setUnit} pending={pending} error={actionError} onChoose={(id) => void chooseReference(id)} />;
+  if (view === 'results') return <Results onChoose={(id) => void chooseReference(id)} error={actionError} profile={profile} tables={tables} loading={loading} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} onEvolution={() => setView('evolution')} onHow={() => setView('how')} />;
   if (view === 'evolution') return <Evolution rows={history} tables={tables} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} />;
   return <HowWeUse onBack={() => setView('aerobic')} />;
 }
@@ -320,9 +360,45 @@ function UnitToggle({ unit, setUnit }: { unit: SpeedUnit; setUnit: (u: SpeedUnit
   return <View style={styles.chips}><Chip label="Ritmo (min/km)" active={unit === 'pace'} onPress={() => setUnit('pace')} /><Chip label="Velocidade (km/h)" active={unit === 'kmh'} onPress={() => setUnit('kmh')} /></View>;
 }
 
-function Results({ profile, tables, loading, unit, setUnit, onBack, onEvolution, onHow }: { profile: Profile | null; tables: ReferenceTables | null; loading: boolean; unit: SpeedUnit; setUnit: (u: SpeedUnit) => void; onBack: () => void; onEvolution: () => void; onHow: () => void }) {
+// Pergunta apos registrar um teste: zonas da referencia atual e do teste novo, lado a lado.
+function ChooseReference({ profile, tables, unit, setUnit, pending, error, onChoose }: { profile: Profile | null; tables: ReferenceTables | null; unit: SpeedUnit; setUnit: (u: SpeedUnit) => void; pending: { previousId: string; newId: string }; error: string; onChoose: (id: string) => void }) {
+  const label = (id: string) => { const a = profile?.assessments.find((item) => item.id === id); return a ? `${a.methodLabel} de ${brDateFromIso(a.performedAt)}` : 'Avaliação'; };
+  const zonesOf = (id: string) => ((tables?.tables.find((t) => t.id === id)?.zones ?? []) as Zone[]);
+  const current = zonesOf(pending.previousId), next = zonesOf(pending.newId);
+  const ids = [...new Set([...current, ...next].map((z) => z.id))];
+  const speed = (list: Zone[], id: string) => { const z = list.find((item) => item.id === id); return z ? zoneSpeedText(z, unit).replace(/^(Ritmo|Velocidade): /, '') : '-'; };
+  return (
+    <View style={styles.wrap}>
+      <Text style={styles.title}>Usar este teste como referência principal para as suas zonas?</Text>
+      <Text style={styles.hint}>Atual: {label(pending.previousId)}</Text>
+      <Text style={styles.hint}>Novo: {label(pending.newId)}</Text>
+      <Text style={styles.intro}>Uma ergoespirometria é uma medida mais completa; o teste mais novo mostra como você está agora.</Text>
+      {ids.length > 0 ? (
+        <View style={styles.card}>
+          <UnitToggle unit={unit} setUnit={setUnit} />
+          <View style={styles.row}><Text style={[styles.label, { width: 64 }]}>Zona</Text><Text style={[styles.label, { flex: 1 }]}>Atual</Text><Text style={[styles.label, { flex: 1 }]}>Novo</Text></View>
+          {ids.map((id) => (
+            <View key={id} style={styles.row}>
+              <Text style={[styles.label, { width: 64 }]}>{ZONE_CARD[id]?.name ?? id}</Text>
+              <Text style={[styles.hint, { flex: 1 }]}>{speed(current, id)}</Text>
+              <Text style={[styles.hint, { flex: 1 }]}>{speed(next, id)}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {error ? <Text style={styles.problem}>{error}</Text> : null}
+      <Pressable style={styles.primary} onPress={() => onChoose(pending.newId)} accessibilityRole="button"><Text style={styles.primaryText}>Sim, usar o novo</Text></Pressable>
+      <Pressable style={styles.button} onPress={() => onChoose(pending.previousId)} accessibilityRole="button"><Text style={styles.buttonText}>Não, manter o atual</Text></Pressable>
+    </View>
+  );
+}
+
+function Results({ onChoose, error, profile, tables, loading, unit, setUnit, onBack, onEvolution, onHow }: { onChoose: (id: string) => void; error: string; profile: Profile | null; tables: ReferenceTables | null; loading: boolean; unit: SpeedUnit; setUnit: (u: SpeedUnit) => void; onBack: () => void; onEvolution: () => void; onHow: () => void }) {
   const today = brToIso(todayBrDate()) ?? '';
   const [showOthers, setShowOthers] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const reference = profile?.reference ?? null;
+  const months = reference ? Math.max(0, Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${reference.performedAt}T00:00:00Z`)) / (86_400_000 * 30.44))) : 0;
   const current = tables?.tables.find((t) => t.current) ?? tables?.tables[0] ?? null;
   const others = current ? tables!.tables.filter((t) => t.id !== current.id) : [];
   const zones = tables?.zones ?? current?.zones ?? null;
@@ -334,7 +410,20 @@ function Results({ profile, tables, loading, unit, setUnit, onBack, onEvolution,
       {!loading && !profile?.reference ? <Text style={styles.hint}>Você ainda não registrou nenhuma avaliação.</Text> : null}
       {profile?.reference && current ? (
         <>
-          <ReferenceTableCard table={current} heightCm={tables?.heightCm ?? null} />
+          <View style={styles.card}>
+            <Text style={styles.label}>Referência em uso: {reference!.methodLabel} de {brDateFromIso(reference!.performedAt)}{months > 0 ? ` (há ${months} ${months === 1 ? 'mês' : 'meses'})` : ''}</Text>
+            {(profile.assessments.length ?? 0) > 1 ? (
+              <>
+                <Pressable onPress={() => setSwitching((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: switching }}><Text style={styles.link}>{switching ? 'Fechar' : 'Trocar'}</Text></Pressable>
+                {switching ? profile.assessments.map((a) => (
+                  <Pressable key={a.id} style={styles.button} disabled={a.id === reference!.assessmentId} onPress={() => { setSwitching(false); onChoose(a.id); }} accessibilityRole="button">
+                    <Text style={styles.buttonText}>{a.methodLabel} de {brDateFromIso(a.performedAt)}{a.id === reference!.assessmentId ? ' (em uso)' : ''}</Text>
+                  </Pressable>
+                )) : null}
+              </>
+            ) : null}
+            {error ? <Text style={styles.problem}>{error}</Text> : null}
+          </View>
           {zones ? (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Zonas de treinamento</Text>
@@ -344,6 +433,7 @@ function Results({ profile, tables, loading, unit, setUnit, onBack, onEvolution,
               <ZoneCard zones={zones} unit={unit} />
             </View>
           ) : <Text style={styles.hint}>As zonas aparecem quando existem velocidades de L1, L2 e VO₂máx.</Text>}
+          <ReferenceTableCard table={current} heightCm={tables?.heightCm ?? null} />
           {others.length > 0 ? (
             <>
               <Pressable onPress={() => setShowOthers((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showOthers }}>

@@ -137,6 +137,8 @@ export interface MethodologyHistoryWeek {
 }
 
 export interface MethodologyInput {
+  // 10/12/2026: o aluno aceitou fazer o teste de 3 km nesta semana.
+  includeThreeKmTest?: boolean;
   goal: string;
   experience: string;
   answers: Record<string, unknown>;

@@ -92,7 +92,10 @@ export function buildAgentView(row: ReferenceRow, adjustments: ReferenceRow[], n
 export function effectiveReference<T extends ReferenceRow>(rows: T[]): { current: T | null; adjustments: T[] } {
   const tests = rows.find((r) => r.source === 'tests') ?? null;
   const testDay = tests?.payload.reference?.performedAt ?? '';
-  const adjustments = rows.filter((r) => r.source !== 'tests' && (!tests || r.version > tests.version || (r.payload.reference?.performedAt ?? '') >= testDay));
+  // 10/12/2026: referencia ESCOLHIDA pelo aluno: ajuste feito pelos treinos em cima de OUTRA avaliacao nao passa para ela.
+  const chosen = tests?.payload.reference?.reason === 'escolha_do_aluno';
+  const adjustments = rows.filter((r) => r.source !== 'tests' && (!tests || r.version > tests.version
+    || (chosen ? r.payload.reference?.assessmentId === tests.payload.reference?.assessmentId : (r.payload.reference?.performedAt ?? '') >= testDay)));
   const adjustment = adjustments[0] ?? null;
   if (!adjustment) return { current: tests ?? rows[0] ?? null, adjustments };
   if (!tests || adjustment.version > tests.version) return { current: adjustment, adjustments };

@@ -14,7 +14,7 @@ function fakeDb(users: Record<string, { birthDate: Date | null; sex: string | nu
     return row[k] === v;
   });
   const db: any = {
-    user: { findUnique: async ({ where }: any) => users[where.id] ?? null },
+    user: { findUnique: async ({ where }: any) => users[where.id] ?? null, update: async ({ where, data }: any) => Object.assign(users[where.id], data) },
     fitnessTest: {
       findFirst: async ({ where }: any) => t.fitness.find((r) => match(r, where)) ?? null,
       findMany: async ({ where }: any) => t.fitness.filter((r) => match(r, where)),
@@ -157,7 +157,7 @@ describe('serviço de testes físicos', () => {
     const profile = await svc.profile(A);
     expect(profile.reference?.method).toBe('three_km');
     expect(profile.assessments.map((a: any) => a.method).sort()).toEqual(['ergospirometry', 'three_km']);
-    expect(profile.nextReassessmentDueAt).toBe('2027-02-10');
+    expect(profile.nextReassessmentDueAt).toBe('2027-04-10');
   });
 
   it('complementação: indicador que a referência não tem vem de outra avaliação, com método e data de procedência', async () => {

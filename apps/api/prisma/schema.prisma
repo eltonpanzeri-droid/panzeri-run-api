@@ -17,6 +17,10 @@ model User {
   birthDate                        DateTime?
   sex                              String?
   heightCm                         Int?
+  // 10/12/2026: avaliacao que o ALUNO escolheu como referencia principal das zonas (null = regra automatica; volta a null quando um teste novo e' registrado).
+  mainAssessmentId                 String?
+  // 10/12/2026: o aluno pediu um novo teste de 3 km; entra no proximo programa gerado.
+  testRequestedAt                  DateTime?
   weightKg                         Float?
   address                          String?
   education                        String?

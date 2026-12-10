@@ -75,14 +75,14 @@ describe('seleção da avaliação de referência', () => {
   });
 });
 
-describe('lembrete de reavaliação a cada 4 meses', () => {
-  it('conta 4 meses da avaliação aeróbia mais recente; nova avaliação antes do prazo reinicia a contagem', () => {
-    expect(nextReassessmentDue([a('1', 'three_km', '2026-06-10')])).toEqual(new Date('2026-10-10'));
-    expect(nextReassessmentDue([a('1', 'three_km', '2026-06-10'), a('2', 'ergospirometry', '2026-09-01')])).toEqual(new Date('2027-01-01'));
+describe('lembrete de reavaliação a cada 6 meses', () => {
+  it('conta 6 meses da avaliação aeróbia mais recente; nova avaliação antes do prazo reinicia a contagem', () => {
+    expect(nextReassessmentDue([a('1', 'three_km', '2026-06-10')])).toEqual(new Date('2026-12-10'));
+    expect(nextReassessmentDue([a('1', 'three_km', '2026-06-10'), a('2', 'ergospirometry', '2026-09-01')])).toEqual(new Date('2027-03-01'));
   });
   it('dia 31 que não existe no mês de destino cai no último dia do mês', () => {
-    expect(nextReassessmentDue([a('1', 'three_km', '2026-10-31')])).toEqual(new Date('2027-02-28'));
-    expect(nextReassessmentDue([a('1', 'three_km', '2026-02-28')])).toEqual(new Date('2026-06-28'));
+    expect(nextReassessmentDue([a('1', 'three_km', '2026-10-31')])).toEqual(new Date('2027-04-30'));
+    expect(nextReassessmentDue([a('1', 'three_km', '2026-02-28')])).toEqual(new Date('2026-08-28'));
   });
   it('sem avaliações: sem lembrete; sem reavaliação, a data só fica no passado (nada bloqueia)', () => {
     expect(nextReassessmentDue([])).toBeNull();

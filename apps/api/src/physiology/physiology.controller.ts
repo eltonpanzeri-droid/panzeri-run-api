@@ -23,6 +23,16 @@ export class PhysiologyController {
     return this.physiology.profile(user.sub);
   }
 
+  @Post('main-reference')
+  mainReference(@CurrentUser() user: CurrentUserPayload, @Body() dto: { assessmentId?: string }) {
+    return this.physiology.setMainReference(user.sub, String(dto?.assessmentId ?? ''));
+  }
+
+  @Post('test-request')
+  testRequest(@CurrentUser() user: CurrentUserPayload, @Body() dto: { requested?: boolean }) {
+    return this.physiology.requestThreeKmTest(user.sub, dto?.requested !== false);
+  }
+
   @Get('tables')
   tables(@CurrentUser() user: CurrentUserPayload) {
     return this.physiology.tables(user.sub);

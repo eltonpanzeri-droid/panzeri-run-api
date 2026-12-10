@@ -19,7 +19,7 @@ export const HOW_WE_USE: Array<{ title: string; body: string }> = [
   { title: 'Como os treinos ajudam a melhorar a prescrição?', body: 'O teste orienta o seu programa de treino, mas não limita a sua evolução. Os ritmos que você realmente executa, a frequência cardíaca nos treinos, como você se sente e como se recupera continuam sendo analisados. Se você evoluir, as referências podem ser atualizadas antes de um novo teste. Os resultados originais dos seus testes são sempre preservados.' },
 ];
 export const REPEAT_TESTS_TITLE = 'Preciso repetir os testes?';
-export const REPEAT_TESTS_BODY = 'Recomendamos repetir seus testes físicos a cada quatro meses. O Panzeri Run enviará uma notificação quando chegar o momento de realizar uma nova avaliação.\n\nRepetir os testes nos ajuda a identificar sua evolução e atualizar suas referências de intensidade e zonas de treinamento.';
+export const REPEAT_TESTS_BODY = 'Recomendamos repetir seus testes físicos a cada seis meses. Quando o último teste passar desse prazo, o Panzeri Run pergunta, ao gerar a semana, se você quer incluir o teste.\n\nRepetir os testes nos ajuda a identificar sua evolução e atualizar suas referências de intensidade e zonas de treinamento.';
 
 // Card das zonas (30/10/2026): nome curto e explicação breve de cada zona; a explicação aparece ao tocar na zona. Referência visual escolhida por Elton, com os dados e a metodologia do Panzeri Run.
 export const ZONE_CARD: Record<string, { name: string; color: string; title: string; text: string }> = {
@@ -35,3 +35,14 @@ export const ZONE_HELP = 'Zonas 1 e 2: abaixo do L1, esforço confortável (o pr
 // 10/12/2026 (Elton): como os testes são usados; e a margem dos limiares.
 export const THREE_KM_PRECISION = 'Os dados dos testes são usados como referência. À medida que outros indicadores analisados apresentarem mudanças relevantes, vamos ajustar esses valores.';
 export const THRESHOLD_MARGIN_HELP = 'L1 e L2 são faixas de transição: considere uma margem de 2% no pace, para mais e para menos.';
+
+// 10/12/2026: "Saiba mais" escrito por Elton (so' revisado).
+export const TEST_LEARN_MORE: Array<{ title: string; body: string }> = [
+  { title: 'Por que fazer testes físicos?', body: 'Para o seu programa usar, em cada tipo de treino, ritmos que combinam mais com o que você consegue hoje. O teste não é o único parâmetro que usamos, mas aumenta a precisão da nossa prescrição.' },
+  { title: 'Quais são?', body: 'Existem vários testes. No nosso programa usamos o teste de 3 km: você corre 3 km no menor tempo possível e registra o tempo e, se possível, a frequência cardíaca. Com esses números estimamos suas zonas automaticamente. Ergoespirometria, lactato, Cooper ou 5 km podem ser feitos fora e registrados.' },
+  { title: 'E se eu não correr 3 km sem parar?', body: 'Não tem problema. Faça o melhor que puder e nos conte o resultado, que estimamos suas zonas.' },
+  { title: 'Quando não fazer?', body: 'Com dor forte que limite a corrida, passando mal, doente ou com prova importante na semana. Com problema de saúde, dor no peito, tontura ou restrição médica, converse antes com um médico.' },
+  { title: 'Já fiz em outro lugar, preciso fazer?', body: 'Não, se o teste tiver menos de 6 meses. Registre o resultado com a data em que você fez e o método usado.' },
+  { title: 'De quanto em quanto tempo refazer?', body: 'Vamos lembrar você a cada 6 meses. Se quiser, pode pedir para repetir o teste antes desse prazo.' },
+  { title: 'Quando pedir para repetir?', body: 'O teste é feito em capacidade máxima, por isso não deve ser repetido muitas vezes. Vale pedir se você melhorou muito e as zonas ficaram defasadas, se no dia do teste não conseguiu dar o seu melhor, ou se ficou um tempo sem treinar e sente que sua capacidade caiu e o último teste já não reflete bem as suas zonas.' },
+];

@@ -11,6 +11,7 @@ import { accentPt, localizeQuestion } from './src/ptAccent';
 import { InfoTip } from './src/InfoTip';
 import { RecoveryScreen } from './src/recovery/RecoveryScreen';
 import { PhysicalTestsScreen } from './src/physicalTests/PhysicalTestsScreen';
+import { TestOfferModal, TestSessionBanner, TEST_COLOR, type TestOffer } from './src/physicalTests/testWeek';
 import { PHYSICAL_TESTS_ENABLED } from './src/physicalTests/config';
 import { IntegrationsHub, IntegrationScreens } from './src/integrations/IntegrationsHub';
 import { ZeppIntegration } from './src/zepp/ZeppIntegration';
@@ -389,6 +390,8 @@ interface PendingActivity {
 type SessionStructure =
   | {
       type: 'run';
+      // 10/12/2026: treino que e' o teste de 3 km
+      physicalTest?: '3km';
       distanceKm?: number;
       durationMin?: number;
       durationRange?: string;
@@ -4778,6 +4781,8 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
   }
 
   // Divisao da musculacao pendente (16/11/2026): antes de gerar, quem tem musculacao na rotina atual e ainda nao respondeu para ela responde agora. Falha de rede nunca trava a geracao.
+  // 10/12/2026: pergunta do teste de 3 km pendente antes de gerar a semana
+  const [testGate, setTestGate] = useState<{ offer: TestOffer; includeToday?: boolean; useNewRoutine?: boolean } | null>(null);
   const [splitGate, setSplitGate] = useState<{ strengthDays: Array<{ weekday: number; label: string }>; value: StrengthSplitValue; revision: number; skipFeedbackReminder: boolean } | null>(null);
   const [splitSaving, setSplitSaving] = useState(false);
   const [splitError, setSplitError] = useState('');
@@ -4925,7 +4930,17 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
   //              false = aluno escolheu "Nao, a partir de amanha" — servidor calcula generateFrom.
   // options.useNewRoutine (01/11/2026): refaz o programa JA' existente com a rotina nova. Como o programa antigo continua sendo o "current" durante a geracao, a espera so' termina quando o
   // programa MUDA (id diferente) — senao a confirmacao chegaria em 10 s mostrando o programa antigo.
-  async function runGenerateCurrentWeek(includeToday?: boolean, options?: { useNewRoutine?: boolean }) {
+  async function runGenerateCurrentWeek(includeToday?: boolean, options?: { useNewRoutine?: boolean; includeTest?: boolean }) {
+    // 10/12/2026: antes de gerar, pergunta se o aluno quer o teste de 3 km (sem teste ou com mais de 6 meses). Se a consulta falhar, gera normalmente.
+    if (PHYSICAL_TESTS_ENABLED && options?.includeTest === undefined) {
+      try {
+        const response = await fetch(`${API_URL}/training-plans/test-offer`, { headers: { Authorization: `Bearer ${accessToken}` } });
+        const offer = response.ok ? ((await response.json()) as TestOffer) : null;
+        if (offer?.ask) { setTestGate({ offer, includeToday, useNewRoutine: options?.useNewRoutine }); return; }
+      } catch {
+        // segue sem a pergunta
+      }
+    }
     const previousPlanId = options?.useNewRoutine ? plan?.id ?? null : null;
     setIsLoading(true);
     setIsGeneratingWeek(true);
@@ -4948,11 +4963,11 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
         const response = await fetch(`${API_URL}/training-plans/generate-current-week`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ includeToday, ...(options?.useNewRoutine ? { useNewRoutine: true } : {}) }),
+          body: JSON.stringify({ includeToday, ...(options?.useNewRoutine ? { useNewRoutine: true } : {}), ...(options?.includeTest ? { includeTest: true } : {}) }),
         });
         if (settled) return;
         if (!response.ok) return; // deixa o polling abaixo decidir, sem mostrar erro ainda
-        const data = (await response.json()) as { generated: boolean; reason: string };
+        const data = (await response.json()) as { generated: boolean; reason: string; testIncluded?: boolean };
         if (settled) return;
         // Mensagens especificas por motivo (pedido explicito do treinador 16/08 — ver limite de
         // tentativas em TrainingPlansService.doGenerateCurrentWeekOnDemand). De proposito, a
@@ -4991,6 +5006,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
         }
         settled = true;
         await loadPlan();
+        if (data.testIncluded === false) setStatus('Seu treino foi gerado, mas não havia um dia de corrida disponível para o teste. Vou perguntar de novo na próxima semana.');
         void announceWatchSend();
       } catch {
         // Conexao pode ter caido no meio do caminho — nao mostra erro aqui, o polling abaixo
@@ -5128,6 +5144,18 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
   // o "moveSession" antigo, que so mudava visualmente no celular e nunca salvava nada.
   const dayRowRefs = useRef<Record<string, unknown>>({});
   const [drag, setDrag] = useState<{ fromIso: string; overIso: string | null } | null>(null);
+
+  async function cancelTestSession(sessionId: string) {
+    setStatus('Cancelando o teste...');
+    try {
+      const response = await fetch(`${API_URL}/training-plans/sessions/${sessionId}/cancel-test`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!response.ok) throw new Error('cancel');
+      await loadPlan();
+      setStatus('Teste cancelado.');
+    } catch {
+      setStatus('Não consegui cancelar o teste. Tente novamente.');
+    }
+  }
 
   async function rescheduleSession(sessionId: string, targetWeekday: number) {
     setStatus('Reagendando...');
@@ -5551,6 +5579,8 @@ ${message}`)) void runCancelCompletion(session);
                   ? { backgroundColor: '#fef2f2', borderColor: '#fecaca' }
                   : isPastUnregistered
                   ? { backgroundColor: '#fefce8', borderColor: '#fde047' }
+                  : session.structure?.type === 'run' && session.structure.physicalTest
+                  ? { backgroundColor: '#f5f3ff', borderColor: TEST_COLOR, borderWidth: 2 }
                   : {};
                 const sessionDone = Boolean(session.completion || session.realized);
                 const movable = isMovableSession(session) && moveContext.weekStartIso !== '';
@@ -5566,6 +5596,9 @@ ${message}`)) void runCancelCompletion(session);
                   >
                     {(dragHandle) => (
                   <View ref={(node) => { sessionCardRefs.current[session.id] = node; }} style={[styles.weekSessionCard, cardStatusStyle]}>
+                    {session.structure?.type === 'run' && session.structure.physicalTest ? (
+                      <TestSessionBanner canAct={!session.completion && !session.realized} onCancel={() => void cancelTestSession(session.id)} onRegister={onOpenTest} />
+                    ) : null}
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Pressable
                       style={[styles.collapseHeader, { flex: 1, minWidth: 0 }]}
@@ -6162,6 +6195,7 @@ ${message}`)) void runCancelCompletion(session);
           onCancel={() => setRoutineGate(null)}
         />
         <StrengthSplitGateModal gate={splitGate} saving={splitSaving} error={splitError} onChange={(value) => setSplitGate((current) => (current ? { ...current, value } : current))} onConfirm={() => { void confirmSplitGate(); }} onCancel={() => setSplitGate(null)} />
+        <TestOfferModal offer={testGate?.offer ?? null} onCancel={() => setTestGate(null)} onAnswer={(include) => { const gate = testGate; setTestGate(null); if (gate) void runGenerateCurrentWeek(gate.includeToday, { useNewRoutine: gate.useNewRoutine, includeTest: include }); }} />
       </View>
     );
   }
@@ -6243,6 +6277,7 @@ ${message}`)) void runCancelCompletion(session);
           onCancel={() => setRoutineGate(null)}
         />
         <StrengthSplitGateModal gate={splitGate} saving={splitSaving} error={splitError} onChange={(value) => setSplitGate((current) => (current ? { ...current, value } : current))} onConfirm={() => { void confirmSplitGate(); }} onCancel={() => setSplitGate(null)} />
+        <TestOfferModal offer={testGate?.offer ?? null} onCancel={() => setTestGate(null)} onAnswer={(include) => { const gate = testGate; setTestGate(null); if (gate) void runGenerateCurrentWeek(gate.includeToday, { useNewRoutine: gate.useNewRoutine, includeTest: include }); }} />
       </View>
     );
   }

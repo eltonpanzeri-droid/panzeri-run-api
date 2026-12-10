@@ -89,7 +89,7 @@ describe('série do gráfico de evolução', () => {
   });
 });
 
-describe('lembrete de reavaliação (4 meses)', () => {
+describe('lembrete de reavaliação (6 meses)', () => {
   const due = new Date('2026-10-10');
   it('só dispara quando chega a data e dentro da janela; antes não e muito depois também não', () => {
     expect(reminderDecision(due, new Date('2026-10-09T12:00:00Z'))).toBe('ainda_nao');
@@ -119,7 +119,7 @@ describe('lembrete de reavaliação (4 meses)', () => {
 
   it('ligado: avisa uma vez por avaliação, com a identidade da avaliação para não repetir', async () => {
     await withMode('all', async () => {
-      const d = new Date(); d.setUTCMonth(d.getUTCMonth() - 4); d.setUTCDate(d.getUTCDate() - 2);
+      const d = new Date(); d.setUTCMonth(d.getUTCMonth() - 6); d.setUTCDate(d.getUTCDate() - 2);
       const t = setup(assessment(d.toISOString().slice(0, 10)));
       await t.run();
       expect(t.sent).toHaveLength(1);
@@ -140,7 +140,7 @@ describe('lembrete de reavaliação (4 meses)', () => {
 
   it('modo "web": não envia a quem tem o aplicativo nativo (onde a seção está oculta)', async () => {
     await withMode('web', async () => {
-      const d = new Date(); d.setUTCMonth(d.getUTCMonth() - 4); d.setUTCDate(d.getUTCDate() - 2);
+      const d = new Date(); d.setUTCMonth(d.getUTCMonth() - 6); d.setUTCDate(d.getUTCDate() - 2);
       const native = setup(assessment(d.toISOString().slice(0, 10)), { id: 'u2', expoPushToken: 'ExponentPushToken[x]' });
       await native.run();
       expect(native.sent).toHaveLength(0);
@@ -151,8 +151,8 @@ describe('lembrete de reavaliação (4 meses)', () => {
   });
 
   it('nova avaliação reinicia a contagem', () => {
-    expect(nextReassessmentDue([assessment('2026-06-10')])).toEqual(new Date('2026-10-10'));
-    expect(nextReassessmentDue([assessment('2026-06-10'), { ...assessment('2026-09-01'), id: 'a2' }])).toEqual(new Date('2027-01-01'));
+    expect(nextReassessmentDue([assessment('2026-06-10')])).toEqual(new Date('2026-12-10'));
+    expect(nextReassessmentDue([assessment('2026-06-10'), { ...assessment('2026-09-01'), id: 'a2' }])).toEqual(new Date('2027-03-01'));
   });
 });
 
@@ -183,8 +183,8 @@ describe('seção oculta nos aplicativos nativos e sem resquício do teste incre
 
   it('os textos aprovados da seção estão presentes e sem travessão no lugar de vírgula', () => {
     const texts = mobile('src/physicalTests/texts.ts');
-    expect(texts).toContain('Recomendamos repetir seus testes físicos a cada quatro meses.');
-    expect(texts).toContain('O Panzeri Run enviará uma notificação quando chegar o momento de realizar uma nova avaliação.');
+    expect(texts).toContain('Recomendamos repetir seus testes físicos a cada seis meses.');
+    expect(texts).toContain('o Panzeri Run pergunta, ao gerar a semana, se você quer incluir o teste.');
     expect(texts).not.toContain(' — ');
     expect(texts).not.toMatch(/o que acontece (caso|se) (o aluno|você) deixe/i);
   });
