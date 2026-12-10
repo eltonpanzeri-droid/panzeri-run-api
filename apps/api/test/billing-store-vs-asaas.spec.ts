@@ -50,6 +50,15 @@ describe('aviso do Asaas (webhook) x quem paga pela loja', () => {
     expect(messaging.sendEmail).not.toHaveBeenCalled();
   });
 
+  it('cobranca apagada no Asaas: o aviso nao manda cancelar de novo e nao tem marcas de formatacao', async () => {
+    const { service, user, telegram } = build({ provider: 'revenuecat', billingProviderStatus: 'active' });
+    await service.processAsaasWebhook('asaas-token', asaasEvent('PAYMENT_DELETED', 'PENDING'));
+    const text = String(telegram.notifyCoach.mock.calls[0][0]);
+    expect(text).toContain('Cobranca apagada no Asaas');
+    expect(text).not.toContain('<b>');
+    expect(user.updateMany).not.toHaveBeenCalled();
+  });
+
   it('mesmo evento repetido (estado da cobranca igual): nao avisa de novo', async () => {
     const { service, telegram, user } = build({ provider: 'revenuecat', billingProviderStatus: 'overdue' });
     await service.processAsaasWebhook('asaas-token', asaasEvent('PAYMENT_OVERDUE', 'OVERDUE'));

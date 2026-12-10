@@ -165,6 +165,8 @@ interface StudentDetail {
   subscriptionManualOverride?: boolean;
   billing?: {
     provider: string;
+    paidByStore?: boolean;
+    renewalCanceled?: boolean;
     providerStatus: string;
     nextChargeAt: string | null;
     lastSyncAt: string | null;
@@ -4000,6 +4002,15 @@ function StudentPanel({
         </label>
         {student.subscriptionManualOverride ? (
           <p className="formHintText">Protegido: esse status foi definido manualmente e nao sera sobrescrito pela sincronizacao automatica com o Asaas. Use "Verificar pagamento no Asaas" abaixo para voltar a sincronizar de verdade.</p>
+        ) : student.billing?.paidByStore ? (
+          <>
+            <p className="formHintText"><strong>Este aluno paga pela loja do celular (Apple ou Google).</strong> O Asaas nao vale para o acesso dele: nao crie cobranca la, e se existir assinatura no Asaas, remova para nao cobrar em dobro.</p>
+            <div className="interviewAnswerGrid">
+              <div className="interviewAnswerRow"><span className="interviewAnswerLabel">Forma de pagamento</span><span className="interviewAnswerValue">Loja (Apple/Google)</span></div>
+              <div className="interviewAnswerRow"><span className="interviewAnswerLabel">{student.subscriptionStatus === 'canceled' ? 'Venceu em' : student.billing.renewalCanceled ? 'Acesso ate (renovacao cancelada)' : 'Valida ate'}</span><span className="interviewAnswerValue">{student.billing.nextChargeAt ? `${dateLabel(student.billing.nextChargeAt)}/${new Date(student.billing.nextChargeAt).getUTCFullYear()}` : 'Nao informado pela loja'}</span></div>
+              <div className="interviewAnswerRow"><span className="interviewAnswerLabel">Ultima sincronizacao</span><span className="interviewAnswerValue">{student.billing.lastSyncAt ? dateTimeLabel(student.billing.lastSyncAt) : 'Nunca'}</span></div>
+            </div>
+          </>
         ) : student.billing ? (
           <div className="interviewAnswerGrid">
             <div className="interviewAnswerRow"><span className="interviewAnswerLabel">Vencimento</span><span className="interviewAnswerValue">{student.billing.nextChargeAt ? dateLabel(student.billing.nextChargeAt) : 'Nao definido'}</span></div>
@@ -4009,7 +4020,8 @@ function StudentPanel({
         ) : (
           <p className="formHintText">Este aluno ainda nao tem assinatura Asaas vinculada.</p>
         )}
-        <button className="secondaryButton" type="button" onClick={loadBillingHistory}>Ver historico de faturas</button>
+        <button className="secondaryButton" type="button" onClick={loadBillingHistory}>{student.billing?.paidByStore ? 'Ver faturas antigas do Asaas' : 'Ver historico de faturas'}</button>
+        {student.billing?.paidByStore ? <p className="formHintText">Os pagamentos feitos pela loja nao aparecem nesta lista.</p> : null}
         {billingHistory ? (
           billingHistory.length ? (
             <div className="interviewAnswerGrid">

@@ -1184,7 +1184,7 @@ export class BillingService {
     const RETURN_LABELS: Record<string, string> = { sim: 'Sim', talvez: 'Talvez', nao: 'Nao' };
 
     const lines = [
-      `🚪 <b>${user.name}</b> (Cod. ${formatStudentCode(user.studentCode)}) cancelou a assinatura.`,
+      `🚪 ${user.name} (Cod. ${formatStudentCode(user.studentCode)}) cancelou a assinatura.`,
       reason ? `Motivo: ${REASON_LABELS[reason] ?? reason}` : null,
       feedbackText ? `Feedback: "${feedbackText}"` : null,
       wouldReturn ? `Voltaria: ${RETURN_LABELS[wouldReturn] ?? wouldReturn}` : null,
@@ -1230,7 +1230,9 @@ export class BillingService {
       }
       if (stateChanged) {
         await this.telegram
-          .notifyCoach(`⚠️ <b>${user.name}</b> (Cod. ${formatStudentCode(user.studentCode)}) paga pela loja (Google/Apple), mas ainda tem assinatura ou cobranca no Asaas (evento ${payload.event ?? 'desconhecido'}). O status dela NAO foi alterado. Cancele a assinatura e apague as cobrancas dela no Asaas para evitar cobranca em dobro.`)
+          .notifyCoach(payload.event === 'PAYMENT_DELETED' || payload.event === 'SUBSCRIPTION_DELETED'
+            ? `🗑️ Cobranca apagada no Asaas: ${user.name} (Cod. ${formatStudentCode(user.studentCode)}) paga pela loja (Google/Apple). O acesso nao mudou. Se a assinatura no Asaas tambem foi removida, nao precisa fazer mais nada.`
+            : `⚠️ ${user.name} (Cod. ${formatStudentCode(user.studentCode)}) paga pela loja (Google/Apple), mas ainda tem assinatura ou cobranca no Asaas (evento ${payload.event ?? 'desconhecido'}). O acesso NAO foi alterado. Remova a assinatura e apague as cobrancas no Asaas para evitar cobranca em dobro.`)
           .catch(() => undefined);
       }
       return { received: true, ignored: 'store_managed' };

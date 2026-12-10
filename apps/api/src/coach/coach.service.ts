@@ -1779,6 +1779,9 @@ export class CoachService {
       billing: student.billingSubscription
         ? {
             provider: student.billingSubscription.provider,
+            // 10/12/2026: quem paga pela loja nao pode ser lido como cobranca do Asaas no painel (casos Roberta e Silvia).
+            paidByStore: student.subscriptionProvider === 'revenuecat',
+            renewalCanceled: Boolean(student.subscriptionCancelRequestedAt),
             providerStatus: student.billingSubscription.providerStatus,
             nextChargeAt: student.billingSubscription.nextChargeAt,
             lastSyncAt: student.billingSubscription.updatedAt,
