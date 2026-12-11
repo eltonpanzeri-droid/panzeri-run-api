@@ -61,6 +61,9 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Tela de provas: data certa (antes "Invalid Date" / "em NaN dias") e "hoje/amanhã" pelo fuso do aparelho.
 - Prova que já passou mostra "Feita ✓" ou "Não feita", separado da situação (Arquivada etc.). Exige o Deploy da API (campo novo); a tela, build nos apps instalados (PWA no Deploy do web).
 
+**Compartilhar duplicado na musculação (11/12, relato de Elton) — corrigido no código, nada visto em aparelho**
+- No card "Atividade alternativa" (atividade do relógio ainda sem treino ligado) o botão Compartilhar era sempre de corrida; numa musculação abria a tela de corrida, sem os cartões, além do botão certo do treino. Agora só aparece para corrida/esteira. Exige build nos apps instalados (PWA no Deploy do web).
+
 **Proporção de intensidade por zona (10/12, pedido de Elton) — a desenhar**
 - Tela mostrando a relação entre as zonas (Z1+Z2 leve, Z3 moderado, Z4 a Z6 intenso). Precisa de build nos apps instalados.
 
