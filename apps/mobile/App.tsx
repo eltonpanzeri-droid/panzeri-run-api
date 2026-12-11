@@ -12367,7 +12367,7 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
             <Text style={styles.secondaryOutlineButtonText}>{submitting ? 'Abrindo...' : 'Registrar feedback'}</Text>
           </Pressable>
         )}
-        {activity.activityLogId ? <ActivityDetailButton activityLogId={activity.activityLogId} accessToken={accessToken} share={{ kind: 'run' }} /> : null}
+        {activity.activityLogId ? <ActivityDetailButton activityLogId={activity.activityLogId} accessToken={accessToken} share={activity.modality === 'corrida' || activity.modality === 'esteira' ? { kind: 'run' } : null} /> : null}
         {activity.activityLogId ? <ActivityLinkControls activityLogId={activity.activityLogId} linked={false} accessToken={accessToken} onChanged={onMaterialized} /> : null}
         {error ? <Text style={{ fontSize: 12, color: '#b91c1c' }}>{error}</Text> : null}
       </View>
