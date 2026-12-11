@@ -57,6 +57,10 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Testes físicos: "Quero fazer um novo teste", "usar como referência principal?" com zonas lado a lado, "Trocar", zonas em primeiro lugar.
 - A pergunta e as telas exigem build nos apps instalados (PWA no Deploy do web). Servidor: Deploy da API (tem migração).
 
+**Provas (11/12, pedido de Elton — pronto no código, nada visto em aparelho)**
+- Tela de provas: data certa (antes "Invalid Date" / "em NaN dias") e "hoje/amanhã" pelo fuso do aparelho.
+- Prova que já passou mostra "Feita ✓" ou "Não feita", separado da situação (Arquivada etc.). Exige o Deploy da API (campo novo); a tela, build nos apps instalados (PWA no Deploy do web).
+
 **Proporção de intensidade por zona (10/12, pedido de Elton) — a desenhar**
 - Tela mostrando a relação entre as zonas (Z1+Z2 leve, Z3 moderado, Z4 a Z6 intenso). Precisa de build nos apps instalados.
 
