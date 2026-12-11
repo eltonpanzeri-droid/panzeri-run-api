@@ -8,6 +8,8 @@ import {
   RaceState, RaceSummary,
 } from './target-race-messages';
 import { TargetRaceCalendarService } from './target-race-calendar.service';
+import { RACE_SESSION_ORIGIN, raceTargetIdOf } from './target-race-calendar';
+import { raceOutcome } from './race-outcome';
 import { CreateTargetRaceDto } from './dto/create-target-race.dto';
 import { normalizeRaceLocation } from './race-location';
 import { UpdateTargetRaceDto } from './dto/update-target-race.dto';
@@ -32,7 +34,18 @@ export class TargetRacesService {
       where: { userId },
       orderBy: [{ status: 'asc' }, { raceDate: 'asc' }],
     });
-    return races.map(withComputedPace);
+    // 11/12/2026: resultado (feita / nao feita) das provas que ja passaram, a partir da sessao da prova no calendario e do que foi registrado nela.
+    const raceSessions = await this.prisma.trainingSession.findMany({
+      where: { userId, origin: RACE_SESSION_ORIGIN },
+      select: { structure: true, completion: { select: { status: true } }, _count: { select: { executionLinks: { where: { status: 'active' } } } } },
+    });
+    const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    return races.map((race) => ({
+      ...withComputedPace(race),
+      outcome: raceOutcome(race, todayKey, raceSessions
+        .filter((session) => raceTargetIdOf(session.structure) === race.id)
+        .map((session) => ({ completionStatus: session.completion?.status ?? null, activeExecutionLinks: session._count.executionLinks }))),
+    }));
   }
 
   async create(userId: string, dto: CreateTargetRaceDto) {

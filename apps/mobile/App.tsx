@@ -6877,6 +6877,8 @@ interface TargetRaceItem {
   priority: string;
   status: string;
   notes: string | null;
+  // 11/12/2026: resultado da prova que ja passou ('feita' | 'nao_feita'); null/ausente = ainda nao aconteceu.
+  outcome?: 'feita' | 'nao_feita' | null;
   // Local e horario da prova (09/11/2026).
   city: string | null;
   state: string | null;
@@ -7135,7 +7137,9 @@ function TargetRaceScreen({ accessToken }: { accessToken: string }) {
     }
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  // dia de hoje no calendario do aparelho (antes usava UTC: depois das 21h virava "amanha").
+  const nowLocal = new Date();
+  const today = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
 
   // Agrupa provas por mês YYYY-MM e ordena cronologicamente para a linha do tempo.
   const activeRaces = races.filter((r) => r.status === 'em_andamento');
@@ -7148,7 +7152,8 @@ function TargetRaceScreen({ accessToken }: { accessToken: string }) {
   }, new Map());
 
   function formatRaceDate(iso: string) {
-    const [y, m, d] = iso.split('-').map(Number);
+    // a API devolve data com horario ("2026-10-10T00:00:00.000Z"): usa so' o dia (antes aparecia "Invalid Date").
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
     const dt = new Date(y, m - 1, d);
     return dt.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
   }
@@ -7160,8 +7165,8 @@ function TargetRaceScreen({ accessToken }: { accessToken: string }) {
   }
 
   function daysUntilRace(iso: string) {
-    const diff = Math.ceil((new Date(`${iso}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000);
-    if (diff < 0) return `ha ${Math.abs(diff)} dias`;
+    const diff = Math.ceil((new Date(`${iso.slice(0, 10)}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000);
+    if (diff < 0) return `há ${Math.abs(diff)} dias`;
     if (diff === 0) return 'hoje!';
     if (diff === 1) return 'amanha';
     return `em ${diff} dias`;
@@ -7204,7 +7209,7 @@ function TargetRaceScreen({ accessToken }: { accessToken: string }) {
                 {formatRaceMonth(month)}
               </Text>
               {monthRaces.map((race) => {
-                const isPast = race.raceDate < today;
+                const isPast = race.raceDate.slice(0, 10) < today;
                 const isConcluida = race.status === 'concluida';
                 return (
                   <View
@@ -7237,9 +7242,15 @@ function TargetRaceScreen({ accessToken }: { accessToken: string }) {
                         </Text>
                       </View>
                       <View style={{ alignItems: 'flex-end', marginLeft: 8 }}>
-                        <Text style={{ fontSize: 12, fontWeight: '600', color: isPast ? '#6b7280' : '#16a34a' }}>
-                          {daysUntilRace(race.raceDate)}
-                        </Text>
+                        {race.outcome ? (
+                          <Text style={{ fontSize: 13, fontWeight: '800', color: race.outcome === 'feita' ? '#16a34a' : '#b91c1c' }}>
+                            {race.outcome === 'feita' ? 'Feita ✓' : 'Não feita'}
+                          </Text>
+                        ) : (
+                          <Text style={{ fontSize: 12, fontWeight: '600', color: isPast ? '#6b7280' : '#16a34a' }}>
+                            {daysUntilRace(race.raceDate)}
+                          </Text>
+                        )}
                       </View>
                     </View>
                     {/* Ações rápidas */}
