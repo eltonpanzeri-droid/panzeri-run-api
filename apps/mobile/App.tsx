@@ -1272,7 +1272,6 @@ const QUICK_EXPECTATIONS_QUESTION: InterviewQuestion = { key: 'quick_expectation
   ] };
 
 const interviewQuestions: InterviewQuestion[] = [
-  { key: 'welcome_intro', module: 'Boas-vindas', type: 'notice', prompt: 'Olá! Que alegria ter você na comunidade Panzeri Run.\n\nPara começar sua jornada, precisamos te conhecer de verdade. Esse questionário e um dos momentos mais importantes daqui pra frente, e nele que entendemos seus objetivos, sua rotina real, suas dificuldades e o que você já e capaz de fazer hoje.\n\nQuanto mais precisa for sua resposta, mais personalizado é seguro vai ser o seu treino. Estamos lidando com a sua saúde, e queremos acertar isso com você desde o primeiro passo.' },
   // Quem ja respondeu nas antigas 5 perguntas rapidas nao ve de novo (ver src/interviewSkip.ts). Sao as 5 perguntas
   // rapidas pre-pagamento (mesma chave 'objective', mesmo JSON de respostas — ver
   // quickIntakeQuestions). Quem veio do fluxo classico (legado, sem ter passado pelas perguntas
@@ -3168,7 +3167,9 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
           // 12/12/2026: contas novas ganham quickIntakeCompletedAt no cadastro sem ter respondido as 5 perguntas, e voltavam
           // sempre ao comeco. So' conta como vindo das perguntas rapidas quem tem respostas delas.
           const fromQuickIntake = answeredInQuickIntake.length > 0;
-          setStep(fromQuickIntake ? 0 : (state?.currentStep ?? 0));
+          // 12/12/2026: a tela 'welcome_intro' saiu da lista; quem ja passou por ela guardou um passo a mais.
+          const savedStep = Math.max(0, (state?.currentStep ?? 0) - (loadedAnswers.welcome_intro !== undefined ? 1 : 0));
+          setStep(fromQuickIntake ? 0 : savedStep);
           setStarted(true);
         }
       }
@@ -3440,11 +3441,11 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
   if (!started) return (
     <View style={styles.section}>
       <Text style={styles.sectionLabel}>{mode === 'reassessment' ? 'Reavaliacao periodica' : 'Primeiro acesso'}</Text>
-      <Text style={styles.titleSmall}>{mode === 'reassessment' ? 'Vamos atualizar seus dados' : 'Vamos conhecer voce'}</Text>
+      <Text style={styles.titleSmall}>{mode === 'reassessment' ? 'Vamos atualizar seus dados' : 'Vamos conhecer você'}</Text>
       <Text style={styles.copyTight}>
         {mode === 'reassessment'
           ? 'De tempos em tempos pedimos para voce responder algumas perguntas rapidas, para atualizarmos seu treino e acompanharmos sua evolucao ao longo do tempo.'
-          : 'Agora vamos a fundo. Essa parte e mais longa porque e ela que faz a diferenca: sua saude, seu historico de corrida, seu condicionamento atual, sua rotina real. E com essas respostas que a gente monta um treino pensado pra voce, nao uma planilha generica que serve pra qualquer pessoa. Quanto mais completa e sincera for sua resposta, mais seguro e mais certeiro fica o seu programa.\n\nEsta pronto para comecar?'}
+          : 'Este é um dos momentos mais importantes da sua jornada no Panzeri Run. Antes de criar o seu programa de treinos, precisamos conhecer você: seus objetivos, suas dificuldades e suas possibilidades.\n\nReserve de 10 a 15 minutos para responder com calma. Não tenha pressa: queremos entregar um treino realmente personalizado e com qualidade, que reflita o seu momento atual. Suas respostas ficam salvas, e você pode parar e continuar depois.\n\nSeja sincero nas respostas, pois elas serão o nosso ponto de partida. E não se preocupe: a partir de agora vamos avaliar seu desenvolvimento e ajustar seu programa de acordo com o que você conseguir realmente realizar e evoluir.'}
       </Text>
       <Pressable style={styles.primaryButton} onPress={() => setStarted(true)}><Text style={styles.primaryButtonText}>Sim, começar agora</Text><Ionicons name="chatbubbles" size={18} color={PRColors.mineral} /></Pressable>
       <Pressable style={styles.secondaryButton} onPress={onLater}><Text style={styles.secondaryButtonText}>Fazer depois</Text></Pressable>
