@@ -168,3 +168,9 @@ Texto completo, com a linha do tempo: `REGRA_SEMANA_DE_TREINO_PARA_APROVACAO.md`
 - Confirmar H1 (motor do app nativo) com o teste de 2 minutos descrito na seção 4.
 - Decidir A/B/C com Elton antes de editar (fonte compartilhada, alto impacto).
 - Quando houver correção: registrar neste dossiê a rodada, o resultado e o teste de regressão (bateria de horários).
+
+## 12/12/2026 (sábado, 11:06) — primeira geração pulou a semana corrente (aluno Dante, cód. 0000082)
+- Relato de Elton: a semana 07–13/12 ficou sem treino e foi gerada a 14–20/12.
+- Causa lida no código: `anyAvailableDayIsFuture` só conta dias DEPOIS de hoje. A rotina dele vai de segunda a sábado; no sábado não sobra dia "futuro" e, sem programa anterior, `computeShouldRollToNextWeek` pula para a semana seguinte em qualquer dia e hora.
+- Segundo defeito: com o programa da semana seguinte na tela, "Anterior" conta a partir da semana do calendário e vai para 30/11; a semana 07–13/12 fica inalcançável. A semana anterior à entrada do aluno ainda diz que o botão não foi tocado.
+- Estado: diagnóstico entregue; correção aguarda decisão de Elton.
