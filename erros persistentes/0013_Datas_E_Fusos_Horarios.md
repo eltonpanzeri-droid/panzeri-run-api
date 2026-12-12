@@ -174,3 +174,5 @@ Texto completo, com a linha do tempo: `REGRA_SEMANA_DE_TREINO_PARA_APROVACAO.md`
 - Causa lida no código: `anyAvailableDayIsFuture` só conta dias DEPOIS de hoje. A rotina dele vai de segunda a sábado; no sábado não sobra dia "futuro" e, sem programa anterior, `computeShouldRollToNextWeek` pula para a semana seguinte em qualquer dia e hora.
 - Segundo defeito: com o programa da semana seguinte na tela, "Anterior" conta a partir da semana do calendário e vai para 30/11; a semana 07–13/12 fica inalcançável. A semana anterior à entrada do aluno ainda diz que o botão não foi tocado.
 - Estado: diagnóstico entregue; correção aguarda decisão de Elton.
+- **Regra decidida por Elton (12/12), só para o primeiro programa:** se hoje é dia da rotina, perguntar "quer um treino para hoje?"; sim = semana corrente a partir de hoje; não = a partir do próximo dia; sem mais dia na semana = avisar e já liberar a seguinte (única exceção ao domingo 12h). Aplicativo sem a pergunta: inclui hoje.
+- **Corrigido no código em 12/12** (`firstPlanGenerationOptions`, `navigationReference`, teste `first-plan-week.spec.ts`). Não visto com conta real.

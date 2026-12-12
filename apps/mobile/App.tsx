@@ -464,6 +464,7 @@ type SessionStructure =
 
 interface WeekPlan {
   id: string;
+  weekNotice?: string;
   name: string;
   startDate?: string;
   endDate?: string;
@@ -495,6 +496,7 @@ interface WeekByOffsetResponse extends Partial<WeekPlan> {
   endDate?: string;
   hasSubscriptionAccess?: boolean;
   hasEverHadPlan?: boolean;
+  beforeFirstPlan?: boolean;
 }
 
 type InterviewAnswer = string | number | string[] | boolean;
@@ -4436,7 +4438,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
   const [extraForm, setExtraForm] = useState(EXTRA_FORM_DEFAULTS);
   const [extraSaving, setExtraSaving] = useState(false);
   const [extraMessage, setExtraMessage] = useState('');
-  const [notGeneratedRange, setNotGeneratedRange] = useState<{ startDate: string; endDate: string; hasSubscriptionAccess: boolean; hasEverHadPlan: boolean; sessions: WeekPlanSession[]; alternativeActivities: AlternativeActivity[]; pendingActivities: PendingActivity[] } | null>(null);
+  const [notGeneratedRange, setNotGeneratedRange] = useState<{ startDate: string; endDate: string; hasSubscriptionAccess: boolean; hasEverHadPlan: boolean; beforeFirstPlan?: boolean; sessions: WeekPlanSession[]; alternativeActivities: AlternativeActivity[]; pendingActivities: PendingActivity[] } | null>(null);
   // 07/09: true enquanto a geracao da semana esta em andamento — exibe um banner bem visivel
   // para que o aluno saiba que o treino esta sendo montado e vai demorar alguns minutos.
   const [isGeneratingWeek, setIsGeneratingWeek] = useState(false);
@@ -4539,7 +4541,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
       const data = (await response.json()) as WeekByOffsetResponse;
       if (data.notGenerated) {
         setPlan(null);
-        setNotGeneratedRange({ startDate: data.startDate ?? '', endDate: data.endDate ?? '', hasSubscriptionAccess: Boolean(data.hasSubscriptionAccess), hasEverHadPlan: Boolean(data.hasEverHadPlan), sessions: data.sessions ?? [], alternativeActivities: data.alternativeActivities ?? [], pendingActivities: data.pendingActivities ?? [] });
+        setNotGeneratedRange({ startDate: data.startDate ?? '', endDate: data.endDate ?? '', hasSubscriptionAccess: Boolean(data.hasSubscriptionAccess), hasEverHadPlan: Boolean(data.hasEverHadPlan), beforeFirstPlan: Boolean(data.beforeFirstPlan), sessions: data.sessions ?? [], alternativeActivities: data.alternativeActivities ?? [], pendingActivities: data.pendingActivities ?? [] });
         return;
       }
 
@@ -4652,7 +4654,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
         // semana agora e sempre sob demanda, via o botao explicito "Gerar treino da semana"
         // (ver generateCurrentWeekNow) — nunca automatica so por abrir o app.
         setPlan(null);
-        setNotGeneratedRange({ startDate: data.startDate ?? '', endDate: data.endDate ?? '', hasSubscriptionAccess: Boolean(data.hasSubscriptionAccess), hasEverHadPlan: Boolean(data.hasEverHadPlan), sessions: data.sessions ?? [], alternativeActivities: data.alternativeActivities ?? [], pendingActivities: data.pendingActivities ?? [] });
+        setNotGeneratedRange({ startDate: data.startDate ?? '', endDate: data.endDate ?? '', hasSubscriptionAccess: Boolean(data.hasSubscriptionAccess), hasEverHadPlan: Boolean(data.hasEverHadPlan), beforeFirstPlan: Boolean(data.beforeFirstPlan), sessions: data.sessions ?? [], alternativeActivities: data.alternativeActivities ?? [], pendingActivities: data.pendingActivities ?? [] });
         setStatus('');
         return;
       }
@@ -6213,8 +6215,8 @@ ${message}`)) void runCancelCompletion(session);
           )
         ) : weekOffset < 0 ? (
           <View style={styles.coachBox}>
-            <Text style={styles.coachTitle}>Treino não gerado nessa semana</Text>
-            <Text style={styles.coachText}>Essa semana ficou sem treino porque o botão "Gerar treino da semana" não foi tocado naquele momento.</Text>
+            <Text style={styles.coachTitle}>{notGeneratedRange.beforeFirstPlan ? 'Sem treino nesta semana' : 'Treino não gerado nessa semana'}</Text>
+            <Text style={styles.coachText}>{notGeneratedRange.beforeFirstPlan ? 'Seu primeiro programa de treino começa depois desta semana.' : 'Essa semana ficou sem treino porque o botão "Gerar treino da semana" não foi tocado naquele momento.'}</Text>
           </View>
         ) : (
           <View style={styles.coachBox}>
@@ -6290,6 +6292,7 @@ ${message}`)) void runCancelCompletion(session);
         </Pressable>
       </View>
       <Text style={styles.titleSmall}>{weekRange}</Text>
+      {weekOffset === 0 && plan?.weekNotice ? <Text style={styles.statusMessage}>{plan.weekNotice}</Text> : null}
       <Text style={styles.metaText}>A partir de domingo ao meio-dia, toque em "Gerar treino da semana" para receber os treinos da semana seguinte.</Text>
       {plan?.generatedAt ? <Text style={styles.metaText}>Gerado em {formatDayMonth(new Date(plan.generatedAt))} as {new Date(plan.generatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.</Text> : null}
 
@@ -7773,9 +7776,10 @@ function RoutineEditScreen({ accessToken, firstTime, onSaved, onBack, onGoToWeek
       setStatusOk(false);
       return;
     }
+    const includeToday = firstTime ? await askFirstPlanIncludeToday(days) : undefined;
     setSaving(true);
     setStatus('');
-    const result = await saveRoutineAvailability(accessToken, days, observation, revision, strengthSplitPayload(split, strengthSplitDays.map((entry) => entry.weekday)));
+    const result = await saveRoutineAvailability(accessToken, days, observation, revision, strengthSplitPayload(split, strengthSplitDays.map((entry) => entry.weekday)), includeToday);
     if (result.snapshot) { setRevision(result.snapshot.revision); setDays(routineFromSavedAvailability(result.snapshot.availability)); }
     setStatus(result.message);
     setStatusOk(result.ok);
@@ -14429,13 +14433,28 @@ function routineSignatureOf(days: Array<{ weekday: number; noTraining: boolean; 
 
 // Grava a semana INTEIRA com a revisao carregada. So' devolve ok:true quando o servidor confirmou (saved/unchanged) E a rotina gravada corresponde ao que foi enviado;
 // em qualquer outro caso devolve a rotina que esta de fato gravada (snapshot) para a tela mostrar.
-async function saveRoutineAvailability(accessToken: string, routineDays: RoutineDay[], observation: string, expectedRevision: number, strengthSplit: { hasPreference: boolean; days?: Record<string, string[]> } | null = null): Promise<{ ok: boolean; saved: boolean; message: string; snapshot?: RoutineSnapshot }> {
+// Primeira rotina (12/12/2026): se hoje e' dia de treino (e ainda nao e' domingo depois do meio-dia), pergunta se quer treino para hoje.
+async function askFirstPlanIncludeToday(routineDays: RoutineDay[]): Promise<boolean | undefined> {
+  const brasilia = new Date(Date.now() - 3 * 60 * 60 * 1000);
+  const weekday = brasilia.getUTCDay();
+  if (weekday === 0 && brasilia.getUTCHours() >= 12) return undefined;
+  if (!routineToAvailability(routineDays).some((day) => day.weekday === weekday && !day.noTraining)) return undefined;
+  const title = 'Quer um treino para hoje?';
+  const message = 'Hoje é um dos seus dias de treino. Podemos começar o seu programa hoje ou a partir do próximo dia.';
+  if (Platform.OS === 'web') return window.confirm(`${title}\n\n${message}\n\nOK → Sim, quero treinar hoje\nCancelar → Não, a partir do próximo dia`);
+  return new Promise((resolve) => Alert.alert(title, message, [
+    { text: 'Sim, quero treinar hoje', onPress: () => resolve(true) },
+    { text: 'Não, a partir do próximo dia', style: 'cancel', onPress: () => resolve(false) },
+  ], { cancelable: false }));
+}
+
+async function saveRoutineAvailability(accessToken: string, routineDays: RoutineDay[], observation: string, expectedRevision: number, strengthSplit: { hasPreference: boolean; days?: Record<string, string[]> } | null = null, includeToday?: boolean): Promise<{ ok: boolean; saved: boolean; message: string; snapshot?: RoutineSnapshot }> {
   const sent = routineToAvailability(routineDays);
   try {
     const response = await fetch(`${API_URL}/me/availability`, {
       method: 'PUT',
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ availability: sent, expectedRevision, ...(observation.trim() ? { observation: observation.trim() } : {}), ...(strengthSplit ? { strengthSplit } : {}) }),
+      body: JSON.stringify({ availability: sent, expectedRevision, ...(observation.trim() ? { observation: observation.trim() } : {}), ...(strengthSplit ? { strengthSplit } : {}), ...(includeToday === undefined ? {} : { includeToday }) }),
     });
     if (response.status === 409) {
       const body = (await response.json().catch(() => null)) as { revision?: number; availability?: SavedAvailabilityDay[] } | null;

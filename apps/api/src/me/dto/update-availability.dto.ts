@@ -31,6 +31,11 @@ export class UpdateAvailabilityDto {
   @IsObject()
   strengthSplit?: { hasPreference: boolean; days?: Record<string, unknown> | null };
 
+  // (12/12/2026) So' na primeira rotina: resposta a "Quer um treino para hoje?". Ausente = inclui hoje (aplicativo sem a pergunta).
+  @IsOptional()
+  @IsBoolean()
+  includeToday?: boolean;
+
   // (10/2026) Observacao livre do aluno ao editar a rotina (ex.: "faco musculacao em outra academia"). Nao altera a rotina: segue ao fluxo geral de relatos
   // (Relator -> Prontuario), uma vez por texto.
   @IsOptional()

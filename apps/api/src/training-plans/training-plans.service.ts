@@ -525,7 +525,23 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     }
 
     const reconciliation = await this.sessionExecutionLink.getWeekReconciliation(userId, plan.startDate, addDays(plan.startDate, 7));
-    return this.withExecutionReports(userId, plan, this.presentPlan(plan, hasSubscriptionAccess(user.subscriptionStatus), Boolean(latestTest), reconciliation), reconciliation);
+    const shown = await this.withExecutionReports(userId, plan, this.presentPlan(plan, hasSubscriptionAccess(user.subscriptionStatus), Boolean(latestTest), reconciliation), reconciliation);
+    // 12/12/2026: primeiro programa liberado antes do domingo porque nao havia mais dia de treino na semana — o aluno precisa saber.
+    if (!window.rolledPastRelease && plan.startDate.getTime() === addDays(weekStart, 7).getTime()) {
+      const earlier = await this.prisma.trainingPlan.findFirst({ where: { userId, startDate: { lt: plan.startDate } }, select: { id: true } });
+      if (!earlier) return { ...shown, weekNotice: FIRST_PLAN_NEXT_WEEK_NOTICE };
+    }
+    return shown;
+  }
+
+  // Semana que a tela principal esta mostrando: a seguinte depois de domingo 12h, ou quando o programa dela ja foi liberado. "Anterior" e
+  // "Proxima" contam a partir daqui (12/12/2026: contando pelo calendario, "Anterior" saltava a semana corrente).
+  private async navigationReference(userId: string): Promise<Date> {
+    const now = new Date();
+    const window = currentWeekWindow(now);
+    if (window.rolledPastRelease) return addDays(now, 7);
+    const ahead = await this.prisma.trainingPlan.findFirst({ where: { userId, status: 'active', startDate: addDays(window.weekStart, 7) }, select: { id: true } });
+    return ahead ? addDays(now, 7) : now;
   }
 
   // REPARO DE EMERGENCIA (03/08, manha): na noite de 02/08 o botao "Gerar semana seguinte para
@@ -659,10 +675,8 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     // current() so devolve planos ativos). Usa a mesma referencia de "hoje" que current() usa
     // pra decidir a rolagem, garantindo que offset -1 sempre significa "a semana anterior a que
     // esta ativa agora", nunca uma semana perdida no meio do caminho.
-    const { weekday: todayWeekday, hour: todayHour } = saoPauloWeekdayAndHour(new Date());
-    const rolledPastRelease = todayWeekday === 0 && todayHour >= WEEKLY_RELEASE_HOUR;
-    const navigationReference = rolledPastRelease ? addDays(new Date(), 7) : new Date();
-    const targetWeekStart = startOfWeek(addDays(navigationReference, offset * 7));
+    const reference = await this.navigationReference(userId);
+    const targetWeekStart = startOfWeek(addDays(reference, offset * 7));
     // Para semanas futuras (offset > 0), so um plano "scheduled" (exatamente o que a
     // pre-geracao de domingo 19h cria) conta como a semana seguinte de verdade. Sem esse
     // filtro, um plano "archived" de testes antigos cuja data por coincidencia bate com a
@@ -688,6 +702,8 @@ export class TrainingPlansService implements OnApplicationBootstrap {
         endDate: addDays(targetWeekStart, 6),
         hasSubscriptionAccess: hasSubscriptionAccess(user.subscriptionStatus),
         hasEverHadPlan: Boolean(anyPlanEver),
+        // Semana anterior ao primeiro programa: o app nao deve dizer que o botao deixou de ser tocado.
+        beforeFirstPlan: offset < 0 && !(await this.prisma.trainingPlan.findFirst({ where: { userId, startDate: { lte: targetWeekStart } }, select: { id: true } })),
         ...(await this.extrasOfWeekWithoutProgram(userId, targetWeekStart, hasSubscriptionAccess(user.subscriptionStatus))),
       };
     }
@@ -726,7 +742,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
   // salva no banco. Isso elimina o motivo de existir qualquer limite de frequencia pra alterar
   // rotina: mudar nao chama IA nenhuma, entao pode ser ilimitado — so a ULTIMA versao salva antes
   // de domingo e usada.
-  async generateFirstWeekIfNeeded(userId: string): Promise<void> {
+  async generateFirstWeekIfNeeded(userId: string, options?: { includeToday?: boolean }): Promise<void> {
     const [existingPlan, interview, routine, user] = await Promise.all([
       this.prisma.trainingPlan.findFirst({ where: { userId }, select: { id: true } }),
       this.prisma.onboardingInterview.findUnique({ where: { userId }, select: { completedAt: true } }),
@@ -748,7 +764,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     // (ja' ha uma em andamento). Por isso refazemos UMA vez aqui, lendo a rotina atual — sem isso o aluno ficaria sem programa e ninguem tentaria de novo.
     for (let attempt = 1; ; attempt += 1) {
       try {
-        await this.generateWeek(userId);
+        await this.generateWeek(userId, firstPlanGenerationOptions(new Date(), options?.includeToday));
         break;
       } catch (error) {
         const code = (error as { response?: { code?: string } }).response?.code;
@@ -777,7 +793,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
   // corpo gigante da funcao.
   async generateWeek(
     userId: string,
-    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null; includeTest?: boolean },
+    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null; includeTest?: boolean; firstPlan?: boolean },
   ) {
     await this.acquireGenerationLock(userId);
     const startedAt = Date.now();
@@ -839,7 +855,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
 
   private async generateWeekLocked(
     userId: string,
-    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null; includeTest?: boolean },
+    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null; includeTest?: boolean; firstPlan?: boolean },
   ) {
     // Rastreabilidade obrigatoria: antes de qualquer leitura, condensacao ou chamada de IA desta geracao.
     this.requireTrace();
@@ -1024,7 +1040,10 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     // certo e o do calendario: so rola pra semana seguinte quando ja passou do horario oficial de
     // liberacao (domingo, WEEKLY_RELEASE_HOUR) — os mesmo criterio que a aluna ve no app — e nao
     // sobrar dia futuro na semana atual, para qualquer aluno, novo ou nao.
-    const hasFutureDayThisWeek = anyAvailableDayIsFuture(availableDays, initialWeekStart, today);
+    // 12/12/2026 (aluno Dante): no primeiro programa, se hoje vai ser incluido, hoje conta como dia disponivel — antes so' dias depois de
+    // hoje contavam, e quem entrava no ultimo dia da rotina pulava para a semana seguinte.
+    const countToday = options?.firstPlan === true && options.allowToday === true;
+    const hasFutureDayThisWeek = anyAvailableDayIsFuture(availableDays, initialWeekStart, countToday ? addDays(today, -1) : today);
     const { weekday: todayWeekday, hour: todayHour } = saoPauloWeekdayAndHour(new Date());
     const pastWeeklyRelease = todayWeekday === 0 && todayHour >= WEEKLY_RELEASE_HOUR;
     const shouldRollToNextWeek = computeShouldRollToNextWeek({
@@ -3000,7 +3019,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
 
     // Calcula o weekOffset para o mobile saber para qual semana navegar
     const sessionDay = input.date; // 'YYYY-MM-DD'
-    const weekOffset = computeWeekOffset(sessionDay, today);
+    const weekOffset = computeWeekOffset(sessionDay, await this.navigationReference(userId));
 
     return { sessionId: session.id, weekOffset };
   }
@@ -3820,6 +3839,20 @@ export function startOfWeek(date: Date) {
 export function todayInSaoPaulo() {
   const parts = saoPauloDateParts(new Date());
   return new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+}
+
+export const FIRST_PLAN_NEXT_WEEK_NOTICE = 'Nesta semana não há mais dias de treino na sua rotina. Já liberamos os treinos da próxima semana.';
+
+/**
+ * Opcoes da PRIMEIRA prescricao (regra de Elton, 12/12/2026). Hoje entra, salvo se o aluno respondeu que nao. De domingo 12h em diante vale a regra de
+ * sempre (semana seguinte). Sem mais dia de treino na semana, a geracao pula sozinha para a seguinte — unica excecao a liberacao de domingo.
+ */
+export function firstPlanGenerationOptions(now: Date, includeToday?: boolean) {
+  const { weekday, hour } = saoPauloWeekdayAndHour(now);
+  if (weekday === 0 && hour >= WEEKLY_RELEASE_HOUR) return { firstPlan: true, allowToday: false, generateFrom: null };
+  const allowToday = includeToday !== false;
+  const today = new Date(now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }));
+  return { firstPlan: true, allowToday, generateFrom: addDays(today, allowToday ? 0 : 1).toISOString().slice(0, 10) };
 }
 
 /**

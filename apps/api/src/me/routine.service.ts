@@ -32,6 +32,8 @@ export interface RoutineWriteInput {
   onlyIfUnconfigured?: boolean;
   // Preferencia de divisao da musculacao respondida junto com a rotina (16/11/2026): gravada na MESMA transacao, valendo para a revisao resultante (a resposta anterior deixa de valer sozinha).
   strengthSplit?: StrengthSplitAnswer | null;
+  // So' vale para a primeira geracao (ver generateFirstWeekIfNeeded).
+  includeToday?: boolean;
 }
 
 export interface RoutineWriteResult {
@@ -174,7 +176,7 @@ export class RoutineService {
     const generationStarted = outcome.changed && !input.skipFirstGeneration && !hadPlan && eligibleForFirstPlan && outcome.availability.some((day) => !day.noTraining);
     if (outcome.changed) {
       if (!input.skipFirstGeneration) await this.safely('primeira geracao', async () => {
-        void this.trainingPlans.generateFirstWeekIfNeeded(userId).catch((error) => {
+        void this.trainingPlans.generateFirstWeekIfNeeded(userId, { includeToday: input.includeToday }).catch((error) => {
           this.logger.warn(`generateFirstWeekIfNeeded apos gravar a rotina falhou para ${userId} (nao bloqueante): ${(error as Error).message}`);
         });
       }, undefined);
