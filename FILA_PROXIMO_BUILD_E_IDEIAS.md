@@ -78,6 +78,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Figurinha e símbolo de Natação.
 - Figurinhas e símbolo de CrossFit.
 - Figurinhas e símbolo de Beach Tennis.
+- Ciclismo sem fundo. Pendente: ciclista feminina (aguarda imagem).
 - A decidir: versões sem fundo das artes de bike, natação e esteira.
 
 **Atividades por conta própria na rotina (12/12, ideia de Elton) — etapa 1 IMPLEMENTADA em 12/12 (nas lojas só com o build); etapas 2 e 3 pendentes**

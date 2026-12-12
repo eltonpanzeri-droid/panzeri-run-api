@@ -45,6 +45,8 @@ export const EFFORT_OPTIONAL_TEMPLATES: RunCardTemplate[] = ['stats', 'grid', 's
 export const SPORT_ONLY_TEMPLATES: RunCardTemplate[] = ['cycling', 'bikeIndoor', 'mountainBike', 'swimming', 'crossfit', 'beachTennis', 'athleteOnly', 'sportSymbol', 'sportSymbolNumbers'];
 // Artes aprovadas por Elton (12/12/2026), usadas sem alteracao.
 const SPORT_ART = { cycling: require('../../assets/share/cycling.png'), bikeIndoor: require('../../assets/share/bike-indoor.png'), mountainBike: require('../../assets/share/mountain-bike.png'), swimming: require('../../assets/share/swimming.png') };
+// Ciclismo sem fundo: a mesma arte, recortada (12/12/2026, Elton).
+const CYCLING_CLEAR = require('../../assets/share/cycling-transparent.png');
 const BIKE_SYMBOL = { source: require('../../assets/share/cycling-sticker-icon.png'), ratio: 715 / 613 };
 const CROSSFIT_SYMBOL = { source: require('../../assets/share/crossfit-sticker-icon.png'), ratio: 983 / 711 };
 // Atleta por sexo, com o fundo original ou recortado (transparente).
@@ -290,6 +292,7 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
   // CrossFit e beach tennis: cartao do atleta (com versao sem fundo), sem distancia, velocidade, potencia ou cadencia.
   const athleteSport = art === 'crossfit' || art === 'beach';
   const athleteCard = template === 'crossfit' || template === 'beachTennis';
+  const seeThrough = clear && (athleteCard || template === 'cycling');
   if (template === 'athleteOnly') {
     return (
       <View ref={ref} collapsable={false} style={[styles.bikeCard, clear && styles.cardClear]}>
@@ -337,18 +340,18 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
       );
     }
     return (
-      <View ref={ref} collapsable={false} style={[styles.bikeCard, athleteCard && clear && styles.cardClear]}>
-        <Image source={athleteCard ? athleteArt : SPORT_ART[template]} style={styles.bikeArt} resizeMode="contain" />
+      <View ref={ref} collapsable={false} style={[styles.bikeCard, seeThrough && styles.cardClear]}>
+        <Image source={athleteCard ? athleteArt : seeThrough ? CYCLING_CLEAR : SPORT_ART[template]} style={styles.bikeArt} resizeMode="contain" />
         <View style={styles.bikeStrip}>
           <View style={styles.bikeRow}>
             {items.map(([label, value, unit]) => (
               <View key={label} style={styles.bikeItem}>
-                <Text style={[styles.treadmillValue, clear && athleteCard && styles.shadow]}>{value}{unit ? <Text style={styles.treadmillUnit}> {unit}</Text> : null}</Text>
-                <Text style={[styles.label, clear && athleteCard && styles.mutedShadow]}>{label}</Text>
+                <Text style={[styles.treadmillValue, seeThrough && styles.shadow]}>{value}{unit ? <Text style={styles.treadmillUnit}> {unit}</Text> : null}</Text>
+                <Text style={[styles.label, seeThrough && styles.mutedShadow]}>{label}</Text>
               </View>
             ))}
           </View>
-          <Text style={[styles.date, clear && athleteCard && styles.mutedShadow]}>{f.date}</Text>
+          <Text style={[styles.date, seeThrough && styles.mutedShadow]}>{f.date}</Text>
           {source}
         </View>
       </View>

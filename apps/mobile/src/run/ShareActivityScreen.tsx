@@ -180,7 +180,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const ready = baseReady && (!IS_WEB || webCard.file !== null || webCard.failed);
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
-      {tpl === 'cycling' || tpl === 'bikeIndoor' || tpl === 'mountainBike' || tpl === 'swimming' ? null : (
+      {tpl === 'bikeIndoor' || tpl === 'mountainBike' || tpl === 'swimming' ? null : (
         <View style={styles.row}>
           <Pressable style={[styles.chip, variant === 'map' && styles.chipOn]} onPress={() => setVariant('map')}><Text style={[styles.chipText, variant === 'map' && styles.chipTextOn]}>COM FUNDO</Text></Pressable>
           <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
