@@ -6,6 +6,8 @@ import { HomeBorder, HomeColors, HomeRadius, HomeSpace, HomeTypography } from '.
 import { fetchJsonAuth } from './homeApi';
 import { modalityName } from './chartData';
 import { CurrentWeekDto, weekCoachText } from './summaryPanelLogic';
+import { newRecordLines } from './weekRecords';
+import type { BestMarksResponse } from './bestMarks';
 
 // Semana em curso (14/11/2026, pedido de Elton): área própria, FORA dos números gerais, junto com o antigo "Seu acompanhamento". Números do servidor (GET /me/evolution/panel, semanaAtual):
 // treinos feitos (com seletor de modalidade), km corridos, quanto falta de treino e de km. O texto de incentivo é por regra. As frases de sono e cansaço (se houver) vêm de weekHowYouAre.ts.
@@ -25,10 +27,18 @@ function Tile({ label, value, sub, children }: { label: string; value: string; s
 export function ThisWeekCard({ accessToken, firstName, extraLines }: { accessToken: string; firstName: string; extraLines: string[] }) {
   const [week, setWeek] = useState<CurrentWeekDto | null | undefined>(undefined);
   const [modality, setModality] = useState<string | null>(null);
+  const [story, setStory] = useState<string[]>([]);
+  const [marks, setMarks] = useState<BestMarksResponse | null>(null);
 
   useEffect(() => {
     let alive = true;
-    fetchJsonAuth<{ semanaAtual: CurrentWeekDto }>('/me/evolution/panel', accessToken).then((data) => { if (alive) setWeek(data?.semanaAtual ?? null); });
+    fetchJsonAuth<BestMarksResponse>('/me/best-marks', accessToken).then((data) => { if (alive) setMarks(data); });
+    return () => { alive = false; };
+  }, [accessToken]);
+
+  useEffect(() => {
+    let alive = true;
+    fetchJsonAuth<{ semanaAtual: CurrentWeekDto; historiaDaSemana?: string[] }>('/me/evolution/panel', accessToken).then((data) => { if (alive) { setWeek(data?.semanaAtual ?? null); setStory(data?.historiaDaSemana ?? []); } });
     return () => { alive = false; };
   }, [accessToken]);
 
@@ -59,7 +69,7 @@ export function ThisWeekCard({ accessToken, firstName, extraLines }: { accessTok
         <Tile label="FALTAM TREINOS" value={String(week.treinosFaltam)} sub={week.treinosPrescritos > 0 ? `de ${week.treinosPrescritos} do programa` : 'sem treinos do programa'} />
         <Tile label="FALTAM KM" value={week.kmFaltam != null ? km(week.kmFaltam) : '—'} sub={week.kmFaltam === 0 && week.kmAlemDoPrescrito > 0 ? `você passou ${km(week.kmAlemDoPrescrito)}` : `${week.diasRestantes} ${week.diasRestantes === 1 ? 'dia restante' : 'dias restantes'}`} />
       </View>
-      {extraLines.length > 0 ? <Text style={styles.extra}>{extraLines.join(' ')}</Text> : null}
+      {[...story, ...newRecordLines(marks, week.weekStart), ...(extraLines.length > 0 ? [extraLines.join(' ')] : [])].map((line) => <Text key={line} style={styles.extra}>{line}</Text>)}
     </View>
   );
 }

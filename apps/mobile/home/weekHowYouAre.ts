@@ -15,7 +15,7 @@ export const HOW_YOU_ARE_MAX_AGE_DAYS = 14;
 type Level = 'good' | 'middle' | 'poor';
 const TEXT: Record<(typeof HOW_YOU_ARE_VARIABLES)[number], { level: Record<Level, string>; improved: string; worsened: string }> = {
   'workout.preSleepQuality': {
-    level: { good: 'Seu sono está bom', middle: 'Seu sono está razoável', poor: 'Seu sono está ruim' },
+    level: { good: 'Seus relatos recentes mostram um sono bom', middle: 'Seus relatos recentes mostram um sono regular', poor: 'Seus relatos recentes mostram um sono ruim' },
     improved: ' e melhorou nos últimos dias',
     worsened: ', mas piorou nos últimos dias',
   },

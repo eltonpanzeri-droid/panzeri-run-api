@@ -8,6 +8,7 @@ import { pickCanonicalPerEvent } from '../activity-execution/canonical-observati
 import { weekStartOf as getWeekStart } from '../common/weekly-volume';
 import { canonicalModality } from '../activity-execution/canonical-modality';
 import { buildSummaryPanel, type PanelPeriod, type SummaryPanel } from './summary-panel';
+import { buildWeekStory } from './week-story';
 import type {
   AdherencePeriod,
   AdherenceSummary,
@@ -517,11 +518,30 @@ export class EvolutionMetricService {
   // -------------------------------------------------------------------------
 
   /** Painel de resumo da tela inicial (lista de Elton, 14/11/2026). Período opcional (`from`/`to`, 'YYYY-MM-DD'); sem período = desde o início. Endpoint: GET /me/evolution/panel */
-  async getPanel(userId: string, period: PanelPeriod = { from: null, to: null }): Promise<SummaryPanel> {
+  async getPanel(userId: string, period: PanelPeriod = { from: null, to: null }): Promise<SummaryPanel & { historiaDaSemana: string[] }> {
     const todayBR = getTodayBR();
     const sessions = await this.fetchRawSessions(userId);
     const activities = await this.fetchRealizedActivities(userId);
-    return buildSummaryPanel(sessions, activities, todayBR, period, (s) => this.classifySession(s, todayBR));
+    const statusOf = (s: RawSessionData) => this.classifySession(s, todayBR);
+    const panel = buildSummaryPanel(sessions, activities, todayBR, period, statusOf);
+    return { ...panel, historiaDaSemana: await this.weekStory(userId, sessions, activities, todayBR, statusOf) };
+  }
+
+  // Texto do cartao "Esta semana". Falha aqui nunca derruba o painel.
+  private async weekStory(userId: string, sessions: RawSessionData[], activities: RawRealizedActivity[], todayBR: ISODate, statusOf: (s: RawSessionData) => ReturnType<EvolutionMetricService['classifySession']>): Promise<string[]> {
+    try {
+      const [firstPlan, account, answers] = await Promise.all([
+        this.prisma.trainingPlan.findFirst({ where: { userId }, orderBy: { startDate: 'asc' }, select: { startDate: true } }),
+        this.prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } }),
+        this.prisma.workoutCompletion.findMany({ where: { userId, status: { in: ['done', 'adjusted'] }, completedAt: { gte: new Date(Date.now() - 21 * 86_400_000) } }, select: { painFlag: true, completedAt: true, session: { select: { scheduledDate: true } } } }),
+      ]);
+      const since = (firstPlan?.startDate ?? account?.createdAt ?? new Date()).toISOString().slice(0, 10);
+      const pain = answers.filter((row) => Boolean(row.painFlag)).map((row) => ({ date: (row.session?.scheduledDate ?? row.completedAt).toISOString().slice(0, 10), pain: row.painFlag !== 'none' }));
+      return buildWeekStory({ sessions, activities, todayBR, since, statusOf, pain });
+    } catch (error) {
+      console.warn(`Texto da semana indisponivel para ${userId}: ${error instanceof Error ? error.message.slice(0, 120) : 'erro'}`);
+      return [];
+    }
   }
 
   /** Calcula o overview de evolução de um aluno. Endpoint: GET /me/evolution/overview */

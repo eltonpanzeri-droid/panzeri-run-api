@@ -10,12 +10,12 @@ describe('Esta semana: como a pessoa está (08/12/2026)', () => {
       howYouAreSentence('workout.preSleepQuality', reading('good'), recent, now),
       howYouAreSentence('workout.prePhysicalFatigue', reading('middle', 'improved'), recent, now),
     ];
-    expect(out).toEqual(['Seu sono está bom.', 'Você tem chegado aos treinos com um cansaço moderado, e esse cansaço diminuiu nos últimos dias.']);
+    expect(out).toEqual(['Seus relatos recentes mostram um sono bom.', 'Você tem chegado aos treinos com um cansaço moderado, e esse cansaço diminuiu nos últimos dias.']);
   });
 
   it('piora', () => {
-    expect(howYouAreSentence('workout.preSleepQuality', reading('good', 'worsened'), recent, now)).toBe('Seu sono está bom, mas piorou nos últimos dias.');
-    expect(howYouAreSentence('workout.preSleepQuality', reading('poor', 'worsened'), recent, now)).toBe('Seu sono está ruim e piorou nos últimos dias.');
+    expect(howYouAreSentence('workout.preSleepQuality', reading('good', 'worsened'), recent, now)).toBe('Seus relatos recentes mostram um sono bom, mas piorou nos últimos dias.');
+    expect(howYouAreSentence('workout.preSleepQuality', reading('poor', 'worsened'), recent, now)).toBe('Seus relatos recentes mostram um sono ruim e piorou nos últimos dias.');
   });
 
   it('sem leitura suficiente ou sem registro recente, não afirma nada', () => {
