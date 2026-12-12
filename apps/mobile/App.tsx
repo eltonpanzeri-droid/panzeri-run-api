@@ -66,6 +66,7 @@ import { LegacyAtlasConsentCard } from './src/legacyConsent/LegacyAtlasConsentCa
 import { PolarHealthConsentCard } from './src/polarHealth/PolarHealthConsentCard';
 import { disableBackgroundSync } from './src/healthConnect/backgroundTask';
 import { useTabHistory } from './src/useTabHistory';
+import { keysAnsweredInQuickIntake } from './src/interviewSkip';
 import { NativeInviteCard } from './src/nativeInvite/NativeInviteCard';
 import { BrandMark } from './theme/BrandMark';
 import Svg, { G, Rect, Text as SvgText, Path, Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -1272,18 +1273,18 @@ const QUICK_EXPECTATIONS_QUESTION: InterviewQuestion = { key: 'quick_expectation
 
 const interviewQuestions: InterviewQuestion[] = [
   { key: 'welcome_intro', module: 'Boas-vindas', type: 'notice', prompt: 'Olá! Que alegria ter você na comunidade Panzeri Run.\n\nPara começar sua jornada, precisamos te conhecer de verdade. Esse questionário e um dos momentos mais importantes daqui pra frente, e nele que entendemos seus objetivos, sua rotina real, suas dificuldades e o que você já e capaz de fazer hoje.\n\nQuanto mais precisa for sua resposta, mais personalizado é seguro vai ser o seu treino. Estamos lidando com a sua saúde, e queremos acertar isso com você desde o primeiro passo.' },
-  // 18/08: condition adicionada pra pular essa pergunta quando ja foi respondida nas 5 perguntas
+  // Quem ja respondeu nas antigas 5 perguntas rapidas nao ve de novo (ver src/interviewSkip.ts). Sao as 5 perguntas
   // rapidas pre-pagamento (mesma chave 'objective', mesmo JSON de respostas — ver
   // quickIntakeQuestions). Quem veio do fluxo classico (legado, sem ter passado pelas perguntas
   // rapidas) continua vendo essa pergunta normalmente.
-  { key: 'objective', module: 'Objetivo', prompt: 'Qual é seu principal objetivo?', type: 'dropdown_single', condition: (a) => a.objective === undefined, options: [
+  { key: 'objective', module: 'Objetivo', prompt: 'Qual é seu principal objetivo?', type: 'dropdown_single', options: [
     option('Começar a correr', 'Comecar a correr'), option('Completar 5 km'), option('Melhorar meu tempo nos 5 km'), option('Completar 10 km'),
     option('Melhorar meu tempo nos 10 km'), option('Completar 21 km'), option('Melhorar meu tempo nos 21 km'),
     option('Completar 42 km'), option('Melhorar meu tempo nos 42 km'), option('Correr ultramaratona'),
   ] },
   { key: 'ultra_distance_km', module: 'Objetivo', prompt: 'Qual a distância da ultramaratona, em quilômetros?', type: 'wheel_number', wheelDigits: 3, wheelMin: 43, wheelMax: 999, wheelUnit: 'km', help: 'Escolha a distância da prova ou do desafio que você quer correr. Pode ser acima de 100 km.', condition: (a) => a.objective === 'Correr ultramaratona' },
-  { ...QUICK_BARRIER_QUESTION, condition: (a) => a.quick_main_barrier === undefined },
-  { ...QUICK_EXPECTATIONS_QUESTION, condition: (a) => a.quick_expectations === undefined },
+  QUICK_BARRIER_QUESTION,
+  QUICK_EXPECTATIONS_QUESTION,
   { key: 'running_experience', module: 'Experiencia com corrida', prompt: 'Qual opção melhor descreve sua experiência com corrida?', type: 'single', help: 'Preste atenção no tempo verbal: "corria" = você parou; "corro" = você ainda esta correndo hoje.', options: [
     option('Nunca tentei correr.'), option('Já tentei correr, mas nunca consegui manter uma rotina.', 'Ja tentei correr, mas nunca consegui manter uma rotina.'),
     option('Corria regularmente, mas parei há mais de 2 anos.', 'Corria regularmente, mas parei ha mais de 2 anos.'), option('Corria regularmente, mas parei entre 1 e 2 anos atras.'),
@@ -3084,7 +3085,10 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
       ? `${API_URL}/me/onboarding/complete-quick-intake`
       : `${API_URL}/me/onboarding/complete`;
 
+  // 12/12/2026: o que fica escondido e' decidido ao abrir a entrevista, nunca pela resposta dada agora (ver src/interviewSkip.ts).
+  const [hiddenKeys, setHiddenKeys] = useState<string[]>([]);
   const visibleQuestions = useMemo(() => questions.filter((question) => {
+    if (hiddenKeys.includes(question.key)) return false;
     if (!question.condition) return true;
     if (question.condition(answers)) return true;
     // 10/09: em fixModule, uma pergunta que ja foi respondida mas cuja condition a ocultaria
@@ -3094,7 +3098,7 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
     // pergunta nunca foi respondida e a condition é false, fica oculta normalmente.
     if (mode === 'fixModule' && answers[question.key] !== undefined) return true;
     return false;
-  }), [answers, questions, mode]);
+  }), [answers, questions, mode, hiddenKeys]);
   const rawQuestion = visibleQuestions[Math.min(step, Math.max(visibleQuestions.length - 1, 0))];
   // Só a apresentação é acentuada; chave, valores das opções e módulo (usados em comparações e dados guardados) continuam os originais.
   const question = rawQuestion ? localizeQuestion(rawQuestion) : undefined;
@@ -3125,6 +3129,8 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
       if (mode === 'onboarding' && !loadedAnswers.personal_name && userName) loadedAnswers.personal_name = userName;
       // Valor so' de exibicao (nunca enviado ao servidor: as respostas sao salvas uma a uma pela chave respondida).
       if (mode === 'reassessment') loadedAnswers.__objective_current = state?.currentGoal ?? '';
+      const answeredInQuickIntake = mode === 'onboarding' ? keysAnsweredInQuickIntake(loadedAnswers) : [];
+      setHiddenKeys(answeredInQuickIntake);
       setAnswers(loadedAnswers);
       // "routine" reaproveita o MESMO registro de entrevista (mesmas answers) so pra reusar o
       // load/save — completedAt e currentStep ali sao da entrevista inteira (ja concluida antes
@@ -3159,7 +3165,9 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
           // weekly_running_km, best_comfortable_pace, etc. Resultado: entrevista marcada como
           // concluida sem dados de corrida. Correcao: quando vem do quickIntake, sempre comecar
           // do passo 0 — o aluno ja conhece o fluxo e as respostas anteriores ficam pre-preenchidas.
-          const fromQuickIntake = Boolean(state?.quickIntakeCompletedAt);
+          // 12/12/2026: contas novas ganham quickIntakeCompletedAt no cadastro sem ter respondido as 5 perguntas, e voltavam
+          // sempre ao comeco. So' conta como vindo das perguntas rapidas quem tem respostas delas.
+          const fromQuickIntake = answeredInQuickIntake.length > 0;
           setStep(fromQuickIntake ? 0 : (state?.currentStep ?? 0));
           setStarted(true);
         }

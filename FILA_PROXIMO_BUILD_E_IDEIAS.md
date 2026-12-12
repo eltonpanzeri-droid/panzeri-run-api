@@ -64,6 +64,9 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 **Compartilhar duplicado na musculação (11/12, relato de Elton) — corrigido no código, nada visto em aparelho**
 - No card "Atividade alternativa" (atividade do relógio ainda sem treino ligado) o botão Compartilhar era sempre de corrida; numa musculação abria a tela de corrida, sem os cartões, além do botão certo do treino. Agora só aparece para corrida/esteira. Exige build nos apps instalados (PWA no Deploy do web).
 
+**Entrevista pulava pergunta e "Voltar" caía no começo (12/12, relato do aluno Dante) — corrigido no código, nada visto em aparelho**
+- Objetivo, "o que mais dificulta" e "o que você espera" sumiam ao serem respondidas: não dava para marcar mais de uma e o "Voltar" ia para o início. Conta nova também voltava à primeira pergunta ao reabrir. Vale no web após o Deploy; nos apps instalados, só com o build.
+
 **Proporção de intensidade por zona (10/12, pedido de Elton) — a desenhar**
 - Tela mostrando a relação entre as zonas (Z1+Z2 leve, Z3 moderado, Z4 a Z6 intenso). Precisa de build nos apps instalados.
 
