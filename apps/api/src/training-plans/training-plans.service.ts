@@ -3644,6 +3644,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
             return {
               activityLogId: structureObj?.activityLogId ?? null,
               provider: structureObj?.provider ?? null,
+              indoorBike: Boolean(structureObj?.activityLogId && reconciliation.indoorBikeActivityIds?.includes(structureObj.activityLogId)),
               modality: session.modality,
               // scheduledDate ja' e' o dia local correto (startOfLocalDay na materializacao).
               isoDate: session.scheduledDate.toISOString().slice(0, 10),
@@ -3661,6 +3662,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         ...reconciliation.alternativeActivities.map((activity) => ({
           activityLogId: activity.id,
           provider: activity.provider,
+          indoorBike: Boolean(reconciliation.indoorBikeActivityIds?.includes(activity.id)),
           modality: null,
           isoDate: activity.isoDate,
           startedAt: activity.startedAt,

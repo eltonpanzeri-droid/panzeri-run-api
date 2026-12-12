@@ -8,8 +8,8 @@ import * as Sharing from 'expo-sharing';
 // aqui o cartao vira um arquivo PNG de verdade, entregue a folha de compartilhar do aparelho (navigator.share com arquivo) ou, sem ela, baixado. Aplicativo nativo segue como antes.
 export const IS_WEB = Platform.OS === 'web';
 
-export async function makeCardFile(node: unknown): Promise<File> {
-  const dataUri = await captureNode(node);
+export async function makeCardFile(node: unknown, minWidth?: number): Promise<File> {
+  const dataUri = await captureNode(node, minWidth);
   const blob = await (await fetch(dataUri)).blob();
   return new File([blob], 'panzeri-run.png', { type: 'image/png' });
 }
@@ -40,7 +40,7 @@ export async function shareCardFile(file: File, title: string): Promise<ShareOut
 }
 
 // Prepara o arquivo no navegador assim que o cartao termina de aparecer (e a cada mudanca de modelo), para o toque em "Compartilhar" ja' encontrar tudo pronto.
-export function useWebCardFile(cardRef: { current: unknown }, active: boolean, deps: ReadonlyArray<unknown>): { file: File | null; failed: boolean } {
+export function useWebCardFile(cardRef: { current: unknown }, active: boolean, deps: ReadonlyArray<unknown>, minWidth?: number): { file: File | null; failed: boolean } {
   const [state, setState] = useState<{ file: File | null; failed: boolean }>({ file: null, failed: false });
   useEffect(() => {
     if (!IS_WEB || !active) return undefined;
@@ -49,7 +49,7 @@ export function useWebCardFile(cardRef: { current: unknown }, active: boolean, d
     const timer = setTimeout(async () => {
       try {
         if (!cardRef.current) throw new Error('sem cartao');
-        const file = await makeCardFile(cardRef.current);
+        const file = await makeCardFile(cardRef.current, minWidth);
         if (alive) setState({ file, failed: false });
       } catch {
         if (alive) setState({ file: null, failed: true });
@@ -61,7 +61,13 @@ export function useWebCardFile(cardRef: { current: unknown }, active: boolean, d
   return state;
 }
 
-export async function shareCardNative(node: unknown): Promise<void> {
-  const uri = await captureRef(node as never, { format: 'png', quality: 1, result: 'tmpfile' });
+export async function shareCardNative(node: unknown, width?: number): Promise<void> {
+  // Com largura pedida, a imagem sai nesse tamanho, na mesma proporcao do cartao na tela.
+  const size = width ? await new Promise<{ width: number; height: number } | null>((resolve) => {
+    const view = node as { measure?: (callback: (x: number, y: number, w: number, h: number) => void) => void };
+    if (!view.measure) return resolve(null);
+    view.measure((_x, _y, w, h) => resolve(w > 0 && h > 0 ? { width, height: Math.round((width * h) / w) } : null));
+  }) : null;
+  const uri = await captureRef(node as never, { format: 'png', quality: 1, result: 'tmpfile', ...(size ?? {}) });
   await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Compartilhar treino' });
 }

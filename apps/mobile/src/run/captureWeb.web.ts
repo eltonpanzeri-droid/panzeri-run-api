@@ -3,7 +3,9 @@
 // @ts-expect-error html2canvas e' resolvido pelo metro.config.js (fica ao lado do react-native-view-shot)
 import html2canvas from 'html2canvas';
 
-export async function captureNode(node: unknown): Promise<string> {
-  const canvas = await (html2canvas as (element: unknown, options: object) => Promise<HTMLCanvasElement>)(node, { backgroundColor: null, scale: 2, useCORS: true });
+export async function captureNode(node: unknown, minWidth?: number): Promise<string> {
+  const shown = (node as { offsetWidth?: number }).offsetWidth ?? 0;
+  const scale = minWidth && shown > 0 ? Math.max(2, minWidth / shown) : 2;
+  const canvas = await (html2canvas as (element: unknown, options: object) => Promise<HTMLCanvasElement>)(node, { backgroundColor: null, scale, useCORS: true });
   return canvas.toDataURL('image/png');
 }

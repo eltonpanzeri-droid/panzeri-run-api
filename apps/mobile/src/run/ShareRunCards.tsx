@@ -9,9 +9,11 @@ import { FRAME_PROFILE_BOX, FRAME_ROUTE_BOX, ShareFrame } from './ShareFrame';
 
 // Modelos extras de cartao de corrida (01/12/2026, ordem de Elton: todos disponiveis, a aluna escolhe no dia). Layouts proprios do Panzeri Run, inspirados na IDEIA de cartoes de estatistica sobre foto; nada de marca de terceiros.
 // COM FUNDO = cartao azul-marinho; SEM FUNDO = figurinha transparente com sombra nos textos, para por sobre foto ou video. So' mostra dado que o treino tem; ausente vira "--".
-export type RunCardTemplate = 'stats' | 'seals' | 'routeNums' | 'bigDist' | 'routeOnly' | 'startTime' | 'weekday' | 'vertical' | 'photo' | 'treadmill' | 'grid' | 'effort' | 'photoEffort';
+export type RunCardTemplate = 'stats' | 'seals' | 'routeNums' | 'bigDist' | 'routeOnly' | 'startTime' | 'weekday' | 'vertical' | 'photo' | 'treadmill' | 'grid' | 'effort' | 'photoEffort' | 'bikeIndoor';
+// 'bikeIndoor' (arte de Elton, 12/12/2026): so' para bike indoor. A arte e' a imagem aprovada, sem alteracao; os numeros ficam numa faixa separada embaixo.
 // 'treadmill' (arte de Elton, 02/12/2026): so' para treino sem percurso (esteira); os numeros vem numa faixa embaixo da arte.
 export const RUN_CARD_TEMPLATES: Array<{ id: RunCardTemplate; label: string }> = [
+  { id: 'bikeIndoor', label: 'BIKE INDOOR' },
   { id: 'treadmill', label: 'ESTEIRA' },
   { id: 'stats', label: 'LISTA' },
   { id: 'grid', label: 'PAINEL' },
@@ -28,7 +30,7 @@ export const RUN_CARD_TEMPLATES: Array<{ id: RunCardTemplate; label: string }> =
 ];
 // Modelos que SAO sobre calorias/FC (so' aparecem quando o treino tem esses dados) e os que aceitam a escolha "mostrar/esconder calorias e FC".
 export const EFFORT_ONLY_TEMPLATES: RunCardTemplate[] = ['effort', 'photoEffort'];
-export const EFFORT_OPTIONAL_TEMPLATES: RunCardTemplate[] = ['stats', 'grid', 'seals', 'routeNums', 'bigDist', 'treadmill'];
+export const EFFORT_OPTIONAL_TEMPLATES: RunCardTemplate[] = ['stats', 'grid', 'seals', 'routeNums', 'bigDist', 'treadmill', 'bikeIndoor'];
 
 const EFFORT_UNIT = { kcal: 'kcal', avg: 'bpm', max: 'bpm' } as const;
 
@@ -255,6 +257,31 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
       </View>
     );
   }
+  if (template === 'bikeIndoor') {
+    const items: Array<[string, string, string?]> = [['TEMPO', f.time]];
+    if (route.distanceKm !== null && route.distanceKm > 0) {
+      items.push(['DISTÂNCIA', f.distanceNumber, 'km']);
+      if (route.durationSec) items.push(['VEL. MÉDIA', (route.distanceKm / (route.durationSec / 3600)).toFixed(1).replace('.', ','), 'km/h']);
+    }
+    for (const item of bodyEffortStats(effort)) items.push([item.label, item.value, EFFORT_UNIT[item.key]]);
+    return (
+      <View ref={ref} collapsable={false} style={styles.bikeCard}>
+        <Image source={require('../../assets/share/bike-indoor.png')} style={styles.bikeArt} resizeMode="contain" />
+        <View style={styles.bikeStrip}>
+          <View style={styles.bikeRow}>
+            {items.map(([label, value, unit]) => (
+              <View key={label} style={styles.bikeItem}>
+                <Text style={styles.treadmillValue}>{value}{unit ? <Text style={styles.treadmillUnit}> {unit}</Text> : null}</Text>
+                <Text style={styles.label}>{label}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={styles.date}>{f.date}</Text>
+          {source}
+        </View>
+      </View>
+    );
+  }
   if (template === 'treadmill') {
     const items: Array<[string, string, string?]> = [['DISTÂNCIA', f.distanceNumber, 'km'], ['TEMPO', f.time], ['RITMO', paceShort(route.avgPaceSecondsKm), '/km']];
     const extra = bodyEffortStats(effort);
@@ -346,6 +373,11 @@ const styles = StyleSheet.create({
   verticalCol: { width: 90, height: 316, justifyContent: 'space-around', alignItems: 'center' },
   verticalItem: { width: 30, height: 100, alignItems: 'center', justifyContent: 'center' },
   verticalText: { width: 160, textAlign: 'center', color: '#FFFFFF', fontSize: 15, fontWeight: '800', transform: [{ rotate: '-90deg' }] },
+  bikeCard: { width: CARD_WIDTH, overflow: 'hidden', backgroundColor: '#00122F' },
+  bikeArt: { width: CARD_WIDTH, height: CARD_WIDTH },
+  bikeStrip: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 14, gap: 8, alignItems: 'center' },
+  bikeRow: { flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'stretch', justifyContent: 'center', rowGap: 8 },
+  bikeItem: { width: '33%', alignItems: 'center' },
   treadmillCard: { width: CARD_WIDTH, borderRadius: 24, overflow: 'hidden', backgroundColor: '#00173F' },
   treadmillArt: { width: CARD_WIDTH, height: Math.round((CARD_WIDTH * 985) / 900) },
   treadmillStrip: { marginTop: -30, paddingHorizontal: 16, paddingBottom: 16, gap: 8, alignItems: 'center' },

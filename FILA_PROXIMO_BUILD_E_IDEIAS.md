@@ -71,8 +71,9 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Faixas dos números abertas (braço pedia no mínimo 30 cm). Ciclo menstrual exige também o Deploy da API.
 - CEP: o botão mostra "Salvando..." enquanto grava (a correção das respostas que se apagavam é na API, vale já no Deploy).
 - Primeiro programa: pergunta "Quer um treino para hoje?" ao salvar a rotina, aviso de semana seguinte liberada e texto das semanas anteriores à entrada. Até o build, os aplicativos das lojas incluem hoje sem perguntar.
+- Figurinha de Bike Indoor no compartilhar (nos aplicativos das lojas só com o build). Registro manual de bike ainda não a recebe: não há como saber se foi indoor.
 
-**Atividades por conta própria na rotina (12/12, ideia de Elton) — desenhada, aguarda ordem para implementar**
+**Atividades por conta própria na rotina (12/12, ideia de Elton) — APROVADA em 12/12, a implementar (pedir o horário, avisando que é o que o aluno faz com mais frequência)**
 - Dois blocos bem separados: o que o Panzeri Run prescreve (corrida, musculação, fortalecimento) e o que o aluno já faz (CrossFit, beach tênis, triathlon etc.), com dias, horário, duração e esforço. Dados guardados à parte da rotina atual.
 - Etapas: (1) rotina, painel e IA; (2) nomes e ícones dos esportes que vêm do relógio; (3) reconhecer no relógio a atividade declarada, sem marcá-la como treino prescrito.
 

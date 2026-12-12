@@ -5,6 +5,7 @@ import { RecordedPoint, RunState, timerMs } from './engine';
 // hr (bpm) e d (distancia acumulada, m) so' existem quando o relogio mandou; ausentes = "--" no replay.
 export type RoutePoint = { t: number; lat: number; lon: number; alt: number | null; hr?: number | null; d?: number | null };
 export type RouteData = {
+  indoorBike?: boolean;
   activityLogId: string | null;
   provider: string;
   startedAt: string;

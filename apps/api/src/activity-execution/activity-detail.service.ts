@@ -1,3 +1,4 @@
+import { isIndoorBike } from './indoor-bike';
 import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ESTIMATED_PACE_STUDENT_NOTE, loadRunPoints } from './run-points-loader';
 import { PrismaService } from '../prisma/prisma.service';
@@ -84,6 +85,7 @@ export class ActivityDetailService {
       startedAt: log.startedAt,
       utcOffsetMinutes: log.utcOffsetMinutes,
       sport: log.sport,
+      indoorBike: isIndoorBike(log),
       distanceKm,
       durationSec: log.durationSec ?? null,
       avgPaceSecondsKm: distanceKm && distanceKm > 0 && log.durationSec != null ? Math.round(log.durationSec / distanceKm) : null,

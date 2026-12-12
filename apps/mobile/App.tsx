@@ -357,6 +357,7 @@ interface RealizedActivity {
 interface AlternativeActivity {
   activityLogId: string | null;
   provider: string | null;
+  indoorBike?: boolean;
   modality: string | null;
   isoDate: string; // 'YYYY-MM-DD', dia local ja calculado pelo backend, usar pra agrupar com a sessao do dia
   startedAt: string;
@@ -5443,7 +5444,7 @@ ${message}`)) void runCancelCompletion(session);
       day: weekdayAbbrevFromIso(activity.isoDate),
       date: dateLabelFromIso(activity.isoDate),
       isoDate: activity.isoDate,
-      title: activity.modality ? modalityLabel(activity.modality) : 'Atividade',
+      title: activity.indoorBike ? 'Bike indoor' : activity.modality ? modalityLabel(activity.modality) : 'Atividade',
       detail: '',
       modality: activity.modality ?? 'outra',
       zone: '',
@@ -12317,7 +12318,7 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
       <View style={{ padding: 14, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name={iconForModality(activity.modality ?? 'outra')} size={18} color="#475569" />
-          <Text style={styles.sessionTitle}>{activity.modality ? modalityLabel(activity.modality) : 'Atividade'}</Text>
+          <Text style={styles.sessionTitle}>{activity.indoorBike ? 'Bike indoor' : activity.modality ? modalityLabel(activity.modality) : 'Atividade'}</Text>
         </View>
         <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>Atividade alternativa</Text>
         <Text style={{ fontSize: 13, color: '#475569' }}>
@@ -12342,7 +12343,7 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
             <Text style={styles.secondaryOutlineButtonText}>{submitting ? 'Abrindo...' : 'Registrar feedback'}</Text>
           </Pressable>
         )}
-        {activity.activityLogId ? <ActivityDetailButton activityLogId={activity.activityLogId} accessToken={accessToken} share={activity.modality === 'corrida' || activity.modality === 'esteira' ? { kind: 'run' } : null} /> : null}
+        {activity.activityLogId ? <ActivityDetailButton activityLogId={activity.activityLogId} accessToken={accessToken} share={activity.indoorBike || activity.modality === 'corrida' || activity.modality === 'esteira' ? { kind: 'run' } : null} /> : null}
         {activity.activityLogId ? <ActivityLinkControls activityLogId={activity.activityLogId} linked={false} accessToken={accessToken} onChanged={onMaterialized} /> : null}
         {error ? <Text style={{ fontSize: 12, color: '#b91c1c' }}>{error}</Text> : null}
       </View>
