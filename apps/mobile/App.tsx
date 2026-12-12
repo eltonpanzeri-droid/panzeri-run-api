@@ -67,6 +67,7 @@ import { PolarHealthConsentCard } from './src/polarHealth/PolarHealthConsentCard
 import { disableBackgroundSync } from './src/healthConnect/backgroundTask';
 import { useTabHistory } from './src/useTabHistory';
 import { keysAnsweredInQuickIntake } from './src/interviewSkip';
+import { TYPED_FIELDS, typedParts, typedValue, type TypedKind } from './src/typedAnswer';
 import { NativeInviteCard } from './src/nativeInvite/NativeInviteCard';
 import { BrandMark } from './theme/BrandMark';
 import Svg, { G, Rect, Text as SvgText, Path, Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -1358,7 +1359,7 @@ const interviewQuestions: InterviewQuestion[] = [
   })),
   { key: 'continuous_medications', module: 'Saude', prompt: 'Faz uso continuo de medicamentos?', type: 'text', optional: true },
   { key: 'medical_recommendation', module: 'Saude', prompt: 'Existe alguma recomendação médica para seus treinos?', type: 'text', optional: true },
-  { key: 'personal_height', module: 'Avaliacao fisica recente', prompt: 'Qual é sua altura em centímetros?', help: 'Gire a roda até mostrar sua altura em centímetros inteiros. Exemplo: se você tem 1,70m, pare em 170. Se mede 1,65m, pare em 165.', type: 'wheel_number', wheelDigits: 3, wheelMin: 100, wheelMax: 220, wheelUnit: 'cm' },
+  { key: 'personal_height', module: 'Avaliacao fisica recente', prompt: 'Qual é sua altura em centímetros?', help: 'Digite sua altura em centímetros. Exemplo: 1,70 m é 170.', type: 'wheel_number', wheelDigits: 3, wheelMin: 100, wheelMax: 220, wheelUnit: 'cm' },
   { key: 'personal_weight', module: 'Avaliacao fisica recente', prompt: 'Qual é seu peso atual em quilogramas? Use virgula para decimais. Exemplo: 82,5.', type: 'number' },
   { key: 'body_fat_percentage', module: 'Avaliacao fisica recente', prompt: 'Percentual de gordura corporal (se souber)', type: 'number_or_unknown', optional: true },
   ...[
@@ -2865,23 +2866,35 @@ function Today({
 const WHEEL_ITEM_HEIGHT = 44;
 const WHEEL_TYPES = ['wheel_number', 'wheel_pace', 'wheel_duration_hms', 'wheel_date'];
 
-// Digitar o numero em vez de girar a roda (10/12/2026). So' vale quando o numero esta' dentro do intervalo da pergunta.
-function TypedWheelNumber({ min, max, onValue }: { min: number; max: number; onValue: (value: number) => void }) {
-  const [text, setText] = useState('');
+// Campos de digitar das respostas numericas da entrevista (ver src/typedAnswer.ts).
+function TypedAnswer({ kind, initial, min, max, unit, onValue }: { kind: TypedKind; initial: unknown; min?: number; max?: number; unit?: string; onValue: (value: string | null) => void }) {
+  const [parts, setParts] = useState(() => typedParts(kind, initial));
+  const isDate = kind === 'wheel_date';
+  const incomplete = parts.some((part) => part) && typedValue(kind, parts, min, max) === null;
   return (
-    <TextInput
-      style={styles.compactInput}
-      value={text}
-      keyboardType="number-pad"
-      placeholder={`Ou digite (${min} a ${max})`}
-      maxLength={String(max).length}
-      onChangeText={(next) => {
-        const digits = next.replace(/\D/g, '');
-        setText(digits);
-        const number = Number(digits);
-        if (digits && number >= min && number <= max) onValue(number);
-      }}
-    />
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {TYPED_FIELDS[kind].map((label, index) => (
+          <View key={label} style={{ flex: 1, gap: 4 }}>
+            {label && !isDate ? <Text style={styles.formHint}>{label}</Text> : null}
+            <TextInput
+              style={styles.input}
+              value={parts[index]}
+              keyboardType="number-pad"
+              placeholder={isDate ? label : kind === 'wheel_number' ? `Digite o número${unit ? ` (${unit})` : ''}` : '0'}
+              maxLength={isDate ? 10 : kind === 'wheel_number' ? String(max).length : 2}
+              onChangeText={(text) => {
+                const next = [...parts];
+                next[index] = isDate ? formatDateInputText(text) : text.replace(/\D/g, '');
+                setParts(next);
+                onValue(typedValue(kind, next, min, max));
+              }}
+            />
+          </View>
+        ))}
+      </View>
+      {incomplete ? <Text style={styles.formHint}>{kind === 'wheel_number' ? `Digite um número de ${min} a ${max}.` : isDate ? 'Digite a data completa, com dia, mês e ano.' : 'Confira os valores digitados.'}</Text> : null}
+    </View>
   );
 }
 const WHEEL_VISIBLE_ITEMS = 5;
@@ -3182,11 +3195,14 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
     setStatus('');
     // Primeira pergunta respondida == inicio da entrevista para fins de rastreamento.
     if (nextStep === 0 && mode === 'onboarding') trackFunnel('interview_started');
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 20000);
     try {
       const response = await fetch(answerUrl, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ key, value: nextValue, currentStep: nextStep }),
+        signal: abort.signal,
       });
       if (!response.ok) throw new Error('save');
       if (mode === 'onboarding') trackFunnel('question_answered', { questionId: key });
@@ -3196,6 +3212,7 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
       setStatus('Não consegui salvar esta resposta. Tente novamente.');
       return false;
     } finally {
+      clearTimeout(timer);
       setSaving(false);
     }
   }
@@ -3293,11 +3310,6 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
     // resposta nunca ter chegado no banco. Agora so' marca como respondido depois que o servidor
     // confirma — se falhar, a pergunta continua sem resposta de verdade e o "Continuar" continua
     // bloqueado, com uma mensagem clara em vez de deixar passar batido.
-    // 10/12/2026: nas rodas a resposta aparece na hora e e' gravada no "Continuar" (que so' avanca se gravar). Gravar a cada parada travava a roda.
-    if (WHEEL_TYPES.includes(question.type)) {
-      setAnswers((current) => ({ ...current, [question.key]: nextValue }));
-      return;
-    }
     const saved = await persist(question.key, nextValue, step);
     if (!saved) return;
     const nextAnswers = { ...answers, [question.key]: nextValue };
@@ -3365,7 +3377,7 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
 
   async function next() {
     if (!question || !hasAnswer()) {
-      setStatus(question?.type === 'wheel_date' ? 'Role a roda para escolher a data e confirmar sua resposta.' : question?.type === 'date' ? 'Selecione uma data valida.' : question?.type === 'wheel_number' || question?.type === 'wheel_pace' || question?.type === 'wheel_duration_hms' ? 'Role a roda para escolher e confirmar sua resposta.' : question?.type === 'cpf' ? 'Digite um CPF valido. Confira se os numeros estao corretos.' : question?.type === 'phone' ? 'Digite um numero de WhatsApp valido, com DDD (11 numeros).' : question?.type === 'cep' ? 'Digite um CEP valido e aguarde o endereco ser encontrado.' : 'Responda para continuar.');
+      setStatus(question?.type === 'wheel_date' ? 'Digite a data completa para continuar.' : question?.type === 'date' ? 'Selecione uma data valida.' : question?.type === 'wheel_number' || question?.type === 'wheel_pace' || question?.type === 'wheel_duration_hms' ? 'Digite sua resposta para continuar.' : question?.type === 'cpf' ? 'Digite um CPF valido. Confira se os numeros estao corretos.' : question?.type === 'phone' ? 'Digite um numero de WhatsApp valido, com DDD (11 numeros).' : question?.type === 'cep' ? 'Digite um CEP valido e aguarde o endereco ser encontrado.' : 'Responda para continuar.');
       return;
     }
     // A segunda e a terceira maior distancia tem que ser menores ou iguais a distancia anterior
@@ -3530,77 +3542,26 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
       })() : null}
       {question?.key === 'personal_address_number' && answers.personal_address_city ? <Text style={styles.formHint}>{[answers.personal_address_street, answers.personal_address_neighborhood].filter(Boolean).join(', ')} - {answers.personal_address_city}/{answers.personal_address_state}</Text> : null}
       {(question?.type === 'number' || question?.type === 'number_or_unknown') ? <Pressable style={styles.decimalButton} onPress={() => { const current = String(value === 'unknown' || value === 'automatic' ? '' : value ?? ''); if (!current.includes(',') && !current.includes('.')) setAnswers({ ...answers, [question.key]: `${current},` }); }}><Text style={styles.decimalButtonText}>Inserir virgula</Text></Pressable> : null}
-      {/* 04/09: pedido do Elton — a roda de numeros so conta como respondida depois que a pessoa
-          realmente mexe nela (de proposito, pra nao salvar o valor de mostruario como se fosse
-          resposta real, ver bug historico documentado mais abaixo). Sem avisar isso ANTES, quem
-          nao sabe que precisa tocar/arrastar a roda fica parado sem entender por que "Continuar"
-          nao libera. Aviso proativo, nao so' depois de errar. */}
-      {question && ['wheel_number', 'wheel_pace', 'wheel_duration_hms', 'wheel_date'].includes(question.type) && value === undefined ? (
-        <Text style={styles.formHint}>👆 Deslize a roda abaixo com o dedo até o número certo, a resposta só conta depois que você mexer nela.</Text>
+      {/* 12/12/2026: digitar em vez de girar a roda. A resposta so' existe quando o que foi digitado e' valido. */}
+      {question && WHEEL_TYPES.includes(question.type) ? (
+        <TypedAnswer
+          key={question.key}
+          kind={question.type as TypedKind}
+          initial={value}
+          min={question.type === 'wheel_date' ? 10 : question.wheelMin ?? 0}
+          max={question.type === 'wheel_date' ? 99 : question.wheelMax ?? 10 ** (question.wheelDigits ?? 2) - 1}
+          unit={question.wheelUnit}
+          onValue={(typed) => {
+            setStatus('');
+            setAnswers((current) => {
+              const next = { ...current };
+              if (typed === null) delete next[question.key];
+              else next[question.key] = typed;
+              return next;
+            });
+          }}
+        />
       ) : null}
-      {question?.type === 'wheel_number' ? (() => {
-        const digits = question.wheelDigits ?? 2;
-        const min = question.wheelMin ?? 0;
-        const max = question.wheelMax ?? 10 ** digits - 1;
-        const values = wheelNumberValues(min, max, digits);
-        const current = Math.max(min, Math.min(max, Number(value ?? min) || min));
-        return (
-          <View style={{ gap: 8 }}>
-            <WheelPicker columns={[{ label: question.wheelUnit, values, selectedIndex: current - min, onChangeIndex: (index) => choose(String(min + index)) }]} />
-            <TypedWheelNumber key={question.key} min={min} max={max} onValue={(number) => choose(String(number))} />
-          </View>
-        );
-      })() : null}
-      {question?.type === 'wheel_pace' ? (() => {
-        const raw = typeof value === 'string' ? value : '6:00';
-        const [rawMinStr, rawSecStr] = raw.split(':');
-        const minValues = wheelNumberValues(3, 14, 1);
-        const secValues = wheelNumberValues(0, 59, 2);
-        const minCurrent = Math.max(3, Math.min(14, Number(rawMinStr) || 6));
-        const secCurrent = Math.max(0, Math.min(59, Number(rawSecStr) || 0));
-        return (
-          <WheelPicker columns={[
-            { label: 'min', values: minValues, selectedIndex: minCurrent - 3, onChangeIndex: (index) => choose(`${3 + index}:${String(secCurrent).padStart(2, '0')}`) },
-            { label: 'seg/km', values: secValues, selectedIndex: secCurrent, onChangeIndex: (index) => choose(`${minCurrent}:${String(index).padStart(2, '0')}`) },
-          ]} />
-        );
-      })() : null}
-      {question?.type === 'wheel_duration_hms' ? (() => {
-        const raw = typeof value === 'string' ? value : '0:30:00';
-        const [rawHStr, rawMStr, rawSStr] = raw.split(':');
-        const hValues = wheelNumberValues(0, 9, 1);
-        const mValues = wheelNumberValues(0, 59, 2);
-        const sValues = wheelNumberValues(0, 59, 2);
-        const hCurrent = Math.max(0, Math.min(9, Number(rawHStr) || 0));
-        const mCurrent = Math.max(0, Math.min(59, Number(rawMStr) || 0));
-        const sCurrent = Math.max(0, Math.min(59, Number(rawSStr) || 0));
-        return (
-          <WheelPicker columns={[
-            { label: 'h', values: hValues, selectedIndex: hCurrent, onChangeIndex: (index) => choose(`${index}:${String(mCurrent).padStart(2, '0')}:${String(sCurrent).padStart(2, '0')}`) },
-            { label: 'min', values: mValues, selectedIndex: mCurrent, onChangeIndex: (index) => choose(`${hCurrent}:${String(index).padStart(2, '0')}:${String(sCurrent).padStart(2, '0')}`) },
-            { label: 'seg', values: sValues, selectedIndex: sCurrent, onChangeIndex: (index) => choose(`${hCurrent}:${String(mCurrent).padStart(2, '0')}:${String(index).padStart(2, '0')}`) },
-          ]} />
-        );
-      })() : null}
-      {question?.type === 'wheel_date' ? (() => {
-        const currentYear = new Date().getFullYear();
-        const raw = typeof value === 'string' ? value : `01/01/${currentYear - 30}`;
-        const match = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-        const dayValues = wheelNumberValues(1, 31, 2);
-        const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-        const yearValues = Array.from({ length: 90 }, (_, i) => String(currentYear - 10 - i));
-        const dayCurrent = match ? Math.max(1, Math.min(31, Number(match[1]))) : 1;
-        const monthCurrent = match ? Math.max(1, Math.min(12, Number(match[2]))) : 1;
-        const yearCurrent = match ? match[3] : String(currentYear - 30);
-        const yearIndex = Math.max(0, yearValues.indexOf(yearCurrent));
-        return (
-          <WheelPicker columns={[
-            { label: 'dia', values: dayValues, selectedIndex: dayCurrent - 1, onChangeIndex: (index) => choose(`${String(index + 1).padStart(2, '0')}/${String(monthCurrent).padStart(2, '0')}/${yearCurrent}`) },
-            { label: 'mês', values: monthNames, selectedIndex: monthCurrent - 1, onChangeIndex: (index) => choose(`${String(dayCurrent).padStart(2, '0')}/${String(index + 1).padStart(2, '0')}/${yearCurrent}`) },
-            { label: 'ano', values: yearValues, selectedIndex: yearIndex, onChangeIndex: (index) => choose(`${String(dayCurrent).padStart(2, '0')}/${String(monthCurrent).padStart(2, '0')}/${yearValues[index]}`) },
-          ]} />
-        );
-      })() : null}
       {question?.key === 'longest_distance_recent_time' ? (() => {
         const km = numberAnswerRank(answers.longest_distance);
         const totalSeconds = parseHmsToSeconds(value);

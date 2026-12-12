@@ -67,6 +67,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 **Entrevista pulava pergunta e "Voltar" caía no começo (12/12, relato do aluno Dante) — corrigido no código, nada visto em aparelho**
 - Objetivo, "o que mais dificulta" e "o que você espera" sumiam ao serem respondidas: não dava para marcar mais de uma e o "Voltar" ia para o início. Conta nova também voltava à primeira pergunta ao reabrir. Vale no web após o Deploy; nos apps instalados, só com o build.
 - Texto de apresentação da entrevista reescrito por Elton (12/12); a segunda tela de boas-vindas saiu.
+- Entrevista: a roda de números saiu, o aluno digita (travava; dossiê 0014).
 
 **Proporção de intensidade por zona (10/12, pedido de Elton) — a desenhar**
 - Tela mostrando a relação entre as zonas (Z1+Z2 leve, Z3 moderado, Z4 a Z6 intenso). Precisa de build nos apps instalados.
