@@ -7,6 +7,7 @@ export type RoutePoint = { t: number; lat: number; lon: number; alt: number | nu
 export type RouteData = {
   // Figurinha de bicicleta (so' quando o relogio informa o tipo); potencia e cadencia so' quando o relogio mandou.
   bikeKind?: 'road' | 'indoor' | 'mountain' | null;
+  crossfit?: boolean;
   powerAvgWatts?: number | null;
   cadenceAvg?: number | null;
   activityLogId: string | null;

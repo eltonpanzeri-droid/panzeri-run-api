@@ -1,12 +1,14 @@
 // Figurinhas proprias por modalidade (12/12/2026, Elton): tipos de bicicleta (vem do relogio) e natacao (piscina, aguas abertas ou generica).
-export type SportArt = 'road' | 'indoor' | 'mountain' | 'swim';
+export type SportArt = 'road' | 'indoor' | 'mountain' | 'swim' | 'crossfit';
 
-export function sportArt(route: { bikeKind?: 'road' | 'indoor' | 'mountain' | null; sport?: string | null }): SportArt | null {
+// CrossFit: quando o relogio diz o nome, ou no treino "funcional" (a maioria dos relogios nao tem a opcao CrossFit).
+export function sportArt(route: { bikeKind?: 'road' | 'indoor' | 'mountain' | null; sport?: string | null; crossfit?: boolean }): SportArt | null {
   if (route.bikeKind) return route.bikeKind;
+  if (route.crossfit || route.sport === 'funcional') return 'crossfit';
   return /nata|swim/i.test(route.sport ?? '') ? 'swim' : null;
 }
 
-export const SPORT_LABEL: Record<SportArt, string> = { road: 'Ciclismo', indoor: 'Bike Indoor', mountain: 'Mountain Bike', swim: 'Natação' };
+export const SPORT_LABEL: Record<SportArt, string> = { road: 'Ciclismo', indoor: 'Bike Indoor', mountain: 'Mountain Bike', swim: 'Natação', crossfit: 'CrossFit' };
 
 // Natacao: distancia em metros e ritmo medio por 100 m (dos totais do treino). Sem distancia ou tempo, nao mostra.
 export function swimMeters(distanceKm: number | null): string | null {

@@ -9,11 +9,20 @@ const MOUNTAIN_NAME = /MOUNTAIN[ _-]?(BIK|CYCL)|(BIK|CYCL)\w*[ _-]MOUNTAIN|(^|[ 
 
 const asRecord = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
+// Nome de esporte que o relogio manda em texto (Polar, Garmin, Zepp, COROS).
+const sportNames = (metrics: Record<string, unknown>): string[] =>
+  [metrics.detailedSportInfo, asRecord(metrics.garmin).activityType, asRecord(metrics.zepp).activityType, asRecord(metrics.zepp).sportRaw, asRecord(metrics.coros).sportType, asRecord(metrics.coros).sportRaw]
+    .filter((name): name is string => typeof name === 'string');
+
+// CrossFit so' quando o relogio diz o nome (figurinha de CrossFit; o "funcional" generico e' tratado na tela).
+export function isCrossfit(log: { providerMetrics?: unknown }): boolean {
+  return sportNames(asRecord(log.providerMetrics)).some((name) => /cross[ _-]?fit/i.test(name));
+}
+
 export function bikeKind(log: { sport?: string | null; providerMetrics?: unknown }): BikeKind | null {
   if (['corrida', 'forca', 'caminhada', 'natacao'].includes(log.sport ?? '')) return null;
   const metrics = asRecord(log.providerMetrics);
-  const names = [metrics.detailedSportInfo, asRecord(metrics.garmin).activityType, asRecord(metrics.zepp).activityType, asRecord(metrics.zepp).sportRaw, asRecord(metrics.coros).sportType, asRecord(metrics.coros).sportRaw]
-    .filter((name): name is string => typeof name === 'string');
+  const names = sportNames(metrics);
   const wahooId = typeof metrics.workoutTypeId === 'number' ? metrics.workoutTypeId : null;
   if (
     (log.sport === 'bike' && metrics.isIndoor === true) // Apple Saude

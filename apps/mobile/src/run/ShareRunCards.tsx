@@ -11,7 +11,7 @@ import { SPORT_LABEL, sportArt, swimMeters, swimPace } from './sportArt';
 
 // Modelos extras de cartao de corrida (01/12/2026, ordem de Elton: todos disponiveis, a aluna escolhe no dia). Layouts proprios do Panzeri Run, inspirados na IDEIA de cartoes de estatistica sobre foto; nada de marca de terceiros.
 // COM FUNDO = cartao azul-marinho; SEM FUNDO = figurinha transparente com sombra nos textos, para por sobre foto ou video. So' mostra dado que o treino tem; ausente vira "--".
-export type RunCardTemplate = 'stats' | 'seals' | 'routeNums' | 'bigDist' | 'routeOnly' | 'startTime' | 'weekday' | 'vertical' | 'photo' | 'treadmill' | 'grid' | 'effort' | 'photoEffort' | 'cycling' | 'bikeIndoor' | 'mountainBike' | 'swimming' | 'sportSymbol' | 'sportSymbolNumbers';
+export type RunCardTemplate = 'stats' | 'seals' | 'routeNums' | 'bigDist' | 'routeOnly' | 'startTime' | 'weekday' | 'vertical' | 'photo' | 'treadmill' | 'grid' | 'effort' | 'photoEffort' | 'cycling' | 'bikeIndoor' | 'mountainBike' | 'swimming' | 'crossfit' | 'crossfitAthlete' | 'sportSymbol' | 'sportSymbolNumbers';
 // 'bikeIndoor' e 'mountainBike' (artes de Elton, 12/12/2026): so' para o tipo de bicicleta informado pelo relogio. A arte e' a imagem aprovada, sem alteracao;
 // os numeros ficam numa faixa separada embaixo.
 // 'treadmill' (arte de Elton, 02/12/2026): so' para treino sem percurso (esteira); os numeros vem numa faixa embaixo da arte.
@@ -20,6 +20,8 @@ export const RUN_CARD_TEMPLATES: Array<{ id: RunCardTemplate; label: string }> =
   { id: 'bikeIndoor', label: 'BIKE INDOOR' },
   { id: 'mountainBike', label: 'MOUNTAIN BIKE' },
   { id: 'swimming', label: 'NATAÇÃO' },
+  { id: 'crossfit', label: 'CROSSFIT' },
+  { id: 'crossfitAthlete', label: 'SÓ O ATLETA' },
   { id: 'sportSymbol', label: 'SÍMBOLO' },
   { id: 'sportSymbolNumbers', label: 'SÍMBOLO + NÚMEROS' },
   { id: 'treadmill', label: 'ESTEIRA' },
@@ -38,11 +40,17 @@ export const RUN_CARD_TEMPLATES: Array<{ id: RunCardTemplate; label: string }> =
 ];
 // Modelos que SAO sobre calorias/FC (so' aparecem quando o treino tem esses dados) e os que aceitam a escolha "mostrar/esconder calorias e FC".
 export const EFFORT_ONLY_TEMPLATES: RunCardTemplate[] = ['effort', 'photoEffort'];
-export const EFFORT_OPTIONAL_TEMPLATES: RunCardTemplate[] = ['stats', 'grid', 'seals', 'routeNums', 'bigDist', 'treadmill', 'cycling', 'bikeIndoor', 'mountainBike', 'swimming', 'sportSymbolNumbers'];
-export const SPORT_ONLY_TEMPLATES: RunCardTemplate[] = ['cycling', 'bikeIndoor', 'mountainBike', 'swimming', 'sportSymbol', 'sportSymbolNumbers'];
+export const EFFORT_OPTIONAL_TEMPLATES: RunCardTemplate[] = ['stats', 'grid', 'seals', 'routeNums', 'bigDist', 'treadmill', 'cycling', 'bikeIndoor', 'mountainBike', 'swimming', 'crossfit', 'sportSymbolNumbers'];
+export const SPORT_ONLY_TEMPLATES: RunCardTemplate[] = ['cycling', 'bikeIndoor', 'mountainBike', 'swimming', 'crossfit', 'crossfitAthlete', 'sportSymbol', 'sportSymbolNumbers'];
 // Artes aprovadas por Elton (12/12/2026), usadas sem alteracao.
 const SPORT_ART = { cycling: require('../../assets/share/cycling.png'), bikeIndoor: require('../../assets/share/bike-indoor.png'), mountainBike: require('../../assets/share/mountain-bike.png'), swimming: require('../../assets/share/swimming.png') };
 const BIKE_SYMBOL = { source: require('../../assets/share/cycling-sticker-icon.png'), ratio: 715 / 613 };
+const CROSSFIT_SYMBOL = { source: require('../../assets/share/crossfit-sticker-icon.png'), ratio: 983 / 711 };
+// Atleta por sexo, com o fundo original ou recortado (transparente).
+const CROSSFIT_ART = {
+  male: { solid: require('../../assets/share/crossfit-male.png'), clear: require('../../assets/share/crossfit-male-transparent.png') },
+  female: { solid: require('../../assets/share/crossfit-female.png'), clear: require('../../assets/share/crossfit-female-transparent.png') },
+};
 const SWIM_SYMBOL = { source: require('../../assets/share/swimming-sticker-icon.png'), ratio: 774 / 448 };
 
 const EFFORT_UNIT = { kcal: 'kcal', avg: 'bpm', max: 'bpm' } as const;
@@ -63,7 +71,7 @@ const CARD_WIDTH = 340;
 const LIME = '#B8F23A';
 
 // effort = calorias e FC (null quando a aluna escolheu esconder ou o treino nao tem).
-type Props = { route: RouteData; clear: boolean; photoUri?: string | null; place?: string | null; effort?: WatchNumbers | null; symbol?: boolean };
+type Props = { route: RouteData; clear: boolean; photoUri?: string | null; place?: string | null; effort?: WatchNumbers | null; symbol?: boolean; athlete?: 'male' | 'female' };
 
 function useFacts(route: RouteData) {
   const s = cardStats(route);
@@ -109,7 +117,7 @@ function RouteLine({ route, width, height, color, strokeWidth = 5, clear }: { ro
   );
 }
 
-export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTemplate }>(function ExtraRunCard({ template, route, clear, photoUri, place, effort = null, symbol = false }, ref) {
+export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTemplate }>(function ExtraRunCard({ template, route, clear, photoUri, place, effort = null, symbol = false, athlete = 'male' }, ref) {
   const f = useFacts(route);
   const frame = [styles.card, clear ? styles.cardClear : styles.cardDark];
   const attribution = route.sourceLabel?.trim() || route.attribution?.trim();
@@ -271,7 +279,15 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
     );
   }
   const art = sportArt(route);
-  const sportSymbol = art === 'swim' ? SWIM_SYMBOL : BIKE_SYMBOL;
+  const sportSymbol = art === 'swim' ? SWIM_SYMBOL : art === 'crossfit' ? CROSSFIT_SYMBOL : BIKE_SYMBOL;
+  const athleteArt = CROSSFIT_ART[athlete][clear ? 'clear' : 'solid'];
+  if (template === 'crossfitAthlete') {
+    return (
+      <View ref={ref} collapsable={false} style={[styles.bikeCard, clear && styles.cardClear]}>
+        <Image source={athleteArt} style={styles.bikeArt} resizeMode="contain" />
+      </View>
+    );
+  }
   if (template === 'sportSymbol') {
     // Figurinha independente: so' o simbolo.
     return (
@@ -280,9 +296,11 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
       </View>
     );
   }
-  if (template === 'cycling' || template === 'bikeIndoor' || template === 'mountainBike' || template === 'swimming' || template === 'sportSymbolNumbers') {
+  if (template === 'cycling' || template === 'bikeIndoor' || template === 'mountainBike' || template === 'swimming' || template === 'crossfit' || template === 'sportSymbolNumbers') {
     const items: Array<[string, string, string?]> = [['TEMPO', f.time]];
-    if (art === 'swim') {
+    if (art === 'crossfit') {
+      // CrossFit: so' tempo, frequencia cardiaca e calorias (sem distancia).
+    } else if (art === 'swim') {
       const meters = swimMeters(route.distanceKm);
       const pace = swimPace(route.distanceKm, route.durationSec);
       if (meters) items.push(['DISTÂNCIA', meters, 'm']);
@@ -291,11 +309,11 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
       items.push(['DISTÂNCIA', f.distanceNumber, 'km']);
       if (route.durationSec) { const speed = bikeSpeed(route.distanceKm, route.durationSec); items.push(['VEL. MÉDIA', speed.value, speed.unit]); }
     }
-    if (art !== 'indoor' && art !== 'swim' && route.elevationGainMeters !== null) items.push(['ELEVAÇÃO', String(Math.round(route.elevationGainMeters)), 'm']);
+    if (art !== 'indoor' && art !== 'swim' && art !== 'crossfit' && route.elevationGainMeters !== null) items.push(['ELEVAÇÃO', String(Math.round(route.elevationGainMeters)), 'm']);
     for (const item of bodyEffortStats(effort)) items.push([item.label, item.value, EFFORT_UNIT[item.key]]);
     // Potencia e cadencia so' na bicicleta.
-    if (art !== 'swim' && route.powerAvgWatts) items.push(['POTÊNCIA', String(route.powerAvgWatts), 'W']);
-    if (art !== 'swim' && route.cadenceAvg) items.push(['CADÊNCIA', String(route.cadenceAvg), 'rpm']);
+    if (art !== 'swim' && art !== 'crossfit' && route.powerAvgWatts) items.push(['POTÊNCIA', String(route.powerAvgWatts), 'W']);
+    if (art !== 'swim' && art !== 'crossfit' && route.cadenceAvg) items.push(['CADÊNCIA', String(route.cadenceAvg), 'rpm']);
     if (template === 'sportSymbolNumbers') {
       return (
         <View ref={ref} collapsable={false} style={[...frame, styles.centered]}>
@@ -310,18 +328,18 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
       );
     }
     return (
-      <View ref={ref} collapsable={false} style={styles.bikeCard}>
-        <Image source={SPORT_ART[template]} style={styles.bikeArt} resizeMode="contain" />
+      <View ref={ref} collapsable={false} style={[styles.bikeCard, template === 'crossfit' && clear && styles.cardClear]}>
+        <Image source={template === 'crossfit' ? athleteArt : SPORT_ART[template]} style={styles.bikeArt} resizeMode="contain" />
         <View style={styles.bikeStrip}>
           <View style={styles.bikeRow}>
             {items.map(([label, value, unit]) => (
               <View key={label} style={styles.bikeItem}>
-                <Text style={styles.treadmillValue}>{value}{unit ? <Text style={styles.treadmillUnit}> {unit}</Text> : null}</Text>
-                <Text style={styles.label}>{label}</Text>
+                <Text style={[styles.treadmillValue, clear && template === 'crossfit' && styles.shadow]}>{value}{unit ? <Text style={styles.treadmillUnit}> {unit}</Text> : null}</Text>
+                <Text style={[styles.label, clear && template === 'crossfit' && styles.mutedShadow]}>{label}</Text>
               </View>
             ))}
           </View>
-          <Text style={styles.date}>{f.date}</Text>
+          <Text style={[styles.date, clear && template === 'crossfit' && styles.mutedShadow]}>{f.date}</Text>
           {source}
         </View>
       </View>
@@ -372,16 +390,21 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
   if (effortStats.length < 3) effortStats.push({ icon: 'stopwatch-outline', value: f.time, caption: 'Tempo' });
   const profile = elevationProfilePoints(route.points, FRAME_PROFILE_BOX.width, FRAME_PROFILE_BOX.height);
   // Foto de pedal ou natacao: nome da modalidade, velocidade ou ritmo por 100 m (nunca "Corrida" nem ritmo por km).
-  const bike = art && art !== 'swim' ? art : null;
+  const bike = art && art !== 'swim' && art !== 'crossfit' ? art : null;
+  const crossfitStats: React.ComponentProps<typeof ShareFrame>['stats'] = [
+    { icon: 'stopwatch-outline', value: f.time, caption: 'Tempo' },
+    ...(effort?.caloriesKcal != null ? [{ icon: 'flame-outline' as const, value: String(effort.caloriesKcal), unit: 'kcal', caption: 'Calorias' }] : []),
+    ...(heartRateSummary(effort) ? [{ icon: 'heart-outline' as const, value: heartRateSummary(effort)!.value, unit: 'bpm', caption: heartRateSummary(effort)!.caption }] : []),
+  ];
   const speed = bike && route.distanceKm && route.durationSec ? bikeSpeed(route.distanceKm, route.durationSec) : null;
   return (
     <ShareFrame
       ref={ref}
       photoUri={photoUri ?? null}
       label={art ? SPORT_LABEL[art] : 'Corrida'}
-      labelIcon={art === 'swim' ? 'water' : art ? 'bicycle' : 'walk'}
+      labelIcon={art === 'swim' ? 'water' : art === 'crossfit' ? 'barbell' : art ? 'bicycle' : 'walk'}
       symbol={art && symbol ? sportSymbol.source : null}
-      stats={template === 'photoEffort' ? effortStats : [
+      stats={art === 'crossfit' ? crossfitStats : template === 'photoEffort' ? effortStats : [
         distanceStat,
         { icon: 'stopwatch-outline', value: f.time, caption: 'Tempo' },
         art === 'swim' ? { icon: 'timer-outline' as const, value: swimPace(route.distanceKm, route.durationSec) ?? '--', unit: '/100 m', caption: 'Ritmo médio' } : bike

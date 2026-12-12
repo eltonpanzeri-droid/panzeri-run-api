@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityDetail, DetailChart, formatPace, paceChartData } from '../activityDetail';
 import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayCameraAltitude, replayPosition, replayStats, splitsFromRoute } from './route';
 import { SportArt, sportArt } from './sportArt';
+import { BodySexContext } from './bodySex';
 
 // Cartao de compartilhamento e replay do trajeto (21/11/2026, Elton): qualquer treino com percurso (gravado no Panzeri Run ou vindo de um relogio) vira um cartao com a marca do Panzeri Run para a aluna
 // postar onde quiser. O mapa mostra o percurso do inicio ao fim, exatamente como foi (nenhum trecho e' escondido). Credito do fabricante so' onde ele exige (Garmin: "Garmin [modelo]"; Polar), em toda imagem.
@@ -44,6 +45,7 @@ const SPORT_TEMPLATES: Record<SportArt, Template[]> = {
   indoor: ['bikeIndoor', 'sportSymbol', 'sportSymbolNumbers', 'photo', 'photoEffort'],
   mountain: ['mountainBike', 'sportSymbol', 'sportSymbolNumbers', 'routeOnly', 'photo', 'photoEffort'],
   swim: ['swimming', 'sportSymbol', 'sportSymbolNumbers', 'routeOnly', 'photo', 'photoEffort'],
+  crossfit: ['crossfit', 'crossfitAthlete', 'sportSymbol', 'sportSymbolNumbers', 'photo'],
 };
 const EXPORT_WIDTH = 1080;
 
@@ -60,6 +62,9 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const [place, setPlace] = useState<string | null>(null);
   const [showPlace, setShowPlace] = useState(true);
   const [showSymbol, setShowSymbol] = useState(true);
+  // Atleta da figurinha de CrossFit: comeca pelo sexo do perfil; a pessoa pode trocar.
+  const profileSex = React.useContext(BodySexContext);
+  const [athlete, setAthlete] = useState<'male' | 'female'>(profileSex);
   const [mode, setMode] = useState<'card' | 'replay'>('card');
   const [canShare, setCanShare] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -122,7 +127,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
     } catch { setMessage('Não consegui abrir suas fotos agora.'); }
   };
   // Hook antes de qualquer retorno antecipado. Com foto, so' prepara depois que a aluna escolheu a foto.
-  const webCard = useWebCardFile(cardRef, Boolean(route) && !loading && !detailLoading && mode === 'card' && !((template === 'photo' || template === 'photoEffort') && !photoUri), [template, variant, showEffort, photoUri, showPlace, showSymbol, place, detail, route, mapReady], route && sportArt(route) ? EXPORT_WIDTH : undefined);
+  const webCard = useWebCardFile(cardRef, Boolean(route) && !loading && !detailLoading && mode === 'card' && !((template === 'photo' || template === 'photoEffort') && !photoUri), [template, variant, showEffort, photoUri, showPlace, showSymbol, athlete, place, detail, route, mapReady], route && sportArt(route) ? EXPORT_WIDTH : undefined);
   const share = async () => {
     if (!cardRef.current || busy) return;
     setBusy(true); setMessage(null);
@@ -205,8 +210,14 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         {tpl === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} effort={shownEffort} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
         {tpl === 'chart' && chart && chartAvailable ? <ChartCard ref={cardRef} route={route} variant={variant} chart={chart} estimated={detail?.paceSource === 'gps_estimated'} /> : null}
         {tpl === 'report' && detail?.report ? <ReportCard ref={cardRef} route={route} variant={variant} lines={detail.report.lines} /> : null}
-        {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} effort={shownEffort} symbol={showSymbol} /> : null}
+        {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} effort={shownEffort} symbol={showSymbol} athlete={athlete} /> : null}
       </View>
+      {tpl === 'crossfit' || tpl === 'crossfitAthlete' ? (
+        <View style={styles.row}>
+          <Pressable style={[styles.chip, athlete === 'female' && styles.chipOn]} onPress={() => setAthlete('female')}><Text style={[styles.chipText, athlete === 'female' && styles.chipTextOn]}>FEMININO</Text></Pressable>
+          <Pressable style={[styles.chip, athlete === 'male' && styles.chipOn]} onPress={() => setAthlete('male')}><Text style={[styles.chipText, athlete === 'male' && styles.chipTextOn]}>MASCULINO</Text></Pressable>
+        </View>
+      ) : null}
       {isPhoto && art ? (
         <View style={styles.row}>
           <Pressable style={[styles.chip, showSymbol && styles.chipOn]} onPress={() => setShowSymbol(true)}><Text style={[styles.chipText, showSymbol && styles.chipTextOn]}>COM SÍMBOLO</Text></Pressable>
