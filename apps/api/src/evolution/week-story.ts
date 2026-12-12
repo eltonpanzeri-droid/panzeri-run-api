@@ -35,7 +35,10 @@ const crossed = (before: number, now: number, first: number[], step: number): nu
 const COUNT_LABEL: Record<string, string> = { corrida: 'treinos de corrida', forca: 'treinos de musculação', fortalecimento_corredores: 'treinos de fortalecimento para corredores' };
 
 export function buildWeekStory(input: WeekStoryInput): string[] {
-  const { sessions, activities, todayBR, since, statusOf, pain } = input;
+  const { sessions, activities, todayBR, statusOf, pain } = input;
+  // Os dados comecam em 01/08/2026: antes disso nao ha' semana a contar.
+  const since = input.since < '2026-08-01' ? '2026-08-01' : input.since;
+  const modalityOf = (raw: string) => { const value = canonicalModality(raw) ?? raw; return value === 'esteira' ? 'corrida' : value; };
   const weekStart = weekStartOf(todayBR);
   const lines: string[] = [];
   const byDate = kmByDate(sessions, activities, statusOf);
@@ -52,7 +55,11 @@ export function buildWeekStory(input: WeekStoryInput): string[] {
       const done = planned.filter((s) => statusOf(s) === 'feita').length;
       const share = done / planned.length;
       const verdict = share >= 0.9 ? 'muito boa' : share >= 0.7 ? 'boa' : share >= 0.5 ? 'parcial' : 'baixa';
-      lines.push(`${recent.length === 1 ? 'Na última semana' : `Nas últimas ${recent.length} semanas`}, você fez ${done} de ${planned.length} treinos do programa: adesão ${verdict}.`);
+      const run = sum(recent.map(weekKm));
+      const target = sum(planned.map((s) => s.plannedDistanceKm ?? 0));
+      const position = run > target * 1.1 ? 'acima do' : run < target * 0.9 ? 'abaixo do' : 'dentro do';
+      const volume = run > 0 && target > 0 ? ` Correu ${km(run)}, ${position} volume programado (${km(target)}).` : '';
+      lines.push(`${recent.length === 1 ? 'Na última semana' : `Nas últimas ${recent.length} semanas`}, você fez ${done} de ${planned.length} treinos do programa: adesão ${verdict}.${volume}`);
     }
     const previous = closed.slice(0, -4).slice(-8);
     if (recent.length === 4 && previous.length >= 2) {
@@ -72,7 +79,7 @@ export function buildWeekStory(input: WeekStoryInput): string[] {
 
   const runs = [
     ...activities.map((a) => ({ date: a.isoDate, km: a.distanceKm ?? 0 })),
-    ...sessions.filter((s) => statusOf(s) === 'feita' && !s.hasActiveLink && s.origin !== 'device_extra' && (canonicalModality(s.modality) ?? s.modality) === 'corrida').map((s) => ({ date: s.scheduledDate, km: s.distanceKm ?? 0 })),
+    ...sessions.filter((s) => statusOf(s) === 'feita' && !s.hasActiveLink && s.origin !== 'device_extra' && modalityOf(s.modality) === 'corrida').map((s) => ({ date: s.scheduledDate, km: s.distanceKm ?? 0 })),
   ].filter((run) => run.km > 0);
   const longestBefore = Math.max(0, ...runs.filter((run) => run.date < weekStart).map((run) => run.km));
   const longestNow = Math.max(0, ...runs.filter((run) => run.date >= weekStart).map((run) => run.km));
@@ -82,11 +89,11 @@ export function buildWeekStory(input: WeekStoryInput): string[] {
   const kmMark = crossed(totalKm(weekStart), totalKm(addDays(weekStart, 7)), [100, 200, 500], 1000);
   if (kmMark) lines.push(`Você chegou a ${kmMark} km corridos com a gente!`);
 
-  const modalityOf = (raw: string) => { const value = canonicalModality(raw) ?? raw; return value === 'esteira' ? 'corrida' : value; };
   const done = [
-    ...sessions.filter((s) => statusOf(s) === 'feita' && s.origin !== 'device_extra').map((s) => ({ date: s.scheduledDate, modality: modalityOf(s.modality) })),
+    // Atividade de corrida fora do programa conta pela atividade do relogio (abaixo); nas outras modalidades, pela sessao criada para ela.
+    ...sessions.filter((s) => statusOf(s) === 'feita' && !(s.origin === 'device_extra' && modalityOf(s.modality) === 'corrida')).map((s) => ({ date: s.scheduledDate, modality: modalityOf(s.modality) })),
     // Corrida do relogio fora do programa tambem e' treino de corrida.
-    ...activities.filter((a) => a.classification !== 'corresponding').map((a) => ({ date: a.isoDate, modality: 'corrida' })),
+    ...activities.filter((a) => a.classification === 'alternative').map((a) => ({ date: a.isoDate, modality: 'corrida' })),
   ].filter((item) => item.date >= since && item.date <= addDays(weekStart, 6));
   for (const [modality, label] of Object.entries(COUNT_LABEL)) {
     const all = done.filter((item) => item.modality === modality);

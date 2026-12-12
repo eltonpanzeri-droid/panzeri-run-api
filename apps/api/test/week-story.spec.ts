@@ -13,7 +13,7 @@ describe('Esta semana: texto de longo prazo e destaques', () => {
 
   it('adesao e volume usam so semanas fechadas', () => {
     const out = run({ sessions: [...weeks, session('2026-12-07', { distanceKm: 8 })] });
-    expect(out[0]).toBe('Nas últimas 4 semanas, você fez 4 de 4 treinos do programa: adesão muito boa.');
+    expect(out[0]).toBe('Nas últimas 4 semanas, você fez 4 de 4 treinos do programa: adesão muito boa. Correu 40 km, dentro do volume programado (40 km).');
     expect(out[1]).toContain('está estável: média de 10 km por semana');
     expect(out).toHaveLength(2);
   });
