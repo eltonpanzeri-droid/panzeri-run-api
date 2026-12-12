@@ -1,4 +1,4 @@
-import { isIndoorBike } from './indoor-bike';
+import { isIndoorBike } from '../common/indoor-bike';
 import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ESTIMATED_PACE_STUDENT_NOTE, loadRunPoints } from './run-points-loader';
 import { PrismaService } from '../prisma/prisma.service';

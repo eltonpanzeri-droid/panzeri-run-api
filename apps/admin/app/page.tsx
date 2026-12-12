@@ -239,6 +239,7 @@ interface StudentDetail {
     trainingLocations: string[];
   };
   // Estado da rotina (26/10/2026): cadastrada? revisao (para barrar escrita obsoleta) e semana toda de pausa?
+  scheduleContext?: { ownActivities: Array<{ activity: string; weekdays: number[]; time: string; durationMin: number; effort: string }>; trainingTimes: Array<{ weekday: number; modality: string; time: string }> };
   routine?: { configured: boolean; revision: number; allRest: boolean; strengthSplit?: { hasPreference: boolean; days: Record<string, string[]>; answeredAt: string } | null };
   availability?: Array<{
     weekday: number;
@@ -4459,6 +4460,7 @@ function StudentPanel({
         </div>
         <RoutineAvailabilityTable answers={student.interview?.answers ?? {}} availability={student.availability ?? []} />
         <StrengthSplitNote split={student.routine?.strengthSplit ?? null} availability={student.availability ?? []} />
+        <ScheduleContextNote context={student.scheduleContext} />
         <ManualRoutineEditor studentId={student.id} token={token} routine={student.routine} availability={student.availability ?? []} onStatus={onStatus} onSaved={onRefresh} />
       </section>
       </>
@@ -11168,4 +11170,19 @@ function LoadChartAderencia({ weeks, history }: {
   );
 }
 
-
+// Atividades por conta propria e horarios habituais informados pelo aluno (12/12/2026). Nao sao prescritas: aparecem separadas da rotina.
+function ScheduleContextNote({ context }: { context?: StudentDetail['scheduleContext'] }) {
+  const days = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'];
+  const modality: Record<string, string> = { corrida: 'Corrida', forca: 'Musculacao', fortalecimento_corredores: 'Fortalecimento' };
+  const own = context?.ownActivities ?? [];
+  const times = context?.trainingTimes ?? [];
+  return (
+    <div style={{ border: '2px dashed #8a6d3b', borderRadius: 8, padding: 12, margin: '12px 0' }}>
+      <p className="eyebrow">Por conta propria (nao prescrevemos)</p>
+      {own.length === 0 ? <p>O aluno nao informou atividades por conta propria.</p> : own.map((item, index) => (
+        <p key={index}><strong>{item.activity}</strong>: {item.weekdays.map((day) => days[day]).join(', ')} as {item.time}, {item.durationMin} min, esforco {item.effort}</p>
+      ))}
+      {times.length > 0 ? <p>Horarios habituais dos treinos prescritos: {times.map((item) => `${days[item.weekday]} ${modality[item.modality] ?? item.modality} ${item.time}`).join(' | ')}</p> : null}
+    </div>
+  );
+}

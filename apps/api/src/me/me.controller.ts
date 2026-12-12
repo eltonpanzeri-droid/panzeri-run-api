@@ -133,6 +133,16 @@ export class MeController {
   }
 
   // (26/10/2026) Unico caminho do aluno para gravar a rotina: substituicao INTEGRAL da semana (os 7 dias), com revisao esperada. 409 = a rotina mudou; recarregue.
+  @Get('schedule-context')
+  scheduleContext(@CurrentUser() user: CurrentUserPayload) {
+    return this.meService.getScheduleContext(user.sub);
+  }
+
+  @Put('schedule-context')
+  saveScheduleContext(@CurrentUser() user: CurrentUserPayload, @Body() body: Record<string, unknown>) {
+    return this.meService.saveScheduleContext(user.sub, body);
+  }
+
   @Put('availability')
   async updateAvailability(@CurrentUser() user: CurrentUserPayload, @Body() dto: UpdateAvailabilityDto) {
     const result = await this.routineService().replaceWeek(user.sub, dto.availability, { expectedRevision: dto.expectedRevision, source: 'student', actorId: user.sub, observation: dto.observation, strengthSplit: dto.strengthSplit ?? null, includeToday: dto.includeToday });

@@ -1,4 +1,4 @@
-import { isIndoorBike } from './indoor-bike';
+import { isIndoorBike } from '../common/indoor-bike';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ActivityLog, Prisma } from '@prisma/client';
 import { activityLocalDate, activityLocalDayStart } from '../common/local-date';

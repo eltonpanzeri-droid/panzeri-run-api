@@ -1,3 +1,4 @@
+import { EMPTY_SCHEDULE_CONTEXT, normalizeScheduleContext } from '../common/schedule-context';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -46,6 +47,20 @@ export class MeService {
       data: { acceptedExerciseResponsibilityAt: new Date() },
       select: { acceptedExerciseResponsibilityAt: true },
     });
+  }
+
+  // Atividades por conta propria e horarios habituais (12/12/2026): contexto, fora da rotina prescrita.
+  async getScheduleContext(userId: string) {
+    const row = await this.prisma.studentScheduleContext.findUnique({ where: { userId } });
+    return normalizeScheduleContext(row?.data) ?? EMPTY_SCHEDULE_CONTEXT;
+  }
+
+  async saveScheduleContext(userId: string, input: unknown) {
+    const data = normalizeScheduleContext(input);
+    if (!data) throw new BadRequestException('Confira as atividades: informe dias, horário, duração e esforço de cada uma.');
+    const json = data as unknown as Prisma.InputJsonObject;
+    await this.prisma.studentScheduleContext.upsert({ where: { userId }, create: { userId, data: json }, update: { data: json } });
+    return data;
   }
 
   // Lista simples dos dias (contrato antigo, lida por clientes existentes). O estado com revisao e' GET /me/routine.

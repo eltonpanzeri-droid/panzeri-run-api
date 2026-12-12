@@ -145,6 +145,8 @@ export interface MethodologyInput {
   availability: MethodologyAvailability[];
   history: MethodologyHistoryWeek[];
   studentDirectives?: string[];
+  // Atividades por conta propria e horarios habituais (common/schedule-context.ts). null = o aluno nao informou.
+  scheduleContext?: object | null;
   // Preferencia da aluna de grupos musculares por dia de musculacao (16/11/2026). Null/ausente = sem preferencia, a IA decide livremente. So' dias de forca da rotina atual.
   strengthSplitPreference?: Array<{ weekday: number; grupos: Array<{ opcao: string; gruposDoCatalogo: string[] }> }> | null;
   activeObservations?: string[];

@@ -319,6 +319,7 @@ export interface RunSessionParams {
   durationMin: number;
   evidence: PaceEvidence;
   studentDirectives: string[];
+  scheduleContext?: object | null;
   activeObservations: string[];
   painTier: 'normal' | 'reduced' | 'remove_running';
   painReason: string | null;
@@ -512,6 +513,7 @@ export class PrescriptionAgentService {
         },
         referenciaFisiologicaOperacional: params.physiologicalReference ?? null,
         diretrizesEspecificasDoTreinadorParaEsteAluno: params.studentDirectives,
+        ...(params.scheduleContext ? { agendaDoAlunoForaDaPrescricao: params.scheduleContext } : {}),
         observacoesRegistradasPeloProprioAluno: params.activeObservations,
         sinalDeSeguranca: params.painTier !== 'normal',
         motivoDoSinalDeSeguranca: params.painReason,
@@ -901,6 +903,7 @@ export class PrescriptionAgentService {
         durationMin: slot.durationMin,
         evidence,
         studentDirectives: input.studentDirectives ?? [],
+        scheduleContext: input.scheduleContext,
         activeObservations: input.activeObservations ?? [],
         painTier: input.painTier ?? (hasSafetyConcern(input.answers) ? 'reduced' : 'normal'),
         painReason: input.painReason ?? null,
@@ -1164,6 +1167,7 @@ export class PrescriptionAgentService {
         } : null,
         mediaSemanalKmAtualRelatada: WEEKLY_KM_RANGE_LABELS[String(input.answers.weekly_running_km)] ?? null,
         diretrizesEspecificasDoTreinadorParaEsteAluno: input.studentDirectives ?? [],
+        ...(input.scheduleContext ? { agendaDoAlunoForaDaPrescricao: input.scheduleContext } : {}),
         observacoesRegistradasPeloProprioAluno: input.activeObservations ?? [],
         prontuarioDoAluno: input.studentProfileSummary || null,
         // Etapa 1.1 (09/10/2026): informacoes textuais do aluno, nunca perdidas entre Relator -> prontuario -> Prescritor.
@@ -1397,6 +1401,7 @@ export class PrescriptionAgentService {
         experiencia: input.experience,
         respostasEntrevista: input.answers,
         diretrizesEspecificasDoTreinadorParaEsteAluno: input.studentDirectives ?? [],
+        ...(input.scheduleContext ? { agendaDoAlunoForaDaPrescricao: input.scheduleContext } : {}),
         observacoesRegistradasPeloProprioAluno: input.activeObservations ?? [],
         prontuarioDoAluno: input.studentProfileSummary || null,
         relatosEstruturadosDoAluno: input.studentReports ?? [],

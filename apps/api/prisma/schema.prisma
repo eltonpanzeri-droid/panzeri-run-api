@@ -108,6 +108,7 @@ model User {
   preferences           UserPreferences?
   availability          WeeklyAvailability[]
   routineState          WeeklyRoutineState?
+  scheduleContext       StudentScheduleContext?
   wearDevices           WearDevice[]
   notificationPreference NotificationPreference?
   notificationSendLogs  NotificationSendLog[]
@@ -2902,4 +2903,12 @@ model KnowledgeCard {
   updatedAt       DateTime @updatedAt
 
   @@index([active, sortOrder])
+}
+
+// Atividades por conta propria e horarios habituais do aluno (12/12/2026). Separado da rotina prescrita de proposito.
+model StudentScheduleContext {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id])
+  data      Json
+  updatedAt DateTime @updatedAt
 }

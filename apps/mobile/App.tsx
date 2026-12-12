@@ -57,6 +57,8 @@ import { ShareActivityScreen } from './src/run/ShareActivityScreen';
 import type { RouteData } from './src/run/route';
 import { manualRunRoute } from './src/manualShare';
 import { StrengthShareScreen } from './src/run/StrengthShareScreen';
+import { OwnActivitiesForm, TrainingTimesForm } from './src/ScheduleContextForm';
+import { ScheduleData, ScheduleDraft, TrainingSlot, draftFromData, scheduleFromDraft } from './src/scheduleContext';
 import { BodySexContext, bodySexOf } from './src/run/bodySex';
 import { strengthShareData } from './src/run/strengthShare';
 import { RecordingChoiceCard, type RecordingChoiceView } from './src/run/RecordingChoiceCard';
@@ -7769,6 +7771,34 @@ function RoutineEditScreen({ accessToken, firstTime, onSaved, onBack, onGoToWeek
     .filter((day) => !day.modalities.includes('Sem treinos') && day.modalities.some((modality) => normalizeModality(modality) === 'forca'))
     .map((day) => ({ weekday: day.weekday, label: day.label }));
 
+  // Atividades por conta propria e horarios habituais (12/12/2026). scheduleLoaded evita apagar o que ja' existe quando a leitura falha.
+  const [schedule, setSchedule] = React.useState<ScheduleDraft>({ own: [], times: {} });
+  const [scheduleLoaded, setScheduleLoaded] = React.useState(false);
+  React.useEffect(() => {
+    let cancelled = false;
+    void fetch(`${API_URL}/me/schedule-context`, { headers: { Authorization: `Bearer ${accessToken}` } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: ScheduleData | null) => { if (!cancelled && data) { setSchedule(draftFromData(data)); setScheduleLoaded(true); } })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [accessToken]);
+  const trainingSlots: TrainingSlot[] = (days ?? []).flatMap((day) => day.modalities.filter((modality) => modality !== 'Sem treinos').map((modality) => ({ weekday: day.weekday, modality: normalizeModality(modality), label: `${day.label} · ${modality}` })));
+
+  // Vai ANTES da rotina: a primeira geracao dispara ao salvar a rotina e precisa enxergar estas atividades. false = nao seguir (mensagem ja' mostrada).
+  async function saveSchedule(): Promise<boolean> {
+    if (!scheduleLoaded && schedule.own.length === 0 && Object.values(schedule.times).every((time) => !time)) return true;
+    const { data, error } = scheduleFromDraft(schedule, trainingSlots);
+    if (!data) { setStatus(error ?? 'Confira os horários.'); setStatusOk(false); return false; }
+    try {
+      const response = await fetch(`${API_URL}/me/schedule-context`, { method: 'PUT', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      // 404 = servidor ainda sem esta novidade: nao trava a rotina.
+      if (response.ok || response.status === 404) return true;
+    } catch { /* cai na mensagem abaixo */ }
+    setStatus('Não consegui salvar suas atividades e horários. Verifique a internet e tente de novo.');
+    setStatusOk(false);
+    return false;
+  }
+
   async function save() {
     if (!days) return;
     // Quem tem musculacao na rotina responde a pergunta da divisao antes de salvar (Nao = sem preferencia).
@@ -7777,9 +7807,10 @@ function RoutineEditScreen({ accessToken, firstTime, onSaved, onBack, onGoToWeek
       setStatusOk(false);
       return;
     }
+    setStatus('');
+    if (!(await saveSchedule())) return;
     const includeToday = firstTime ? await askFirstPlanIncludeToday(days) : undefined;
     setSaving(true);
-    setStatus('');
     const result = await saveRoutineAvailability(accessToken, days, observation, revision, strengthSplitPayload(split, strengthSplitDays.map((entry) => entry.weekday)), includeToday);
     if (result.snapshot) { setRevision(result.snapshot.revision); setDays(routineFromSavedAvailability(result.snapshot.availability)); }
     setStatus(result.message);
@@ -7822,7 +7853,7 @@ function RoutineEditScreen({ accessToken, firstTime, onSaved, onBack, onGoToWeek
       <Text style={[styles.reportText, { marginBottom: 12 }]}>
         {firstTime
           ? 'Esta e a ultima etapa antes do seu primeiro programa: ele e montado com base nos dias e no tempo que voce informar aqui. Escolha o que voce realmente consegue cumprir, voce pode mudar a rotina depois, quando quiser, em "Rotina de treinos" no menu.'
-          : 'Escolha os dias e os treinos que voce quer receber do Panzeri Run. Isso nao inclui as outras atividades que voce faz por conta propria (por exemplo, musculacao em outra academia): se quiser nos contar, use o campo de observacao abaixo.'}
+          : 'Escolha os dias e os treinos que voce quer receber do Panzeri Run. As atividades que voce faz por conta propria (CrossFit, beach tenis, natacao...) ficam num bloco separado, mais abaixo.'}
       </Text>
       <View style={{ borderWidth: 1, borderColor: PRColors.stone, borderRadius: 8, backgroundColor: '#FAFAF8', padding: 12, marginBottom: 12 }}>
         <Text style={[styles.inputLabel, { marginBottom: 6 }]}>Dicas para montar sua rotina</Text>
@@ -7835,7 +7866,11 @@ function RoutineEditScreen({ accessToken, firstTime, onSaved, onBack, onGoToWeek
           </Text>
         ) : null}
       </View>
+      <Text style={[styles.formSectionTitle, { marginBottom: 6 }]}>Treinos que você quer receber do Panzeri Run</Text>
+      <Text style={[styles.copyTight, { marginBottom: 8 }]}>Corrida, musculação e fortalecimento para corredores: é isto que vamos prescrever.</Text>
       <RoutineEditor routineDays={days} onChange={setDays} />
+      <TrainingTimesForm slots={trainingSlots} value={schedule} onChange={setSchedule} />
+      <OwnActivitiesForm value={schedule} onChange={setSchedule} />
       {strengthSplitDays.length > 0 ? <StrengthSplitForm strengthDays={strengthSplitDays} value={split} onChange={setSplit} /> : null}
       {allRest ? <Text style={[styles.formHint, { marginTop: 8 }]}>Todos os dias estão como "Sem treinos": isso é uma pausa. Nenhum programa é gerado até você incluir dias de treino.</Text> : null}
       <Text style={[styles.inputLabel, { marginTop: 12 }]}>Quer contar algo sobre a sua rotina? (opcional)</Text>

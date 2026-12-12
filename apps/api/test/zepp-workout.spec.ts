@@ -474,6 +474,9 @@ describe('protecoes estruturais do envio', () => {
       }
     };
     walk(mobile);
+    // 12/12/2026 (Elton): bicicleta indoor mostra VELOCIDADE, nao ritmo; o unico lugar com essa unidade e' run/bikeSpeed.ts.
+    const bikeOnly = offenders.findIndex((path) => path.endsWith(join('src', 'run', 'bikeSpeed.ts')));
+    if (bikeOnly >= 0) offenders.splice(bikeOnly, 1);
     // 30/10/2026 (decisão do treinador nos Testes físicos): velocidade e pace são duas representações da mesma informação, então a seção
     // Testes físicos pode mostrar km/h como representação secundária e aceitar km/h ao digitar resultados de laboratório. A exceção vale SÓ
     // para essa pasta; o padrão da tela continua sendo min/km, e nenhum outro arquivo do app pode mostrar km/h.

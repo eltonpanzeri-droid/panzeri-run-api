@@ -1,3 +1,4 @@
+import { EMPTY_SCHEDULE_CONTEXT, normalizeScheduleContext } from '../common/schedule-context';
 import { calculateThreeKmMetrics, LATEST_TEST_ORDER, testDate } from '../fitness-tests/performance-calculations';
 ﻿import { completedMetrics, objectiveExecutionOf } from './objective-execution';
 import { requestZeppWorkoutSync } from '../zepp/zepp-workout-trigger';
@@ -978,6 +979,10 @@ export class CoachService {
       // Rotina = linhas + estado/revisao: acompanham a origem (o destino descarta as suas linhas, como ja' fazia). O historico (append-only) de AMBAS fica com o destino e a
       // revisao e' sempre maior que as duas anteriores.
       this.prisma.weeklyRoutineState.deleteMany({ where: { userId: targetId } }),
+      // Atividades por conta propria: a conta de origem so' substitui a da conta que fica quando tem as suas.
+      ...((await this.prisma.studentScheduleContext?.findUnique({ where: { userId: source.id } }))
+        ? [this.prisma.studentScheduleContext.deleteMany({ where: { userId: targetId } }), this.prisma.studentScheduleContext.updateMany({ where: { userId: source.id }, data: { userId: targetId } })]
+        : []),
       this.prisma.weeklyAvailability.updateMany({ where: { userId: source.id }, data: { userId: targetId } }),
       this.prisma.weeklyRoutineState.updateMany({ where: { userId: source.id }, data: { userId: targetId, revision: mergedRoutineRevision } }),
       this.prisma.weeklyRoutineChange.updateMany({ where: { userId: source.id }, data: { userId: targetId } }),
@@ -1725,6 +1730,7 @@ export class CoachService {
     const generationLock = await this.prisma.trainingPlanGenerationLock.findUnique({ where: { userId: studentId } }).catch(() => null);
     const generationInProgress = Boolean(generationLock && Date.now() - generationLock.startedAt.getTime() < 10 * 60 * 1000);
     const routineState = await readRoutineState(this.prisma, studentId);
+    const scheduleRow = await this.prisma.studentScheduleContext?.findUnique({ where: { userId: studentId } });
     const strengthSplitRaw = await this.prisma.weeklyRoutineState.findUnique({ where: { userId: studentId }, select: { strengthSplit: true } });
     const student = await (this.prisma.user as any).findFirstOrThrow({
       where: { id: studentId, role: 'student' },
@@ -1844,6 +1850,7 @@ export class CoachService {
         trainingLocations: student.preferences?.trainingLocations ?? [],
       },
       routine: { configured: routineState.configured, revision: routineState.revision, allRest: routineState.allRest },
+      scheduleContext: normalizeScheduleContext(scheduleRow?.data) ?? EMPTY_SCHEDULE_CONTEXT,
       // Preferencia de divisao da musculacao (16/11/2026): so' mostra a resposta da revisao ATUAL da rotina (a mesma regra que vale para a IA); anterior nao vale.
       strengthSplit: (() => { const record = parseStrengthSplitRecord(strengthSplitRaw?.strengthSplit); return record && record.answeredRevision === routineState.revision ? { hasPreference: record.hasPreference, days: record.days, answeredAt: record.answeredAt } : null; })(),
       availability: student.availability.map((day: any) => ({

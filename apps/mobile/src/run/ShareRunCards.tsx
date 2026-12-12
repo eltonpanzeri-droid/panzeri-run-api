@@ -4,6 +4,7 @@ import Svg, { Circle, Polyline } from 'react-native-svg';
 import { Text } from '../PtText';
 import { ROUTE_COLOR } from './RouteMap';
 import { RouteData, cardStats } from './route';
+import { bikeSpeed } from './bikeSpeed';
 import { WatchNumbers, bodyEffortStats, elevationProfilePoints, heartRateSummary, paceShort, routeSketchPoints, startClock, weekdayLabel } from './shareCardData';
 import { FRAME_PROFILE_BOX, FRAME_ROUTE_BOX, ShareFrame } from './ShareFrame';
 
@@ -261,7 +262,7 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
     const items: Array<[string, string, string?]> = [['TEMPO', f.time]];
     if (route.distanceKm !== null && route.distanceKm > 0) {
       items.push(['DISTÂNCIA', f.distanceNumber, 'km']);
-      if (route.durationSec) items.push(['VEL. MÉDIA', (route.distanceKm / (route.durationSec / 3600)).toFixed(1).replace('.', ','), 'km/h']);
+      if (route.durationSec) { const speed = bikeSpeed(route.distanceKm, route.durationSec); items.push(['VEL. MÉDIA', speed.value, speed.unit]); }
     }
     for (const item of bodyEffortStats(effort)) items.push([item.label, item.value, EFFORT_UNIT[item.key]]);
     return (

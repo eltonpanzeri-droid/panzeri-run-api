@@ -1,3 +1,4 @@
+import { scheduleContextForPrompt } from '../common/schedule-context';
 import { keepLinksAsStudentDecision } from '../activity-execution/executed-date-move';
 import { BadRequestException, HttpException, Injectable, InternalServerErrorException, Logger, NotFoundException, OnApplicationBootstrap, Optional } from '@nestjs/common';
 import { requestZeppWorkoutSync } from '../zepp/zepp-workout-trigger';
@@ -742,6 +743,17 @@ export class TrainingPlansService implements OnApplicationBootstrap {
   // salva no banco. Isso elimina o motivo de existir qualquer limite de frequencia pra alterar
   // rotina: mudar nao chama IA nenhuma, entao pode ser ilimitado — so a ULTIMA versao salva antes
   // de domingo e usada.
+  // Leitura nunca bloqueia a geracao.
+  private async scheduleContextFor(userId: string) {
+    try {
+      const row = await this.prisma.studentScheduleContext?.findUnique({ where: { userId } });
+      return scheduleContextForPrompt(row?.data);
+    } catch (error) {
+      this.logger.warn(`Atividades por conta propria indisponiveis para ${userId}: ${describeError(error)}`);
+      return null;
+    }
+  }
+
   async generateFirstWeekIfNeeded(userId: string, options?: { includeToday?: boolean }): Promise<void> {
     const [existingPlan, interview, routine, user] = await Promise.all([
       this.prisma.trainingPlan.findFirst({ where: { userId }, select: { id: true } }),
@@ -1217,6 +1229,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       history: methodologyHistory,
       studentDirectives: activeDirectives.map(formatDirectiveForAgent),
       strengthSplitPreference: strengthSplitPreference,
+      scheduleContext: await this.scheduleContextFor(userId),
       activeObservations: activeObservations.map(formatObservationForAgent),
       studentProfileSummary: informationContext.studentProfileSummary,
       studentReports: informationContext.studentReports,
@@ -2624,6 +2637,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
         : null;
       // 26/11/2026 (ordem de Elton): musculacao e fortalecimento tambem seguem a logica da semana — mesmas informacoes (provas, historico, estado do atleta...) e o mesmo agente.
       const methodologyInput: MethodologyInput = { ...weeklyInput, strengthSplitPreference };
+      methodologyInput.scheduleContext = await this.scheduleContextFor(userId);
       // Limite = tempo que a aluna reservou na rotina para este dia/modalidade (22/11/2026); sem rotina legivel, o tempo que a sessao ja tinha.
       const routineDay = routineForSplit?.activeDays.find((day) => day.weekday === session.weekday);
       const routineLimit = normalizeModalityDurations(routineDay?.modalityDurations)?.[session.modality] ?? routineDay?.availableMin ?? durationMin;

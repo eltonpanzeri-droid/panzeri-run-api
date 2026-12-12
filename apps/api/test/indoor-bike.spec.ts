@@ -1,4 +1,4 @@
-import { isIndoorBike } from '../src/activity-execution/indoor-bike';
+import { isIndoorBike } from '../src/common/indoor-bike';
 
 describe('bike indoor', () => {
   it('reconhece o sinal de cada origem', () => {
