@@ -1295,22 +1295,22 @@ const interviewQuestions: InterviewQuestion[] = [
     option('Corro atualmente, comecei há mais de 1 ano.', 'currently_gt_1y'),
   ] },
   { key: 'longest_distance', module: 'Experiencia com corrida', prompt: 'Qual a maior distância que você corre atualmente sem precisar parar ou caminhar, somente correndo, nos últimos 6 meses?', type: 'wheel_number', wheelDigits: 3, wheelMin: 0, wheelMax: 300, wheelUnit: 'km', help: 'Não vale treino com corrida alternada com caminhada. Se você corre menos de 1km sem parar, escolha 0.', condition: (a) => isCurrentlyRunning(a) },
-  { key: 'longest_distance_recent_count', module: 'Experiencia com corrida', prompt: 'Quantas vezes você correu essa distância nos últimos 6 meses?', type: 'wheel_number', wheelDigits: 2, wheelMin: 1, wheelMax: 99, wheelUnit: 'vezes', condition: (a) => isCurrentlyRunning(a) },
+  { key: 'longest_distance_recent_count', module: 'Experiencia com corrida', prompt: 'Quantas vezes você correu essa distância nos últimos 6 meses?', type: 'wheel_number', wheelDigits: 3, wheelMin: 0, wheelMax: 200, wheelUnit: 'vezes', condition: (a) => isCurrentlyRunning(a) },
   { key: 'longest_distance_recent_time', module: 'Experiencia com corrida', prompt: 'Qual foi o seu tempo nessa distância?', type: 'wheel_duration_hms', help: 'Vamos calcular seu pace medio automaticamente com esse tempo, para ajudar (não definir sozinho) a escolher seus ritmos de treino.', condition: (a) => isCurrentlyRunning(a) },
   { key: 'second_longest_distance_recent', module: 'Experiencia com corrida', prompt: 'Qual a segunda maior distância que você corre atualmente sem precisar parar ou caminhar, somente correndo, nos últimos 6 meses?', type: 'wheel_number', optional: true, wheelDigits: 3, wheelMin: 0, wheelMax: 300, wheelUnit: 'km', help: 'Não vale treino com corrida alternada com caminhada. Se você corre menos de 1km sem parar, escolha 0.', condition: (a) => isCurrentlyRunning(a) },
-  { key: 'second_longest_distance_recent_count', module: 'Experiencia com corrida', prompt: 'Quantas vezes você correu essa distância nos últimos 6 meses?', type: 'wheel_number', optional: true, wheelDigits: 2, wheelMin: 1, wheelMax: 99, wheelUnit: 'vezes', condition: (a) => isCurrentlyRunning(a) },
+  { key: 'second_longest_distance_recent_count', module: 'Experiencia com corrida', prompt: 'Quantas vezes você correu essa distância nos últimos 6 meses?', type: 'wheel_number', optional: true, wheelDigits: 3, wheelMin: 0, wheelMax: 200, wheelUnit: 'vezes', condition: (a) => isCurrentlyRunning(a) },
   { key: 'third_longest_distance_recent', module: 'Experiencia com corrida', prompt: 'Qual a terceira maior distância que você corre atualmente sem precisar parar ou caminhar, somente correndo, nos últimos 6 meses?', type: 'wheel_number', optional: true, wheelDigits: 3, wheelMin: 0, wheelMax: 300, wheelUnit: 'km', help: 'Não vale treino com corrida alternada com caminhada. Se você corre menos de 1km sem parar, escolha 0.', condition: (a) => isCurrentlyRunning(a) },
-  { key: 'third_longest_distance_recent_count', module: 'Experiencia com corrida', prompt: 'Quantas vezes você correu essa distância nos últimos 6 meses?', type: 'wheel_number', optional: true, wheelDigits: 2, wheelMin: 1, wheelMax: 99, wheelUnit: 'vezes', condition: (a) => isCurrentlyRunning(a) },
+  { key: 'third_longest_distance_recent_count', module: 'Experiencia com corrida', prompt: 'Quantas vezes você correu essa distância nos últimos 6 meses?', type: 'wheel_number', optional: true, wheelDigits: 3, wheelMin: 0, wheelMax: 200, wheelUnit: 'vezes', condition: (a) => isCurrentlyRunning(a) },
   { key: 'weekly_running_km', module: 'Experiencia com corrida', prompt: 'Em média, somando todos os treinos de corrida da semana, quantos quilômetros você corre por semana atualmente?', type: 'wheel_number', wheelDigits: 3, wheelMin: 0, wheelMax: 300, wheelUnit: 'km', help: 'Soma aproximada de uma semana normal recente. Isso ajuda o treinador a calibrar o volume dos seus treinos. Se for menos de 1km, escolha 0.', condition: (a) => isCurrentlyRunning(a) },
   { key: 'best_comfortable_pace', module: 'Experiencia com corrida', prompt: 'Qual seu pace confortável atualmente?', type: 'wheel_pace', help: 'O ritmo que você consegue manter com folga, numa corrida leve.', condition: (a) => isCurrentlyRunning(a) },
   { key: 'recent_running_feeling', module: 'Experiencia com corrida', prompt: 'Como você se sentiu nessas corridas?', type: 'single', options: [option('Tranquila, consegui manter o ritmo com folga', 'tranquila'), option('Moderada, exigiu esforço mas terminei bem', 'moderada'), option('Difícil, precisei desacelerar ou parar algumas vezes', 'dificil'), option('Muito difícil, quase não consegui terminar', 'muito_dificil')], condition: (a) => isCurrentlyRunning(a) },
   { key: 'fitness_self_rating', module: 'Experiencia com corrida', prompt: 'Como você classificaria seu condicionamento para corrida hoje?', type: 'single', options: [option('Muito leve', 'muito_leve'), option('Leve', 'leve'), option('Moderado', 'moderado'), option('Forte', 'forte'), option('Muito forte', 'muito_forte')], condition: (a) => !isCurrentlyRunning(a) },
-  { key: 'races_last_12_months', module: 'Experiencia com corrida', prompt: 'Nos últimos 6 meses, quantas provas você participou?', type: 'wheel_number', wheelDigits: 2, wheelMin: 0, wheelMax: 50, wheelUnit: 'provas', condition: (a) => isCurrentlyRunning(a) },
+  { key: 'races_last_12_months', module: 'Experiencia com corrida', prompt: 'Nos últimos 6 meses, quantas provas você participou?', type: 'wheel_number', wheelDigits: 2, wheelMin: 0, wheelMax: 99, wheelUnit: 'provas', condition: (a) => isCurrentlyRunning(a) },
   { key: 'current_activities', module: 'Experiencia com corrida', prompt: 'Quais atividades físicas você pratica atualmente?', type: 'dropdown_multi', options: [...activityOptions, 'Nenhuma'].map((v) => option(v)) },
   { key: 'favorite_activities', module: 'Experiencia com corrida', prompt: 'Quais atividades físicas você mais gosta de praticar?', type: 'dropdown_multi', options: activityOptions.map((v) => option(v)) },
   { key: 'training_consistency', module: 'Experiencia com corrida', prompt: 'De modo geral (não só corrida), como costuma ser sua frequência nos treinos?', type: 'dropdown_single', options: ['Sempre comeco e abandono.', 'Costumo faltar bastante.', 'Oscilo durante o ano.', 'Sou relativamente consistente.', 'Raramente deixo de treinar.'].map((v) => option(v)) },
   { key: 'strength_experience', module: 'Treinamento de forca', prompt: 'Qual sua experiência com musculação?', type: 'dropdown_single', options: ['Nunca fiz.', 'Ja fiz poucas vezes.', 'Ja treinei no passado, mas parei.', 'Estou voltando agora.', 'Treino ha menos de 1 ano.', 'Treino entre 1 e 3 anos.', 'Treino ha mais de 3 anos.'].map((v) => option(v)) },
-  { key: 'pushups', module: 'Treinamento de forca', prompt: 'Quantas flexoes de braco você consegue fazer continuamente?', type: 'wheel_number', wheelDigits: 3, wheelMin: 0, wheelMax: 200, wheelUnit: 'flexoes' },
+  { key: 'pushups', module: 'Treinamento de forca', prompt: 'Quantas flexoes de braco você consegue fazer continuamente?', type: 'wheel_number', wheelDigits: 3, wheelMin: 0, wheelMax: 500, wheelUnit: 'flexoes' },
   { key: 'squat_experience', module: 'Treinamento de forca', prompt: 'Em relação ao agachamento, qual opção melhor descreve você?', type: 'dropdown_single', options: ['Nunca fiz agachamento.', 'Faco apenas com o peso do corpo.', 'Faco com halteres leves.', 'Faco com barra e carga moderada.', 'Faco com cargas elevadas.', 'Nao sei responder.'].map((v) => option(v)) },
   { key: 'perceived_strength', module: 'Treinamento de forca', prompt: 'Como você considera sua força atualmente?', type: 'dropdown_single', options: ['Muito abaixo da media.', 'Abaixo da media.', 'Na media.', 'Acima da media.', 'Muito acima da media.', 'Nao sei responder.'].map((v) => option(v)) },
   { key: 'rating_intro', module: 'Autoavaliacao', prompt: 'Nas próximas perguntas, de uma nota de 1 a 10.\n\n1 representa uma condição muito ruim.\n10 representa uma condição excelente.', type: 'notice' },
@@ -1359,20 +1359,21 @@ const interviewQuestions: InterviewQuestion[] = [
   })),
   { key: 'continuous_medications', module: 'Saude', prompt: 'Faz uso continuo de medicamentos?', type: 'text', optional: true },
   { key: 'medical_recommendation', module: 'Saude', prompt: 'Existe alguma recomendação médica para seus treinos?', type: 'text', optional: true },
-  { key: 'personal_height', module: 'Avaliacao fisica recente', prompt: 'Qual é sua altura em centímetros?', help: 'Digite sua altura em centímetros. Exemplo: 1,70 m é 170.', type: 'wheel_number', wheelDigits: 3, wheelMin: 100, wheelMax: 220, wheelUnit: 'cm' },
+  { key: 'personal_height', module: 'Avaliacao fisica recente', prompt: 'Qual é sua altura em centímetros?', help: 'Digite sua altura em centímetros. Exemplo: 1,70 m é 170.', type: 'wheel_number', wheelDigits: 3, wheelMin: 90, wheelMax: 250, wheelUnit: 'cm' },
   { key: 'personal_weight', module: 'Avaliacao fisica recente', prompt: 'Qual é seu peso atual em quilogramas? Use virgula para decimais. Exemplo: 82,5.', type: 'number' },
   { key: 'body_fat_percentage', module: 'Avaliacao fisica recente', prompt: 'Percentual de gordura corporal (se souber)', type: 'number_or_unknown', optional: true },
   ...[
-    ['waist_circumference', 'Circunferencia da cintura'], ['abdomen_circumference', 'Circunferencia do abdomen'], ['hip_circumference', 'Circunferencia do quadril'],
-    ['arm_circumference', 'Circunferencia do braco'], ['thigh_circumference', 'Circunferencia da coxa'], ['calf_circumference', 'Circunferencia da panturrilha'],
-  ].map(([key, prompt]) => ({
-    key,
+    // 12/12/2026: faixa propria por medida (antes todas exigiam no minimo 30 cm, e um braco fino nao passava).
+    ['waist_circumference', 'Circunferencia da cintura', 40, 250], ['abdomen_circumference', 'Circunferencia do abdomen', 40, 250], ['hip_circumference', 'Circunferencia do quadril', 50, 250],
+    ['arm_circumference', 'Circunferencia do braco', 10, 80], ['thigh_circumference', 'Circunferencia da coxa', 20, 130], ['calf_circumference', 'Circunferencia da panturrilha', 15, 80],
+  ].map(([key, prompt, min, max]) => ({
+    key: key as string,
     module: 'Avaliacao fisica recente',
-    prompt,
+    prompt: prompt as string,
     type: 'wheel_number' as const,
     wheelDigits: 3,
-    wheelMin: 30,
-    wheelMax: 200,
+    wheelMin: min as number,
+    wheelMax: max as number,
     wheelUnit: 'cm',
     optional: true,
     help: 'Use uma fita metrica, sem apertar a pele, mantendo-a paralela ao chao e sem prender a respiração. Registre em centímetros. Se preferir não medir agora, pode deixar em branco e continuar.',
@@ -1400,10 +1401,10 @@ const interviewQuestions: InterviewQuestion[] = [
     options: ['Pilula combinada', 'Pilula so de progestageno', 'DIU hormonal (Mirena/Kyleena)', 'DIU de cobre (nao hormonal)', 'Anel vaginal', 'Adesivo transdermico', 'Injecao mensal', 'Injecao trimestral', 'Implante subcutaneo', 'Outro'].map((v) => option(v)),
     condition: (a: InterviewAnswers) => a.personal_sex === 'Feminino' && a.menstrual_uses_contraceptive === 'Sim' },
   { key: 'menstrual_cycle_length', module: 'Ciclo menstrual', prompt: 'Quantos dias dura seu ciclo em média? (do 1o dia da menstruação até o próximo)', type: 'wheel_number', optional: true,
-    wheelDigits: 2, wheelMin: 21, wheelMax: 40, wheelUnit: 'dias',
+    wheelDigits: 2, wheelMin: 15, wheelMax: 90, wheelUnit: 'dias',
     condition: (a: InterviewAnswers) => a.personal_sex === 'Feminino' && a.menstrual_has_active_cycle === 'Sim' && a.menstrual_uses_contraceptive === 'Nao' },
   { key: 'menstrual_period_length', module: 'Ciclo menstrual', prompt: 'Quantos dias costuma durar sua menstruação?', type: 'wheel_number', optional: true,
-    wheelDigits: 2, wheelMin: 2, wheelMax: 10, wheelUnit: 'dias',
+    wheelDigits: 2, wheelMin: 1, wheelMax: 15, wheelUnit: 'dias',
     condition: (a: InterviewAnswers) => a.personal_sex === 'Feminino' && a.menstrual_has_active_cycle === 'Sim' && a.menstrual_uses_contraceptive === 'Nao' },
   { key: 'personal_cpf', module: 'Dados pessoais', prompt: 'Qual é o seu CPF?', type: 'cpf', help: 'Usamos para gerar a cobrança da assinatura com segurança.' },
   { key: 'personal_education', module: 'Dados pessoais', prompt: 'Qual é a sua escolaridade?', type: 'dropdown_single', options: ['Fundamental incompleto', 'Fundamental completo', 'Medio incompleto', 'Medio completo', 'Superior incompleto', 'Superior completo', 'Pos-graduacao', 'Mestrado', 'Doutorado', 'PhD'].map((v) => option(v)) },
@@ -3549,7 +3550,7 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
           kind={question.type as TypedKind}
           initial={value}
           min={question.type === 'wheel_date' ? 10 : question.wheelMin ?? 0}
-          max={question.type === 'wheel_date' ? 99 : question.wheelMax ?? 10 ** (question.wheelDigits ?? 2) - 1}
+          max={question.type === 'wheel_date' ? 110 : question.wheelMax ?? 10 ** (question.wheelDigits ?? 2) - 1}
           unit={question.wheelUnit}
           onValue={(typed) => {
             setStatus('');

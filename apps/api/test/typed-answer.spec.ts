@@ -12,7 +12,8 @@ describe('respostas digitadas da entrevista', () => {
 
   it('ritmo, tempo e data saem no mesmo formato da roda antiga', () => {
     expect(typedValue('wheel_pace', ['6', '5'])).toBe('6:05');
-    expect(typedValue('wheel_pace', ['2', '00'])).toBeNull();
+    expect(typedValue('wheel_pace', ['1', '00'])).toBeNull();
+    expect(typedValue('wheel_pace', ['16', '30'])).toBe('16:30');
     expect(typedValue('wheel_duration_hms', ['', '45', ''])).toBe('0:45:00');
     expect(typedValue('wheel_duration_hms', ['1', '75', '0'])).toBeNull();
     expect(typedValue('wheel_date', ['05/03/1990'], 10, 99)).toBe('05/03/1990');

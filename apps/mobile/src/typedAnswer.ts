@@ -24,7 +24,7 @@ export function typedValue(kind: TypedKind, parts: string[], min = 0, max = 999)
   if (kind === 'wheel_number') return numbers[0] >= min && numbers[0] <= max ? String(numbers[0]) : null;
   if (kind === 'wheel_pace') {
     const [minutes, seconds] = numbers;
-    return minutes >= 3 && minutes <= 14 && seconds <= 59 ? `${minutes}:${pad(seconds)}` : null;
+    return minutes >= 2 && minutes <= 25 && seconds <= 59 ? `${minutes}:${pad(seconds)}` : null;
   }
   if (kind === 'wheel_duration_hms') {
     const [hours, minutes, seconds] = numbers;

@@ -18,14 +18,14 @@ export class UpsertMenstrualProfileDto {
   // So faz sentido quando usesHormonalContraceptive=false — ciclo natural
   @IsOptional()
   @IsInt()
-  @Min(21)
-  @Max(40)
+  @Min(15)
+  @Max(90)
   cycleLengthDays?: number | null;
 
   @IsOptional()
   @IsInt()
-  @Min(2)
-  @Max(10)
+  @Min(1)
+  @Max(15)
   periodLengthDays?: number | null;
 
   // 25/09/2026 — evolucao do acompanhamento menstrual (secao 10 do pedido).
