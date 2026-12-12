@@ -1,4 +1,4 @@
-import { isIndoorBike } from '../common/indoor-bike';
+import { BikeKind, bikeKind } from '../common/bike-kind';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ActivityLog, Prisma } from '@prisma/client';
 import { activityLocalDate, activityLocalDayStart } from '../common/local-date';
@@ -210,8 +210,8 @@ export interface WeekReconciliation {
   alternativeActivities: ReconciliationActivitySummary[];
   // Atividades 'ambiguous' com candidatos pendentes de confirmacao humana nesta janela.
   pendingActivities: Array<{ activityLog: ReconciliationActivitySummary; candidates: ReconciliationCandidateOption[] }>;
-  // Atividades da janela que sao bike indoor (figurinha propria no app).
-  indoorBikeActivityIds?: string[];
+  // Atividades da janela com figurinha de bicicleta (indoor ou mountain bike).
+  bikeKindByActivityId?: Record<string, BikeKind>;
 }
 
 function toActivitySummary(activity: {
@@ -398,7 +398,7 @@ export class SessionExecutionLinkService {
       candidates,
     }));
 
-    return { activeLinkBySessionId, alternativeActivities, pendingActivities, indoorBikeActivityIds: activities.filter(isIndoorBike).map((a) => a.id) };
+    return { activeLinkBySessionId, alternativeActivities, pendingActivities, bikeKindByActivityId: Object.fromEntries(activities.flatMap((a) => { const kind = bikeKind(a); return kind ? [[a.id, kind]] : []; })) };
   }
 
   // Motor de Reconciliacao V1. Decide entre 4 situacoes (ver pedido original; PASSO A-F do

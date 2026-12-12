@@ -10,11 +10,13 @@ import { FRAME_PROFILE_BOX, FRAME_ROUTE_BOX, ShareFrame } from './ShareFrame';
 
 // Modelos extras de cartao de corrida (01/12/2026, ordem de Elton: todos disponiveis, a aluna escolhe no dia). Layouts proprios do Panzeri Run, inspirados na IDEIA de cartoes de estatistica sobre foto; nada de marca de terceiros.
 // COM FUNDO = cartao azul-marinho; SEM FUNDO = figurinha transparente com sombra nos textos, para por sobre foto ou video. So' mostra dado que o treino tem; ausente vira "--".
-export type RunCardTemplate = 'stats' | 'seals' | 'routeNums' | 'bigDist' | 'routeOnly' | 'startTime' | 'weekday' | 'vertical' | 'photo' | 'treadmill' | 'grid' | 'effort' | 'photoEffort' | 'bikeIndoor';
-// 'bikeIndoor' (arte de Elton, 12/12/2026): so' para bike indoor. A arte e' a imagem aprovada, sem alteracao; os numeros ficam numa faixa separada embaixo.
+export type RunCardTemplate = 'stats' | 'seals' | 'routeNums' | 'bigDist' | 'routeOnly' | 'startTime' | 'weekday' | 'vertical' | 'photo' | 'treadmill' | 'grid' | 'effort' | 'photoEffort' | 'bikeIndoor' | 'mountainBike';
+// 'bikeIndoor' e 'mountainBike' (artes de Elton, 12/12/2026): so' para o tipo de bicicleta informado pelo relogio. A arte e' a imagem aprovada, sem alteracao;
+// os numeros ficam numa faixa separada embaixo.
 // 'treadmill' (arte de Elton, 02/12/2026): so' para treino sem percurso (esteira); os numeros vem numa faixa embaixo da arte.
 export const RUN_CARD_TEMPLATES: Array<{ id: RunCardTemplate; label: string }> = [
   { id: 'bikeIndoor', label: 'BIKE INDOOR' },
+  { id: 'mountainBike', label: 'MOUNTAIN BIKE' },
   { id: 'treadmill', label: 'ESTEIRA' },
   { id: 'stats', label: 'LISTA' },
   { id: 'grid', label: 'PAINEL' },
@@ -31,7 +33,7 @@ export const RUN_CARD_TEMPLATES: Array<{ id: RunCardTemplate; label: string }> =
 ];
 // Modelos que SAO sobre calorias/FC (so' aparecem quando o treino tem esses dados) e os que aceitam a escolha "mostrar/esconder calorias e FC".
 export const EFFORT_ONLY_TEMPLATES: RunCardTemplate[] = ['effort', 'photoEffort'];
-export const EFFORT_OPTIONAL_TEMPLATES: RunCardTemplate[] = ['stats', 'grid', 'seals', 'routeNums', 'bigDist', 'treadmill', 'bikeIndoor'];
+export const EFFORT_OPTIONAL_TEMPLATES: RunCardTemplate[] = ['stats', 'grid', 'seals', 'routeNums', 'bigDist', 'treadmill', 'bikeIndoor', 'mountainBike'];
 
 const EFFORT_UNIT = { kcal: 'kcal', avg: 'bpm', max: 'bpm' } as const;
 
@@ -258,16 +260,19 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
       </View>
     );
   }
-  if (template === 'bikeIndoor') {
+  if (template === 'bikeIndoor' || template === 'mountainBike') {
     const items: Array<[string, string, string?]> = [['TEMPO', f.time]];
     if (route.distanceKm !== null && route.distanceKm > 0) {
       items.push(['DISTÂNCIA', f.distanceNumber, 'km']);
       if (route.durationSec) { const speed = bikeSpeed(route.distanceKm, route.durationSec); items.push(['VEL. MÉDIA', speed.value, speed.unit]); }
     }
+    if (template === 'mountainBike' && route.elevationGainMeters !== null) items.push(['ELEVAÇÃO', String(Math.round(route.elevationGainMeters)), 'm']);
     for (const item of bodyEffortStats(effort)) items.push([item.label, item.value, EFFORT_UNIT[item.key]]);
+    if (route.powerAvgWatts) items.push(['POTÊNCIA', String(route.powerAvgWatts), 'W']);
+    if (route.cadenceAvg) items.push(['CADÊNCIA', String(route.cadenceAvg), 'rpm']);
     return (
       <View ref={ref} collapsable={false} style={styles.bikeCard}>
-        <Image source={require('../../assets/share/bike-indoor.png')} style={styles.bikeArt} resizeMode="contain" />
+        <Image source={template === 'mountainBike' ? require('../../assets/share/mountain-bike.png') : require('../../assets/share/bike-indoor.png')} style={styles.bikeArt} resizeMode="contain" />
         <View style={styles.bikeStrip}>
           <View style={styles.bikeRow}>
             {items.map(([label, value, unit]) => (

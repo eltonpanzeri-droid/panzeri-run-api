@@ -72,6 +72,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - CEP: o botão mostra "Salvando..." enquanto grava (a correção das respostas que se apagavam é na API, vale já no Deploy).
 - Primeiro programa: pergunta "Quer um treino para hoje?" ao salvar a rotina, aviso de semana seguinte liberada e texto das semanas anteriores à entrada. Até o build, os aplicativos das lojas incluem hoje sem perguntar.
 - Figurinha de Bike Indoor no compartilhar (nos aplicativos das lojas só com o build). Registro manual de bike ainda não a recebe: não há como saber se foi indoor.
+- Figurinha de Mountain Bike (mesma condição do build). Ideia a decidir: deixar o aluno escolher a figurinha quando o relógio só informar "bike".
 
 **Atividades por conta própria na rotina (12/12, ideia de Elton) — etapa 1 IMPLEMENTADA em 12/12 (nas lojas só com o build); etapas 2 e 3 pendentes**
 - Dois blocos bem separados: o que o Panzeri Run prescreve (corrida, musculação, fortalecimento) e o que o aluno já faz (CrossFit, beach tênis, triathlon etc.), com dias, horário, duração e esforço. Dados guardados à parte da rotina atual.
