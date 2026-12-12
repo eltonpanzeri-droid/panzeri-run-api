@@ -1,5 +1,5 @@
 import React from 'react';
-import { ImageBackground, StyleSheet, View } from 'react-native';
+import { Image, ImageBackground, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Polygon, Polyline } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../PtText';
@@ -22,11 +22,12 @@ type Props = {
   profile?: Array<{ x: number; y: number }> | null; // ja na caixa FRAME_PROFILE_BOX
   gainText?: string | null; // "154 m"
   footer?: string | null; // musculacao: grupos trabalhados
+  symbol?: number | null; // simbolo de ciclismo no canto (a aluna pode tirar)
   place?: string | null; // "Contagem – MG" (cidade do inicio do percurso, quando a aluna deixa ligado)
   source?: string | null; // credito do fabricante ("FONTE: GARMIN ..."): obrigatorio em toda imagem quando existe
 };
 
-export const ShareFrame = React.forwardRef<View, Props>(function ShareFrame({ photoUri, label, labelIcon, stats, route, profile, gainText, footer, place, source }, ref) {
+export const ShareFrame = React.forwardRef<View, Props>(function ShareFrame({ photoUri, label, labelIcon, stats, route, profile, gainText, footer, place, source, symbol }, ref) {
   const body = (
     <View style={styles.fill}>
       <View style={styles.shade} />
@@ -40,6 +41,7 @@ export const ShareFrame = React.forwardRef<View, Props>(function ShareFrame({ ph
         <Svg width={26} height={26} viewBox="20 20 200 200">{BRAND_SYMBOL.map((d) => <Path key={d} d={d} fill={LIME} />)}</Svg>
         <Text style={styles.brandText}>PANZERI <Text style={styles.brandLime}>RUN</Text></Text>
       </View>
+      {symbol ? <Image source={symbol} style={styles.symbol} resizeMode="contain" /> : null}
       <View style={styles.labelRow}>
         <Ionicons name={labelIcon} size={22} color="#FFFFFF" />
         <View><Text style={styles.label}>{label}</Text><View style={styles.labelLine} /></View>
@@ -107,6 +109,7 @@ const styles = StyleSheet.create({
   empty: { backgroundColor: '#1E293B' },
   emptyText: { position: 'absolute', alignSelf: 'center', top: 160, color: '#CBD5E1', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   shade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(3,10,22,0.28)' },
+  symbol: { position: 'absolute', right: 16, top: 12, width: 84, height: 72 },
   brand: { position: 'absolute', left: 40, top: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', fontStyle: 'italic', letterSpacing: 1, ...SHADOW },
   brandLime: { color: LIME },

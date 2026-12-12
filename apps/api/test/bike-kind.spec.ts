@@ -14,10 +14,11 @@ describe('tipo de bicicleta para a figurinha', () => {
     }
   });
 
-  it('estrada, outra modalidade ou sem informacao ficam sem figurinha', () => {
+  it('estrada, urbano ou relogio que nao distingue: ciclismo; outra modalidade: nada', () => {
     for (const providerMetrics of [{ isIndoor: false }, { exerciseType: { raw: 8 } }, { garmin: { activityType: 'ROAD_BIKING' } }, { detailedSportInfo: 'MOUNTAINEERING' }, null]) {
-      expect(bikeKind({ sport: 'bike', providerMetrics })).toBeNull();
+      expect(bikeKind({ sport: 'bike', providerMetrics })).toBe('road');
     }
+    expect(bikeKind({ sport: 'outra', providerMetrics: null })).toBeNull();
     expect(bikeKind({ sport: 'corrida', providerMetrics: { isIndoor: true } })).toBeNull();
   });
 });

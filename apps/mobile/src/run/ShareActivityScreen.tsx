@@ -6,7 +6,7 @@ import * as Sharing from 'expo-sharing';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { Text } from '../PtText';
-import { EFFORT_ONLY_TEMPLATES, EFFORT_OPTIONAL_TEMPLATES, EffortRow, ExtraRunCard, RUN_CARD_TEMPLATES, RunCardTemplate } from './ShareRunCards';
+import { EFFORT_ONLY_TEMPLATES, EFFORT_OPTIONAL_TEMPLATES, EffortRow, ExtraRunCard, BIKE_ONLY_TEMPLATES, RUN_CARD_TEMPLATES, RunCardTemplate } from './ShareRunCards';
 import { WatchNumbers, bodyEffortStats, formatPlace, runEffort } from './shareCardData';
 import { RouteMap, ROUTE_COLOR, hasNativeMap } from './RouteMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,7 +38,11 @@ const CARD_WIDTH = 340;
 // Modelos que desenham o percurso: sem GPS (esteira, treino sem rota) ficam de fora; os demais funcionam so' com os numeros do treino.
 const NEEDS_PATH = new Set<Template>(['map', 'pace', 'routeNums', 'bigDist', 'routeOnly', 'vertical']);
 // Bicicleta: a figurinha do tipo e os modelos que nao falam de corrida (sem ritmo por km). Mountain bike tem percurso: tambem "so o trajeto".
-const BIKE_TEMPLATES: Record<'indoor' | 'mountain', Template[]> = { indoor: ['bikeIndoor', 'photo', 'photoEffort'], mountain: ['mountainBike', 'routeOnly', 'photo', 'photoEffort'] };
+const BIKE_TEMPLATES: Record<'road' | 'indoor' | 'mountain', Template[]> = {
+  road: ['cycling', 'bikeSymbol', 'bikeSymbolNumbers', 'routeOnly', 'photo', 'photoEffort'],
+  indoor: ['bikeIndoor', 'bikeSymbol', 'bikeSymbolNumbers', 'photo', 'photoEffort'],
+  mountain: ['mountainBike', 'bikeSymbol', 'bikeSymbolNumbers', 'routeOnly', 'photo', 'photoEffort'],
+};
 const EXPORT_WIDTH = 1080;
 
 export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { apiUrl: string; accessToken: string; source: ShareSource; onClose: () => void }) {
@@ -53,6 +57,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [place, setPlace] = useState<string | null>(null);
   const [showPlace, setShowPlace] = useState(true);
+  const [showSymbol, setShowSymbol] = useState(true);
   const [mode, setMode] = useState<'card' | 'replay'>('card');
   const [canShare, setCanShare] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -115,7 +120,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
     } catch { setMessage('Não consegui abrir suas fotos agora.'); }
   };
   // Hook antes de qualquer retorno antecipado. Com foto, so' prepara depois que a aluna escolheu a foto.
-  const webCard = useWebCardFile(cardRef, Boolean(route) && !loading && !detailLoading && mode === 'card' && !((template === 'photo' || template === 'photoEffort') && !photoUri), [template, variant, showEffort, photoUri, showPlace, place, detail, route, mapReady], route?.bikeKind ? EXPORT_WIDTH : undefined);
+  const webCard = useWebCardFile(cardRef, Boolean(route) && !loading && !detailLoading && mode === 'card' && !((template === 'photo' || template === 'photoEffort') && !photoUri), [template, variant, showEffort, photoUri, showPlace, showSymbol, place, detail, route, mapReady], route?.bikeKind ? EXPORT_WIDTH : undefined);
   const share = async () => {
     if (!cardRef.current || busy) return;
     setBusy(true); setMessage(null);
@@ -166,7 +171,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const ready = baseReady && (!IS_WEB || webCard.file !== null || webCard.failed);
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
-      {tpl === 'bikeIndoor' || tpl === 'mountainBike' ? null : (
+      {tpl === 'cycling' || tpl === 'bikeIndoor' || tpl === 'mountainBike' ? null : (
         <View style={styles.row}>
           <Pressable style={[styles.chip, variant === 'map' && styles.chipOn]} onPress={() => setVariant('map')}><Text style={[styles.chipText, variant === 'map' && styles.chipTextOn]}>COM FUNDO</Text></Pressable>
           <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
@@ -179,7 +184,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         {bikeTemplates ? null : <Pressable style={[styles.chip, tpl === 'plan' && styles.chipOn, !planAvailable && styles.disabled]} disabled={!planAvailable} onPress={() => setTemplate('plan')}><Text style={[styles.chipText, tpl === 'plan' && styles.chipTextOn]}>PRESCRITO × REALIZADO</Text></Pressable>}
         {chartAvailable && !bikeTemplates ? <Pressable style={[styles.chip, tpl === 'chart' && styles.chipOn]} onPress={() => setTemplate('chart')}><Text style={[styles.chipText, tpl === 'chart' && styles.chipTextOn]}>GRÁFICO DO RITMO</Text></Pressable> : null}
         {reportAvailable && !bikeTemplates ? <Pressable style={[styles.chip, tpl === 'report' && styles.chipOn]} onPress={() => setTemplate('report')}><Text style={[styles.chipText, tpl === 'report' && styles.chipTextOn]}>RELATÓRIO DO TREINO</Text></Pressable> : null}
-        {RUN_CARD_TEMPLATES.filter((item) => (bikeTemplates ? bikeTemplates.includes(item.id) : item.id !== 'bikeIndoor' && item.id !== 'mountainBike' && (hasPath ? item.id !== 'treadmill' : !NEEDS_PATH.has(item.id))) && (hasEffort || !EFFORT_ONLY_TEMPLATES.includes(item.id))).map((item) => (
+        {RUN_CARD_TEMPLATES.filter((item) => (bikeTemplates ? bikeTemplates.includes(item.id) : !BIKE_ONLY_TEMPLATES.includes(item.id) && (hasPath ? item.id !== 'treadmill' : !NEEDS_PATH.has(item.id))) && (hasEffort || !EFFORT_ONLY_TEMPLATES.includes(item.id))).map((item) => (
           <Pressable key={item.id} style={[styles.chip, tpl === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, tpl === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
         ))}
       </View>
@@ -197,8 +202,14 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         {tpl === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} effort={shownEffort} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
         {tpl === 'chart' && chart && chartAvailable ? <ChartCard ref={cardRef} route={route} variant={variant} chart={chart} estimated={detail?.paceSource === 'gps_estimated'} /> : null}
         {tpl === 'report' && detail?.report ? <ReportCard ref={cardRef} route={route} variant={variant} lines={detail.report.lines} /> : null}
-        {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} effort={shownEffort} /> : null}
+        {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} effort={shownEffort} symbol={showSymbol} /> : null}
       </View>
+      {isPhoto && route.bikeKind ? (
+        <View style={styles.row}>
+          <Pressable style={[styles.chip, showSymbol && styles.chipOn]} onPress={() => setShowSymbol(true)}><Text style={[styles.chipText, showSymbol && styles.chipTextOn]}>COM SÍMBOLO</Text></Pressable>
+          <Pressable style={[styles.chip, !showSymbol && styles.chipOn]} onPress={() => setShowSymbol(false)}><Text style={[styles.chipText, !showSymbol && styles.chipTextOn]}>SEM SÍMBOLO</Text></Pressable>
+        </View>
+      ) : null}
       {isPhoto && place ? (
         <View style={styles.row}>
           <Pressable style={[styles.chip, showPlace && styles.chipOn]} onPress={() => setShowPlace(true)}><Text style={[styles.chipText, showPlace && styles.chipTextOn]}>COM CIDADE</Text></Pressable>

@@ -1,6 +1,6 @@
-// Tipo de bicicleta para a figurinha (12/12/2026, Elton): indoor, mountain bike ou nenhum. So' com sinal EXPLICITO do relogio (nunca adivinha): pedal de
-// estrada, ou relogio que nao distingue, nao recebe figurinha.
-export type BikeKind = 'indoor' | 'mountain';
+// Tipo de bicicleta para a figurinha (12/12/2026, Elton). Indoor e mountain bike so' com sinal EXPLICITO do relogio; os demais pedais (estrada, urbano,
+// passeio, ou relogio que nao distingue) sao "ciclismo".
+export type BikeKind = 'road' | 'indoor' | 'mountain';
 
 const WAHOO_INDOOR_IDS = new Set([12, 49, 61, 68]); // BIKING_INDOOR, _CYCLING_CLASS, _TRAINER, _VIRTUAL (documentacao Wahoo, conferida em 12/12/2026)
 const WAHOO_MOUNTAIN_ID = 13; // BIKING_MOUNTAIN
@@ -22,5 +22,5 @@ export function bikeKind(log: { sport?: string | null; providerMetrics?: unknown
     || names.some((name) => INDOOR_NAME.test(name))
   ) return 'indoor';
   if (wahooId === WAHOO_MOUNTAIN_ID || names.some((name) => MOUNTAIN_NAME.test(name))) return 'mountain';
-  return null;
+  return log.sport === 'bike' ? 'road' : null;
 }

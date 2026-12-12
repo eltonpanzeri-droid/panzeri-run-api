@@ -359,7 +359,7 @@ interface RealizedActivity {
 interface AlternativeActivity {
   activityLogId: string | null;
   provider: string | null;
-  bikeKind?: 'indoor' | 'mountain' | null;
+  bikeKind?: 'road' | 'indoor' | 'mountain' | null;
   modality: string | null;
   isoDate: string; // 'YYYY-MM-DD', dia local ja calculado pelo backend, usar pra agrupar com a sessao do dia
   startedAt: string;
@@ -14406,7 +14406,7 @@ function reportStatusLabel(item: StravaReport['items'][number]) {
   return `Sem registro de ${modalityLabel(item.modality)}`;
 }
 
-const BIKE_KIND_LABEL = { indoor: 'Bike indoor', mountain: 'Mountain bike' } as const;
+const BIKE_KIND_LABEL = { road: 'Ciclismo', indoor: 'Bike indoor', mountain: 'Mountain bike' } as const;
 
 function modalityLabel(modality?: string | null) {
   if (modality === 'corrida' || modality === 'esteira') return 'corrida';

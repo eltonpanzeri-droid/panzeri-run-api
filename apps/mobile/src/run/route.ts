@@ -6,7 +6,7 @@ import { RecordedPoint, RunState, timerMs } from './engine';
 export type RoutePoint = { t: number; lat: number; lon: number; alt: number | null; hr?: number | null; d?: number | null };
 export type RouteData = {
   // Figurinha de bicicleta (so' quando o relogio informa o tipo); potencia e cadencia so' quando o relogio mandou.
-  bikeKind?: 'indoor' | 'mountain' | null;
+  bikeKind?: 'road' | 'indoor' | 'mountain' | null;
   powerAvgWatts?: number | null;
   cadenceAvg?: number | null;
   activityLogId: string | null;
