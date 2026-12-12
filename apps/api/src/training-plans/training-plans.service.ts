@@ -3659,6 +3659,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
               activityLogId: structureObj?.activityLogId ?? null,
               provider: structureObj?.provider ?? null,
               bikeKind: (structureObj?.activityLogId ? reconciliation.bikeKindByActivityId?.[structureObj.activityLogId] : null) ?? null,
+              beachTennis: Boolean(structureObj?.activityLogId && reconciliation.beachTennisActivityIds?.includes(structureObj.activityLogId)),
               modality: session.modality,
               // scheduledDate ja' e' o dia local correto (startOfLocalDay na materializacao).
               isoDate: session.scheduledDate.toISOString().slice(0, 10),
@@ -3677,6 +3678,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
           activityLogId: activity.id,
           provider: activity.provider,
           bikeKind: reconciliation.bikeKindByActivityId?.[activity.id] ?? null,
+          beachTennis: Boolean(reconciliation.beachTennisActivityIds?.includes(activity.id)),
           modality: null,
           isoDate: activity.isoDate,
           startedAt: activity.startedAt,

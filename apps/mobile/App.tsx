@@ -360,6 +360,7 @@ interface AlternativeActivity {
   activityLogId: string | null;
   provider: string | null;
   bikeKind?: 'road' | 'indoor' | 'mountain' | null;
+  beachTennis?: boolean;
   modality: string | null;
   isoDate: string; // 'YYYY-MM-DD', dia local ja calculado pelo backend, usar pra agrupar com a sessao do dia
   startedAt: string;
@@ -12378,7 +12379,7 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
             <Text style={styles.secondaryOutlineButtonText}>{submitting ? 'Abrindo...' : 'Registrar feedback'}</Text>
           </Pressable>
         )}
-        {activity.activityLogId ? <ActivityDetailButton activityLogId={activity.activityLogId} accessToken={accessToken} share={activity.bikeKind || activity.modality === 'funcional' || activity.modality === 'natacao' || activity.modality === 'corrida' || activity.modality === 'esteira' ? { kind: 'run' } : null} /> : null}
+        {activity.activityLogId ? <ActivityDetailButton activityLogId={activity.activityLogId} accessToken={accessToken} share={activity.bikeKind || activity.beachTennis || activity.modality === 'funcional' || activity.modality === 'natacao' || activity.modality === 'corrida' || activity.modality === 'esteira' ? { kind: 'run' } : null} /> : null}
         {activity.activityLogId ? <ActivityLinkControls activityLogId={activity.activityLogId} linked={false} accessToken={accessToken} onChanged={onMaterialized} /> : null}
         {error ? <Text style={{ fontSize: 12, color: '#b91c1c' }}>{error}</Text> : null}
       </View>

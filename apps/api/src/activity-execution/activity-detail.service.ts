@@ -1,4 +1,4 @@
-import { bikeKind, isCrossfit } from '../common/bike-kind';
+import { bikeKind, isCrossfit, isBeachTennis } from '../common/bike-kind';
 import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ESTIMATED_PACE_STUDENT_NOTE, loadRunPoints } from './run-points-loader';
 import { PrismaService } from '../prisma/prisma.service';
@@ -87,6 +87,7 @@ export class ActivityDetailService {
       sport: log.sport,
       bikeKind: bikeKind(log),
       crossfit: isCrossfit(log),
+      beachTennis: isBeachTennis(log),
       powerAvgWatts: log.powerAvgWatts,
       cadenceAvg: log.cadenceAvg,
       distanceKm,

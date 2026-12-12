@@ -14,6 +14,15 @@ const sportNames = (metrics: Record<string, unknown>): string[] =>
   [metrics.detailedSportInfo, asRecord(metrics.garmin).activityType, asRecord(metrics.zepp).activityType, asRecord(metrics.zepp).sportRaw, asRecord(metrics.coros).sportType, asRecord(metrics.coros).sportRaw]
     .filter((name): name is string => typeof name === 'string');
 
+// Beach tennis: os relogios quase nunca tem essa opcao e registram como "tenis" (decisao de 12/12/2026: tenis tambem vale). Tenis de mesa fica de fora.
+export function isBeachTennis(log: { sport?: string | null; providerMetrics?: unknown }): boolean {
+  if (['corrida', 'forca', 'caminhada', 'natacao', 'bike'].includes(log.sport ?? '')) return false;
+  const metrics = asRecord(log.providerMetrics);
+  const apple = asRecord(metrics.activityType);
+  if (apple.raw === 48 || asRecord(metrics.exerciseType).raw === 76) return true; // Apple Saude e Health Connect: tenis
+  return [...sportNames(metrics), apple.name].some((name) => typeof name === 'string' && /tennis|t[eê]nis/i.test(name) && !/table|mesa/i.test(name));
+}
+
 // CrossFit so' quando o relogio diz o nome (figurinha de CrossFit; o "funcional" generico e' tratado na tela).
 export function isCrossfit(log: { providerMetrics?: unknown }): boolean {
   return sportNames(asRecord(log.providerMetrics)).some((name) => /cross[ _-]?fit/i.test(name));
