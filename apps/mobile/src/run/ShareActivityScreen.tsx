@@ -6,12 +6,13 @@ import * as Sharing from 'expo-sharing';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { Text } from '../PtText';
-import { EFFORT_ONLY_TEMPLATES, EFFORT_OPTIONAL_TEMPLATES, EffortRow, ExtraRunCard, BIKE_ONLY_TEMPLATES, RUN_CARD_TEMPLATES, RunCardTemplate } from './ShareRunCards';
+import { EFFORT_ONLY_TEMPLATES, EFFORT_OPTIONAL_TEMPLATES, EffortRow, ExtraRunCard, SPORT_ONLY_TEMPLATES, RUN_CARD_TEMPLATES, RunCardTemplate } from './ShareRunCards';
 import { WatchNumbers, bodyEffortStats, formatPlace, runEffort } from './shareCardData';
 import { RouteMap, ROUTE_COLOR, hasNativeMap } from './RouteMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityDetail, DetailChart, formatPace, paceChartData } from '../activityDetail';
 import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayCameraAltitude, replayPosition, replayStats, splitsFromRoute } from './route';
+import { SportArt, sportArt } from './sportArt';
 
 // Cartao de compartilhamento e replay do trajeto (21/11/2026, Elton): qualquer treino com percurso (gravado no Panzeri Run ou vindo de um relogio) vira um cartao com a marca do Panzeri Run para a aluna
 // postar onde quiser. O mapa mostra o percurso do inicio ao fim, exatamente como foi (nenhum trecho e' escondido). Credito do fabricante so' onde ele exige (Garmin: "Garmin [modelo]"; Polar), em toda imagem.
@@ -38,10 +39,11 @@ const CARD_WIDTH = 340;
 // Modelos que desenham o percurso: sem GPS (esteira, treino sem rota) ficam de fora; os demais funcionam so' com os numeros do treino.
 const NEEDS_PATH = new Set<Template>(['map', 'pace', 'routeNums', 'bigDist', 'routeOnly', 'vertical']);
 // Bicicleta: a figurinha do tipo e os modelos que nao falam de corrida (sem ritmo por km). Mountain bike tem percurso: tambem "so o trajeto".
-const BIKE_TEMPLATES: Record<'road' | 'indoor' | 'mountain', Template[]> = {
-  road: ['cycling', 'bikeSymbol', 'bikeSymbolNumbers', 'routeOnly', 'photo', 'photoEffort'],
-  indoor: ['bikeIndoor', 'bikeSymbol', 'bikeSymbolNumbers', 'photo', 'photoEffort'],
-  mountain: ['mountainBike', 'bikeSymbol', 'bikeSymbolNumbers', 'routeOnly', 'photo', 'photoEffort'],
+const SPORT_TEMPLATES: Record<SportArt, Template[]> = {
+  road: ['cycling', 'sportSymbol', 'sportSymbolNumbers', 'routeOnly', 'photo', 'photoEffort'],
+  indoor: ['bikeIndoor', 'sportSymbol', 'sportSymbolNumbers', 'photo', 'photoEffort'],
+  mountain: ['mountainBike', 'sportSymbol', 'sportSymbolNumbers', 'routeOnly', 'photo', 'photoEffort'],
+  swim: ['swimming', 'sportSymbol', 'sportSymbolNumbers', 'routeOnly', 'photo', 'photoEffort'],
 };
 const EXPORT_WIDTH = 1080;
 
@@ -120,18 +122,18 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
     } catch { setMessage('Não consegui abrir suas fotos agora.'); }
   };
   // Hook antes de qualquer retorno antecipado. Com foto, so' prepara depois que a aluna escolheu a foto.
-  const webCard = useWebCardFile(cardRef, Boolean(route) && !loading && !detailLoading && mode === 'card' && !((template === 'photo' || template === 'photoEffort') && !photoUri), [template, variant, showEffort, photoUri, showPlace, showSymbol, place, detail, route, mapReady], route?.bikeKind ? EXPORT_WIDTH : undefined);
+  const webCard = useWebCardFile(cardRef, Boolean(route) && !loading && !detailLoading && mode === 'card' && !((template === 'photo' || template === 'photoEffort') && !photoUri), [template, variant, showEffort, photoUri, showPlace, showSymbol, place, detail, route, mapReady], route && sportArt(route) ? EXPORT_WIDTH : undefined);
   const share = async () => {
     if (!cardRef.current || busy) return;
     setBusy(true); setMessage(null);
     try {
       if (IS_WEB) {
         // Navegador (PWA do iPhone): usa o arquivo ja' preparado; sem ele, tenta gerar na hora.
-        const file = webCard.file ?? await makeCardFile(cardRef.current, route?.bikeKind ? EXPORT_WIDTH : undefined);
+        const file = webCard.file ?? await makeCardFile(cardRef.current, route && sportArt(route) ? EXPORT_WIDTH : undefined);
         const outcome = await shareCardFile(file, 'Compartilhar treino');
         if (outcome === 'downloaded') setMessage('A imagem foi baixada. Procure em Arquivos / Fotos e compartilhe de lá.');
       } else {
-        await shareCardNative(cardRef.current, route?.bikeKind ? EXPORT_WIDTH : undefined);
+        await shareCardNative(cardRef.current, route && sportArt(route) ? EXPORT_WIDTH : undefined);
       }
     } catch { setMessage('Não consegui gerar a imagem agora. Tente de novo.'); } finally { setBusy(false); }
   };
@@ -156,8 +158,9 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const chartAvailable = Boolean(chart?.bands?.some((band) => band.yFast != null && band.ySlow != null) && chart.points.some((p) => p.y != null));
   const reportAvailable = Boolean(detail?.report?.lines?.length);
   // Sem percurso (esteira): o modelo "Esteira" e' o padrao; com percurso ele nao aparece.
-  const bikeTemplates = route.bikeKind ? BIKE_TEMPLATES[route.bikeKind].filter((id) => hasPath || !NEEDS_PATH.has(id)) : null;
-  const tpl: Template = bikeTemplates ? (bikeTemplates.includes(template) ? template : bikeTemplates[0]) : !hasPath && NEEDS_PATH.has(template) ? 'treadmill' : template;
+  const art = sportArt(route);
+  const sportTemplates = art ? SPORT_TEMPLATES[art].filter((id) => hasPath || !NEEDS_PATH.has(id)) : null;
+  const tpl: Template = sportTemplates ? (sportTemplates.includes(template) ? template : sportTemplates[0]) : !hasPath && NEEDS_PATH.has(template) ? 'treadmill' : template;
   // Calorias e FC (relogio; sem isso, FC dos pontos gravados). A aluna escolhe mostrar ou nao.
   const effort = runEffort(detail?.summary, route.points);
   const hasEffort = bodyEffortStats(effort).length > 0;
@@ -171,7 +174,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const ready = baseReady && (!IS_WEB || webCard.file !== null || webCard.failed);
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
-      {tpl === 'cycling' || tpl === 'bikeIndoor' || tpl === 'mountainBike' ? null : (
+      {tpl === 'cycling' || tpl === 'bikeIndoor' || tpl === 'mountainBike' || tpl === 'swimming' ? null : (
         <View style={styles.row}>
           <Pressable style={[styles.chip, variant === 'map' && styles.chipOn]} onPress={() => setVariant('map')}><Text style={[styles.chipText, variant === 'map' && styles.chipTextOn]}>COM FUNDO</Text></Pressable>
           <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
@@ -179,17 +182,17 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
       )}
       {/* Todos os modelos visiveis de uma vez, em linhas (10/12/2026, Elton: nada de rolar para o lado e perder cartao). */}
       <View style={[styles.row, styles.wrap]}>
-        {hasPath && !bikeTemplates ? <Pressable style={[styles.chip, tpl === 'map' && styles.chipOn]} onPress={() => setTemplate('map')}><Text style={[styles.chipText, tpl === 'map' && styles.chipTextOn]}>MAPA</Text></Pressable> : null}
-        {hasPath && !bikeTemplates ? <Pressable style={[styles.chip, tpl === 'pace' && styles.chipOn]} onPress={() => setTemplate('pace')}><Text style={[styles.chipText, tpl === 'pace' && styles.chipTextOn]}>RITMO POR KM</Text></Pressable> : null}
-        {bikeTemplates ? null : <Pressable style={[styles.chip, tpl === 'plan' && styles.chipOn, !planAvailable && styles.disabled]} disabled={!planAvailable} onPress={() => setTemplate('plan')}><Text style={[styles.chipText, tpl === 'plan' && styles.chipTextOn]}>PRESCRITO × REALIZADO</Text></Pressable>}
-        {chartAvailable && !bikeTemplates ? <Pressable style={[styles.chip, tpl === 'chart' && styles.chipOn]} onPress={() => setTemplate('chart')}><Text style={[styles.chipText, tpl === 'chart' && styles.chipTextOn]}>GRÁFICO DO RITMO</Text></Pressable> : null}
-        {reportAvailable && !bikeTemplates ? <Pressable style={[styles.chip, tpl === 'report' && styles.chipOn]} onPress={() => setTemplate('report')}><Text style={[styles.chipText, tpl === 'report' && styles.chipTextOn]}>RELATÓRIO DO TREINO</Text></Pressable> : null}
-        {RUN_CARD_TEMPLATES.filter((item) => (bikeTemplates ? bikeTemplates.includes(item.id) : !BIKE_ONLY_TEMPLATES.includes(item.id) && (hasPath ? item.id !== 'treadmill' : !NEEDS_PATH.has(item.id))) && (hasEffort || !EFFORT_ONLY_TEMPLATES.includes(item.id))).map((item) => (
+        {hasPath && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'map' && styles.chipOn]} onPress={() => setTemplate('map')}><Text style={[styles.chipText, tpl === 'map' && styles.chipTextOn]}>MAPA</Text></Pressable> : null}
+        {hasPath && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'pace' && styles.chipOn]} onPress={() => setTemplate('pace')}><Text style={[styles.chipText, tpl === 'pace' && styles.chipTextOn]}>RITMO POR KM</Text></Pressable> : null}
+        {sportTemplates ? null : <Pressable style={[styles.chip, tpl === 'plan' && styles.chipOn, !planAvailable && styles.disabled]} disabled={!planAvailable} onPress={() => setTemplate('plan')}><Text style={[styles.chipText, tpl === 'plan' && styles.chipTextOn]}>PRESCRITO × REALIZADO</Text></Pressable>}
+        {chartAvailable && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'chart' && styles.chipOn]} onPress={() => setTemplate('chart')}><Text style={[styles.chipText, tpl === 'chart' && styles.chipTextOn]}>GRÁFICO DO RITMO</Text></Pressable> : null}
+        {reportAvailable && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'report' && styles.chipOn]} onPress={() => setTemplate('report')}><Text style={[styles.chipText, tpl === 'report' && styles.chipTextOn]}>RELATÓRIO DO TREINO</Text></Pressable> : null}
+        {RUN_CARD_TEMPLATES.filter((item) => (sportTemplates ? sportTemplates.includes(item.id) : !SPORT_ONLY_TEMPLATES.includes(item.id) && (hasPath ? item.id !== 'treadmill' : !NEEDS_PATH.has(item.id))) && (hasEffort || !EFFORT_ONLY_TEMPLATES.includes(item.id))).map((item) => (
           <Pressable key={item.id} style={[styles.chip, tpl === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, tpl === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
         ))}
       </View>
-      {!hasPath && !bikeTemplates ? <Text style={styles.hint}>Este treino não tem percurso (esteira ou gravado sem GPS): os modelos com mapa não aparecem.</Text> : null}
-      {!planAvailable && !bikeTemplates ? <Text style={styles.hint}>“Prescrito × realizado” aparece quando o treino está ligado a um treino prescrito.</Text> : null}
+      {!hasPath && !sportTemplates ? <Text style={styles.hint}>Este treino não tem percurso (esteira ou gravado sem GPS): os modelos com mapa não aparecem.</Text> : null}
+      {!planAvailable && !sportTemplates ? <Text style={styles.hint}>“Prescrito × realizado” aparece quando o treino está ligado a um treino prescrito.</Text> : null}
       {hasEffort && effortOptional ? (
         <View style={styles.row}>
           <Pressable style={[styles.chip, showEffort && styles.chipOn]} onPress={() => setShowEffort(true)}><Text style={[styles.chipText, showEffort && styles.chipTextOn]}>COM CALORIAS E FC</Text></Pressable>
@@ -204,7 +207,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         {tpl === 'report' && detail?.report ? <ReportCard ref={cardRef} route={route} variant={variant} lines={detail.report.lines} /> : null}
         {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} effort={shownEffort} symbol={showSymbol} /> : null}
       </View>
-      {isPhoto && route.bikeKind ? (
+      {isPhoto && art ? (
         <View style={styles.row}>
           <Pressable style={[styles.chip, showSymbol && styles.chipOn]} onPress={() => setShowSymbol(true)}><Text style={[styles.chipText, showSymbol && styles.chipTextOn]}>COM SÍMBOLO</Text></Pressable>
           <Pressable style={[styles.chip, !showSymbol && styles.chipOn]} onPress={() => setShowSymbol(false)}><Text style={[styles.chipText, !showSymbol && styles.chipTextOn]}>SEM SÍMBOLO</Text></Pressable>

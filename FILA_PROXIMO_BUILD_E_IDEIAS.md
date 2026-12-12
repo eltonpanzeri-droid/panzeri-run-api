@@ -75,6 +75,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Figurinha de Mountain Bike (mesma condição do build). Ideia a decidir: deixar o aluno escolher a figurinha quando o relógio só informar "bike".
 - Texto novo do cartão "Esta semana" (adesão, volume, destaques e sono).
 - Figurinha de Ciclismo e símbolo de ciclismo.
+- Figurinha e símbolo de Natação.
 
 **Atividades por conta própria na rotina (12/12, ideia de Elton) — etapa 1 IMPLEMENTADA em 12/12 (nas lojas só com o build); etapas 2 e 3 pendentes**
 - Dois blocos bem separados: o que o Panzeri Run prescreve (corrida, musculação, fortalecimento) e o que o aluno já faz (CrossFit, beach tênis, triathlon etc.), com dias, horário, duração e esforço. Dados guardados à parte da rotina atual.
