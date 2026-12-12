@@ -69,6 +69,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Texto de apresentação da entrevista reescrito por Elton (12/12); a segunda tela de boas-vindas saiu.
 - Entrevista: a roda de números saiu, o aluno digita (travava; dossiê 0014).
 - Faixas dos números abertas (braço pedia no mínimo 30 cm). Ciclo menstrual exige também o Deploy da API.
+- CEP: o botão mostra "Salvando..." enquanto grava (a correção das respostas que se apagavam é na API, vale já no Deploy).
 
 **Proporção de intensidade por zona (10/12, pedido de Elton) — a desenhar**
 - Tela mostrando a relação entre as zonas (Z1+Z2 leve, Z3 moderado, Z4 a Z6 intenso). Precisa de build nos apps instalados.

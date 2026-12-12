@@ -75,7 +75,18 @@ export class MeService {
     });
   }
 
-  async saveOnboardingAnswer(userId: string, dto: { key: string; value: unknown; currentStep: number }) {
+  // 12/12/2026: uma gravacao por vez para cada aluno. Cada uma le todas as respostas e regrava o conjunto; duas ao mesmo
+  // tempo (o CEP grava rua, bairro, cidade e estado juntos) faziam uma apagar a outra. Vale para uma unica instancia da API.
+  private readonly answerQueues = new Map<string, Promise<unknown>>();
+
+  saveOnboardingAnswer(userId: string, dto: { key: string; value: unknown; currentStep: number }) {
+    const previous = this.answerQueues.get(userId) ?? Promise.resolve();
+    const run = previous.catch(() => undefined).then(() => this.writeOnboardingAnswer(userId, dto));
+    this.answerQueues.set(userId, run);
+    return run.finally(() => { if (this.answerQueues.get(userId) === run) this.answerQueues.delete(userId); });
+  }
+
+  private async writeOnboardingAnswer(userId: string, dto: { key: string; value: unknown; currentStep: number }) {
     if (!/^[a-z0-9_]+$/i.test(dto.key) || dto.currentStep < 0) {
       throw new BadRequestException('Resposta de entrevista invalida.');
     }
