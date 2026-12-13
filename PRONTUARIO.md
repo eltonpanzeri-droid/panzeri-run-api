@@ -5092,3 +5092,8 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 
 ### 13/12/2026 — Build 1.0.8 (ordem de Elton: "vamos fazer os builds. pode fazer aí")
 - `app.json` 1.0.7 → 1.0.8. Sem dependência, plugin ou permissão nativa nova desde a 1.0.7; Wear OS sem mudança. Typecheck do app e da API verdes; jest: 402 de 409 suítes (as 7 que falham já falhavam antes). Builds Android e iPhone (perfil production) no EAS, sem envio automático às lojas.
+
+### 13/12/2026 — Itens que ficaram de fora do build
+- Falha minha: gerei o build sem avisar ANTES o que ficaria de fora (regra 4 do backlog). Elton mandou incluir e refazer.
+- Feito: esporte do relógio com nome e ícone; atividade declarada não é presumida como musculação prescrita (funcional vira extra; musculação declarada no mesmo dia pergunta ao aluno); intensidade por zona (GET /physiology/intensity, semanas encerradas desde 01/08, sem meta); relevo 3D no replay (@rnmapbox/maps 10.3.5, telemetria desligada, chave só pelo EAS). Nada visto em aparelho; o relevo 3D nunca compilou neste projeto.
+- Pendente do Elton: imagens dos exercícios, ciclista feminina, chave Mapbox. Antes de publicar: rótulo de privacidade da Apple e segurança dos dados do Play precisam declarar o Mapbox.

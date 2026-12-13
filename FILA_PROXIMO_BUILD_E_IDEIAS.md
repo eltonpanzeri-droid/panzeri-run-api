@@ -10,6 +10,8 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 ## PRÓXIMO BUILD (1.0.8) — LISTA CONSOLIDADA, conferida em 08/12/2026
 
+**13/12/2026 (noite): Elton mandou incluir o que ficara de fora. Os builds versionCode 23 (Android) e 25 (iPhone) NÃO devem ser enviados às lojas. Feito depois deles (entra no próximo build 1.0.8):** nome e ícone do esporte do relógio e reconhecimento da atividade declarada (etapas 2 e 3; servidor no Deploy); intensidade das corridas por zona (Evolução do treinamento); replay "RELEVO 3D" com Mapbox (só aparece com a variável `EXPO_PUBLIC_MAPBOX_TOKEN` cadastrada no EAS; Política `2026-12-13.1`). Aguardam Elton: imagens dos exercícios (corrigidas, ou ordem de usar as de 03/12), imagem da ciclista feminina e a chave do Mapbox.
+
 **13/12/2026: Elton mandou gerar os builds. `app.json` em 1.0.8; builds Android e iPhone enfileirados no EAS, sem envio às lojas.**
 
 Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 01/12). O Wear OS não teve mudança desde então. Esta é a lista válida; as seções mais antigas abaixo são o detalhe e o histórico.

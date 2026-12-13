@@ -9,6 +9,7 @@ import { Text } from '../PtText';
 import { EFFORT_ONLY_TEMPLATES, EFFORT_OPTIONAL_TEMPLATES, EffortRow, ExtraRunCard, SPORT_ONLY_TEMPLATES, RUN_CARD_TEMPLATES, RunCardTemplate } from './ShareRunCards';
 import { WatchNumbers, bodyEffortStats, formatPlace, runEffort } from './shareCardData';
 import { RouteMap, ROUTE_COLOR, hasNativeMap } from './RouteMap';
+import { TerrainMap, terrainMapReady } from './TerrainMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityDetail, DetailChart, formatPace, paceChartData } from '../activityDetail';
 import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayCameraAltitude, replayPosition, replayStats, splitsFromRoute } from './route';
@@ -396,7 +397,7 @@ function Replay({ route, calories, onClose, top, bottom }: { route: RouteData; c
   const [fraction, setFraction] = useState(0);
   const [running, setRunning] = useState(false);
   // Vista 3D (01/12/2026): so' onde ha' mapa nativo (iPhone; no Android depende da chave do Google Maps). Satelite com relevo: so' iPhone. Padrao: de cima.
-  const [view, setView] = useState<'top' | '3d' | 'satellite'>('top');
+  const [view, setView] = useState<'top' | '3d' | 'satellite' | 'relief'>('top');
   // Botoes durante o replay (08/12/2026, Elton): aparecem ao tocar na tela e somem sozinhos, para nao sujar a gravacao da tela.
   const [controlsShown, setControlsShown] = useState(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -460,7 +461,11 @@ function Replay({ route, calories, onClose, top, bottom }: { route: RouteData; c
         <Text style={styles.cardDate}>{stats.date}</Text>
       </View>
       <Text style={[styles.bigNumber, styles.tabular]}>{showLive ? (live.distanceKm ?? 0).toFixed(2).replace('.', ',') : stats.distance}<Text style={styles.bigUnit}> km</Text></Text>
-      <RouteMap points={route.points} height={mapHeight} camera3d={camera3d} satellite={view === 'satellite'} upTo={fraction} marker={runner} />
+      {view === 'relief' ? (
+        <TerrainMap points={route.points} drawn={route.points.slice(0, Math.max(2, Math.ceil(route.points.length * fraction)))} marker={runner} camera={camera3d} height={mapHeight} lineColor={ROUTE_COLOR} />
+      ) : (
+        <RouteMap points={route.points} height={mapHeight} camera3d={camera3d} satellite={view === 'satellite'} upTo={fraction} marker={runner} />
+      )}
       <View style={styles.stats}>
         <View><Text style={[styles.statValue, styles.tabular]}>{showLive ? formatDurationSec(live.elapsedSec) : stats.time}</Text><Text style={styles.statLabel}>TEMPO</Text></View>
         <View><Text style={[styles.statValue, styles.tabular]}>{showLive ? paceText(live.paceSecondsKm) : stats.pace}</Text><Text style={styles.statLabel}>RITMO</Text></View>
@@ -483,11 +488,12 @@ function Replay({ route, calories, onClose, top, bottom }: { route: RouteData; c
               <Pressable style={styles.chip} onPress={restart} accessibilityRole="button"><Text style={styles.chipText}>REINICIAR</Text></Pressable>
             </View>
           ) : null}
-          {hasNativeMap ? (
+          {hasNativeMap || terrainMapReady ? (
             <View style={styles.row}>
               <Pressable style={[styles.chip, view === 'top' && styles.chipOn]} onPress={() => setView('top')}><Text style={[styles.chipText, view === 'top' && styles.chipTextOn]}>DE CIMA</Text></Pressable>
               <Pressable style={[styles.chip, view === '3d' && styles.chipOn]} onPress={() => setView('3d')}><Text style={[styles.chipText, view === '3d' && styles.chipTextOn]}>VISTA 3D</Text></Pressable>
               {Platform.OS === 'ios' ? <Pressable style={[styles.chip, view === 'satellite' && styles.chipOn]} onPress={() => setView('satellite')}><Text style={[styles.chipText, view === 'satellite' && styles.chipTextOn]}>SATÉLITE 3D</Text></Pressable> : null}
+              {terrainMapReady ? <Pressable style={[styles.chip, view === 'relief' && styles.chipOn]} onPress={() => setView('relief')}><Text style={[styles.chipText, view === 'relief' && styles.chipTextOn]}>RELEVO 3D</Text></Pressable> : null}
             </View>
           ) : null}
           {!paused ? (
