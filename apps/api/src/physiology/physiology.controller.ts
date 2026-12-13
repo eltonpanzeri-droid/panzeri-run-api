@@ -6,12 +6,18 @@ import { RolesGuard } from '../common/roles.guard';
 import { CreateExternalAssessmentDto } from './dto/create-external-assessment.dto';
 import { PhysiologyService } from './physiology.service';
 import { OperationalReferenceService } from './operational-reference.service';
+import { IntensityDistributionService } from './intensity-distribution.service';
 
 // Aluno: registra e consulta as PRÓPRIAS avaliações (o userId vem sempre do token, nunca do corpo ou da URL).
 @UseGuards(AuthGuard('jwt'))
 @Controller('physiology')
 export class PhysiologyController {
-  constructor(private readonly physiology: PhysiologyService) {}
+  constructor(private readonly physiology: PhysiologyService, private readonly intensity: IntensityDistributionService) {}
+
+  @Get('intensity')
+  intensityDistribution(@CurrentUser() user: CurrentUserPayload) {
+    return this.intensity.forStudent(user.sub);
+  }
 
   @Post('assessments')
   create(@CurrentUser() user: CurrentUserPayload, @Body() dto: CreateExternalAssessmentDto) {

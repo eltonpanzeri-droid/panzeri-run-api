@@ -7,6 +7,7 @@ import { FEELING_DOMAINS, FeelingDomain } from './insights';
 import { FeelingsDetailScreen } from './FeelingsDetailScreen';
 import { PainArea } from './PainArea';
 import { LoadSection } from './LoadSection';
+import { IntensitySection } from './IntensitySection';
 import { WearableSleepSection } from './WearableSleepSection';
 import { AdherenceWeekly } from './AdherenceSection';
 import { EvolutionAreaGrid, EvolutionAreaId } from './EvolutionAreaGrid';
@@ -105,6 +106,7 @@ function EvolutionHubInner({
         <BackRow label="Evolução" onPress={() => setView('hub')} />
         <AreaGuideCard accessToken={accessToken} area={view} />
         {renderProgress(view)}
+        {view === 'training' ? <IntensitySection accessToken={accessToken} /> : null}
         {view === 'adherence' ? <AdherenceWeekly accessToken={accessToken} /> : null}
       </View>
     );
