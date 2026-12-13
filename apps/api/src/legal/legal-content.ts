@@ -15,8 +15,8 @@
 // 06/11/2026: secao da Garmin (5D) e declaracao de IA da Garmin; secao 4 (Apple Watch) descreve o cartao com autorizacao e o envio ao abrir o aplicativo. A versao muda porque o texto mudou.
 // 09/11/2026 (ordem do Elton): secao 5 dos Termos passa a dizer que o aluno atesta a veracidade de tudo o que informa (cadastro, entrevista, registros manuais, feedbacks e marcas). A versao muda porque o texto mudou.
 // 08/12/2026: Polar passa a incluir frequencia respiratoria da noite e VO2 maximo e FC de repouso do perfil (secao de dispositivos).
-// 13/12/2026: mapas do trajeto (Apple Mapas e, na vista de relevo 3D, Mapbox). A versao muda porque o texto mudou.
-export const LEGAL_VERSION = '2026-12-13.1';
+// 13/12/2026: mapas do trajeto (Apple Mapas, Google Maps e, na vista de relevo 3D, Mapbox). A versao muda porque o texto mudou.
+export const LEGAL_VERSION = '2026-12-13.2';
 export const LEGAL_UPDATED_LABEL = '13 de dezembro de 2026';
 export const LEGAL_CONTROLLER_NAME = 'Elton Almeida Panzeri';
 export const LEGAL_CONTACT = 'eltonpanzeri@gmail.com';
@@ -48,7 +48,7 @@ const WEARABLE_FIELDS = [
   '- data e horário, duração, distância e modalidade;',
   '- ritmo, frequência cardíaca, cadência, potência, elevação e calorias;',
   '- o Panzeri Run só guarda coordenadas e trajetos GPS se você autorizar o grupo de percurso na conexão com cada serviço: hoje isso vale para a Zepp/Amazfit (seção 5A), a COROS, a Garmin (seção 5D), a Polar, a Wahoo (autorização própria do percurso, a partir de 26/11/2026), o app Saúde do iPhone, o Health Connect (Android) e o relógio Wear OS; do Strava o trajeto não é guardado;',
-  '- mapas do trajeto: para desenhar o mapa do seu treino, o aplicativo usa o Apple Mapas (iPhone) e, na vista de relevo 3D, o Mapbox (Mapbox, Inc., Estados Unidos). Ao abrir a vista, o serviço de mapas recebe o pedido das imagens da região do trajeto, o endereço IP e informações técnicas do aparelho. Não enviamos seu nome, e-mail nem identificação de conta;',
+  '- mapas do trajeto: para desenhar o mapa do seu treino, o aplicativo usa o Apple Mapas (iPhone), o Google Maps (Google LLC, no Android) e, na vista de relevo 3D, o Mapbox (Mapbox, Inc., Estados Unidos). Ao abrir a vista, o serviço de mapas recebe o pedido das imagens da região do trajeto, o endereço IP e informações técnicas do aparelho. Não enviamos seu nome, e-mail nem identificação de conta;',
   '- amostras e séries ao longo da atividade;',
   '- outros campos efetivamente fornecidos pelo serviço autorizado.',
   'Nem todo serviço fornece todos esses dados, e dados vindos de dispositivos podem conter erros ou limitações.',
