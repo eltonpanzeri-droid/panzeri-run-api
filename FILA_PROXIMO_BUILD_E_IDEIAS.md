@@ -10,6 +10,8 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 ## PRÓXIMO BUILD (1.0.8) — LISTA CONSOLIDADA, conferida em 08/12/2026
 
+**13/12/2026: Elton mandou gerar os builds. `app.json` em 1.0.8; builds Android e iPhone enfileirados no EAS, sem envio às lojas.**
+
 Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 01/12). O Wear OS não teve mudança desde então. Esta é a lista válida; as seções mais antigas abaixo são o detalhe e o histórico.
 
 ### 1. Pronto no código (entra no build; no PWA vale com o Deploy do web)
