@@ -17,11 +17,17 @@ describe('diretriz desenvolvimentista no prompt semanal', () => {
   it('carrega os pontos centrais: desenvolver sem aumentar sempre, 10% nao e limite absoluto, faixas por objetivo e direcoes de decisao', () => {
     for (const trecho of [
       'NAO trate 10% de aumento semanal como limite absoluto',
-      'entre 30 e 36 km', 'longos de 16 a 18 km', 'longos de 18 a 25 km', 'longos progressivos de 7 a 9 km', 'longos de 12 a 14 km',
+      'entre 30 e 35 km (ate 36 km)', 'longos entre 16 e 18 km, especialmente 18 km', 'podem ir ate 24 km', 'longos progressivos de 7 a 9 km', 'longos de 12 a 14 km',
       'PROGREDIR', 'CONSOLIDAR', 'RECALCULAR', 'RECUPERAR', 'REORGANIZAR',
       'Dor leve e ocasional', 'Sinais de alerta', 'Diretrizes individuais do treinador para um aluno especifico continuam SOBERANAS',
       'sem transformar recomendacoes numericas em regras rigidas',
     ]) expect(PANZERI_DEVELOPMENTAL_DIRECTIVE).toContain(trecho);
+  });
+  it('longos de maratona e meia: cedo, fora do polimento, esforco alto nao trava e o aluno e avisado quando a rotina nao comporta', () => {
+    for (const trecho of ['O QUANTO ANTES', 'nele NAO ha aumento nem repeticao da maior distancia', 'Percepcao de esforco alta, SOZINHA', 'dor de 4 ou mais', 'LONGO NAO PRECISA SER SEMPRE LEVE', 'AVISE no campo recommendation'])
+      expect(PANZERI_DEVELOPMENTAL_DIRECTIVE).toContain(trecho);
+    expect(joined).not.toContain('semana1: 10km');
+    expect(PANZERI_METHODOLOGY_KNOWLEDGE).toContain('Os maiores longos NAO esperam o pico');
   });
   it('o conflito da regua de dor ficou subordinado e o restante da metodologia permanece', () => {
     expect(PANZERI_METHODOLOGY_KNOWLEDGE).toContain('SUBORDINADO a secao 5 da');

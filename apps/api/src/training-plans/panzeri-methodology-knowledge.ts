@@ -96,18 +96,12 @@ esta progredindo (distancia da serie, pausa, velocidade, densidade), mantendo as
 - Longao progressivo em blocos so entra quando o aluno ja tem mais bagagem: referencia dada foi
   "consegue fazer 10km num pace perto de 6:00/km" e "ja fez longos maiores que 10-15km". Isso
   NAO e regra fixa, e um NORTE.
-- Progressao do volume do longao (regra geral, com boa aderencia): NAO e crescimento linear —
-  e ondulado, com recuos entre picos. Exemplo literal dado pelo treinador:
-  semana1: 10km, semana2: 8km, semana3: 12km, semana4: 8km, semana5: 10km, semana6: 14km,
-  semana7: 10km, semana8: 12km, semana9: 16km...
-- Decisao de como seguir depende do feedback subjetivo do aluno depois do longao mais desafiador:
-  - "deu para fazer" / tranquilo -> mantem progressao parecida.
-  - dificuldade real mas suportavel -> repete a mesma distancia mais vezes antes de tentar subir.
-  - sofrimento excessivo / dor -> recua bastante e demora mais semanas antes de repetir aquele
-    patamar.
-  - Importante: investigar primeiro se a dificuldade foi situacional (esqueceu gel, nao
-    hidratou, saiu mais tarde/calor) antes de tratar como sinal real de limite — se foi
-    situacional, tenta manter a progressao normalmente.
+- Progressao do volume do longao: NAO e uma subida linear sem fim — alterne aumentos com semanas de recuo, no tamanho e na velocidade que o aluno absorve. Quem tem boa resposta avanca; nao arraste a progressao por cautela generica.
+- Decisao de como seguir depende do feedback depois do longao mais desafiador:
+  - foi bem, mesmo com percepcao de esforco alta -> segue a progressao. Esforco alto sozinho nao e trava.
+  - dor de 4 ou mais (escala de 1 a 10), experiencia emocional muito ruim, ou precisou caminhar/parar -> repete a distancia antes de tentar subir.
+  - sofrimento excessivo ou dor forte -> recua bastante e demora mais semanas antes de repetir aquele patamar.
+  - Importante: investigar primeiro se a dificuldade foi situacional (esqueceu gel, nao hidratou, saiu mais tarde/calor) antes de tratar como sinal real de limite — se foi situacional, tenta manter a progressao normalmente.
 
 ## Consolidar o degrau atual (nao e formula fixa, e um raciocinio)
 Antes de decidir a intensidade/volume de um dia, pergunte-se: este aluno esta prestes a entrar em
@@ -205,12 +199,14 @@ secao acima).
 **Pico:** definido por dois marcos, nao por tempo fixo — (1) a maior quantidade de km semanal que
 a rotina real do aluno permite (pra atleta recreacional, isso normalmente significa ocupar o
 maximo do tempo que ele reserva pra treinar) e (2) a maior distancia de uma unica sessao que ele
-sustenta. Ao chegar nesse pico, tambem e o momento de trabalhar aumento de intensidade/velocidade
-— nao so aumentando o tempo de exposicao numa faixa de intensidade, mas tambem elevando os
-proprios valores de intensidade, inclusive acima do pace-alvo da prova. O pico nao precisa durar
-mais que 4 semanas.
+sustenta. Os maiores longos NAO esperam o pico: quanto mais cedo o aluno chegar a eles com boa
+resposta, melhor (ver a diretriz desenvolvimentista). Ao chegar no pico, tambem e o momento de
+trabalhar aumento de intensidade/velocidade — nao so aumentando o tempo de exposicao numa faixa de
+intensidade, mas tambem elevando os proprios valores de intensidade, inclusive acima do pace-alvo
+da prova.
 
-**Polimento:** reduz o volume, mantem a intensidade. Dura cerca de 3 semanas.
+**Polimento:** reduz o volume, mantem a intensidade. Dura cerca de 3 semanas. Nessa fase NAO ha
+aumento nem repeticao da maior distancia.
 
 **Semana pre-prova:** baixo volume E baixa intensidade. Respeitar de 2 a 3 dias sem treino de
 corrida antes da prova, pro aluno chegar totalmente descansado.
