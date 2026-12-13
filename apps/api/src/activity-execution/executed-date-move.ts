@@ -5,7 +5,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 // (em qualquer semana); o dia que a IA prescreveu fica em `prescribedDate`. Desvincular devolve o treino ao dia prescrito. So' troca data/dia da semana/semana do treino: nenhum conteudo
 // prescrito e' recalculado (Principio da prescricao). Funcoes recebem o cliente do Prisma (ou a transacao) para rodarem dentro da mesma trava do vinculo.
 
-type Db = Pick<PrismaService, 'trainingSession' | 'trainingPlan'>;
+type Db = Pick<PrismaService, 'trainingSession' | 'trainingPlan' | 'workoutCompletion'>;
 const DAY_MS = 86_400_000;
 const EXTRA_ORIGINS = ['device_extra', 'student_extra'];
 
@@ -14,6 +14,17 @@ export const isoOf = (date: Date) => date.toISOString().slice(0, 10);
 // Convencao de TrainingSession.weekday em todo o sistema: domingo = 0 ... sabado = 6 (04/12/2026: a versao anterior contava segunda = 0 e gravava o dia errado).
 export const sessionWeekday = (date: Date) => date.getUTCDay();
 const dmy = (iso: string) => iso.split('-').reverse().join('/');
+
+// Meio-dia UTC: o dia-calendario nao muda em nenhum fuso do Brasil.
+export const noonOf = (iso: string) => new Date(`${iso}T12:00:00.000Z`);
+const saoPauloDay = (date: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(date);
+
+// 13/12/2026 (ordem de Elton): o registro de "feito" acompanha o dia em que o treino ficou. Telas e contas que olham `completedAt` nao podem continuar no dia antigo.
+async function alignCompletionDate(db: Db, sessionId: string, iso: string) {
+  const completion = await db.workoutCompletion.findUnique({ where: { sessionId }, select: { id: true, status: true, completedAt: true } });
+  if (!completion || completion.status === 'missed' || saoPauloDay(completion.completedAt) === iso) return;
+  await db.workoutCompletion.update({ where: { id: completion.id }, data: { completedAt: noonOf(iso) } });
+}
 
 export interface MoveResult {
   moved: boolean;
@@ -36,7 +47,10 @@ export async function moveSessionToExecutedDate(db: Db, params: { sessionId: str
   const session = await db.trainingSession.findUnique({ where: { id: params.sessionId } });
   if (!session || EXTRA_ORIGINS.includes(session.origin ?? '')) return { moved: false, reason: 'same_day' };
   const from = isoOf(session.scheduledDate);
-  if (from === params.executedIso) return { moved: false, reason: 'same_day' };
+  if (from === params.executedIso) {
+    await alignCompletionDate(db, session.id, from);
+    return { moved: false, reason: 'same_day' };
+  }
   const target = isoToUtcDate(params.executedIso);
   const plan = await planCovering(db, session.userId, target, session.planId);
   if (!plan) return { moved: false, reason: 'no_plan', from, to: params.executedIso };
@@ -59,6 +73,7 @@ export async function moveSessionToExecutedDate(db: Db, params: { sessionId: str
     where: { id: session.id },
     data: { scheduledDate: target, weekday, planId: plan.id, prescribedDate: session.prescribedDate ?? session.scheduledDate },
   });
+  await alignCompletionDate(db, session.id, params.executedIso);
   return { moved: true, reason: 'moved', from, to: params.executedIso };
 }
 
@@ -71,12 +86,20 @@ export async function restorePrescribedDate(db: Db, sessionId: string): Promise<
   if (!plan) return { moved: false, reason: 'no_plan' };
   const from = isoOf(session.scheduledDate);
   await db.trainingSession.update({ where: { id: session.id }, data: { scheduledDate: back, weekday: sessionWeekday(back), planId: plan.id, prescribedDate: null } });
+  await alignCompletionDate(db, session.id, isoOf(back));
   return { moved: true, reason: 'moved', from, to: isoOf(back) };
 }
 
 // Quando a ALUNA muda o dia de um treino ja' realizado, o vinculo automatico passa a valer como decisao dela: senao a reconciliacao desfaria o vinculo por a data nao bater mais.
 export async function keepLinksAsStudentDecision(db: Pick<PrismaService, 'sessionExecutionLink'>, sessionId: string) {
   await db.sessionExecutionLink.updateMany({ where: { trainingSessionId: sessionId, status: 'active', origin: 'automatic' }, data: { origin: 'student' } });
+}
+
+// Data gravada no registro de "feito". Sem escolha da aluna, vale o dia do treino, e nao o dia em que o formulario foi enviado (aplicativo antigo preenche HOJE).
+export function completionDate(params: { status: string; completedAt?: string; declaredDay: string | null; sessionDay: string; today: string; isExtra: boolean }): Date | undefined {
+  const sent = params.completedAt ? new Date(params.completedAt) : undefined;
+  if (params.declaredDay || params.isExtra || (params.status !== 'done' && params.status !== 'adjusted') || params.sessionDay > params.today) return sent;
+  return params.completedAt?.slice(0, 10) === params.sessionDay ? sent : noonOf(params.sessionDay);
 }
 
 // Data digitada pela aluna em "Data realizada" (formulario de feedback). Devolve o dia (AAAA-MM-DD) para onde o treino deve ir, ou null. O app antigo preenche o campo com HOJE

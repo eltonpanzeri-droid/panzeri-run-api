@@ -1,4 +1,4 @@
-import { declaredExecutionDay, keepLinksAsStudentDecision, moveSessionToExecutedDate } from '../activity-execution/executed-date-move';
+import { completionDate, declaredExecutionDay, keepLinksAsStudentDecision, moveSessionToExecutedDate } from '../activity-execution/executed-date-move';
 import { estimateStrengthMinutes } from '../training-plans/strength-entry';
 import { parseEmailList } from '../common/staff-roles';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
@@ -205,7 +205,11 @@ export class WorkoutCompletionsService {
     const nightlySleepLogId = await this.resolveNightlySleepLog(userId, declaredDay ? new Date(`${declaredDay}T00:00:00.000Z`) : session.scheduledDate, dto);
     const stressCheckinId = await this.resolveStressCheckin(userId, dto, previous?.stressCheckinId ?? null);
 
-    const completedAt = dto.completedAt ? new Date(dto.completedAt) : undefined;
+    const completedAt = completionDate({
+      status: dto.status, completedAt: dto.completedAt, declaredDay,
+      sessionDay: session.scheduledDate.toISOString().slice(0, 10), today: new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10),
+      isExtra: session.origin === 'device_extra' || session.origin === 'student_extra',
+    });
     // 03/12/2026 (auditoria dos dados): "nao fiz" nunca grava tempo, distancia, ritmo nem FC. Apps antigos mandam o que estava no formulario (copia do programa); o
     // servidor descarta e LIMPA o que ja houvesse. Quando um relogio vinculado chega depois, os numeros sao os dele (nunca vem do registro).
     if (dto.status === 'missed') {

@@ -1,12 +1,16 @@
 import { BadRequestException } from '@nestjs/common';
-import { moveSessionToExecutedDate, restorePrescribedDate, sessionWeekday } from '../src/activity-execution/executed-date-move';
+import { completionDate, moveSessionToExecutedDate, restorePrescribedDate, sessionWeekday } from '../src/activity-execution/executed-date-move';
 
 // 22/11/2026 (ordem de Elton): a data REALIZADA prevalece. O treino prescrito vai para o dia da execucao (qualquer semana); o dia prescrito fica guardado; desvincular devolve.
 const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
 type Row = Record<string, any>;
-function build(sessions: Row[], plans: Row[]) {
+function build(sessions: Row[], plans: Row[], completions: Row[] = []) {
   const db = {
+    workoutCompletion: {
+      findUnique: jest.fn(async ({ where }: any) => completions.find((c) => c.sessionId === where.sessionId) ?? null),
+      update: jest.fn(async ({ where, data }: any) => { Object.assign(completions.find((c) => c.id === where.id)!, data); }),
+    },
     trainingSession: {
       findUnique: jest.fn(async ({ where }: any) => sessions.find((s) => s.id === where.id) ?? null),
       findFirst: jest.fn(async ({ where }: any) => sessions.find((s) => s.planId === where.planId && s.weekday === where.weekday && s.modality === where.modality && s.id !== where.id.not && !['device_extra', 'student_extra'].includes(s.origin ?? '')) ?? null),
@@ -69,6 +73,32 @@ describe('data realizada prevalece: mover o treino prescrito para o dia da execu
     await moveSessionToExecutedDate(db, { sessionId: 'run', executedIso: '2026-11-20' });
     await moveSessionToExecutedDate(db, { sessionId: 'run', executedIso: '2026-11-19' });
     expect(rows[0]).toMatchObject({ scheduledDate: d('2026-11-19'), prescribedDate: d('2026-11-21') });
+  });
+});
+
+describe('o registro de feito acompanha o dia da execucao (13/12/2026)', () => {
+  const done = (over: Row = {}): Row => ({ id: 'c1', sessionId: 'run', status: 'done', ...over });
+  it('mover pelo vinculo leva a data do registro junto; desvincular devolve', async () => {
+    const rows = [run16km()];
+    const completions = [done({ completedAt: new Date('2026-11-21T12:00:00.000Z') })];
+    const db = build(rows, plans(), completions);
+    await moveSessionToExecutedDate(db, { sessionId: 'run', executedIso: '2026-11-20' });
+    expect(completions[0].completedAt).toEqual(new Date('2026-11-20T12:00:00.000Z'));
+    await restorePrescribedDate(db, 'run');
+    expect(completions[0].completedAt).toEqual(new Date('2026-11-21T12:00:00.000Z'));
+  });
+  it('treino nao feito nao tem a data alterada', async () => {
+    const completions = [done({ status: 'missed', completedAt: new Date('2026-11-21T12:00:00.000Z') })];
+    await moveSessionToExecutedDate(build([run16km()], plans(), completions), { sessionId: 'run', executedIso: '2026-11-20' });
+    expect(completions[0].completedAt).toEqual(new Date('2026-11-21T12:00:00.000Z'));
+  });
+  it('sem escolha da aluna vale o dia do treino, nao o dia do envio; escolha e extra prevalecem', () => {
+    const base = { status: 'done', completedAt: '2026-11-23T18:00:00.000Z', declaredDay: null, sessionDay: '2026-11-20', today: '2026-11-23', isExtra: false };
+    expect(completionDate(base)).toEqual(new Date('2026-11-20T12:00:00.000Z'));
+    expect(completionDate({ ...base, completedAt: undefined })).toEqual(new Date('2026-11-20T12:00:00.000Z'));
+    expect(completionDate({ ...base, declaredDay: '2026-11-23' })).toEqual(new Date('2026-11-23T18:00:00.000Z'));
+    expect(completionDate({ ...base, isExtra: true })).toEqual(new Date('2026-11-23T18:00:00.000Z'));
+    expect(completionDate({ ...base, status: 'missed' })).toEqual(new Date('2026-11-23T18:00:00.000Z'));
   });
 });
 
