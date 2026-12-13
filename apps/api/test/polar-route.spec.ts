@@ -88,6 +88,14 @@ describe('altimetria do percurso (o que a IA le)', () => {
     expect(elevationGainFromRoute(pts([800, 801, 802]))).toBeNull();
     expect(elevationGainFromRoute(pts(Array.from({ length: 30 }, () => null)))).toBeNull();
   });
+  it('oscilacao do GPS nao vira subida', () => {
+    expect(elevationGainFromRoute(pts(Array.from({ length: 600 }, (_, i) => 900 + (i % 2 === 0 ? 1.2 : -1.2))))).toBe(0);
+    expect(elevationGainFromRoute(pts(Array.from({ length: 600 }, (_, i) => 900 + Math.round(Math.sin(i / 3)))))).toBe(0);
+    // uma subida real de 40 m com o mesmo ruido por cima continua proxima de 40 m
+    const climb = elevationGainFromRoute(pts(Array.from({ length: 600 }, (_, i) => 900 + i / 15 + (i % 2 === 0 ? 1.2 : -1.2))));
+    expect(climb).toBeGreaterThan(34);
+    expect(climb).toBeLessThan(43);
+  });
   it('as coordenadas nao fazem parte do numero enviado: so a altimetria derivada existe como saida', () => {
     expect(typeof elevationGainFromRoute(pts(Array.from({ length: 12 }, (_, i) => 800 + i)))).toBe('number');
   });

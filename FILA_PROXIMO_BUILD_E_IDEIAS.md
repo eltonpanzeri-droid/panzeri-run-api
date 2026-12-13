@@ -83,6 +83,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Figurinhas e símbolo de CrossFit.
 - Figurinhas e símbolo de Beach Tennis.
 - Ciclismo sem fundo. Ciclista feminina incluída em 13/12 (com e sem fundo).
+- Cartão "Ritmo por km" mostra todos os quilômetros em treino longo (13/12, relato de Elton; antes parava no 14). Não visto em aparelho.
 - A decidir: versões sem fundo das artes de bike, natação e esteira.
 
 **Atividades por conta própria na rotina (12/12, ideia de Elton) — etapa 1 IMPLEMENTADA em 12/12 e etapas 2 e 3 em 13/12 (nas lojas só com o build)**

@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { containsLocationPoints, isLocationSampleType } from './polar-location-filter';
 import { elevationGainFromRoute, parsePolarGpx } from './polar-route';
+import { readFitActivity } from '../fit/fit-reader';
 import { NORMALIZATION_VERSION } from '../activity-timeseries/activity-timeseries.service';
 import { grantedPolarHealthCategories, POLAR_HEALTH_PROVIDER_ID, POLAR_ROUTE_ON } from './polar-health-consent';
 import { Prisma } from '@prisma/client';
@@ -226,11 +227,23 @@ export class PolarActivityIngestionService {
           }
         });
       }
-      // Altimetria derivada do percurso: preenche o ganho de elevacao so' quando a Polar nao informou (nunca sobrescreve o valor dela). Esse numero (e nao as coordenadas) e' o que a IA le.
-      const gain = log.elevationGainMeters == null ? elevationGainFromRoute(points) : null;
+      // Ganho de elevacao: preenche so' quando ainda nao existe. Primeiro o total calculado pelo proprio relogio (arquivo FIT); sem ele, o derivado do percurso. Esse numero (e nao as coordenadas) e' o que a IA le.
+      const gain = log.elevationGainMeters == null ? (await this.deviceAscent(exerciseUrl, accessToken)) ?? elevationGainFromRoute(points) : null;
       await this.prisma.activityLog.update({ where: { id: activityLogId }, data: { hasRoute: true, ...(gain !== null ? { elevationGainMeters: gain } : {}) } });
     } catch (error) {
       this.logger.warn(`Percurso da Polar nao gravado (${activityLogId}): ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  // Subida total do arquivo FIT do exercicio (a mesma que o relogio e o Polar Flow mostram). So' esse numero e' lido do arquivo; ele nao e' guardado. Qualquer falha devolve null.
+  private async deviceAscent(exerciseUrl: string, accessToken: string): Promise<number | null> {
+    try {
+      const response = await fetch(`${exerciseUrl}/fit`, { headers: { Authorization: `Bearer ${accessToken}`, Accept: '*/*' } });
+      if (!response.ok || response.status === 204) return null;
+      const fit = await readFitActivity(Buffer.from(await response.arrayBuffer()));
+      return fit.elevationGainMeters === null ? null : Math.round(fit.elevationGainMeters);
+    } catch {
+      return null;
     }
   }
 

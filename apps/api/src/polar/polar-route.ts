@@ -45,16 +45,27 @@ export const polarRouteEnabled = (env: { get<T = string>(key: string): T | undef
   return value?.trim().toLowerCase() === 'true';
 };
 
-// Ganho de elevacao do percurso (metros subidos): media movel de 5 pontos para tirar o ruido do GPS e soma so' das subidas. E' a UNICA informacao do percurso que segue para a IA (ordem de Elton, 19/11/2026):
-// as coordenadas nunca saem do Panzeri Run para a IA. Sem altitude suficiente (menos de 10 pontos com altitude) devolve null: ausencia nunca vira zero.
+// Ganho de elevacao do percurso (metros subidos), usado so' quando o arquivo do relogio nao traz o total. Suaviza a altitude numa janela curta e so' conta uma subida depois que ela passa de
+// ELEVATION_STEP_METERS desde o ultimo ponto baixo: a oscilacao do GPS deixa de virar subida (13/12/2026: um 30 km de 120 m aparecia como 502 m). E' a UNICA informacao do percurso que segue
+// para a IA (ordem de Elton, 19/11/2026): as coordenadas nunca saem do Panzeri Run para a IA. Sem altitude suficiente (menos de 10 pontos) devolve null: ausencia nunca vira zero.
+export const ELEVATION_SMOOTH_SECONDS = 5;
+export const ELEVATION_STEP_METERS = 3;
+
 export function elevationGainFromRoute(points: PolarRoutePoint[]): number | null {
-  const elevations = points.map((point) => point.elevationMeters).filter((value): value is number => value !== null);
-  if (elevations.length < 10) return null;
-  const smooth = elevations.map((_, index) => {
-    const window = elevations.slice(Math.max(0, index - 2), Math.min(elevations.length, index + 3));
-    return window.reduce((sum, value) => sum + value, 0) / window.length;
+  const known = points.filter((point): point is PolarRoutePoint & { elevationMeters: number } => point.elevationMeters !== null);
+  if (known.length < 10) return null;
+  const smooth = known.map((point, index) => {
+    let sum = 0;
+    let count = 0;
+    for (let i = index; i >= 0 && point.offsetSec - known[i].offsetSec <= ELEVATION_SMOOTH_SECONDS; i -= 1) { sum += known[i].elevationMeters; count += 1; }
+    for (let i = index + 1; i < known.length && known[i].offsetSec - point.offsetSec <= ELEVATION_SMOOTH_SECONDS; i += 1) { sum += known[i].elevationMeters; count += 1; }
+    return sum / count;
   });
   let gain = 0;
-  for (let i = 1; i < smooth.length; i += 1) if (smooth[i] > smooth[i - 1]) gain += smooth[i] - smooth[i - 1];
+  let low = smooth[0];
+  for (const value of smooth) {
+    if (value - low >= ELEVATION_STEP_METERS) { gain += value - low; low = value; }
+    else if (value < low) low = value;
+  }
   return Math.round(gain);
 }

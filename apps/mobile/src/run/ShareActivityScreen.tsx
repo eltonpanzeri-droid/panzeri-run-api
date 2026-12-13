@@ -294,7 +294,11 @@ function CardHeader({ route, clear }: { route: RouteData; clear: boolean }) {
 // Modelo "Ritmo por km": uma barra por quilometro (barra maior = ritmo mais rapido). Com faixa prescrita (treino ligado a um prescrito com um unico ritmo), km dentro da faixa fica verde-agua e fora fica ambar; sem faixa, tudo verde-agua.
 const PaceCard = React.forwardRef<View, { route: RouteData; variant: Variant; effort: WatchNumbers | null; band: PlanSummary['pace'] | null }>(function PaceCard({ route, variant, effort, band }, ref) {
   const clear = variant === 'clear';
-  const splits: RouteSplit[] = splitsFromRoute(route).slice(0, 14);
+  const splits: RouteSplit[] = splitsFromRoute(route);
+  // Treino longo (13/12/2026, relato de Elton): TODOS os quilometros aparecem, em 2 ou 3 colunas, lidas de cima para baixo.
+  const columns = splits.length <= 18 ? 1 : splits.length <= 44 ? 2 : 3;
+  const perColumn = Math.ceil(splits.length / columns);
+  const compact = columns > 1;
   const paces = splits.map((split) => split.paceSecPerKm).filter((value): value is number => value != null);
   const fastest = paces.length > 0 ? Math.min(...paces) : 0;
   const slowest = paces.length > 0 ? Math.max(...paces) : 0;
@@ -306,17 +310,21 @@ const PaceCard = React.forwardRef<View, { route: RouteData; variant: Variant; ef
       <CardHeader route={route} clear={clear} />
       <Text style={[styles.statLabel, clear && styles.onClearMuted]}>RITMO DE CADA KM{hasBand ? ` · FAIXA ${paceText(band!.prescribedFastSecondsKm)}–${paceText(band!.prescribedSlowSecondsKm)}/KM` : ''}</Text>
       {splits.length === 0 ? <Text style={[styles.statValue, clear && styles.onClearShadow]}>Percurso curto demais para as parciais.</Text> : (
-        <View style={{ gap: 6 }}>
-          {splits.map((split) => {
-            const outside = hasBand && split.paceSecPerKm != null && (split.paceSecPerKm < (band!.prescribedFastSecondsKm as number) || split.paceSecPerKm > (band!.prescribedSlowSecondsKm as number));
-            return (
-              <View key={split.index} style={styles.splitRow}>
-                <Text style={[styles.splitKm, clear && styles.onClearMuted]}>{split.partial ? `${split.km.toFixed(1).replace('.', ',')}` : split.index}</Text>
-                <View style={styles.splitTrack}><View style={[styles.splitBar, { width: `${widthOf(split.paceSecPerKm)}%`, backgroundColor: outside ? '#F59E0B' : ROUTE_COLOR }]} /></View>
-                <Text style={[styles.splitPace, clear && styles.onClearShadow]}>{paceText(split.paceSecPerKm)}</Text>
-              </View>
-            );
-          })}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {Array.from({ length: columns }, (_, column) => (
+            <View key={column} style={{ flex: 1, gap: compact ? 3 : 6 }}>
+              {splits.slice(column * perColumn, (column + 1) * perColumn).map((split) => {
+                const outside = hasBand && split.paceSecPerKm != null && (split.paceSecPerKm < (band!.prescribedFastSecondsKm as number) || split.paceSecPerKm > (band!.prescribedSlowSecondsKm as number));
+                return (
+                  <View key={split.index} style={[styles.splitRow, compact && { gap: 4 }]}>
+                    <Text style={[styles.splitKm, compact && styles.splitKmCompact, clear && styles.onClearMuted]}>{split.partial ? `${split.km.toFixed(1).replace('.', ',')}` : split.index}</Text>
+                    <View style={[styles.splitTrack, compact && styles.splitTrackCompact]}><View style={[styles.splitBar, compact && styles.splitBarCompact, { width: `${widthOf(split.paceSecPerKm)}%`, backgroundColor: outside ? '#F59E0B' : ROUTE_COLOR }]} /></View>
+                    <Text style={[styles.splitPace, compact && styles.splitPaceCompact, clear && styles.onClearShadow]}>{paceText(split.paceSecPerKm)}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          ))}
         </View>
       )}
       <View style={styles.stats}>
@@ -553,6 +561,10 @@ const styles = StyleSheet.create({
   splitTrack: { flex: 1, height: 14, justifyContent: 'center' },
   splitBar: { height: 14, borderRadius: 7 },
   splitPace: { width: 44, color: '#FFFFFF', fontSize: 13, fontWeight: '800', textAlign: 'right' },
+  splitKmCompact: { width: 20, fontSize: 10 },
+  splitTrackCompact: { height: 10 },
+  splitBarCompact: { height: 10, borderRadius: 5 },
+  splitPaceCompact: { width: 32, fontSize: 11 },
   planAsked: { color: '#CBD5E1', fontSize: 13, fontWeight: '700' },
   planReport: { color: '#E2E8F0', fontSize: 13, fontWeight: '600', lineHeight: 18 },
   statLabel: { color: '#CBD5E1', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
