@@ -8,8 +8,8 @@ describe('proporcao de intensidade por zona', () => {
     expect(timeInIntensity(run([9, 9], 120), 10, 13)).toEqual({ lightSec: 0, moderateSec: 0, intenseSec: 0 });
   });
 
-  it('so semanas encerradas desde 01/08/2026', () => {
-    expect(intensityRange('2026-08-19')).toEqual({ from: '2026-08-03', to: '2026-08-17' });
+  it('so semanas encerradas, as ultimas 12', () => {
+    expect(intensityRange('2026-08-19')).toEqual({ from: '2026-05-25', to: '2026-08-17' });
     expect(intensityRange('2026-12-13')).toEqual({ from: '2026-09-14', to: '2026-12-07' });
   });
 

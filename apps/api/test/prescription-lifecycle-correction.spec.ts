@@ -158,14 +158,15 @@ describe('CoachService.updateTrainingSession — protecao PRESCRICAO -> EXECUCAO
   });
 });
 
-describe('TrainingHistoryPolicy — corte de historico contaminado centralizado (secao 20)', () => {
-  it('AB/AC: data anterior ao corte nao e considerada historico esportivo real', () => {
-    expect(isWithinValidTrainingHistory(new Date('2026-07-15T00:00:00.000Z'))).toBe(false);
+describe('TrainingHistoryPolicy — data unica do historico (sem corte de 01/08 desde 13/12/2026)', () => {
+  it('AB/AC: historico anterior a 01/08/2026 passa a contar', () => {
+    expect(isWithinValidTrainingHistory(new Date('2026-07-15T00:00:00.000Z'))).toBe(true);
+    expect(isWithinValidTrainingHistory(new Date('1999-12-31T00:00:00.000Z'))).toBe(false);
     expect(isWithinValidTrainingHistory(new Date('2026-08-01T00:00:00.000Z'))).toBe(true);
     expect(isWithinValidTrainingHistory(new Date('2026-09-01T00:00:00.000Z'))).toBe(true);
   });
 
   it('corte e uma constante unica compartilhavel (nao redefinida por consumidor)', () => {
-    expect(TRAINING_INTELLIGENCE_DATA_CUTOFF.toISOString()).toBe('2026-08-01T00:00:00.000Z');
+    expect(TRAINING_INTELLIGENCE_DATA_CUTOFF.toISOString()).toBe('2000-01-01T00:00:00.000Z');
   });
 });

@@ -96,7 +96,7 @@ export function mondayOf(iso: string): string {
   return isoDay(date);
 }
 
-// Valida o periodo pedido. O calendario nunca mostra nada antes do corte do historico esportivo valido (01/08/2026) e nao aceita periodos longos (limite de carga).
+// Valida o periodo pedido. Sem corte de historico desde 13/12/2026 (so' o piso tecnico) e nao aceita periodos longos (limite de carga).
 export function normalizeCalendarRange(fromRaw: unknown, toRaw: unknown): { from: string; to: string; empty: boolean } {
   const valid = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && isoDay(new Date(`${value}T00:00:00Z`)) === value;
   if (!valid(fromRaw) || !valid(toRaw)) throw new BadRequestException('Informe from e to no formato AAAA-MM-DD.');

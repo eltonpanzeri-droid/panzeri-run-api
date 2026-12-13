@@ -187,7 +187,6 @@ function howToReadText(entry: IndicatorReading, scale: { min: number; max: numbe
 function limitationsText(entry: IndicatorReading, n: number, extra: { weekly: boolean; insufficient: boolean; provenanceNote: string | null }): string[] {
   const out: string[] = [
     'Este não é o único dado que olhamos: aqui analisamos tendências, sempre junto com os demais dados.',
-    'Só entram registros desde 01/08/2026.',
   ];
   if (extra.insufficient) out.push(`Ainda não há registros suficientes (${n} de ${MIN_OBSERVATIONS} necessários) para esta leitura: ela ganha força conforme você registra.`);
   else if (n < 20) out.push(`Ainda são poucos registros (${n}): a leitura vai ficando mais firme com o tempo.`);
@@ -296,7 +295,7 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
         howToRead: override ? override.howToRead.join('\n\n') : howToReadText(entry, definition.scale, !!entry.weekly),
         ...(entry.weekly ? { numbersNote: 'A semana atual não entra na conta.' } : {}),
         numbers: [
-          { label: 'Sua média', value: '—', note: `${recent.length} ${entry.weekly ? 'semanas completas' : 'registros'} desde 01/08/2026` },
+          { label: 'Sua média', value: '—', note: `${recent.length} ${entry.weekly ? 'semanas completas' : 'registros'}` },
           { label: 'Tendência de longo prazo', value: '—', note: 'média móvel longa: ainda sem registros suficientes' },
           { label: 'Tendência de curto prazo', value: '—', note: 'média móvel curta: ainda sem registros suficientes' },
           { label: 'Seu último registro', value: lastPoint ? formatValue(lastPoint.value, entry.variableId, definition.scale && 'unit' in definition.scale ? (definition.scale as { unit?: string }).unit : undefined) : '—', note: lastPoint ? dateBr(lastPoint.timestamp) : undefined },
@@ -347,7 +346,7 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
   const meaning = meaningParts.length > 0 ? meaningParts.join(' ') : null;
   const unit = scale && 'unit' in scale ? (scale as { unit?: string }).unit : undefined;
   const meanText = formatValue(overall, entry.variableId, unit);
-  let habitual = entry.habitualTemplate ? entry.habitualTemplate(meanText, recent.length) : `O seu caso mostra uma média de ${meanText} (${recent.length} registros desde 01/08/2026).`;
+  let habitual = entry.habitualTemplate ? entry.habitualTemplate(meanText, recent.length) : `O seu caso mostra uma média de ${meanText} (${recent.length} registros).`;
   if (entry.weekly) habitual += ` ${lastWeekSentence(recent[recent.length - 1].value, overall, (value) => formatValue(value, entry.variableId, unit))}`;
   const trendText = trendSentence(short, long, entry.phrases);
   const fmt = (value: number) => formatValue(value, entry.variableId, unit);
@@ -358,7 +357,7 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
   const chronicSize = entry.weekly ? WEEKLY_CHRONIC_SIZE : 28;
   const unitWord = entry.weekly ? 'semanas' : 'registros';
   const numbers: GuideRow[] = [
-    { label: 'Sua média', value: meanText, note: `média aritmética de ${recent.length} ${entry.weekly ? 'semanas completas' : 'registros'} desde 01/08/2026` },
+    { label: 'Sua média', value: meanText, note: `média aritmética de ${recent.length} ${entry.weekly ? 'semanas completas' : 'registros'}` },
     { label: 'Tendência de longo prazo', value: chronicOk ? fmt(ac.chronic.value as number) : '—', note: `média móvel longa: média dos ${chronicSize} ${unitWord} mais recentes${chronicOk ? '' : ' (ainda sem registros suficientes)'}` },
     { label: 'Tendência de curto prazo', value: acuteOk ? fmt(ac.acute.value as number) : '—', note: `média móvel curta: média dos ${acuteSize} ${unitWord} mais recentes${acuteOk ? '' : ' (ainda sem registros suficientes)'}` },
     { label: 'Seu último registro', value: fmt(lastPoint.value), note: entry.weekly ? `semana de ${dateBr(lastPoint.timestamp)}` : dateBr(lastPoint.timestamp) },
@@ -615,7 +614,6 @@ function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[], comparison
 
   const limitations = [
     'Estes não são os únicos dados que olhamos: aqui analisamos tendências, sempre junto com os demais dados.',
-    'Só entram registros desde 01/08/2026.',
     ...(missing.length > 0 ? [`Alguns indicadores ainda não têm registros suficientes: ${joinNames(missing)}.`] : []),
     ...(indicators.some((indicator) => READING_CATALOG.find((entry) => entry.variableId === indicator.variableId)?.wearable) ? ['Os dados do relógio são estimativas do aparelho, não medidas clínicas, e muda de uma marca para outra.'] : []),
     ...(indicators.some((indicator) => SELF_REPORTED_PREFIXES.some((prefix) => indicator.variableId.startsWith(prefix))) ? ['Boa parte dos dados desta área é informada por você, então reflete a sua percepção no momento do registro.'] : []),

@@ -55,10 +55,10 @@ Software determinístico pode garantir integridade técnica, consistência de da
 
 ## Regra de semanas (ordem de Elton, 05/11/2026 — vale para ABSOLUTAMENTE TUDO no Panzeri Run)
 
-- Os dados começam em **01/08/2026**. Todo cálculo semanal usa só **semanas corridas** (calendário, segunda a domingo, inteiras e já encerradas) desde essa data; a **semana atual fica sempre de fora**.
+- **Sem corte de data (Elton, 13/12/2026):** todo o histórico conta, inclusive o anterior a 01/08/2026. Todo cálculo semanal usa só **semanas corridas** (calendário, segunda a domingo, inteiras e já encerradas); a **semana atual fica sempre de fora**.
 - **Nunca alinhar semanas de pessoas diferentes pela posição relativa** ("semana 1 de cada aluna", "as 8 primeiras semanas de cada uma") nem somar "a mesma semana" de alunas diferentes como se fosse a mesma: tudo é pela semana do calendário.
 - Não descartar semanas por rótulos como "incompleta" ou "sem dados" (semana sem treino conta como 0 km entre a primeira e a última semana da aluna).
-- Antes de criar ou alterar qualquer métrica semanal, conferir esta regra. Aplicado até agora: Observatório (período fixo desde 01/08, grupo fixo por semanas do calendário).
+- Antes de criar ou alterar qualquer métrica semanal, conferir esta regra. Aplicado até agora: Observatório (grupo fixo por semanas do calendário; 01/08/2026 é só o início sugerido do filtro).
 
 ## Regras de negócio e de dados (ordens de Elton, 05/11/2026 — obedecer sem discussão)
 

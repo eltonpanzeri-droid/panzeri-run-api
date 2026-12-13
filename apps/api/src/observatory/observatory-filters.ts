@@ -5,9 +5,9 @@ import type { ObsFilters, ObsGroupBy } from './observatory.types';
 // Observatorio (24/10/2026) — leitura e validacao dos filtros (query string). Piso provisorio de 5 participantes distintos por celula divulgada.
 // 05/11/2026 (ordem de Elton, sem discussao): NADA fica oculto por ter uma ou poucas alunas. O piso passa a 1 (so' nao mostra grupo vazio).
 export const DEFAULT_MIN_PARTICIPANTS = 1;
-// Regra do Elton (05/11/2026): os dados comecam em 01/08/2026 e QUALQUER calculo usa so' semanas corridas (segunda a domingo, inteiras e ja' encerradas) desde essa data. A semana atual fica
+// Regra do Elton (05/11/2026, sem o corte de 01/08 desde 13/12/2026): QUALQUER calculo usa so' semanas corridas (segunda a domingo, inteiras e ja' encerradas). A semana atual fica
 // sempre de fora e nenhuma semana e' descartada por ser "incompleta" ou "sem dados" (semana sem treino entre a primeira e a ultima da aluna conta como 0 km).
-export const OBSERVATORY_DATA_START = '2026-08-01';
+export const OBSERVATORY_DEFAULT_FROM = '2026-08-01'; // inicio sugerido quando nenhum e' pedido; datas anteriores sao aceitas
 const GROUPS: ObsGroupBy[] = ['volume', 'age', 'strength', 'sex', 'priorVolume', 'priorStrength'];
 // aceita "a,b" e tambem parametros repetidos (?x=a&x=b)
 const list = (value: unknown): string[] => {
@@ -19,12 +19,12 @@ const isDay = (value: unknown): value is string => typeof value === 'string' && 
 export function parseObservatoryFilters(query: Record<string, string | undefined>, today: string): ObsFilters {
   if (query.to !== undefined && query.to !== '' && !isDay(query.to)) throw new BadRequestException('Data final inválida (use AAAA-MM-DD).');
   if (query.from !== undefined && query.from !== '' && !isDay(query.from)) throw new BadRequestException('Data inicial inválida (use AAAA-MM-DD).');
-  // Periodo SEMPRE alinhado a semanas inteiras: inicio na segunda-feira (a partir de 01/08/2026), fim no domingo da ultima semana encerrada (a semana atual nunca entra).
+  // Periodo SEMPRE alinhado a semanas inteiras: inicio na segunda-feira , fim no domingo da ultima semana encerrada (a semana atual nunca entra).
   const requestedTo = query.to || today;
   const lastClosedSunday = addDays(weekStartOf(today), -1);
   const cappedTo = requestedTo > lastClosedSunday ? lastClosedSunday : requestedTo;
   const to = addDays(weekStartOf(cappedTo), 6) === cappedTo ? cappedTo : addDays(weekStartOf(cappedTo), -1);
-  const requestedFrom = query.from && query.from > OBSERVATORY_DATA_START ? query.from : OBSERVATORY_DATA_START;
+  const requestedFrom = query.from || OBSERVATORY_DEFAULT_FROM;
   const from = weekStartOf(requestedFrom) === requestedFrom ? requestedFrom : addDays(weekStartOf(requestedFrom), 7);
   if (from > to) throw new BadRequestException('Ainda não há semanas completas no período escolhido (a semana atual fica de fora).');
   if ((new Date(to).getTime() - new Date(from).getTime()) / 86_400_000 > 730) throw new BadRequestException('Período longo demais (máximo de 2 anos por consulta).');

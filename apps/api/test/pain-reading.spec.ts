@@ -38,10 +38,10 @@ describe('leitura da dor por treino', () => {
     expect(result.guide.howYouAre.join(' ')).not.toContain('não relatou dor em nenhum');
   });
 
-  it('treino anterior a 01/08/2026 não entra', () => {
+  it('treino anterior a 01/08/2026 entra (sem corte desde 13/12/2026)', () => {
     const old: PainHistoryEntry = { ...entry(1, 'forte'), date: '2026-07-20' };
     const result = buildPainReading('pain.perWorkout', { entries: [old], reports: [] }, math, now)!;
-    expect(result.n).toBe(0);
+    expect(result.n).toBe(1);
   });
 });
 

@@ -36,8 +36,7 @@ const COUNT_LABEL: Record<string, string> = { corrida: 'treinos de corrida', for
 
 export function buildWeekStory(input: WeekStoryInput): string[] {
   const { sessions, activities, todayBR, statusOf, pain } = input;
-  // Os dados comecam em 01/08/2026: antes disso nao ha' semana a contar.
-  const since = input.since < '2026-08-01' ? '2026-08-01' : input.since;
+  const since = input.since;
   const modalityOf = (raw: string) => { const value = canonicalModality(raw) ?? raw; return value === 'esteira' ? 'corrida' : value; };
   const weekStart = weekStartOf(todayBR);
   const lines: string[] = [];

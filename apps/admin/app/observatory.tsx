@@ -391,7 +391,7 @@ export default function Observatory({ accessToken, apiUrl }: { accessToken: stri
                 <Seg<Mode> value={applied.mode} label="Tipo de comparação" options={[['cross', 'Comparação entre grupos atuais'], ['cohort', 'Evolução de grupos fixos']]} onChange={(mode) => commit({ ...applied, mode })} />
                 <p className="obsModeText">{applied.mode === 'cross'
                   ? 'Mostra, no mesmo período, como o pace difere entre as faixas de volume semanal de cada semana. É uma comparação entre grupos, não prova que o volume muda o pace: quem corre mais costuma ser mais experiente.'
-                  : `Cada corredora é classificada pelas ${r.pace.cohort.baselineWeeks} primeiras semanas corridas do período (a partir de 01/08/2026) e permanece nesse grupo; o gráfico mostra o pace do grupo em cada semana do calendário depois disso. Ninguém é reclassificada com resultados futuros. Associação descritiva.`}</p>
+                  : `Cada corredora é classificada pelas ${r.pace.cohort.baselineWeeks} primeiras semanas corridas do período e permanece nesse grupo; o gráfico mostra o pace do grupo em cada semana do calendário depois disso. Ninguém é reclassificada com resultados futuros. Associação descritiva.`}</p>
               </div>
 
               {applied.mode === 'cross' ? (

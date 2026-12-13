@@ -45,7 +45,7 @@ describe('leitura de um indicador (exemplo de Elton: qualidade do sono, média 2
     expect(r.bucket).toBe('attention');
     expect(r.texts.whatItMeasures).toContain('números mais perto de 5 significam que você tende a dormir bem');
     expect(r.texts.whatItMeasures).toContain('recuperação, a prontidão e a possibilidade de evoluir');
-    expect(r.texts.habitual).toBe('O seu caso mostra uma média de 2 (60 registros desde 01/08/2026).');
+    expect(r.texts.habitual).toBe('O seu caso mostra uma média de 2 (60 registros).');
     expect(r.texts.trend).toBe('A tendência é estável, tanto no curto quanto no longo prazo.');
     expect(r.texts.meaning).toContain('menos prontidão para treinar');
     expect(r.texts.meaning).toContain('menor tolerância ao esforço');
@@ -93,12 +93,11 @@ describe('leitura de um indicador (exemplo de Elton: qualidade do sono, média 2
     expect(effort.texts.meaning).toContain('esforço intermediário');
   });
 
-  it('só registros desde 01/08/2026 entram', () => {
+  it('registros anteriores a 01/08/2026 também entram (sem corte desde 13/12/2026)', () => {
     const old = Array.from({ length: 40 }, (_, i) => ({ value: 1, timestamp: new Date(Date.UTC(2026, 5, 1) + i * DAY) }));
     const recent = nights(repeat(5, 12));
     const r = buildIndicatorResult(entry('workout.preSleepQuality'), definition('workout.preSleepQuality'), [...old, ...recent], math);
-    expect(r.n).toBe(12);
-    expect(r.mean).toBe(5);
+    expect(r.n).toBe(52);
   });
 });
 
@@ -171,7 +170,7 @@ describe('serviço', () => {
     expect(sleep.indicators.find((i) => i.variableId === 'workout.sleepDifficulty')?.status).toBe('insufficient');
     expect(sleep.indicators.find((i) => i.variableId === 'workout.preSleepQuality')?.bucket).toBe('attention');
     expect(out.status).toBe('rascunho_a_revisar');
-    expect(out.since).toBe('2026-08-01');
+    expect(out.since).toBe('2000-01-01');
   });
 });
 
@@ -293,11 +292,11 @@ describe('blocos do desenho de Elton: indicador e área (14/11/2026)', () => {
     expect(how).toContain('ajustar os seus treinos');
   });
 
-  it('as ponderações ficam SÓ nas limitações: não é diagnóstico, um dado sozinho, só desde 01/08, autorrelato; relógio = estimativa; poucos registros', () => {
+  it('as ponderações ficam SÓ nas limitações: não é diagnóstico, um dado sozinho, autorrelato; relógio = estimativa; poucos registros', () => {
     const limits = result('workout.preSleepQuality', repeat(3, 12)).guide.limitations.join(' ');
     expect(limits).toContain('Este não é o único dado que olhamos');
     expect(limits).toContain('sempre junto com os demais dados');
-    expect(limits).toContain('Só entram registros desde 01/08/2026');
+    expect(limits).not.toContain('01/08');
     expect(limits).toContain('informado por você');
     expect(limits).toContain('Ainda são poucos registros (12)');
     expect(result('wearable.sleepDeepMin', repeat(80, 30)).guide.limitations.join(' ')).toContain('estimativa do relógio');

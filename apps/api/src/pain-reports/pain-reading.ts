@@ -24,7 +24,7 @@ export function buildPainReading(variableId: string, history: PainHistoryInput, 
     const result = buildIndicatorResult(entry, { variableId, scale: { min: 0, max: 10 }, expectedFrequency: 'per_workout' }, series, math, now);
     const total = series.length;
     if (total > 0 && series.every((p) => p.value === 0)) {
-      const noPain = `Você não relatou dor em nenhum dos ${total} ${plural(total, 'treino registrado', 'treinos registrados')} desde 01/08/2026. Treino marcado como sem dor, ou registrado sem feedback, vale zero: ${plural(total, 'ele aparece', 'eles aparecem')} no gráfico como sem dor.`;
+      const noPain = `Você não relatou dor em nenhum dos ${total} ${plural(total, 'treino registrado', 'treinos registrados')} até agora. Treino marcado como sem dor, ou registrado sem feedback, vale zero: ${plural(total, 'ele aparece', 'eles aparecem')} no gráfico como sem dor.`;
       result.guide.howYouAre = result.status === 'ok'
         ? [noPain, 'Treinar sem dor, de forma sustentada, indica que o corpo vem tolerando bem a carga dos treinos.']
         : [`${noPain} Ainda são poucos treinos para falar de tendência.`];
@@ -47,11 +47,11 @@ export function buildPainReading(variableId: string, history: PainHistoryInput, 
     if (result.status !== 'ok') {
       const last = reports[reports.length - 1];
       if (reports.length === 0) {
-        result.guide.numbers = [{ label: 'Relatos de dor', value: 'nenhum', note: 'você não fez relatos de dor desde 01/08/2026' }];
-        result.guide.howYouAre = ['Você não fez nenhum relato de dor desde 01/08/2026. Quando sentir dor, use "Relatar dor" para que possamos acompanhar.'];
+        result.guide.numbers = [{ label: 'Relatos de dor', value: 'nenhum', note: 'você não fez relatos de dor até agora' }];
+        result.guide.howYouAre = ['Você não fez nenhum relato de dor até agora. Quando sentir dor, use "Relatar dor" para que possamos acompanhar.'];
       } else {
         result.guide.numbers = [
-          { label: 'Relatos de dor', value: String(reports.length), note: 'desde 01/08/2026' },
+          { label: 'Relatos de dor', value: String(reports.length), note: 'até agora' },
           { label: 'Seu último relato', value: `${last.intensity}/10`, note: dmy(last.createdAt) },
         ];
         result.guide.howYouAre = [`Você fez ${reports.length} ${plural(reports.length, 'relato', 'relatos')} de dor; o último foi de intensidade ${last.intensity}/10 em ${dmy(last.createdAt)}. Ainda são poucos relatos para falar de tendência.`];

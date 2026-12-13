@@ -7,13 +7,13 @@ type Row = Record<string, any>;
 const d = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 describe('normalizeCalendarRange', () => {
-  it('aceita periodo valido e corta no marco do historico valido (01/08/2026)', () => {
-    expect(CALENDAR_CUTOFF_ISO).toBe('2026-08-01');
+  it('aceita periodo valido, inclusive anterior a 01/08/2026 (sem corte desde 13/12/2026)', () => {
+    expect(CALENDAR_CUTOFF_ISO).toBe('2000-01-01');
     expect(normalizeCalendarRange('2026-10-01', '2026-10-31')).toEqual({ from: '2026-10-01', to: '2026-10-31', empty: false });
-    expect(normalizeCalendarRange('2026-07-20', '2026-08-10')).toEqual({ from: '2026-08-01', to: '2026-08-10', empty: false });
+    expect(normalizeCalendarRange('2026-07-20', '2026-08-10')).toEqual({ from: '2026-07-20', to: '2026-08-10', empty: false });
   });
-  it('periodo todo anterior ao marco vem vazio, sem erro', () => {
-    expect(normalizeCalendarRange('2026-06-01', '2026-06-30')).toEqual({ from: '2026-08-01', to: '2026-08-01', empty: true });
+  it('periodo todo anterior ao piso tecnico vem vazio, sem erro', () => {
+    expect(normalizeCalendarRange('1999-06-01', '1999-06-30')).toEqual({ from: '2000-01-01', to: '2000-01-01', empty: true });
   });
   it('recusa formato invalido, data inexistente, from depois de to e periodo acima de 70 dias', () => {
     for (const [from, to] of [['x', '2026-10-01'], ['2026-10-01', undefined], ['2026-02-30', '2026-03-05'], ['2026-10-10', '2026-10-01'], ['2026-08-01', '2026-12-31']]) {
@@ -150,9 +150,9 @@ describe('CoachService.calendar e a rota', () => {
     ...over,
   });
 
-  it('periodo anterior a 01/08/2026: devolve vazio sem consultar o banco', async () => {
+  it('periodo anterior ao piso tecnico: devolve vazio sem consultar o banco', async () => {
     const self = fakeThis();
-    const out = await proto.calendar.call(self, 'u1', '2026-06-01', '2026-06-30');
+    const out = await proto.calendar.call(self, 'u1', '1999-06-01', '1999-06-30');
     expect(out).toMatchObject({ sessions: [], activities: [], weeks: [] });
     expect(self.prisma.trainingPlan.findMany).not.toHaveBeenCalled();
     expect(self.assertStudent).toHaveBeenCalledWith('u1');

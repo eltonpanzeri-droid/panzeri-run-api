@@ -219,7 +219,7 @@ function priorExposure(event: ObsRunEvent, runs: ObsRunEvent[], strengthDays: st
 }
 
 // Grupo fixo por SEMANAS CORRIDAS (regra do Elton, 05/11/2026): nunca se alinha a 'semana 1 de cada pessoa' (semana relativa). A linha de base sao as BASELINE_WEEKS primeiras semanas
-// do CALENDARIO do periodo (a partir de 01/08/2026); so' entra quem tem TODAS essas semanas; depois o grupo nao muda e o grafico mostra cada semana do calendario seguinte.
+// do CALENDARIO do periodo; so' entra quem tem TODAS essas semanas; depois o grupo nao muda e o grafico mostra cada semana do calendario seguinte.
 function computeCohort(pws: PW[], participants: Map<string, { birthDate: string | null; sex: string | null }>, f: ObsFilters): ObservatoryResult['pace']['cohort'] {
   const min = f.minParticipants;
   const yesterday = addDays(f.today, -1);
@@ -255,7 +255,7 @@ function computeCohort(pws: PW[], participants: Map<string, { birthDate: string 
     const baselinePace = withBasePace >= min ? pooledPaceOf(members.flatMap((m) => m.baselineEvents)) : null;
     const series: Array<{ week: string; weekNumber: number; participants: number | null; avgKm: number | null; paceSecondsPerKm: number | null; paceLabel: string | null; suppressed: boolean }> = [];
     followCalendar.forEach((week, index) => {
-      const weekNumber = BASELINE_WEEKS + index + 1; // numero da semana corrida do periodo (1 = primeira semana desde 01/08)
+      const weekNumber = BASELINE_WEEKS + index + 1; // numero da semana corrida do periodo (1 = primeira semana do periodo)
       const points = members.map((m) => ({ m, w: m.weeks.get(week) })).filter((x) => x.w);
       if (points.length === 0) return;
       if (points.length < min) { series.push({ week, weekNumber, participants: null, avgKm: null, paceSecondsPerKm: null, paceLabel: null, suppressed: true }); return; }
@@ -279,7 +279,7 @@ function computeCohort(pws: PW[], participants: Map<string, { birthDate: string 
     baselineWeeks: BASELINE_WEEKS,
     maxWeeks: followCalendar.length,
     eligibleParticipants: eligible >= min ? eligible : null,
-    note: 'O grupo fixo usa semanas corridas do calendário: a linha de base são as ' + BASELINE_WEEKS + ' primeiras semanas do período (a partir de 01/08/2026) e só entra quem tem todas elas. Depois o grupo não muda, e o gráfico mostra cada semana do calendário seguinte. Nenhuma semana de uma pessoa é alinhada à semana de outra pela posição dela. O filtro de força não se aplica ao grupo fixo.',
+    note: 'O grupo fixo usa semanas corridas do calendário: a linha de base são as ' + BASELINE_WEEKS + ' primeiras semanas do período e só entra quem tem todas elas. Depois o grupo não muda, e o gráfico mostra cada semana do calendário seguinte. Nenhuma semana de uma pessoa é alinhada à semana de outra pela posição dela. O filtro de força não se aplica ao grupo fixo.',
     groups: protect(rows, min).rows,
   };
 }

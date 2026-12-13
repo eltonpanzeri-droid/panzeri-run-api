@@ -9,7 +9,7 @@ export const EVOLUTION_READING_VERSION = '2026-11-13';
 // Só semanas/registros desde esta data entram (regra de Elton, 05/11/2026).
 /** Indicador calculado só para a tela (não é variável do registro): aumento semanal do volume REALIZADO, em %. */
 export const VOLUME_INCREASE_ID = 'training.volumeIncreasePct';
-export const EVOLUTION_SINCE = new Date('2026-08-01T00:00:00-03:00');
+export const EVOLUTION_SINCE = new Date('2000-01-01T00:00:00-03:00'); // 13/12/2026: sem corte; todo o historico entra
 
 export type AreaId = 'training' | 'load' | 'sleep' | 'wellbeing' | 'adherence';
 export type LevelGoodWhen = 'high' | 'low' | null;
@@ -216,7 +216,7 @@ export const READING_CATALOG: IndicatorReading[] = [
     why: 'Mostra a tendência semanal do que o seu corpo recebeu.',
     meaning: {}, relativeChange: true, weekly: { unitLabel: 'semana' },
     phrases: { above: 'aumento da carga semanal', below: 'redução da carga semanal' },
-    habitualTemplate: (mean, n) => `A sua carga costuma ficar em torno de ${mean} por semana (${n} semanas completas desde 01/08/2026).`,
+    habitualTemplate: (mean, n) => `A sua carga costuma ficar em torno de ${mean} por semana (${n} semanas completas).`,
   },
   {
     variableId: 'training.acwr', area: 'load', name: 'relação entre o volume recente e o seu hábito', levelGoodWhen: null, trendGoodWhen: null,
@@ -231,7 +231,7 @@ export const READING_CATALOG: IndicatorReading[] = [
     why: 'Mostra o tamanho dos saltos de volume de uma semana para a outra.',
     meaning: {}, relativeChange: false, weekly: { unitLabel: 'semana' },
     phrases: { above: 'aumentos maiores de volume', below: 'aumentos menores ou reduções de volume' },
-    habitualTemplate: (mean, n) => `Em média, o seu volume variou ${mean} de uma semana para a outra (${n} variações semanais desde 01/08/2026).`,
+    habitualTemplate: (mean, n) => `Em média, o seu volume variou ${mean} de uma semana para a outra (${n} variações semanais).`,
   },
   {
     variableId: 'checkin.weekDemandVsNormal', area: 'load', name: 'exigência da semana comparada ao seu normal', levelGoodWhen: 'low', trendGoodWhen: 'down', centered: true,
@@ -376,7 +376,7 @@ export const READING_CATALOG: IndicatorReading[] = [
     relativeChange: true,
     weekly: { unitLabel: 'semana' },
     phrases: { above: 'aumento do volume', below: 'redução do volume' },
-    habitualTemplate: (mean, n) => `A sua tendência de longo prazo é de cerca de ${mean} de volume por semana (${n} semanas completas desde 01/08/2026).`,
+    habitualTemplate: (mean, n) => `A sua tendência de longo prazo é de cerca de ${mean} de volume por semana (${n} semanas completas).`,
   },
   {
     variableId: 'training.volumePrescribedKm', area: 'training', name: 'volume semanal prescrito', levelGoodWhen: null, trendGoodWhen: null,
@@ -384,7 +384,7 @@ export const READING_CATALOG: IndicatorReading[] = [
     why: 'É o que o programa pediu, não o que você fez: as mudanças aqui vêm das decisões do programa. Não qualificamos o volume: mostramos o padrão e a tendência.',
     meaning: {}, relativeChange: true, weekly: { unitLabel: 'semana' },
     phrases: { above: 'aumento do volume prescrito', below: 'redução do volume prescrito' },
-    habitualTemplate: (mean, n) => `O seu programa tem pedido cerca de ${mean} por semana (${n} semanas completas desde 01/08/2026).`,
+    habitualTemplate: (mean, n) => `O seu programa tem pedido cerca de ${mean} por semana (${n} semanas completas).`,
   },
   {
     variableId: 'training.volumeRatioCompletedPrescribed', area: 'training', name: 'realizado em relação ao prescrito', levelGoodWhen: null, trendGoodWhen: null,
@@ -392,7 +392,7 @@ export const READING_CATALOG: IndicatorReading[] = [
     why: 'Mostra o quanto o que você fez se aproximou do que o programa pediu, semana a semana. Não qualifica: o que importa é o seu padrão e para onde a tendência aponta.',
     meaning: {}, relativeChange: true, weekly: { unitLabel: 'semana' },
     phrases: { above: 'realizado mais acima do prescrito', below: 'realizado mais abaixo do prescrito' },
-    habitualTemplate: (mean, n) => `Em média, você realizou ${mean} do volume prescrito (${n} semanas completas desde 01/08/2026).`,
+    habitualTemplate: (mean, n) => `Em média, você realizou ${mean} do volume prescrito (${n} semanas completas).`,
   },
   {
     variableId: 'training.volumeExtraKm', area: 'training', hiddenFromAreaGuide: true, name: 'volume extra semanal', levelGoodWhen: null, trendGoodWhen: null,
@@ -400,7 +400,7 @@ export const READING_CATALOG: IndicatorReading[] = [
     why: 'Mostra o quanto você correu além do que o programa pediu. Não qualificamos: mostramos o padrão e a tendência.',
     meaning: {}, relativeChange: true, weekly: { unitLabel: 'semana' },
     phrases: { above: 'aumento dos quilômetros extras', below: 'redução dos quilômetros extras' },
-    habitualTemplate: (mean, n) => `Nas semanas em que fez extras, você correu cerca de ${mean} além do prescrito (${n} semanas desde 01/08/2026).`,
+    habitualTemplate: (mean, n) => `Nas semanas em que fez extras, você correu cerca de ${mean} além do prescrito (${n} semanas).`,
   },
   {
     variableId: 'activity.avgPaceSecondsKm', area: 'training', name: 'ritmo médio', levelGoodWhen: null, trendGoodWhen: null,

@@ -106,7 +106,7 @@ interface CalendarResponse {
 type Mode = 'mes' | 'semana' | 'lista';
 
 // Marco do historico esportivo valido (o servidor tambem corta aqui).
-const CUTOFF = '2026-08-01';
+const CUTOFF = '2000-01-01'; // 13/12/2026: sem corte de historico
 const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const WEEKDAYS_FULL = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
