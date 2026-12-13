@@ -286,6 +286,8 @@ interface WeekPlanSession {
   // So' presente quando isAlternative — rotulo discreto da origem do dado (ver ProviderLabel).
   alternativeProvider?: string | null;
   alternativeActivityLogId?: string | null;
+  // Atividade que o aluno declarou na rotina como feita por conta propria.
+  ownActivity?: string | null;
 }
 
 // Shape de WorkoutCompletion devolvido pela API — reusado tanto por WeekPlanSession.completion
@@ -361,6 +363,7 @@ interface AlternativeActivity {
   provider: string | null;
   bikeKind?: 'road' | 'indoor' | 'mountain' | null;
   beachTennis?: boolean;
+  sport?: { label: string; icon: string; own: string | null } | null;
   modality: string | null;
   isoDate: string; // 'YYYY-MM-DD', dia local ja calculado pelo backend, usar pra agrupar com a sessao do dia
   startedAt: string;
@@ -5447,7 +5450,7 @@ ${message}`)) void runCancelCompletion(session);
       day: weekdayAbbrevFromIso(activity.isoDate),
       date: dateLabelFromIso(activity.isoDate),
       isoDate: activity.isoDate,
-      title: activity.bikeKind ? BIKE_KIND_LABEL[activity.bikeKind] : activity.modality ? modalityLabel(activity.modality) : 'Atividade',
+      title: alternativeTitle(activity),
       detail: '',
       modality: activity.modality ?? 'outra',
       zone: '',
@@ -5461,6 +5464,7 @@ ${message}`)) void runCancelCompletion(session);
       isAlternative: true,
       alternativeProvider: activity.provider,
       alternativeActivityLogId: activity.activityLogId,
+      ownActivity: activity.sport?.own ?? null,
     };
   }
 
@@ -5621,7 +5625,7 @@ ${message}`)) void runCancelCompletion(session);
                         <Text style={styles.sessionDetail}>{sessionExpanded ? 'Toque para recolher' : 'Toque para ver o treino'}</Text>
                         {session.isAlternative ? (
                           <>
-                            <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>Atividade alternativa</Text>
+                            <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>{session.ownActivity ? `${session.ownActivity}: você já faz` : 'Atividade alternativa'}</Text>
                             {session.completion ? (
                               <Text style={[styles.sessionStatusDone, alternativeDone && { color: '#14532d', fontWeight: '800' }]}>{alternativeDone ? '✓ Treino extra realizado' : '✓ Feedback registrado'}</Text>
                             ) : (
@@ -12354,9 +12358,9 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
       <View style={{ padding: 14, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name={iconForModality(activity.modality ?? 'outra')} size={18} color="#475569" />
-          <Text style={styles.sessionTitle}>{activity.bikeKind ? BIKE_KIND_LABEL[activity.bikeKind] : activity.modality ? modalityLabel(activity.modality) : 'Atividade'}</Text>
+          <Text style={styles.sessionTitle}>{alternativeTitle(activity)}</Text>
         </View>
-        <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>Atividade alternativa</Text>
+        <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>{activity.sport?.own ? `${activity.sport.own}: você já faz` : 'Atividade alternativa'}</Text>
         <Text style={{ fontSize: 13, color: '#475569' }}>
           {[durationMin ? `${durationMin} min` : null, distanceKm ? `${distanceKm} km` : null].filter(Boolean).join(' · ')}
         </Text>
@@ -14408,6 +14412,13 @@ function reportStatusLabel(item: StravaReport['items'][number]) {
 }
 
 const BIKE_KIND_LABEL = { road: 'Ciclismo', indoor: 'Bike indoor', mountain: 'Mountain bike' } as const;
+
+// Titulo do cartao de atividade fora do programa: o esporte que o relogio informou, com icone.
+function alternativeTitle(activity: AlternativeActivity) {
+  if (activity.bikeKind) return `🚴 ${BIKE_KIND_LABEL[activity.bikeKind]}`;
+  if (activity.sport) return `${activity.sport.icon} ${activity.sport.label}`;
+  return activity.modality ? modalityLabel(activity.modality) : 'Atividade';
+}
 
 function modalityLabel(modality?: string | null) {
   if (modality === 'corrida' || modality === 'esteira') return 'corrida';

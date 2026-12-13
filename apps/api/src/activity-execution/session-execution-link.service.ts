@@ -1,4 +1,5 @@
 import { BikeKind, bikeKind, isBeachTennis } from '../common/bike-kind';
+import { declaredActivityFor, sportLabel } from '../common/sport-label';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ActivityLog, Prisma } from '@prisma/client';
 import { activityLocalDate, activityLocalDayStart } from '../common/local-date';
@@ -214,6 +215,8 @@ export interface WeekReconciliation {
   bikeKindByActivityId?: Record<string, BikeKind>;
   // Atividades da janela com figurinha de beach tennis.
   beachTennisActivityIds?: string[];
+  // Nome e icone do esporte e, quando for o caso, a atividade que o aluno declarou fazer por conta propria (13/12/2026).
+  sportByActivityId?: Record<string, { label: string; icon: string; own: string | null }>;
 }
 
 function toActivitySummary(activity: {
@@ -400,7 +403,14 @@ export class SessionExecutionLinkService {
       candidates,
     }));
 
-    return { activeLinkBySessionId, alternativeActivities, pendingActivities, bikeKindByActivityId: Object.fromEntries(activities.flatMap((a) => { const kind = bikeKind(a); return kind ? [[a.id, kind]] : []; })), beachTennisActivityIds: activities.filter(isBeachTennis).map((a) => a.id) };
+    const schedule = await this.scheduleData(userId);
+    const sportByActivityId = Object.fromEntries(activities.flatMap((a) => {
+      const sport = sportLabel(a);
+      if (!sport) return [];
+      const day = new Date(`${localCalendarDate(a.startedAt, a.utcOffsetMinutes)}T00:00:00Z`).getUTCDay();
+      return [[a.id, { ...sport, own: declaredActivityFor(a, schedule, day) }]];
+    }));
+    return { sportByActivityId, activeLinkBySessionId, alternativeActivities, pendingActivities, bikeKindByActivityId: Object.fromEntries(activities.flatMap((a) => { const kind = bikeKind(a); return kind ? [[a.id, kind]] : []; })), beachTennisActivityIds: activities.filter(isBeachTennis).map((a) => a.id) };
   }
 
   // Motor de Reconciliacao V1. Decide entre 4 situacoes (ver pedido original; PASSO A-F do
@@ -637,7 +647,14 @@ export class SessionExecutionLinkService {
       if (missedCandidates.length > 0) {
         return { kind: 'ambiguous', matchMethod: 'student_marked_not_done', candidates: missedCandidates.map((session) => ({ session, evidence: buildEvidence(session, activity) })) };
       }
+      // Atividade que o aluno ja' faz por conta propria (CrossFit, funcional...) nunca e' presumida como a musculacao prescrita.
+      if (await this.declaredOn(activity, dayStart)) return { kind: 'alternative' };
       return this.planWeakForce(activity, prescribable, memberIds);
+    }
+
+    // Musculacao declarada por conta propria no mesmo dia de uma prescrita: o relogio nao distingue as duas, entao quem decide e' o aluno.
+    if (await this.declaredOn(activity, dayStart)) {
+      return { kind: 'ambiguous', matchMethod: 'student_own_activity', candidates: candidates.map((session) => ({ session, evidence: buildEvidence(session, activity) })) };
     }
 
     if (candidates.length > 1) {
@@ -680,6 +697,14 @@ export class SessionExecutionLinkService {
     }
     // Unica prescricao plausivel -> associa SEMPRE, independente de distancia/duracao/pace (correspondencia != fidelidade de execucao).
     return { kind: 'link', session: onlyCandidate, evidence, matchMethod: 'automatic_single_candidate' };
+  }
+
+  private async scheduleData(userId: string): Promise<unknown> {
+    return (await this.prisma.studentScheduleContext?.findUnique({ where: { userId } }))?.data ?? null;
+  }
+
+  private async declaredOn(activity: ActivityLog, day: Date): Promise<string | null> {
+    return declaredActivityFor(activity, await this.scheduleData(activity.userId), day.getUTCDay());
   }
 
   // Atividade 'funcional' sem nenhuma prescricao de modalidade compativel: pode corresponder a UMA musculacao/fortalecimento prescritos do dia, mas so'

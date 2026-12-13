@@ -10,7 +10,7 @@ const MOUNTAIN_NAME = /MOUNTAIN[ _-]?(BIK|CYCL)|(BIK|CYCL)\w*[ _-]MOUNTAIN|(^|[ 
 const asRecord = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
 // Nome de esporte que o relogio manda em texto (Polar, Garmin, Zepp, COROS).
-const sportNames = (metrics: Record<string, unknown>): string[] =>
+export const sportNames = (metrics: Record<string, unknown>): string[] =>
   [metrics.detailedSportInfo, asRecord(metrics.garmin).activityType, asRecord(metrics.zepp).activityType, asRecord(metrics.zepp).sportRaw, asRecord(metrics.coros).sportType, asRecord(metrics.coros).sportRaw]
     .filter((name): name is string => typeof name === 'string');
 
