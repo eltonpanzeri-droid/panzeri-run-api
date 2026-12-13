@@ -16,6 +16,7 @@
       }
     },
     "production": {
+      "environment": "production",
       "node": "22.13.0",
       "pnpm": "11.8.0",
       "autoIncrement": true,
