@@ -44,9 +44,12 @@ export const EFFORT_ONLY_TEMPLATES: RunCardTemplate[] = ['effort', 'photoEffort'
 export const EFFORT_OPTIONAL_TEMPLATES: RunCardTemplate[] = ['stats', 'grid', 'seals', 'routeNums', 'bigDist', 'treadmill', 'cycling', 'bikeIndoor', 'mountainBike', 'swimming', 'crossfit', 'beachTennis', 'sportSymbolNumbers'];
 export const SPORT_ONLY_TEMPLATES: RunCardTemplate[] = ['cycling', 'bikeIndoor', 'mountainBike', 'swimming', 'crossfit', 'beachTennis', 'athleteOnly', 'sportSymbol', 'sportSymbolNumbers'];
 // Artes aprovadas por Elton (12/12/2026), usadas sem alteracao.
-const SPORT_ART = { cycling: require('../../assets/share/cycling.png'), bikeIndoor: require('../../assets/share/bike-indoor.png'), mountainBike: require('../../assets/share/mountain-bike.png'), swimming: require('../../assets/share/swimming.png') };
-// Ciclismo sem fundo: a mesma arte, recortada (12/12/2026, Elton).
-const CYCLING_CLEAR = require('../../assets/share/cycling-transparent.png');
+const SPORT_ART = { bikeIndoor: require('../../assets/share/bike-indoor.png'), mountainBike: require('../../assets/share/mountain-bike.png'), swimming: require('../../assets/share/swimming.png') };
+// Ciclismo por sexo, com o fundo original ou recortado (12 e 13/12/2026, artes de Elton).
+const CYCLING_ART = {
+  male: { solid: require('../../assets/share/cycling.png'), clear: require('../../assets/share/cycling-transparent.png') },
+  female: { solid: require('../../assets/share/cycling-female.png'), clear: require('../../assets/share/cycling-female-transparent.png') },
+};
 const BIKE_SYMBOL = { source: require('../../assets/share/cycling-sticker-icon.png'), ratio: 715 / 613 };
 const CROSSFIT_SYMBOL = { source: require('../../assets/share/crossfit-sticker-icon.png'), ratio: 983 / 711 };
 // Atleta por sexo, com o fundo original ou recortado (transparente).
@@ -341,7 +344,7 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
     }
     return (
       <View ref={ref} collapsable={false} style={[styles.bikeCard, seeThrough && styles.cardClear]}>
-        <Image source={athleteCard ? athleteArt : seeThrough ? CYCLING_CLEAR : SPORT_ART[template]} style={styles.bikeArt} resizeMode="contain" />
+        <Image source={athleteCard ? athleteArt : template === 'cycling' ? CYCLING_ART[athlete][clear ? 'clear' : 'solid'] : SPORT_ART[template]} style={styles.bikeArt} resizeMode="contain" />
         <View style={styles.bikeStrip}>
           <View style={styles.bikeRow}>
             {items.map(([label, value, unit]) => (

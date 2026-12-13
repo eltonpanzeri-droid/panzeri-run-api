@@ -214,7 +214,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         {tpl === 'report' && detail?.report ? <ReportCard ref={cardRef} route={route} variant={variant} lines={detail.report.lines} /> : null}
         {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} effort={shownEffort} symbol={showSymbol} athlete={athlete} /> : null}
       </View>
-      {tpl === 'crossfit' || tpl === 'beachTennis' || tpl === 'athleteOnly' ? (
+      {tpl === 'cycling' || tpl === 'crossfit' || tpl === 'beachTennis' || tpl === 'athleteOnly' ? (
         <View style={styles.row}>
           <Pressable style={[styles.chip, athlete === 'female' && styles.chipOn]} onPress={() => setAthlete('female')}><Text style={[styles.chipText, athlete === 'female' && styles.chipTextOn]}>FEMININO</Text></Pressable>
           <Pressable style={[styles.chip, athlete === 'male' && styles.chipOn]} onPress={() => setAthlete('male')}><Text style={[styles.chipText, athlete === 'male' && styles.chipTextOn]}>MASCULINO</Text></Pressable>
