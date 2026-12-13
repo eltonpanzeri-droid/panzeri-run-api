@@ -10,7 +10,7 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 ## PRÓXIMO BUILD (1.0.8) — LISTA CONSOLIDADA, conferida em 08/12/2026
 
-**13/12/2026 (noite): Elton mandou incluir o que ficara de fora. Os builds versionCode 23 (Android) e 25 (iPhone) NÃO devem ser enviados às lojas. Feito depois deles (entra no próximo build 1.0.8):** nome e ícone do esporte do relógio e reconhecimento da atividade declarada (etapas 2 e 3; servidor no Deploy); intensidade das corridas por zona (Evolução do treinamento); replay "RELEVO 3D" com Mapbox (só aparece com a variável `EXPO_PUBLIC_MAPBOX_TOKEN` cadastrada no EAS; Política `2026-12-13.1`). Ciclista feminina recebida e incluída (com e sem fundo). Aguardam Elton: imagens dos exercícios (corrigidas, ou ordem de usar as de 03/12) e a chave do Mapbox.
+**13/12/2026 (noite): Elton mandou incluir o que ficara de fora. Os builds versionCode 23 (Android) e 25 (iPhone) NÃO devem ser enviados às lojas. Feito depois deles (entra no próximo build 1.0.8):** nome e ícone do esporte do relógio e reconhecimento da atividade declarada (etapas 2 e 3; servidor no Deploy); intensidade das corridas por zona (Evolução do treinamento); replay "RELEVO 3D" com Mapbox (só aparece com a variável `EXPO_PUBLIC_MAPBOX_TOKEN` cadastrada no EAS; Política `2026-12-13.1`). Ciclista feminina recebida e incluída (com e sem fundo). Chave do Mapbox cadastrada por Elton no EAS (production, texto simples) em 13/12. Aguardam Elton: imagens dos exercícios (corrigidas, ou ordem de usar as de 03/12).
 
 **13/12/2026: Elton mandou gerar os builds. `app.json` em 1.0.8; builds Android e iPhone enfileirados no EAS, sem envio às lojas.**
 
@@ -85,16 +85,16 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Ciclismo sem fundo. Ciclista feminina incluída em 13/12 (com e sem fundo).
 - A decidir: versões sem fundo das artes de bike, natação e esteira.
 
-**Atividades por conta própria na rotina (12/12, ideia de Elton) — etapa 1 IMPLEMENTADA em 12/12 (nas lojas só com o build); etapas 2 e 3 pendentes**
+**Atividades por conta própria na rotina (12/12, ideia de Elton) — etapa 1 IMPLEMENTADA em 12/12 e etapas 2 e 3 em 13/12 (nas lojas só com o build)**
 - Dois blocos bem separados: o que o Panzeri Run prescreve (corrida, musculação, fortalecimento) e o que o aluno já faz (CrossFit, beach tênis, triathlon etc.), com dias, horário, duração e esforço. Dados guardados à parte da rotina atual.
 - Etapas: (1) rotina, painel e IA; (2) nomes e ícones dos esportes que vêm do relógio; (3) reconhecer no relógio a atividade declarada, sem marcá-la como treino prescrito.
 
-**Proporção de intensidade por zona (10/12, pedido de Elton) — a desenhar**
+**Proporção de intensidade por zona (10/12, pedido de Elton) — IMPLEMENTADA em 13/12**
 - Tela mostrando a relação entre as zonas (Z1+Z2 leve, Z3 moderado, Z4 a Z6 intenso). Precisa de build nos apps instalados.
 
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 - Imagens dos exercícios: NÃO colocar até Elton corrigir.
-- Relevo 3D de verdade no replay (montanhas em qualquer lugar): exige trocar o mapa (ex.: Mapbox, já usado no Panz Fit), com custo possível, dependência nativa e o percurso enviado a mais um serviço. DECISÃO de Elton pendente.
+- Relevo 3D no replay: IMPLEMENTADO em 13/12 com Mapbox (nunca compilado; o build é o primeiro teste).
 
 ### 3. Antes de gerar
 - Subir `app.json` de 1.0.7 para 1.0.8.
