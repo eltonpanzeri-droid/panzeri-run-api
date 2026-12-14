@@ -98,18 +98,18 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Relatório de parciais por km em treino longo (cartão de compartilhar) não corta mais nos 14 km (6268267).
 - Ganho de elevação da Polar corrigido (servidor, só Deploy) e cartão lendo o valor corrigido (6268267).
 
+**Visual novo (14/12)**
+- **Visual novo e logo oficial (14/12/2026)**: já no código (cabeçalho, cores, símbolo, ícones e abertura) e entra no build. Falta: figurinha do mapa muscular/força, ícone da Zepp e imagens das fichas das lojas. Ver `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md`.
+
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 
-- **Visual novo e logo oficial (14/12/2026)**: já no código (cabeçalho, cores, símbolo, ícones e abertura) e entra no build. Falta: figurinha do mapa muscular/força, ícone da Zepp e imagens das fichas das lojas. Ver `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md`.
 - Imagens dos exercícios: NÃO colocar até Elton corrigir.
-- Relevo 3D no replay: IMPLEMENTADO em 13/12 com Mapbox (nunca compilado; o build é o primeiro teste).
-
 - Importar histórico por arquivo no aplicativo das lojas (falta o seletor de arquivos `expo-document-picker`). Hoje só na versão web.
 - Importação gravar TODOS os dados do arquivo + planilha do Strava + guardar o original: é servidor e web (sem build), aprovado em 14/12; a parte das lojas vai junto do item acima.
 - Temas de cores (5 opções): decidido em 09/11, adiado por Elton. Não entra sem nova ordem.
 
 ### 3. Antes de gerar
-- Subir `app.json` de 1.0.7 para 1.0.8.
+- `app.json` já está em 1.0.8; os números de build sobem sozinhos no EAS. Os builds de 13/12 (Android 23, iPhone 25) não vão às lojas.
 - Deploy da API publicado antes do build.
 - Conferir typecheck e suítes; rodar o script de 16 KB no `.aab`.
 - Enviar a lista completa a Elton para conferência.
