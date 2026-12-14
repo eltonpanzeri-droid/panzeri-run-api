@@ -37,6 +37,13 @@ export class EvolutionController {
     return this.evolutionMetric.getPanel(user.sub, { from: from || null, to: to || null });
   }
 
+  // Figurinhas do resumo da semana: só os dados do próprio aluno (o id vem do token).
+  @Get('week-share')
+  getWeekShare(@CurrentUser() user: CurrentUserPayload, @Query('week') week?: string) {
+    if (week && week !== 'current' && week !== 'previous') throw new BadRequestException('Semana deve ser current ou previous.');
+    return this.evolutionMetric.getWeekShare(user.sub, week === 'previous' ? 'previous' : 'current');
+  }
+
   /**
    * GET /me/evolution/series
    * Série temporal completa (todas as semanas + agregados mensais).

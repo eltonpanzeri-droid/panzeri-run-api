@@ -8,6 +8,7 @@ import { modalityName } from './chartData';
 import { CurrentWeekDto, weekCoachText } from './summaryPanelLogic';
 import { newRecordLines } from './weekRecords';
 import type { BestMarksResponse } from './bestMarks';
+import { WeekShareScreen } from '../src/run/WeekShareScreen';
 
 // Semana em curso (14/11/2026, pedido de Elton): área própria, FORA dos números gerais, junto com o antigo "Seu acompanhamento". Números do servidor (GET /me/evolution/panel, semanaAtual):
 // treinos feitos (com seletor de modalidade), km corridos, quanto falta de treino e de km. O texto de incentivo é por regra. As frases de sono e cansaço (se houver) vêm de weekHowYouAre.ts.
@@ -29,6 +30,7 @@ export function ThisWeekCard({ accessToken, firstName, extraLines }: { accessTok
   const [modality, setModality] = useState<string | null>(null);
   const [story, setStory] = useState<string[]>([]);
   const [marks, setMarks] = useState<BestMarksResponse | null>(null);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -70,12 +72,19 @@ export function ThisWeekCard({ accessToken, firstName, extraLines }: { accessTok
         <Tile label="FALTAM KM" value={week.kmFaltam != null ? km(week.kmFaltam) : '—'} sub={week.kmFaltam === 0 && week.kmAlemDoPrescrito > 0 ? `você passou ${km(week.kmAlemDoPrescrito)}` : `${week.diasRestantes} ${week.diasRestantes === 1 ? 'dia restante' : 'dias restantes'}`} />
       </View>
       {[...story, ...newRecordLines(marks, week.weekStart), ...(extraLines.length > 0 ? [extraLines.join(' ')] : [])].map((line) => <Text key={line} style={styles.extra}>{line}</Text>)}
+      <Pressable onPress={() => setSharing(true)} style={styles.share} accessibilityRole="button">
+        <Ionicons name="share-social" size={18} color="#B1F700" />
+        <Text style={styles.shareText}>Compartilhar resumo da semana</Text>
+      </Pressable>
+      {sharing ? <WeekShareScreen accessToken={accessToken} onClose={() => setSharing(false)} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: { backgroundColor: HomeColors.surfaceHighlight, borderRadius: HomeRadius.cardLarge, padding: HomeSpace.component, gap: HomeSpace.related },
+  share: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#06122B', borderRadius: 14, paddingVertical: 13 },
+  shareText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { ...HomeTypography.sectionTitle, color: HomeColors.textPrimary },
   coach: { ...HomeTypography.body, color: HomeColors.textPrimary, lineHeight: 22 },

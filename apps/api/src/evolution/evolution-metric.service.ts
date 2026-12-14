@@ -7,7 +7,10 @@ import { TRAINING_INTELLIGENCE_DATA_CUTOFF } from '../common/training-history-po
 import { pickCanonicalPerEvent } from '../activity-execution/canonical-observation';
 import { weekStartOf as getWeekStart } from '../common/weekly-volume';
 import { canonicalModality } from '../activity-execution/canonical-modality';
-import { buildSummaryPanel, type PanelPeriod, type SummaryPanel } from './summary-panel';
+import { buildCurrentWeek, buildSummaryPanel, kmByDate, type PanelPeriod, type SummaryPanel } from './summary-panel';
+import { buildWeekShare, closedWeeksKm, type WeekShare } from './week-share';
+import { loadWeeklyRealizedTotals } from '../activity-execution/weekly-realized-totals.loader';
+import { attributionFor } from '../activity-execution/activity-detail.service';
 import { buildWeekStory } from './week-story';
 import type {
   AdherencePeriod,
@@ -525,6 +528,32 @@ export class EvolutionMetricService {
     const statusOf = (s: RawSessionData) => this.classifySession(s, todayBR);
     const panel = buildSummaryPanel(sessions, activities, todayBR, period, statusOf);
     return { ...panel, historiaDaSemana: await this.weekStory(userId, sessions, activities, todayBR, statusOf) };
+  }
+
+  /** Figurinhas "Resumo da semana" (14/12/2026). Semana em curso ou a anterior; os km e os treinos do programa são os mesmos do cartão "Esta semana". GET /me/evolution/week-share */
+  async getWeekShare(userId: string, which: 'current' | 'previous' = 'current'): Promise<WeekShare> {
+    const todayBR = getTodayBR();
+    const currentWeekStart = getWeekStart(todayBR);
+    const shift = (days: number) => { const d = new Date(`${currentWeekStart}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
+    // semana anterior: "hoje" passa a ser o último dia dela
+    const reference = which === 'previous' ? shift(-1) : todayBR;
+    const sessions = await this.fetchRawSessions(userId);
+    const activities = await this.fetchRealizedActivities(userId);
+    const statusOf = (s: RawSessionData) => this.classifySession(s, todayBR);
+    const week = buildCurrentWeek(sessions, activities, reference, statusOf);
+    const prescribed = sessions.filter((s) => s.isPrescribed && s.scheduledDate >= week.weekStart && s.scheduledDate <= week.weekEnd);
+    const totals = await loadWeeklyRealizedTotals(this.prisma, userId, week.weekStart, prescribed.map((s) => s.sessionId));
+    const logs = totals.total.activityLogIds.length === 0 ? [] : await this.prisma.activityLog.findMany({
+      where: { userId, id: { in: totals.total.activityLogIds } },
+      select: { id: true, sport: true, provider: true, providerMetrics: true, caloriesKcal: true },
+    });
+    return buildWeekShare({
+      totals,
+      week,
+      activities: logs.map((log) => ({ id: log.id, sport: log.sport, providerMetrics: log.providerMetrics, caloriesKcal: log.caloriesKcal, attribution: attributionFor(log.provider, log.providerMetrics) })),
+      prescribed: prescribed.map((s) => ({ modality: s.modality, done: statusOf(s) === 'feita' })),
+      volume: closedWeeksKm(kmByDate(sessions, activities, statusOf), currentWeekStart),
+    });
   }
 
   // Texto do cartao "Esta semana". Falha aqui nunca derruba o painel.
