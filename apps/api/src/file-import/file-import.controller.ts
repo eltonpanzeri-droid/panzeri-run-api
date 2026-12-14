@@ -34,6 +34,13 @@ export class FileImportController {
     });
   }
 
+  // Planilha activities.csv da exportacao do Strava (enviada depois dos arquivos).
+  @Post('strava-summary')
+  stravaSummary(@CurrentUser() user: CurrentUserPayload, @Req() request: { body?: unknown }) {
+    if (!Buffer.isBuffer(request.body) || request.body.length === 0) throw new BadRequestException('Envie a planilha activities.csv.');
+    return this.files.importStravaSummary(user.sub, request.body.toString('utf8'));
+  }
+
   @Post('finish')
   finish(@CurrentUser() user: CurrentUserPayload, @Body() body: { dates?: unknown }) {
     return this.files.finish(user.sub, body?.dates);

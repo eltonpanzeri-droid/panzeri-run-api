@@ -21,6 +21,8 @@ const TOO_BIG = 'arquivo grande demais.';
 const CHUNK = 256 * 1024;
 
 export const isActivityName = (name: string): boolean => ACTIVITY.test(name) && !name.startsWith('__MACOSX/') && !/(^|\/)\./.test(name);
+/** Planilha da exportacao do Strava (nome, tenis, esforco e treinos registrados a' mao). */
+export const isSummaryName = (name: string): boolean => /(^|\/)activities\.csv$/i.test(name) && !name.startsWith('__MACOSX/');
 
 async function inflateChunks(source: ByteSource, limit: number): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
@@ -126,7 +128,7 @@ export async function listZipActivities(file: ByteSource, maxInnerBytes: number,
     const name = utf8(directoryBytes.subarray(at + 46, at + 46 + nameLength));
     at += 46 + nameLength + extra + comment;
     const inner = depth === 0 && /\.zip$/i.test(name) && !name.startsWith('__MACOSX/');
-    if ((!inner && !isActivityName(name)) || (method !== 0 && method !== 8)) continue;
+    if ((!inner && !isActivityName(name) && !isSummaryName(name)) || (method !== 0 && method !== 8)) continue;
     const limit = inner ? maxInnerBytes : MAX_ENTRY_BYTES;
     if (uncompressed > limit) {
       // Nunca sumir em silencio: o arquivo aparece na lista dos que nao entraram.

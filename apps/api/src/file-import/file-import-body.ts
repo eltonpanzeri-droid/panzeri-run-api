@@ -7,7 +7,7 @@ export function configureFileImportBodyParser(app: NestExpressApplication): void
   const bodyParser = createRequire(require.resolve('@nestjs/platform-express'))('body-parser') as { raw: (options: { limit: number; type: () => boolean }) => (req: unknown, res: unknown, next: (error?: unknown) => void) => void };
   const parse = bodyParser.raw({ limit: MAX_FILE_BYTES, type: () => true });
   app.use(function fileImportRawParser(req: { url?: string; method?: string }, res: unknown, next: (error?: unknown) => void) {
-    if (req.method !== 'POST' || (req.url ?? '').split('?')[0] !== '/me/file-import/activities') return next();
+    if (req.method !== 'POST' || (req.url ?? '').split('?')[0] !== '/me/file-import/activities' && (req.url ?? '').split('?')[0] !== '/me/file-import/strava-summary') return next();
     return parse(req, res, next);
   });
 }

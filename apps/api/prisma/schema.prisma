@@ -2914,3 +2914,31 @@ model StudentScheduleContext {
   data      Json
   updatedAt DateTime @updatedAt
 }
+
+// Importar historico, "guardar tudo" (14/12/2026). Arquivo original comprimido (gzip), so' com autorizacao propria (contem tudo, inclusive trajeto). Apagado na retirada, na exclusao dos importados e da conta.
+model ImportedFile {
+  id        String   @id @default(uuid())
+  userId    String
+  sha256    String
+  format    String
+  byteSize  Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@unique([userId, sha256])
+}
+
+// Tudo o que veio do arquivo alem dos campos comuns (voltas, aparelho, nome, anotacoes) e da planilha do Strava (tenis, esforco...). Nenhum consumidor le hoje (nem a IA).
+model ImportedActivityDetail {
+  id            String   @id @default(uuid())
+  userId        String
+  activityLogId String?
+  source        String // 'file' | 'strava_csv'
+  externalKey   String
+  data          Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, source, externalKey])
+  @@index([activityLogId])
+}

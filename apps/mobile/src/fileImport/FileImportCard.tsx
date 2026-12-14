@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../PtText';
 import { RunConsentCard } from '../run/RunConsentCard';
 import { InputFile, MAX_INNER_ZIP_BYTES, confirmDestructive, pickFiles } from './pickFiles';
-import { PickedFile, isActivityName, listZipActivities } from './zip';
+import { PickedFile, isActivityName, isSummaryName, listZipActivities } from './zip';
 
 // Importar historico (13/12/2026; no aplicativo das lojas desde a 1.0.8, 14/12/2026). Um arquivo por requisicao, em sequencia.
 const FALLBACKS = [
@@ -13,7 +13,7 @@ const FALLBACKS = [
   { id: 'outra', label: 'Outra atividade' },
 ];
 
-interface Summary { total: number; done: number; imported: number; already: number; notWorkout: number; failed: string[]; finished: boolean; stopped: string | null }
+interface Summary { total: number; done: number; imported: number; already: number; notWorkout: number; failed: string[]; finished: boolean; stopped: string | null; sheet?: string }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -38,13 +38,16 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
       for (const file of files) {
         if (/\.zip$/i.test(file.name)) {
           try { picked.push(...(await listZipActivities(file.source, MAX_INNER_ZIP_BYTES))); } catch (error) { state.failed.push(`${file.name}: ${(error as Error).message}`); }
-        } else if (isActivityName(file.name)) picked.push({ name: file.name, read: file.source.whole });
+        } else if (isActivityName(file.name) || isSummaryName(file.name)) picked.push({ name: file.name, read: file.source.whole });
         else state.failed.push(`${file.name}: formato não aceito.`);
       }
-      state.total = picked.length;
+      // a planilha do Strava vai por ultimo: ela completa os treinos que os arquivos acabaram de criar
+      const sheets = picked.filter((item) => isSummaryName(item.name));
+      const activities = picked.filter((item) => !isSummaryName(item.name));
+      state.total = activities.length;
       publish();
       const tz = -new Date().getTimezoneOffset();
-      for (const item of picked) {
+      for (const item of activities) {
         if (cancel.current) { state.stopped = 'Envio interrompido por você.'; break; }
         try {
           const body = await item.read();
@@ -71,6 +74,20 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
           state.failed.push(`${item.name}: ${(error as Error).message || 'não foi possível ler o arquivo.'}`);
         }
         state.done += 1;
+        publish();
+      }
+      for (const sheet of sheets) {
+        if (cancel.current || state.stopped) break;
+        try {
+          const response = await fetch(`${apiUrl}/me/file-import/strava-summary`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/octet-stream' }, body: (await sheet.read()) as BodyInit });
+          const result = (await response.json().catch(() => null)) as { status?: string; completed?: number; created?: number; unmatched?: number; dates?: string[]; message?: string } | null;
+          if (response.ok && result?.status === 'done') {
+            state.sheet = `Planilha do Strava: ${result.completed} treinos completados, ${result.created} registrados à mão adicionados, ${result.unmatched} sem treino correspondente.`;
+            dates.push(...(result.dates ?? []));
+          } else state.sheet = `Planilha do Strava não entrou: ${result?.message ?? 'não foi possível enviar.'}`;
+        } catch {
+          state.sheet = 'Planilha do Strava não entrou: a conexão caiu. Envie de novo.';
+        }
         publish();
       }
       if (dates.length > 0) {
@@ -106,11 +123,11 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Importar histórico de treinos</Text>
-      <Text style={styles.text}>Traga seus treinos antigos para o Panzeri Run por arquivo (FIT, GPX, TCX ou o ZIP exportado pelo aplicativo do seu relógio).</Text>
+      <Text style={styles.text}>Traga seus treinos antigos para o Panzeri Run por arquivo (FIT, GPX, TCX, o ZIP exportado pelo aplicativo do seu relógio ou o ZIP do Strava, com a planilha).</Text>
       <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button"><Text style={styles.link}>{open ? 'Fechar' : 'Abrir'}</Text></Pressable>
       {open ? (
         <View style={styles.body}>
-          <RunConsentCard accessToken={accessToken} apiUrl={apiUrl} consentPath="/me/file-import" withdrawnMessage="Autorização retirada. Os treinos já importados continuam guardados até você excluir." onChange={(granted) => setAllowed(granted.activity && !granted.needsReview)} />
+          <RunConsentCard accessToken={accessToken} apiUrl={apiUrl} consentPath="/me/file-import" withdrawnMessage="Autorização retirada. Os arquivos originais guardados foram apagados; os treinos já importados continuam até você excluir." onChange={(granted) => setAllowed(granted.activity && !granted.needsReview)} />
           {allowed ? (
             <View style={styles.body}>
               <Text style={styles.text}>Quando o arquivo não disser qual foi a atividade, considerar:</Text>
@@ -134,6 +151,7 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
           {summary ? (
             <View style={styles.body}>
               <Text style={styles.text}>{summary.finished ? 'Concluído. ' : 'Mantenha esta tela aberta. '}{summary.done} de {summary.total} arquivos: {summary.imported} treinos novos, {summary.already} já estavam no Panzeri Run, {summary.notWorkout} não eram treinos, {summary.failed.length} não entraram.</Text>
+              {summary.sheet ? <Text style={styles.text}>{summary.sheet}</Text> : null}
               {summary.stopped ? <Text style={styles.warn}>{summary.stopped}</Text> : null}
               {summary.failed.slice(0, 8).map((line, index) => <Text key={index} style={styles.hint}>{line}</Text>)}
               {summary.failed.length > 8 ? <Text style={styles.hint}>E mais {summary.failed.length - 8}.</Text> : null}

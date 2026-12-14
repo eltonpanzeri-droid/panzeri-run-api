@@ -58,7 +58,8 @@ export class DataExportService {
         default: where = { userId };
       }
       try {
-        const rows = await db[model].findMany({ where, take: MAX_ROWS_PER_MODEL + 1 });
+        // arquivo original importado: a exportacao lista os arquivos (a aluna enviou cada um); o conteudo binario nao cabe no JSON
+        const rows = await db[model].findMany({ where, take: MAX_ROWS_PER_MODEL + 1, ...(model === 'importedFile' ? { select: { id: true, format: true, byteSize: true, sha256: true, createdAt: true } } : {}) });
         const incompleto = rows.length > MAX_ROWS_PER_MODEL;
         const kept = incompleto ? rows.slice(0, MAX_ROWS_PER_MODEL) : rows;
         if (kept.length === 0) continue;

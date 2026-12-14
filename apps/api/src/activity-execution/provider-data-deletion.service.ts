@@ -286,6 +286,12 @@ export class ProviderDataDeletionService {
         analystContracts++;
       }
 
+      // Importar historico: os arquivos originais e os detalhes (inclusive da planilha) saem junto com os treinos importados.
+      if (provider === 'file_import') {
+        await tx.importedFile?.deleteMany({ where: { userId } });
+        await tx.importedActivityDetail?.deleteMany({ where: { userId } });
+      }
+
       const logs = await tx.activityLog.deleteMany({ where: { userId, provider } });
       const raws = await tx.rawExternalActivity.deleteMany({ where: { userId, provider } });
 

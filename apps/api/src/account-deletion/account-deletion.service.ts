@@ -29,7 +29,7 @@ export const ACCOUNT_DELETE_ORDER = [
   'weeklyExecutionReport', 'sessionExecutionAnalysis', 'trainingAnalysis',
   'shoeUsage', 'workoutDelivery', 'sessionExecutionLink', 'workoutFeedbackVersion', 'workoutCompletion', 'trainingSession', 'weeklyCheckIn',
   'trainingExecutionInsight', 'trainingPlan', 'trainingPlanGenerationLock', 'nightlySleepLog', 'stressCheckin', 'contextEvent',
-  'wearableSleepSummary', 'wearableDailySummary', 'wearableHrvSummary', 'wearableMetricRecord', 'rawActivitySample', 'activityTimeSeriesPoint', 'activityHrDecoupling', 'activityLog', 'rawExternalActivity', 'evolutionReport', 'reassessment',
+  'wearableSleepSummary', 'wearableDailySummary', 'wearableHrvSummary', 'wearableMetricRecord', 'rawActivitySample', 'activityTimeSeriesPoint', 'activityHrDecoupling', 'importedActivityDetail', 'importedFile', 'activityLog', 'rawExternalActivity', 'evolutionReport', 'reassessment',
   'studentDirective', 'studentObservation', 'coachChatMessage', 'passwordResetToken', 'passwordResetCode', 'loginLinkToken', 'userNotification', 'notificationPreference', 'notificationSendLog',
   'messageLog', 'aiGenerationCost', 'healthProfile', 'userPreferences', 'weeklyAvailability', 'weeklyRoutineChange', 'weeklyRoutineState', 'studentScheduleContext', 'operationalReference', 'physiologicalIndicator', 'physiologicalAssessment', 'fitnessTest', 'targetRace', 'painReport',
   'menstrualReport', 'menstrualHistorySummary', 'menstrualAiConsent', 'menstrualProfile', 'menstrualCycleLog', 'menstrualDailyLog', 'userAchievementTransition', 'userAchievement', 'correctionReevaluation', 'challengeProgress', 'coachReport',
