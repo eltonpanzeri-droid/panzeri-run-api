@@ -43,8 +43,13 @@ export const RUN_CARD_TEMPLATES: Array<{ id: RunCardTemplate; label: string }> =
 export const EFFORT_ONLY_TEMPLATES: RunCardTemplate[] = ['effort', 'photoEffort'];
 export const EFFORT_OPTIONAL_TEMPLATES: RunCardTemplate[] = ['stats', 'grid', 'seals', 'routeNums', 'bigDist', 'treadmill', 'cycling', 'bikeIndoor', 'mountainBike', 'swimming', 'crossfit', 'beachTennis', 'sportSymbolNumbers'];
 export const SPORT_ONLY_TEMPLATES: RunCardTemplate[] = ['cycling', 'bikeIndoor', 'mountainBike', 'swimming', 'crossfit', 'beachTennis', 'athleteOnly', 'sportSymbol', 'sportSymbolNumbers'];
-// Artes aprovadas por Elton (12/12/2026), usadas sem alteracao.
-const SPORT_ART = { bikeIndoor: require('../../assets/share/bike-indoor.png'), mountainBike: require('../../assets/share/mountain-bike.png'), swimming: require('../../assets/share/swimming.png') };
+// Artes aprovadas por Elton (12/12/2026). Em 14/12: simbolo do cabecalho trocado pelo da logo oficial e versoes sem fundo criadas.
+const SPORT_ART = {
+  bikeIndoor: { solid: require('../../assets/share/bike-indoor.png'), clear: require('../../assets/share/bike-indoor-transparent.png') },
+  mountainBike: { solid: require('../../assets/share/mountain-bike.png'), clear: require('../../assets/share/mountain-bike-transparent.png') },
+  swimming: { solid: require('../../assets/share/swimming.png'), clear: require('../../assets/share/swimming-transparent.png') },
+};
+const TREADMILL_ART = { solid: require('../../assets/share/esteira.webp'), clear: require('../../assets/share/esteira-transparent.png') };
 // Ciclismo por sexo, com o fundo original ou recortado (12 e 13/12/2026, artes de Elton).
 const CYCLING_ART = {
   male: { solid: require('../../assets/share/cycling.png'), clear: require('../../assets/share/cycling-transparent.png') },
@@ -295,7 +300,7 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
   // CrossFit e beach tennis: cartao do atleta (com versao sem fundo), sem distancia, velocidade, potencia ou cadencia.
   const athleteSport = art === 'crossfit' || art === 'beach';
   const athleteCard = template === 'crossfit' || template === 'beachTennis';
-  const seeThrough = clear && (athleteCard || template === 'cycling');
+  const seeThrough = clear;
   if (template === 'athleteOnly') {
     return (
       <View ref={ref} collapsable={false} style={[styles.bikeCard, clear && styles.cardClear]}>
@@ -344,7 +349,7 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
     }
     return (
       <View ref={ref} collapsable={false} style={[styles.bikeCard, seeThrough && styles.cardClear]}>
-        <Image source={athleteCard ? athleteArt : template === 'cycling' ? CYCLING_ART[athlete][clear ? 'clear' : 'solid'] : SPORT_ART[template]} style={styles.bikeArt} resizeMode="contain" />
+        <Image source={athleteCard ? athleteArt : template === 'cycling' ? CYCLING_ART[athlete][clear ? 'clear' : 'solid'] : SPORT_ART[template as keyof typeof SPORT_ART][clear ? 'clear' : 'solid']} style={styles.bikeArt} resizeMode="contain" />
         <View style={styles.bikeStrip}>
           <View style={styles.bikeRow}>
             {items.map(([label, value, unit]) => (
@@ -364,15 +369,15 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
     const items: Array<[string, string, string?]> = [['DISTÂNCIA', f.distanceNumber, 'km'], ['TEMPO', f.time], ['RITMO', paceShort(route.avgPaceSecondsKm), '/km']];
     const extra = bodyEffortStats(effort);
     return (
-      <View ref={ref} collapsable={false} style={styles.treadmillCard}>
-        <Image source={require('../../assets/share/esteira.webp')} style={styles.treadmillArt} resizeMode="cover" />
+      <View ref={ref} collapsable={false} style={[styles.treadmillCard, clear && styles.cardClear]}>
+        <Image source={TREADMILL_ART[clear ? 'clear' : 'solid']} style={styles.treadmillArt} resizeMode="cover" />
         <View style={styles.treadmillStrip}>
-          <Text style={styles.treadmillTitle}>CORRIDA</Text>
+          <Text style={[styles.treadmillTitle, clear && styles.shadow]}>CORRIDA</Text>
           <View style={styles.treadmillRow}>
             {items.map(([label, value, unit]) => (
               <View key={label} style={styles.stat}>
-                <Text style={styles.treadmillValue}>{value}{unit ? <Text style={styles.treadmillUnit}> {unit}</Text> : null}</Text>
-                <Text style={styles.label}>{label}</Text>
+                <Text style={[styles.treadmillValue, clear && styles.shadow]}>{value}{unit ? <Text style={styles.treadmillUnit}> {unit}</Text> : null}</Text>
+                <Text style={[styles.label, clear && styles.mutedShadow]}>{label}</Text>
               </View>
             ))}
           </View>
@@ -380,8 +385,8 @@ export const ExtraRunCard = React.forwardRef<View, Props & { template: RunCardTe
             <View style={styles.treadmillRow}>
               {extra.map((item) => (
                 <View key={item.key} style={styles.stat}>
-                  <Text style={styles.treadmillValue}>{item.value}<Text style={styles.treadmillUnit}> {EFFORT_UNIT[item.key]}</Text></Text>
-                  <Text style={styles.label}>{item.label}</Text>
+                  <Text style={[styles.treadmillValue, clear && styles.shadow]}>{item.value}<Text style={styles.treadmillUnit}> {EFFORT_UNIT[item.key]}</Text></Text>
+                  <Text style={[styles.label, clear && styles.mutedShadow]}>{item.label}</Text>
                 </View>
               ))}
             </View>

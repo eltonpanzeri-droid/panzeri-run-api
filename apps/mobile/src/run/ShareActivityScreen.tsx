@@ -181,12 +181,10 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const ready = baseReady && (!IS_WEB || webCard.file !== null || webCard.failed);
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
-      {tpl === 'bikeIndoor' || tpl === 'mountainBike' || tpl === 'swimming' ? null : (
-        <View style={styles.row}>
-          <Pressable style={[styles.chip, variant === 'map' && styles.chipOn]} onPress={() => setVariant('map')}><Text style={[styles.chipText, variant === 'map' && styles.chipTextOn]}>COM FUNDO</Text></Pressable>
-          <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
-        </View>
-      )}
+      <View style={styles.row}>
+        <Pressable style={[styles.chip, variant === 'map' && styles.chipOn]} onPress={() => setVariant('map')}><Text style={[styles.chipText, variant === 'map' && styles.chipTextOn]}>COM FUNDO</Text></Pressable>
+        <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
+      </View>
       {/* Todos os modelos visiveis de uma vez, em linhas (10/12/2026, Elton: nada de rolar para o lado e perder cartao). */}
       <View style={[styles.row, styles.wrap]}>
         {hasPath && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'map' && styles.chipOn]} onPress={() => setTemplate('map')}><Text style={[styles.chipText, tpl === 'map' && styles.chipTextOn]}>MAPA</Text></Pressable> : null}
