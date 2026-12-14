@@ -104,16 +104,20 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 **Importar histórico por arquivo no aplicativo das lojas (14/12, pronto no código, nada visto em aparelho)**
 - Seletor de arquivos e leitura de ZIP no celular (dependências novas: `expo-document-picker`, `expo-file-system`, `fflate`). ZIP interno da Garmin acima de 150 MB não abre no celular (aparece na lista dos que não entraram).
 
+**Acrescentado em 14/12 à noite (pronto no código; no PWA vale com o Deploy)**
+- Figurinhas do resumo da semana (17 modelos, com e sem fundo), botão "Compartilhar resumo da semana" (precisa também do Deploy da API).
+- Figurinhas sem fundo de bike indoor, mountain bike, natação e esteira; símbolo das artes trocado pelo da logo oficial.
+- Importação: guarda todos os dados do arquivo, o original e a planilha do Strava (texto de autorização versão 1.1, rascunho; advogado).
+
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 
 - Imagens novas das fichas das lojas (capturas do aparelho, depois do build).
-- Importação gravar TODOS os dados do arquivo + planilha do Strava + guardar o original (servidor e web, sem build; aprovado em 14/12).
 
-- Imagens dos exercícios: NÃO colocar até Elton corrigir.
-- Temas de cores (5 opções): decidido em 09/11, adiado por Elton. Não entra sem nova ordem.
+- Imagens dos exercícios: PARA DEPOIS (14/12); aguardam a correção de Elton. Não colocar antes disso.
+- Temas de cores (5 opções): decidido em 09/11, adiado de novo em 14/12. Não entra sem nova ordem.
 
 ### 3. Antes de gerar
-- Aplicativo do relógio (Wear OS) tem build próprio: o ícone novo exige subir `versionCode` (hoje 100003) e gerar o `.aab` dele. O ícone da Zepp é enviado por Elton no console da Zepp.
+- Aplicativo do relógio (Wear OS) tem build próprio: o ícone novo exige `versionCode` 100004 (0.2.2, já no código; compilação sem assinatura conferida em 14/12). Falta Elton assinar com `apps/wearos/assinar-wear.ps1` e enviar na faixa Wear OS. O ícone da Zepp é enviado por Elton no console da Zepp.
 - `app.json` já está em 1.0.8; os números de build sobem sozinhos no EAS. Os builds de 13/12 (Android 23, iPhone 25) não vão às lojas.
 - Deploy da API publicado antes do build.
 - Conferir typecheck e suítes; rodar o script de 16 KB no `.aab`.

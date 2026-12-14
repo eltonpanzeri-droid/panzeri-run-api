@@ -5147,3 +5147,10 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Conferido: typecheck, pacotes web/Android/iPhone montam, recursos do relógio compilam, mapa muscular visto no navegador. NADA visto em aparelho; envio de binário pelo aplicativo nativo não testado.
 - Não feitos: imagens dos exercícios (aguardam correção de Elton) e temas de cores (adiados; conflitam com a regra de um só verde de 14/12).
 
+## 14/12/2026 — Figurinhas, importação completa, página pública e relógio (ordem de Elton)
+
+- **Resumo da semana em figurinhas:** `GET /me/evolution/week-share`, 17 modelos, com e sem fundo; mesmos números do cartão "Esta semana"; modelo sem dado não é oferecido.
+- **Importação:** tabelas `ImportedFile` e `ImportedActivityDetail` (migração `20261214180000_imported_history_details`, só acréscimo; rollback DROP TABLE); planilha `activities.csv` do Strava (leitor NÃO validado com exportação real). Os detalhes não vão à IA. Consentimento 1.1: quem já autorizou confirma de novo. Original guardado no banco (aumenta banco e backup). Revisão independente e advogado pendentes.
+- **Página pública:** logo oficial e cores novas. Os 2 testes que falham em `journey-foundation` já falhavam antes desta mudança.
+- **Artes de bike/natação/esteira/ciclismo:** o símbolo do cabeçalho era um desenho parecido; trocado pelo oficial. Versões sem fundo recortadas com `u2net` (o `bria-rmbg` foi descartado e apagado: licença não comercial).
+- **Wear OS:** 0.2.2 (100004); compilado sem assinatura; assinatura por Elton em `apps/wearos/assinar-wear.ps1`.

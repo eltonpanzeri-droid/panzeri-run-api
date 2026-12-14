@@ -73,3 +73,7 @@ Trocados: painel do treinador, Panzeri Run do aluno (cabeçalho, entrada, símbo
 figurinha do mapa muscular, ícones e abertura (entram no próximo build), ícone da Zepp (falta enviar
 no console) e do relógio Wear OS. Ainda com versão anterior: imagens das fichas das lojas, página
 pública e os modelos deste pacote. Não copiar a logo desses arquivos.
+
+## Variações em uso (14/12/2026)
+
+- `apps/mobile/assets/brand/oficial/`: recortes do arquivo original usados nas figurinhas. `nome-fundo-claro.png` troca o branco por azul-marinho, só para o cartão de fundo branco do modelo enviado por Elton.
