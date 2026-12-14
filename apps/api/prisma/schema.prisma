@@ -681,6 +681,8 @@ model TrainingSession {
   // 22/11/2026 (ordem de Elton: a data REALIZADA prevalece): quando a aluna vincula uma atividade feita em outro dia a este treino prescrito, `scheduledDate` passa a ser o dia
   // da execucao e o dia em que a IA prescreveu fica guardado AQUI (so' preenchido quando houve essa mudanca; null = nunca foi movido pelo vinculo). Desvincular devolve o treino a este dia.
   prescribedDate      DateTime?
+  // 14/12/2026: toda mudanca de dia (aluno, vinculo de atividade, data informada no feedback), so' acrescentada: [{from,to,by,at}]. Ver activity-execution/date-change.ts.
+  dateChanges         Json?
   updatedAt           DateTime           @updatedAt
   completion          WorkoutCompletion?
 

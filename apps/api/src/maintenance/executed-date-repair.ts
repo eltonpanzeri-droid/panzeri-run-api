@@ -35,7 +35,7 @@ async function main() {
       const label = `"${session.title}" prescrito ${planned} -> feito ${executed}`;
       if (!apply) { console.log(`[so mostra] ${label}`); continue; }
       try {
-        const result = await moveSessionToExecutedDate(prisma as never, { sessionId: session.id, executedIso: executed });
+        const result = await moveSessionToExecutedDate(prisma as never, { sessionId: session.id, executedIso: executed, by: 'system' });
         if (result.moved) { moved += 1; sessionIds.push(session.id); dates.add(planned); dates.add(executed); console.log(`[movido] ${label}`); } else console.log(`[nao movido: ${result.reason}] ${label}`);
       } catch (error) {
         console.log(`[pergunta pendente] ${label}: ${error instanceof Error ? error.message : String(error)}`);

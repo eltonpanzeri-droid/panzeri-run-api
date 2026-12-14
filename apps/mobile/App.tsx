@@ -260,6 +260,8 @@ interface WeekPlanSession {
   isoDate?: string; // 'YYYY-MM-DD' para comparacoes de data; date e 'DD/MM' apenas para exibicao
   // 22/11/2026: dia em que a IA prescreveu, so' quando a data realizada moveu o treino (a data realizada prevalece)
   prescribedIsoDate?: string | null;
+  // 14/12/2026: dia de origem, quando o treino mudou de dia depois de gerado
+  movedFrom?: { fromIsoDate: string; by: string; at: string } | null;
   title: string;
   detail: string;
   modality: string;
@@ -5138,6 +5140,35 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
     }
   }
 
+  // 14/12/2026 (caso Lorena): nenhum treino muda de dia sem confirmacao (arrastar, Reagendar ou Voltar).
+  const [pendingMove, setPendingMove] = useState<{ sessionId: string; targetWeekday: number; fromIso: string; toIso: string } | null>(null);
+  function requestMove(sessionId: string, targetWeekday: number) {
+    const session = plan?.sessions.find((item) => item.id === sessionId);
+    if (!session?.isoDate || !plan?.startDate) return;
+    const target = new Date(`${plan.startDate.slice(0, 10)}T12:00:00Z`);
+    target.setUTCDate(target.getUTCDate() + (targetWeekday === 0 ? 6 : targetWeekday - 1));
+    const toIso = target.toISOString().slice(0, 10);
+    if (toIso !== session.isoDate) setPendingMove({ sessionId, targetWeekday, fromIso: session.isoDate, toIso });
+  }
+  const moveConfirm = pendingMove ? (
+    <Modal visible transparent animationType="fade" onRequestClose={() => setPendingMove(null)}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <View style={{ backgroundColor: '#ffffff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 360, gap: 12 }}>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a' }}>Mover este treino?</Text>
+          <Text style={{ fontSize: 14, color: '#334155' }}>De {moveDayLabel(pendingMove.fromIso)} para {moveDayLabel(pendingMove.toIso)}.</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 24 }}>
+            <Pressable accessibilityRole="button" style={{ paddingVertical: 10 }} onPress={() => setPendingMove(null)}>
+              <Text style={{ color: '#64748b', fontWeight: '700' }}>Cancelar</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" style={{ paddingVertical: 10 }} onPress={() => { const move = pendingMove; setPendingMove(null); void rescheduleSession(move.sessionId, move.targetWeekday); }}>
+              <Text style={{ color: PRColors.ocean, fontWeight: '800' }}>Mover</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  ) : null;
+
   async function rescheduleSession(sessionId: string, targetWeekday: number) {
     setStatus('Reagendando...');
     try {
@@ -5574,7 +5605,7 @@ ${message}`)) void runCancelCompletion(session);
                     dayRefs={dayRowRefs}
                     canDrop={(iso) => canMoveTo({ ...moveContext, targetIso: iso, currentIso: session.isoDate ?? '', done: sessionDone })}
                     onDragState={(state) => setDrag(state ? { fromIso: group.isoDate, overIso: state.overIso } : null)}
-                    onDrop={(iso) => { void rescheduleSession(session.id, new Date(`${iso}T12:00:00Z`).getUTCDay()); }}
+                    onDrop={(iso) => requestMove(session.id, new Date(`${iso}T12:00:00Z`).getUTCDay())}
                   >
                     {(dragHandle) => (
                   <View ref={(node) => { sessionCardRefs.current[session.id] = node; }} style={[styles.weekSessionCard, cardStatusStyle]}>
@@ -5642,6 +5673,7 @@ ${message}`)) void runCancelCompletion(session);
                           <Text style={{ fontSize: 12, color: '#92400e', fontWeight: '600' }}>⚠ Sem registro</Text>
                         ) : null}
                         <FeedbackBadgeView state={feedbackBadge({ hasRealized, isAlternative: Boolean(session.isAlternative), completion: session.completion })} />
+                        {session.movedFrom ? <Text style={{ fontSize: 12, color: '#92400e', fontWeight: '700' }}>Movido de {moveDayLabel(session.movedFrom.fromIsoDate)}</Text> : null}
                       </View>
                       <Ionicons name={sessionExpanded ? 'chevron-up' : 'chevron-down'} size={22} color={PRColors.ocean} />
                     </Pressable>
@@ -5653,7 +5685,12 @@ ${message}`)) void runCancelCompletion(session);
                         <View style={styles.weekSessionHeader}>
                           <View style={styles.weekSessionTitleBlock}>
                             <Text style={styles.sessionDetail}>{session.detail}</Text>
-                            {session.prescribedIsoDate ? <Text style={styles.sessionDetail}>Este treino foi prescrito para ser realizado em {session.prescribedIsoDate.split('-').reverse().join('/')}.</Text> : null}
+                            {session.prescribedIsoDate && !session.movedFrom ? <Text style={styles.sessionDetail}>Este treino foi prescrito para ser realizado em {session.prescribedIsoDate.split('-').reverse().join('/')}.</Text> : null}
+                            {session.movedFrom && isMovableSession(session) && canMoveTo({ ...moveContext, targetIso: session.movedFrom.fromIsoDate, currentIso: session.isoDate ?? '', done: sessionDone }) ? (
+                              <Pressable accessibilityRole="button" style={{ paddingVertical: 8 }} onPress={() => requestMove(session.id, new Date(`${session.movedFrom!.fromIsoDate}T12:00:00Z`).getUTCDay())}>
+                                <Text style={{ color: PRColors.ocean, fontWeight: '700', fontSize: 13 }}>Voltar para {moveDayLabel(session.movedFrom.fromIsoDate)}</Text>
+                              </Pressable>
+                            ) : null}
                           </View>
                         </View>
                         {/* 04/09: aviso de desvio de rotina util so pro treinador (vai pro Telegram) —
@@ -5707,7 +5744,7 @@ ${message}`)) void runCancelCompletion(session);
                         {/* Reagendar nao faz sentido pra uma atividade alternativa: ela ja aconteceu
                             numa data real do relogio/provedor, nao e uma prescricao a mover. */}
                         {isMovableSession(session) ? (
-                          <RescheduleControl session={session} planStartDate={plan?.startDate} onReschedule={rescheduleSession} />
+                          <RescheduleControl session={session} planStartDate={plan?.startDate} onReschedule={requestMove} />
                         ) : null}
                       </View>
                     ) : null}
@@ -6238,7 +6275,7 @@ ${message}`)) void runCancelCompletion(session);
           </View>
         )}
         {/* 01/12/2026: mesmo sem programa gerado, a semana mostra os 7 dias e o que a aluna ja registrou, com Adicionar treino. */}
-        {notGeneratedRange && notGeneratedRange.hasEverHadPlan ? <View style={styles.weekList}>{groupedSessions.map((group) => renderDayGroup(group))}</View> : null}
+        {notGeneratedRange && notGeneratedRange.hasEverHadPlan ? <View style={styles.weekList}>{moveConfirm}{groupedSessions.map((group) => renderDayGroup(group))}</View> : null}
         {extraModalNode}
         <WeeklyCheckInModal
           visible={checkInGate !== null}
@@ -6329,7 +6366,7 @@ ${message}`)) void runCancelCompletion(session);
             modalidade certa. Agora Corrida e Musculacao no mesmo dia sao dois cards separados,
             cada um com seu proprio toggle, sem scroll gigante. expandedDays agora e' indexado
             por session.id (antes era por data, colapsava tudo junto). */}
-        {groupedSessions.map((group) => renderDayGroup(group))}
+        {moveConfirm}{groupedSessions.map((group) => renderDayGroup(group))}
       </View>
 
       {/* Botao de treino extra — visivel quando ha plano ativo e o aluno ja tem acesso */}
@@ -14061,6 +14098,11 @@ function dayToWeekday(day: string) {
 // Treino prescrito que pode mudar de dia (04/12/2026): extra fica no dia em que foi feito; "nao feito" nao se move.
 function isMovableSession(session: WeekPlanSession): boolean {
   return Boolean(session.isoDate) && !session.isAlternative && !isExtraSession(session) && session.completion?.status !== 'missed';
+}
+
+// 'AAAA-MM-DD' -> 'Qui 10/12'
+function moveDayLabel(iso: string) {
+  return `${weekdayShortLabel(new Date(`${iso}T12:00:00Z`).getUTCDay())} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 }
 
 function weekdayShortLabel(weekday: number) {

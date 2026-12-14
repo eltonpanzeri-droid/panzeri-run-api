@@ -1,4 +1,5 @@
 import { completionDate, declaredExecutionDay, keepLinksAsStudentDecision, moveSessionToExecutedDate } from '../activity-execution/executed-date-move';
+import { readDateChanges } from '../activity-execution/date-change';
 import { estimateStrengthMinutes } from '../training-plans/strength-entry';
 import { parseEmailList } from '../common/staff-roles';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
@@ -322,7 +323,7 @@ export class WorkoutCompletionsService {
     });
 
     if (declaredDay) {
-      const move = await moveSessionToExecutedDate(this.prisma, { sessionId: session.id, executedIso: declaredDay, confirmConflict: true });
+      const move = await moveSessionToExecutedDate(this.prisma, { sessionId: session.id, executedIso: declaredDay, confirmConflict: true, by: 'feedback' });
       if (move.moved) await keepLinksAsStudentDecision(this.prisma, session.id);
     }
 
@@ -452,7 +453,7 @@ export class WorkoutCompletionsService {
         `👤 ${student?.name ?? 'desconhecido'} (Cod. ${student ? formatStudentCode(student.studentCode) : '?'})`,
         `🗓 ${session.title} (${session.modality}) — ${weekdayAbrev} ${dataFormatada}`,
         `🔢 ${trainingNumber}`,
-        `📅 Prescrito para: ${prescribedDateLabel(session.scheduledDate)} | Realizado em: ${doneDateLabel(completion.completedAt)}`,
+        `📅 Prescrito para: ${prescribedDateLabel(new Date(`${readDateChanges(session.dateChanges)[0]?.from ?? session.scheduledDate.toISOString().slice(0, 10)}T00:00:00.000Z`))} | Realizado em: ${doneDateLabel(completion.completedAt)}`,
         `⚠️ Desvio: ${session.routineMismatchNote}`,
         `Status: Aluno ${statusLabel} este treino.`,
       ];

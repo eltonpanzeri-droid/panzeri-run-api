@@ -30,6 +30,7 @@ import { MeService } from '../me/me.service';
 import { BillingService } from '../billing/billing.service';
 import { formatStudentCode } from '../billing/telegram.service';
 import { sanitizeInterviewAnswers } from '../training-plans/training-methodology';
+import { movedInfo } from '../activity-execution/date-change';
 import { WeeklyPlanSchedulerService } from '../training-plans/weekly-plan-scheduler.service';
 import { UpdateStudentAvailabilityDto } from './dto/update-student-availability.dto';
 import { RoutineService } from '../me/routine.service';
@@ -1884,11 +1885,15 @@ export class CoachService {
             endDate: plan.endDate,
             recommendation: plan.aiRecommendation,
             methodology: readMethodologySnapshot(plan.inputSnapshot),
+            uncoveredRunWeekdays: readUncoveredRunWeekdays(plan.inputSnapshot),
+            hasActiveDirective: hasStudentDirective(plan.inputSnapshot),
             summary,
             sessions: plan.sessions.map((session: any) => ({
               id: session.id,
               date: session.scheduledDate,
               weekday: session.weekday,
+              movedFrom: movedInfo(session.dateChanges, session.scheduledDate.toISOString().slice(0, 10)),
+              isExtra: session.origin === 'device_extra' || session.origin === 'student_extra',
               title: session.title,
               modality: session.modality,
               durationMin: session.durationMin,
@@ -2761,4 +2766,15 @@ function couponConditionsFrom(dto: Partial<CouponInput>, current: Record<string,
     validFrom,
     validUntil,
   };
+}
+
+// Gravado na geracao do programa (14/12/2026). Programas antigos nao tem o campo.
+export function readUncoveredRunWeekdays(inputSnapshot: unknown): number[] {
+  const list = (inputSnapshot as { uncoveredRunWeekdays?: unknown } | null)?.uncoveredRunWeekdays;
+  return Array.isArray(list) ? list.filter((day): day is number => Number.isInteger(day) && day >= 0 && day <= 6) : [];
+}
+
+export function hasStudentDirective(inputSnapshot: unknown): boolean {
+  const list = (inputSnapshot as { methodology?: { studentDirectives?: unknown } } | null)?.methodology?.studentDirectives;
+  return Array.isArray(list) && list.length > 0;
 }

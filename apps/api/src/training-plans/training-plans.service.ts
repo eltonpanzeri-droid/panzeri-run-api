@@ -1,5 +1,6 @@
 import { scheduleContextForPrompt } from '../common/schedule-context';
 import { keepLinksAsStudentDecision } from '../activity-execution/executed-date-move';
+import { appendDateChange, movedInfo } from '../activity-execution/date-change';
 import { BadRequestException, HttpException, Injectable, InternalServerErrorException, Logger, NotFoundException, OnApplicationBootstrap, Optional } from '@nestjs/common';
 import { requestZeppWorkoutSync } from '../zepp/zepp-workout-trigger';
 import { sanitizeStructuredExtra } from './structured-extra';
@@ -34,6 +35,7 @@ import {
   stripRoutineKeysFromAnswers,
   parseMmSsToSeconds,
   isCurrentlyRunning,
+  requiredStrengthSlots,
 } from './training-methodology';
 import { PrescriptionAgentService, PaceEvidence, AiFailureInfo } from './prescription-agent.service';
 import { PainReportsService } from '../pain-reports/pain-reports.service';
@@ -1718,6 +1720,8 @@ export class TrainingPlansService implements OnApplicationBootstrap {
             },
             // Revisao da rotina usada nesta geracao: a verificacao de atualizacao compara com ela (nunca com um override).
             routineRevision: routineAtStart.revision,
+            // Dias de corrida da rotina que a IA nao escreveu, mesmo depois de pedidos de novo (o painel destaca). Retirada por dor e dias anteriores ao inicio da geracao nao contam.
+            uncoveredRunWeekdays: painSafety.tier === 'remove_running' ? [] : requiredStrengthSlots((methodology.routineMismatchMissingRunWeekdays ?? []).map((weekday) => ({ weekday })), methodologyInput.weekDates, methodologyInput.generateFrom).map((slot) => slot.weekday).filter((weekday) => addDays(weekStart, weekdayOffsetFromMonday(weekday)).getTime() >= todayInSaoPaulo().getTime()),
             availabilityDays: availableDays.map((day) => ({
               weekday: day.weekday,
               modalities: day.modalities,
@@ -2313,7 +2317,13 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     const original = session.prescribedDate ?? (done ? session.scheduledDate : null);
     await this.prisma.trainingSession.update({
       where: { id: session.id },
-      data: { scheduledDate: newDate, weekday: targetWeekday, prescribedDate: original && original.getTime() !== newDate.getTime() ? original : null },
+      data: {
+        scheduledDate: newDate,
+        weekday: targetWeekday,
+        prescribedDate: original && original.getTime() !== newDate.getTime() ? original : null,
+        // 14/12/2026: toda mudanca de dia fica registrada, inclusive de treino ainda nao feito.
+        ...(newDate.getTime() === session.scheduledDate.getTime() ? {} : { dateChanges: appendDateChange(session.dateChanges, { from: session.scheduledDate.toISOString().slice(0, 10), to: newDate.toISOString().slice(0, 10), by: 'student' }, session.prescribedDate) as unknown as Prisma.InputJsonValue }),
+      },
     });
     if (done) {
       await keepLinksAsStudentDecision(this.prisma, session.id);
@@ -3528,6 +3538,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
       routineMismatchNote: string | null;
       origin: string | null;
       prescribedDate?: Date | null;
+      dateChanges?: unknown;
       completion?: RawWorkoutCompletion | null;
     }>;
   }, unlocked = true, hasTest = true, reconciliation: WeekReconciliation = { activeLinkBySessionId: new Map(), alternativeActivities: [], pendingActivities: [] }) {
@@ -3586,6 +3597,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
             isoDate: session.scheduledDate.toISOString().slice(0, 10),
             // 22/11/2026: dia em que a IA prescreveu, so' quando a data realizada o moveu (o cartao mostra "prescrito para DD/MM")
             prescribedIsoDate: session.prescribedDate ? session.prescribedDate.toISOString().slice(0, 10) : null,
+            movedFrom: movedInfo(session.dateChanges, session.scheduledDate.toISOString().slice(0, 10)),
             title: session.title,
             detail: [structureDurationLabel(session.structure, session.durationMin), session.intensityZone, runPaceHeaderLabel(session.structure, session.paceMinSec)]
               .filter(Boolean)

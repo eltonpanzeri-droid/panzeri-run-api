@@ -8,7 +8,7 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 ---
 
-## PRÓXIMO BUILD (1.0.8) — LISTA CONSOLIDADA, conferida em 08/12/2026
+## PRÓXIMO BUILD (1.0.8) — LISTA CONSOLIDADA, conferida em 14/12/2026
 
 **13/12/2026 (noite): Elton mandou incluir o que ficara de fora. Os builds versionCode 23 (Android) e 25 (iPhone) NÃO devem ser enviados às lojas. Feito depois deles (entra no próximo build 1.0.8):** nome e ícone do esporte do relógio e reconhecimento da atividade declarada (etapas 2 e 3; servidor no Deploy); intensidade das corridas por zona (Evolução do treinamento); replay "RELEVO 3D" com Mapbox (só aparece com a variável `EXPO_PUBLIC_MAPBOX_TOKEN` cadastrada no EAS; Política `2026-12-13.1`). Ciclista feminina recebida e incluída (com e sem fundo). Chave do Mapbox cadastrada por Elton no EAS (production, texto simples) em 13/12. Aguardam Elton: imagens dos exercícios (corrigidas, ou ordem de usar as de 03/12).
 
@@ -93,15 +93,27 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 **Proporção de intensidade por zona (10/12, pedido de Elton) — IMPLEMENTADA em 13/12**
 - Tela mostrando a relação entre as zonas (Z1+Z2 leve, Z3 moderado, Z4 a Z6 intenso). Precisa de build nos apps instalados.
 
+**Acrescentado em 14/12 (no PWA vale com o Deploy do web; nas lojas, só com o build)**
+- Mover treino pede confirmação (arrastar, Reagendar e o novo "Voltar para ..."); arrastar só depois de segurar o botão; marca "Movido de Qui 10/12" no cartão. O registro da mudança é do servidor e vale para qualquer versão após o Deploy da API (migração `20261214120000_session_date_changes`). Caso Lorena.
+- Relatório de parciais por km em treino longo (cartão de compartilhar) não corta mais nos 14 km (6268267).
+- Ganho de elevação da Polar corrigido (servidor, só Deploy) e cartão lendo o valor corrigido (6268267).
+
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 - Imagens dos exercícios: NÃO colocar até Elton corrigir.
 - Relevo 3D no replay: IMPLEMENTADO em 13/12 com Mapbox (nunca compilado; o build é o primeiro teste).
+
+- Importar histórico por arquivo no aplicativo das lojas (falta o seletor de arquivos `expo-document-picker`). Hoje só na versão web.
+- Importação gravar TODOS os dados do arquivo + planilha do Strava + guardar o original: é servidor e web (sem build), aprovado em 14/12; a parte das lojas vai junto do item acima.
+- Temas de cores (5 opções): decidido em 09/11, adiado por Elton. Não entra sem nova ordem.
 
 ### 3. Antes de gerar
 - Subir `app.json` de 1.0.7 para 1.0.8.
 - Deploy da API publicado antes do build.
 - Conferir typecheck e suítes; rodar o script de 16 KB no `.aab`.
 - Enviar a lista completa a Elton para conferência.
+
+- Declarações de privacidade nas lojas (App Store e Play) precisam citar Mapbox e Google Maps antes de enviar.
+- A importação por arquivo nas lojas muda o que o aplicativo coleta: revisar as declarações de privacidade no mesmo envio.
 
 ### 4. Validar no aparelho (nada disto foi visto em aparelho)
 - Cartões: musculação do relógio e manual, corrida com e sem GPS, esteira, com e sem foto, com e sem cidade.
@@ -110,6 +122,8 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Testes físicos: salvar um 3 km real, informar o peso, abrir a tabela e o gráfico.
 
 ---
+
+- (14/12) Segurar e arrastar o treino, confirmar, cancelar e voltar; rolar a tela com o dedo sobre o botão não pode mover.
 
 ## A. Histórico da parte "esperando build" (itens até 01/12/2026 já foram nos builds 1.0.3 a 1.0.7)
 

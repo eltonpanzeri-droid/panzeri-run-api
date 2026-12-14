@@ -267,6 +267,8 @@ interface StudentDetail {
     name: string;
     startDate: string;
     recommendation?: string | null;
+    uncoveredRunWeekdays?: number[];
+    hasActiveDirective?: boolean;
     methodology?: {
       rationale: string[];
       safetyAdjustment: boolean;
@@ -292,6 +294,8 @@ interface StudentDetail {
       pace?: string | null;
       sessionType?: string | null;
       structure?: Record<string, unknown> | null;
+      isExtra?: boolean;
+      movedFrom?: { fromIsoDate: string; by: string; at: string } | null;
       completionStatus: string;
       perceivedEffort?: number | null;
       satisfactionElaboracao?: string | null;
@@ -4500,6 +4504,9 @@ function StudentPanel({
             ) : null}
           </div>
         </div>
+        {student.plan && uncoveredRunDays(student.plan).length ? (
+          <p className="hrNotice warn" role="alert"><span><strong>Faltou treino: a IA não escreveu a corrida de {uncoveredRunDays(student.plan).map((day) => weekdayLabel(day)).join(', ')} nesta semana.</strong> {student.plan.hasActiveDirective ? 'Há diretriz ativa: confira se a falta foi intencional.' : 'Use "Adicionar treino" no dia ou refaça a semana.'}</span></p>
+        ) : null}
         {student.plan?.sessions.length ? (
           <div className="coachWeekBoard">
             {[1, 2, 3, 4, 5, 6, 0].map((weekday) => {
@@ -7251,6 +7258,7 @@ function EditableSession({
         <strong>{session.title}<RaceStamp structure={(session as { structure?: unknown }).structure} /></strong>
         <span>{modalityLabel(session.modality)} | {session.durationMin ?? 0} min {session.distanceKm ? `| ${session.distanceKm} km` : ''}</span>
       </div>
+      {session.movedFrom ? <p className="hrNotice warn" role="status"><span><strong>{movedLabel(session.movedFrom)}</strong></span></p> : null}
       <AdminPrescription structure={session.structure} notes={session.notes} />
       <SessionExecutionPanel session={session} />
       {isEditing ? (
@@ -8076,6 +8084,24 @@ function billingHint(student: { subscriptionManualOverride?: boolean; billingNex
     parts.push(`sync ${new Date(student.billingLastSyncAt).toLocaleDateString('pt-BR')}`);
   }
   return parts.join(' - ');
+}
+
+type MovedFrom = { fromIsoDate: string; by: string; at: string };
+
+// Treino que mudou de dia depois de gerado (14/12/2026).
+function movedLabel(moved: MovedFrom) {
+  const day = new Date(`${moved.fromIsoDate}T12:00:00Z`);
+  const from = `${weekdayLabel(day.getUTCDay())} ${moved.fromIsoDate.slice(8, 10)}/${moved.fromIsoDate.slice(5, 7)}`;
+  const who = moved.by === 'student' ? 'pelo aluno' : moved.by === 'activity' ? 'ao vincular a atividade feita em outro dia' : moved.by === 'feedback' ? 'pela data informada no feedback' : moved.by === 'unlink' ? 'ao desfazer um vinculo' : 'por ajuste do sistema';
+  const when = new Date(moved.at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+  return `Movido de ${from}, ${who}, em ${when}`;
+}
+
+// Dias de corrida que a IA nao escreveu nesta semana e que continuam sem corrida.
+// Cada treino conta no dia em que foi CRIADO (um treino de terca arrastado para sabado nao cobre o sabado); extras nao cobrem.
+function uncoveredRunDays(plan: { uncoveredRunWeekdays?: number[]; sessions: Array<{ weekday: number; modality: string; movedFrom?: MovedFrom | null; isExtra?: boolean }> }) {
+  return (plan.uncoveredRunWeekdays ?? []).filter((weekday) => !plan.sessions.some((session) => !session.isExtra && (session.modality === 'corrida' || session.modality === 'esteira')
+    && (session.movedFrom ? new Date(`${session.movedFrom.fromIsoDate}T12:00:00Z`).getUTCDay() : session.weekday) === weekday));
 }
 
 function completionLabel(status: string) {

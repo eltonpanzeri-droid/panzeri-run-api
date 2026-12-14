@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
+import { DateChangeBy, appendDateChange } from './date-change';
 
 // 22/11/2026 (ordem de Elton): a data em que o treino foi REALIZADO prevalece. Ao vincular uma atividade feita em outro dia a um treino prescrito, o treino passa para o dia da execucao
 // (em qualquer semana); o dia que a IA prescreveu fica em `prescribedDate`. Desvincular devolve o treino ao dia prescrito. So' troca data/dia da semana/semana do treino: nenhum conteudo
@@ -43,7 +44,7 @@ async function planCovering(db: Db, userId: string, day: Date, preferPlanId: str
   return candidates.find((p) => p.id === preferPlanId) ?? candidates.find((p) => p.status === 'active') ?? candidates[0] ?? null;
 }
 
-export async function moveSessionToExecutedDate(db: Db, params: { sessionId: string; executedIso: string; confirmConflict?: boolean }): Promise<MoveResult> {
+export async function moveSessionToExecutedDate(db: Db, params: { sessionId: string; executedIso: string; confirmConflict?: boolean; by?: DateChangeBy }): Promise<MoveResult> {
   const session = await db.trainingSession.findUnique({ where: { id: params.sessionId } });
   if (!session || EXTRA_ORIGINS.includes(session.origin ?? '')) return { moved: false, reason: 'same_day' };
   const from = isoOf(session.scheduledDate);
@@ -71,7 +72,7 @@ export async function moveSessionToExecutedDate(db: Db, params: { sessionId: str
 
   await db.trainingSession.update({
     where: { id: session.id },
-    data: { scheduledDate: target, weekday, planId: plan.id, prescribedDate: session.prescribedDate ?? session.scheduledDate },
+    data: { scheduledDate: target, weekday, planId: plan.id, prescribedDate: session.prescribedDate ?? session.scheduledDate, dateChanges: appendDateChange(session.dateChanges, { from, to: params.executedIso, by: params.by ?? 'activity' }, session.prescribedDate) as never },
   });
   await alignCompletionDate(db, session.id, params.executedIso);
   return { moved: true, reason: 'moved', from, to: params.executedIso };
@@ -85,7 +86,7 @@ export async function restorePrescribedDate(db: Db, sessionId: string): Promise<
   const plan = await planCovering(db, session.userId, back, session.planId);
   if (!plan) return { moved: false, reason: 'no_plan' };
   const from = isoOf(session.scheduledDate);
-  await db.trainingSession.update({ where: { id: session.id }, data: { scheduledDate: back, weekday: sessionWeekday(back), planId: plan.id, prescribedDate: null } });
+  await db.trainingSession.update({ where: { id: session.id }, data: { scheduledDate: back, weekday: sessionWeekday(back), planId: plan.id, prescribedDate: null, dateChanges: appendDateChange(session.dateChanges, { from, to: isoOf(back), by: 'unlink' }, session.prescribedDate) as never } });
   await alignCompletionDate(db, session.id, isoOf(back));
   return { moved: true, reason: 'moved', from, to: isoOf(back) };
 }

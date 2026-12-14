@@ -5115,3 +5115,10 @@ Elton: usar tudo que estiver disponível, inclusive o activities.csv do Strava (
 
 ## 14/12/2026 — Importação de histórico (decisões de Elton)
 Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no próprio quadro de importar, marcadas antes do envio; sem caixa nova em outro lugar. Revisão do advogado continua pendente.
+
+## 14/12/2026 — Mudança de dia do treino fica registrada, com confirmação (ordem de Elton, caso Lorena)
+- Coluna nova `TrainingSession.dateChanges` (migração `20261214120000_session_date_changes`; rollback: DROP COLUMN). Toda mudança de `scheduledDate` acrescenta {from,to,by,at}; `prescribedDate` não mudou de regra.
+- Panzeri Run: confirmação antes de mover (arrastar, Reagendar, Voltar), arrastar só depois de segurar, marca "Movido de ...". Painel: a mesma marca no cartão, com quem moveu.
+- Painel destaca dia de corrida que a IA não escreveu (`inputSnapshot.uncoveredRunWeekdays`), em programas gerados a partir de agora.
+- Revisão independente: 4 achados corrigidos (origem de treino movido antes do histórico, aviso silenciado por treino arrastado ou extra, temporizador do arrasto, dia já passado). Suíte: 7 falhas de arquivo já conhecidas, 406 passam. Tela não vista; sem uso em aparelho.
+- Treinos movidos antes disto ficam sem marca. Deploy: API, painel e web; lojas no próximo build (FILA).
