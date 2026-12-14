@@ -5107,3 +5107,11 @@ Mesmas cores da tela da aluna. Só painel (Deploy do admin). Conferido no navega
 
 ## 14/12/2026 — Histórico do aluno pronto para receber TODOS os dados (decisão de Elton; plano proposto, nada implementado)
 Elton: usar tudo que estiver disponível, inclusive o activities.csv do Strava (nome, tênis, esforço, treinos manuais). Modelo: campos comuns a todas as marcas + específicos de cada uma; campo sem dado fica vazio até o aluno usar um aparelho que o entregue. Estado atual: a importação por arquivo descarta voltas, dinâmica de corrida, temperatura e demais campos, e não guarda o arquivo original (para reler é preciso apagar os importados e reenviar). Pendências do plano: (1) importação gravar tudo + planilha; (2) catálogo único de campos e conferência de cada integração; (3) mostrar só o que tem dado. Em aberto: guardar ou não o arquivo original (custo de disco e texto de autorização, advogado).
+
+## 14/12/2026 — Lorena (Cod. 70), quinta vazia na semana 07–13/12: revisão de código (nada corrigido)
+- Avisos do Telegram: 10:21 a semana saiu SEM quinta e sábado (incidente de 07/12, reposição de dia criada às 11:08, commit 550af3a); 11:42 a nova geração trouxe quinta (6,6 km) e sábado.
+- Painel em 14/12: o intervalado de 6,6 km está na SEXTA. Inferência: mudou de dia depois de gerado (botão Arrastar, Reagendar ou vínculo de atividade). Falta confirmar em "O que a IA recebeu" e com a aluna.
+- Defeitos achados: (1) mover treino ainda não feito não deixa rastro; (2) Arrastar pega no primeiro toque e solta sem confirmar; (3) dia de corrida ainda pode sair faltando: diretriz ativa desliga a reposição, e falha na reposição entrega a semana incompleta só com aviso.
+
+## 14/12/2026 — Importação de histórico (decisões de Elton)
+Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no próprio quadro de importar, marcadas antes do envio; sem caixa nova em outro lugar. Revisão do advogado continua pendente.
