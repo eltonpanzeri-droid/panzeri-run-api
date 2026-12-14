@@ -26,7 +26,6 @@ import { PANZERI_METHODOLOGY_KNOWLEDGE } from './panzeri-methodology-knowledge';
 import { PANZERI_DEVELOPMENTAL_DIRECTIVE } from './panzeri-developmental-directive';
 import { AiQueueService } from '../common/ai-queue.service';
 import { AI_MODELS, cacheControlFor, cacheTtlLabel } from '../common/ai-models.config';
-import { BRAND_EVOLUTION_CONCEPT } from '../common/brand-concept';
 import { logAiUsage } from '../common/ai-usage-logger';
 import { describeOutputSize, describePromptSize, measureOutputSize, measurePromptSize } from '../common/ai-prompt-size';
 import { compactUserPrompt, compactUserPromptWithoutByModality, describeTokenComparison, tokenCompareLimit } from '../common/ai-token-compare';
@@ -494,7 +493,6 @@ export class PrescriptionAgentService {
       'Se diretrizesEspecificasDoTreinadorParaEsteAluno mencionar algo que se aplique a este dia especifico, aplique literalmente (prioridade quase absoluta). observacoesRegistradasPeloProprioAluno sao informais, considere quando fizer sentido sem sacrificar seguranca. sinalDeSeguranca e motivoDoSinalDeSeguranca sao so informacao de contexto (o aluno relatou dor) — use seu julgamento sobre o que isso muda no treino de hoje, nao existe uma trava automatica aqui.',
       'INFORMACOES DO ALUNO POR TEXTO: relatosEstruturadosDoAluno (relatos do proprio aluno ja interpretados, cronologicos, o mais recente por ultimo — o mais recente prevalece sobre o mais antigo no mesmo assunto; RESOLVIDO encerra uma restricao anterior; PERSISTENTE_ATE_CONTRARIO vale ate um relato posterior dizer o contrario), relatosAindaNaoInterpretadosDoAluno e eventosDoProntuarioAindaNaoCondensados (texto bruto ainda nao interpretado: leia e nao ignore). Respeite RESTRICOES REAIS (equipamento, limite da esteira, local, saude); preferencias podem ser acomodadas sem sacrificar seguranca; dificuldade de execucao relatada e evidencia a ponderar. Um relato isolado nao vira regra permanente. lacunasDeContexto lista o que nao pode ser recuperado: a ausencia nao significa normalidade, seja conservador onde a parte faltante seria decisiva.',
       WATCH_RECOVERY_INSTRUCTION,
-      BRAND_EVOLUTION_CONCEPT,
       REASONING_INSTRUCTION,
       LINK_CORRECTION_INSTRUCTION,
       PHYSIOLOGICAL_REFERENCE_DAY_INSTRUCTION,
@@ -1109,7 +1107,6 @@ export class PrescriptionAgentService {
       'ORCAMENTO DE TEXTO DA RESPOSTA (importante, incidente real 02/08): sua resposta inteira — todos os dias de corrida e de forca de uma vez — tem um limite de tamanho. Se voce escrever textos longos demais nos primeiros dias, pode faltar espaco pra terminar os ultimos, e a resposta e cortada no meio (fica invalida, o aluno nao recebe treino nenhum naquela semana). Terminar a resposta INTEIRA e sempre mais importante do que cada campo de texto ser longo. Regra pratica: notes de cada dia de corrida/forca sao curtos por definicao (2 a 4 frases ou vazio — ver instrucao de notes acima), rationale como bullets curtos. Se em algum momento perceber que esta gastando texto demais, prefira DIMINUIR o que ainda vai escrever (textos mais diretos e objetivos) — nunca "force" continuar no mesmo nivel de detalhe e arriscar nao terminar. Uma resposta completa com texto mais enxuto e sempre melhor que uma resposta rica mas cortada.',
       'O campo title de cada sessao NAO e mais exibido ao aluno nem ao treinador — o titulo mostrado e sempre o nome fixo da modalidade (Corrida/Fortalecimento para corredores/Musculacao), decidido em codigo. Preencha title com qualquer texto curto valido, sem gastar esforco pensando nele.',
       'Responda em portugues nos campos de texto (notes, rationale, durationJustification).',
-      BRAND_EVOLUTION_CONCEPT,
       REASONING_INSTRUCTION,
       LINK_CORRECTION_INSTRUCTION,
       EXECUTION_REPORT_INSTRUCTION,
@@ -1392,7 +1389,6 @@ export class PrescriptionAgentService {
       'O campo notes e o texto que o ALUNO le antes de comecar o treino. REGRAS: curto (2 a 4 frases ou vazio), escreva o OBJETIVO/FOCO da sessao de hoje (ex: "a sessao de hoje trabalha a posterior da coxa e lombar com foco em controle de movimento"), nunca explique o raciocinio por tras da escolha de exercicios. Se houver sinal de dor/saude: mencione de forma neutra que foi considerado ("Seu treino de hoje levou em consideracao seu feedback sobre [condicao]."), sem detalhar o que mudou ou por que. PROIBIDO o formato "como voce relatou X, fiz Y". Pode deixar vazio se os exercicios ja forem autoexplicativos.',
       'O campo title NAO e mais exibido — o titulo mostrado e sempre o nome fixo da modalidade, decidido em codigo. Preencha com qualquer texto curto valido.',
       'Responda em portugues nos campos de texto (notes).',
-      BRAND_EVOLUTION_CONCEPT,
       REASONING_INSTRUCTION,
       LINK_CORRECTION_INSTRUCTION,
     ].join('\n\n');

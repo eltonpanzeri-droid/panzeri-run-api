@@ -5128,5 +5128,5 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Logo oficial substituída. Fonte única: `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md` + arquivo original (webp, fundo transparente).
 - Significado: os três cortes são um gráfico de evolução não linear. Substitui "Planejado, Realizado, Próximo" como leitura da logo.
 - Registrado em CLAUDE.md, documentos da identidade (aviso), skill `marca-panzeri-run` e memória.
-- Conceito incluído no prompt dos agentes que escrevem texto a aluno (semana, dia de corrida, dia de força, Agente da Mulher, gerente técnico), limitado ao texto: não altera decisão de treino. Constante em `apps/api/src/common/brand-concept.ts`. Rollback: reverter o commit.
+- O conceito NÃO vai no prompt dos agentes de IA do Panzeri Run. Cheguei a incluir por ler errado o pedido; Elton corrigiu no mesmo dia e foi retirado (nada foi para produção por Deploy).
 - NÃO trocados ainda (versão anterior em uso): ícones, abertura, favicon, símbolo desenhado no código, cartões, página pública (favicon é um "P" ainda mais antigo), ícone Zepp e lojas. Aguarda ordem de Elton.

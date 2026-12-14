@@ -207,7 +207,7 @@ Ler antes de qualquer trabalho de design, marketing, texto ao aluno ou ícone.
 - Usar o arquivo original; nunca redesenhar, reinterpretar por IA ou usar versão anterior.
 - Os três cortes são um gráfico de evolução: a evolução não é linear, oscila, e com preparação adequada a tendência é crescer.
 - Nunca prometer crescimento linear, resultado imediato ou evolução a cada treino.
-- Agente, skill ou prompt novo que escreva para aluno ou público recebe esse conceito (`apps/api/src/common/brand-concept.ts`).
+- O conceito NÃO entra no prompt dos agentes de IA do Panzeri Run (treino, Agente da Mulher, gerente técnico etc.): ordem de Elton, 14/12/2026. Vale para design, marketing e comunicação da marca.
 - Mudar a identidade visual só com autorização expressa de Elton.
 
 ## Comunicação com Elton
