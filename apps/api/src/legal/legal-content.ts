@@ -16,7 +16,7 @@
 // 09/11/2026 (ordem do Elton): secao 5 dos Termos passa a dizer que o aluno atesta a veracidade de tudo o que informa (cadastro, entrevista, registros manuais, feedbacks e marcas). A versao muda porque o texto mudou.
 // 08/12/2026: Polar passa a incluir frequencia respiratoria da noite e VO2 maximo e FC de repouso do perfil (secao de dispositivos).
 // 13/12/2026: mapas do trajeto (Apple Mapas, Google Maps e, na vista de relevo 3D, Mapbox). A versao muda porque o texto mudou.
-export const LEGAL_VERSION = '2026-12-13.2';
+export const LEGAL_VERSION = '2026-12-14.1';
 export const LEGAL_UPDATED_LABEL = '13 de dezembro de 2026';
 export const LEGAL_CONTROLLER_NAME = 'Elton Almeida Panzeri';
 export const LEGAL_CONTACT = 'eltonpanzeri@gmail.com';
@@ -37,6 +37,7 @@ export const DATA_CATEGORIES = [
   '- Feedback de treino: esforço percebido, dor, sono, estresse, motivação, cansaço físico e mental, e suas observações.',
   '- Relatos e registros opcionais: dores, observações escritas, testes de desempenho, prova alvo, tênis cadastrados e, para quem optar, registro do ciclo menstrual.',
   '- Treino: programa de treino, sessões prescritas e realizadas, histórico, métricas de evolução (como volume e aderência) e conquistas.',
+  '- Arquivos de treino que você enviar para importar o seu histórico (FIT, GPX, TCX ou ZIP), só dos grupos que você autorizar: data, duração, distância, ritmo, frequência cardíaca, cadência, potência, calorias e, se você marcar, o percurso GPS. O arquivo original não é guardado, e um ZIP é aberto no seu próprio aparelho: só os arquivos de treino dele são enviados;',
   '- Dados de dispositivos e serviços que você conectar, só dos grupos que você autorizar: atividades e desempenho, sono, recuperação e atividade diária (o que cada serviço pode oferecer está descrito nas seções 3 a 5D e, no aplicativo, em Dispositivos e integrações).',
 ];
 

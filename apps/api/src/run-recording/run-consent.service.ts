@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ProviderDataDeletionService } from '../activity-execution/provider-data-deletion.service';
 import { consentTextHash, isConnectionConsentCurrent } from '../provider-hub/provider-consent.service';
 import { RUN_RECORDING_CONSENT, PANZERI_RUN_PROVIDER_ID } from './run-consent';
+import { ConsentCapability } from '../provider-hub/provider-connector';
 
 // Autorizacoes da aluna para o aparelho Panzeri Run (17/11/2026). Mesmo modelo do Apple Saude: o servidor guarda SO' o consentimento por categoria, na linha ProviderConnection (provider 'panzeri_run', sem
 // credenciais), e a ingestao respeita esse registro. A permissao do Android (GPS e sensores no aparelho) NAO e' este consentimento. Sem registro ativo e vigente nada e' aceito (fail-closed: o aplicativo
@@ -22,6 +23,10 @@ const NONE: WearConsentAccess = { allowed: new Set(), ai: false };
 @Injectable()
 export class RunConsentService {
   private readonly logger = new Logger(RunConsentService.name);
+  // A importacao de arquivos usa a mesma mecanica com outra origem e outro texto (ver file-import-consent.service.ts).
+  protected readonly providerId: string = PANZERI_RUN_PROVIDER_ID;
+  protected readonly accountPrefix: string = 'run';
+  protected readonly consentDocument: ConsentCapability = RUN_RECORDING_CONSENT;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -30,25 +35,25 @@ export class RunConsentService {
 
   private load(userId: string): Promise<Row | null> {
     return this.prisma.providerConnection.findUnique({
-      where: { provider_userId: { provider: PANZERI_RUN_PROVIDER_ID, userId } },
+      where: { provider_userId: { provider: this.providerId, userId } },
       select: { disconnectedAt: true, grantedCategories: true, grantedPurposes: true, purposeConsents: true, consentVersion: true, consentTextHash: true, consentedAt: true },
     }) as Promise<Row | null>;
   }
 
   private async audit(userId: string, type: string, details: Record<string, unknown>) {
     try {
-      await this.prisma.providerConnectionEvent.create({ data: { userId, provider: PANZERI_RUN_PROVIDER_ID, type, details: details as never } });
+      await this.prisma.providerConnectionEvent.create({ data: { userId, provider: this.providerId, type, details: details as never } });
     } catch (error) {
       this.logger.warn(`Auditoria Panzeri Run falhou (${type}): ${error instanceof Error ? error.message.slice(0, 120) : 'erro'}`);
     }
   }
 
   document() {
-    return { ...RUN_RECORDING_CONSENT, textHash: consentTextHash(RUN_RECORDING_CONSENT) };
+    return { ...this.consentDocument, textHash: consentTextHash(this.consentDocument) };
   }
 
   private accessOf(row: Row | null): WearConsentAccess {
-    if (!row || row.disconnectedAt || !isConnectionConsentCurrent(RUN_RECORDING_CONSENT, row)) return NONE;
+    if (!row || row.disconnectedAt || !isConnectionConsentCurrent(this.consentDocument, row)) return NONE;
     return { allowed: new Set(asStrings(row.grantedCategories)), ai: asStrings(row.grantedPurposes).includes('ai_external') };
   }
 
@@ -60,12 +65,12 @@ export class RunConsentService {
   async state(userId: string) {
     const row = await this.load(userId);
     const connected = Boolean(row && !row.disconnectedAt);
-    const current = connected && isConnectionConsentCurrent(RUN_RECORDING_CONSENT, row!);
+    const current = connected && isConnectionConsentCurrent(this.consentDocument, row!);
     const categories = new Set(connected ? asStrings(row!.grantedCategories) : []);
     return {
       connected,
-      consent: { version: RUN_RECORDING_CONSENT.version, textHash: consentTextHash(RUN_RECORDING_CONSENT), grantedVersion: connected ? row!.consentVersion : null, grantedAt: connected ? row!.consentedAt : null, needsReview: connected && !current },
-      groups: RUN_RECORDING_CONSENT.groups.map((g) => ({ id: g.id, label: g.label, description: g.description, requires: g.requires ?? [], granted: current && g.categories.every((c) => categories.has(c)) })),
+      consent: { version: this.consentDocument.version, textHash: consentTextHash(this.consentDocument), grantedVersion: connected ? row!.consentVersion : null, grantedAt: connected ? row!.consentedAt : null, needsReview: connected && !current },
+      groups: this.consentDocument.groups.map((g) => ({ id: g.id, label: g.label, description: g.description, requires: g.requires ?? [], granted: current && g.categories.every((c) => categories.has(c)) })),
       ai: current && asStrings(row!.grantedPurposes).includes('ai_external'),
     };
   }
@@ -73,7 +78,7 @@ export class RunConsentService {
   // Define EXATAMENTE quais grupos ficam autorizados (lista completa). Conceder exige o aceite expresso do texto VIGENTE; so' retirar nao exige. Lista vazia = retira tudo. A IA acompanha a autorizacao
   // (ja' esta no texto): `ai` so' precisa ser enviado para DESLIGAR (false) o uso pela IA; omitido ou true na primeira concessao liga.
   async update(userId: string, input: { groups?: unknown; ai?: unknown; acknowledged?: unknown; version?: unknown; textHash?: unknown }) {
-    const document = RUN_RECORDING_CONSENT;
+    const document = this.consentDocument;
     if (!Array.isArray(input.groups)) throw new BadRequestException('Informe a lista de grupos.');
     const selected = new Set<string>(input.groups as string[]);
     const known = new Map(document.groups.map((g) => [g.id, g]));
@@ -83,7 +88,7 @@ export class RunConsentService {
     const hash = consentTextHash(document);
 
     const outcome = await this.prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<Array<Row>>`SELECT "disconnectedAt", "grantedCategories", "grantedPurposes", "purposeConsents", "consentVersion", "consentTextHash", "consentedAt" FROM "ProviderConnection" WHERE "provider" = ${PANZERI_RUN_PROVIDER_ID} AND "userId" = ${userId} FOR UPDATE`;
+      const rows = await tx.$queryRaw<Array<Row>>`SELECT "disconnectedAt", "grantedCategories", "grantedPurposes", "purposeConsents", "consentVersion", "consentTextHash", "consentedAt" FROM "ProviderConnection" WHERE "provider" = ${this.providerId} AND "userId" = ${userId} FOR UPDATE`;
       const row = rows[0] ?? null;
       const active = Boolean(row && !row.disconnectedAt);
       const currentBefore = active && isConnectionConsentCurrent(document, row!);
@@ -101,7 +106,7 @@ export class RunConsentService {
       if (selected.size === 0) {
         if (!active) return { withdrawn: false, audits, aiChanged: false };
         await this.scrubRoute(userId, tx);
-        await tx.providerConnection.updateMany({ where: { provider: PANZERI_RUN_PROVIDER_ID, userId, disconnectedAt: null }, data: { disconnectedAt: new Date(), grantedCategories: [] as never, grantedPurposes: [] as never, purposeConsents: {} as never } });
+        await tx.providerConnection.updateMany({ where: { provider: this.providerId, userId, disconnectedAt: null }, data: { disconnectedAt: new Date(), grantedCategories: [] as never, grantedPurposes: [] as never, purposeConsents: {} as never } });
         audits.push({ type: 'route_data_scrubbed', details: {} }, { type: 'disconnected', details: { decision: 'revoked' } });
         return { withdrawn: true, audits, aiChanged: aiBefore };
       }
@@ -109,14 +114,14 @@ export class RunConsentService {
       const now = new Date();
       const textChanged = granting.length > 0 || !currentBefore;
       const data = {
-        externalAccountId: `run:${userId}`, grantedCategories: categories as never, grantedPurposes: (ai ? ['ai_external'] : []) as never, purposeConsents: {} as never,
+        externalAccountId: `${this.accountPrefix}:${userId}`, grantedCategories: categories as never, grantedPurposes: (ai ? ['ai_external'] : []) as never, purposeConsents: {} as never,
         // a versao/hash gravadas sao as do texto que ela confirmou agora; so' retirar (sem novo aceite) mantem o registro anterior
         ...(textChanged ? { consentVersion: document.version, consentTextHash: hash, consentedAt: now } : {}),
         disconnectedAt: null, ...(active ? {} : { collectFrom: now }),
       };
       await tx.providerConnection.upsert({
-        where: { provider_userId: { provider: PANZERI_RUN_PROVIDER_ID, userId } },
-        create: { userId, provider: PANZERI_RUN_PROVIDER_ID, externalAccountId: `run:${userId}`, grantedCategories: categories as never, grantedPurposes: (ai ? ['ai_external'] : []) as never, purposeConsents: {} as never, consentVersion: document.version, consentTextHash: hash, consentedAt: now, collectFrom: now },
+        where: { provider_userId: { provider: this.providerId, userId } },
+        create: { userId, provider: this.providerId, externalAccountId: `${this.accountPrefix}:${userId}`, grantedCategories: categories as never, grantedPurposes: (ai ? ['ai_external'] : []) as never, purposeConsents: {} as never, consentVersion: document.version, consentTextHash: hash, consentedAt: now, collectFrom: now },
         update: data as never,
       });
       audits.push({ type: active && currentBefore ? 'groups_updated' : 'connected', details: { groups: [...selected], granted: granting, revoked, ai, consentVersion: document.version, consentTextHash: hash, decision: granting.length > 0 ? 'granted' : 'revoked' } });
@@ -131,15 +136,15 @@ export class RunConsentService {
   // Gravacao de dado coletado com a linha em modo compartilhado: uma revogacao concorrente espera e as categorias sao RELIDAS aqui dentro (fail-closed).
   async writeWhileAuthorized<T>(userId: string, write: (tx: Prisma.TransactionClient, access: WearConsentAccess) => Promise<T>): Promise<T> {
     return this.prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<Array<Row>>`SELECT "disconnectedAt", "grantedCategories", "grantedPurposes", "purposeConsents", "consentVersion", "consentTextHash", "consentedAt" FROM "ProviderConnection" WHERE "provider" = ${PANZERI_RUN_PROVIDER_ID} AND "userId" = ${userId} FOR SHARE`;
+      const rows = await tx.$queryRaw<Array<Row>>`SELECT "disconnectedAt", "grantedCategories", "grantedPurposes", "purposeConsents", "consentVersion", "consentTextHash", "consentedAt" FROM "ProviderConnection" WHERE "provider" = ${this.providerId} AND "userId" = ${userId} FOR SHARE`;
       return write(tx, this.accessOf(rows[0] ?? null));
     }, { timeout: 60_000 });
   }
 
   // Apagam so' dados da PROPRIA aluna e do provedor panzeri_run, sempre dentro da transacao que tem a linha travada.
   private async scrubRoute(userId: string, db: Prisma.TransactionClient): Promise<void> {
-    await db.activityTimeSeriesPoint.deleteMany({ where: { provider: PANZERI_RUN_PROVIDER_ID, latitude: { not: null }, activityLog: { userId } } });
-    await db.activityLog.updateMany({ where: { userId, provider: PANZERI_RUN_PROVIDER_ID, hasRoute: true }, data: { hasRoute: false } });
+    await db.activityTimeSeriesPoint.deleteMany({ where: { provider: this.providerId, latitude: { not: null }, activityLog: { userId } } });
+    await db.activityLog.updateMany({ where: { userId, provider: this.providerId, hasRoute: true }, data: { hasRoute: false } });
   }
 
   // Exclusao dos treinos RECEBIDOS do aparelho (a pedido da aluna). Exige estar sem autorizacao ativa.
@@ -147,7 +152,7 @@ export class RunConsentService {
     if (!this.providerData) throw new ConflictException('Exclusao de dados indisponivel.');
     const row = await this.load(userId);
     if (row && !row.disconnectedAt) throw new ConflictException('Retire as autorizacoes antes de excluir os treinos recebidos do aparelho.');
-    const result = await this.providerData.deleteProviderData(userId, PANZERI_RUN_PROVIDER_ID);
+    const result = await this.providerData.deleteProviderData(userId, this.providerId);
     await this.audit(userId, 'data_deleted', {});
     return result;
   }
@@ -155,7 +160,7 @@ export class RunConsentService {
   private async invalidateAi(userId: string, trigger: string) {
     if (!this.providerData) return;
     try {
-      await this.providerData.invalidateAiArtifacts(userId, PANZERI_RUN_PROVIDER_ID);
+      await this.providerData.invalidateAiArtifacts(userId, this.providerId);
     } catch (error) {
       this.logger.error(`Invalidacao dos artefatos de IA (panzeri_run, ${trigger}) falhou: ${error instanceof Error ? error.message.slice(0, 160) : 'erro'}`);
       await this.audit(userId, 'ai_artifacts_invalidation_failed', { trigger });

@@ -163,6 +163,8 @@ function isAppleRecordingDevice(providerMetrics: unknown): boolean {
 // provenanceProfiles).
 export function baseProvenanceProfile(provider: string, providerMetrics: unknown): ProvenanceProfile {
   if (provider === 'health_connect') return healthConnectProfile(providerMetrics);
+  // Arquivo enviado pelo aluno e' copia de uma gravacao: nunca vale mais que o registro do aparelho.
+  if (provider === 'file_import') return { role: 'relay', ecosystem: provider, basis: 'uploaded_file_copy' };
   if (provider !== 'apple_health') {
     if (AGGREGATOR_PROVIDERS.has(provider)) return { role: 'unknown', ecosystem: provider, basis: 'aggregator_cannot_tell_recorder' };
     return { role: 'native_recorder', ecosystem: provider, basis: 'direct_provider_integration' };

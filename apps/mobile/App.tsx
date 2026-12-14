@@ -14,6 +14,7 @@ import { PhysicalTestsScreen } from './src/physicalTests/PhysicalTestsScreen';
 import { TestOfferModal, TestSessionBanner, TEST_COLOR, type TestOffer } from './src/physicalTests/testWeek';
 import { PHYSICAL_TESTS_ENABLED } from './src/physicalTests/config';
 import { IntegrationsHub, IntegrationScreens } from './src/integrations/IntegrationsHub';
+import { FileImportCard } from './src/fileImport/FileImportCard';
 import { ZeppIntegration } from './src/zepp/ZeppIntegration';
 import { CorosIntegration } from './src/coros/CorosIntegration';
 import { GarminIntegration } from './src/garmin/GarminIntegration';
@@ -9961,6 +9962,7 @@ function DevicesIntegrationsScreen({ accessToken, initialProviderId, onOpenProbl
   };
   return (
     <View style={styles.section}>
+      {Platform.OS === 'web' && !initialProviderId ? <FileImportCard accessToken={accessToken} apiUrl={API_URL} /> : null}
       <IntegrationsHub accessToken={accessToken} apiUrl={API_URL} screens={screens} initialProviderId={initialProviderId} fallback={[{ id: 'polar', name: 'Polar' }]} />
     </View>
   );

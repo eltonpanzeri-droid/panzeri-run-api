@@ -19,7 +19,8 @@ async function errorMessage(response: Response): Promise<string> {
   }
 }
 
-export function RunConsentCard({ accessToken, apiUrl, onChange }: { accessToken: string; apiUrl: string; onChange?: (granted: { activity: boolean; route: boolean; needsReview: boolean }) => void }) {
+// `consentPath` permite usar o mesmo cartao na importacao de arquivos (outra origem, texto proprio vindo do servidor).
+export function RunConsentCard({ accessToken, apiUrl, onChange, consentPath = '/me/run', withdrawnMessage = 'Autorizações retiradas. O Panzeri Run deixou de guardar os treinos gravados nele.' }: { accessToken: string; apiUrl: string; onChange?: (granted: { activity: boolean; route: boolean; needsReview: boolean }) => void; consentPath?: string; withdrawnMessage?: string }) {
   const [view, setView] = useState<ConsentView | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [ai, setAi] = useState(true);
@@ -41,12 +42,12 @@ export function RunConsentCard({ accessToken, apiUrl, onChange }: { accessToken:
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch(`${apiUrl}/me/run/consent`, { headers: { Authorization: `Bearer ${accessToken}` } });
+      const response = await fetch(`${apiUrl}${consentPath}/consent`, { headers: { Authorization: `Bearer ${accessToken}` } });
       if (response.ok) apply((await response.json()) as ConsentView);
     } catch {
       // sem a tela de autorizacao nada e' guardado: o servidor recusa treino sem autorizacao
     }
-  }, [accessToken, apiUrl, apply]);
+  }, [accessToken, apiUrl, apply, consentPath]);
   useEffect(() => { void load(); }, [load]);
 
   const toggle = (id: string) => {
@@ -69,19 +70,19 @@ export function RunConsentCard({ accessToken, apiUrl, onChange }: { accessToken:
     setBusy(true);
     setMessage(null);
     try {
-      const response = await fetch(`${apiUrl}/me/run/consent`, {
+      const response = await fetch(`${apiUrl}${consentPath}/consent`, {
         method: 'PUT', headers,
         body: JSON.stringify({ groups, ...(groups.length > 0 ? { ai } : {}), acknowledged, version: view.document.version, textHash: view.document.textHash }),
       });
       if (!response.ok) { setMessage(await errorMessage(response)); return; }
-      setMessage(groups.length === 0 ? 'Autorizações retiradas. O Panzeri Run deixou de guardar os treinos gravados nele.' : 'Autorizações salvas.');
+      setMessage(groups.length === 0 ? withdrawnMessage : 'Autorizações salvas.');
       await load();
     } catch {
       setMessage('Não consegui salvar agora. Verifique a internet e tente de novo.');
     } finally {
       setBusy(false);
     }
-  }, [acknowledged, ai, apiUrl, busy, headers, load, view]);
+  }, [acknowledged, ai, apiUrl, busy, consentPath, headers, load, view, withdrawnMessage]);
 
   if (!view) return null;
   const doc = view.document;

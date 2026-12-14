@@ -54,12 +54,16 @@ export const ELEVATION_STEP_METERS = 3;
 export function elevationGainFromRoute(points: PolarRoutePoint[]): number | null {
   const known = points.filter((point): point is PolarRoutePoint & { elevationMeters: number } => point.elevationMeters !== null);
   if (known.length < 10) return null;
+  // Janela deslizante (tempo linear): muitos pontos com o mesmo horario nao podem travar o servidor.
+  const total = [0];
+  for (const point of known) total.push(total[total.length - 1] + point.elevationMeters);
+  let low0 = 0;
+  let high = 0;
   const smooth = known.map((point, index) => {
-    let sum = 0;
-    let count = 0;
-    for (let i = index; i >= 0 && point.offsetSec - known[i].offsetSec <= ELEVATION_SMOOTH_SECONDS; i -= 1) { sum += known[i].elevationMeters; count += 1; }
-    for (let i = index + 1; i < known.length && known[i].offsetSec - point.offsetSec <= ELEVATION_SMOOTH_SECONDS; i += 1) { sum += known[i].elevationMeters; count += 1; }
-    return sum / count;
+    while (point.offsetSec - known[low0].offsetSec > ELEVATION_SMOOTH_SECONDS) low0 += 1;
+    if (high <= index) high = index + 1;
+    while (high < known.length && known[high].offsetSec - point.offsetSec <= ELEVATION_SMOOTH_SECONDS) high += 1;
+    return (total[high] - total[low0]) / (high - low0);
   });
   let gain = 0;
   let low = smooth[0];

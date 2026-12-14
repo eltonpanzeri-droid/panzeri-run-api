@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { compareObservations, IdentityComparison, ObservedActivity, observerKeyOf } from './physical-activity-identity';
+import { compareObservations, identitySport, IdentityComparison, ObservedActivity, observerKeyOf } from './physical-activity-identity';
 import { CanonicalCandidateInput, OWN_RECORDING_PROVIDER_ID, selectCanonicalObservation } from './physical-canonical';
 import { resolveExplicitOverride } from './athlete-primary-source';
 import { DuplicateScan, findSameObserverDuplicates } from './same-observer-duplicates';
@@ -64,7 +64,7 @@ function toObserved(row: Row): ObservedActivity {
   const endedAtRaw = (row.providerMetrics as { endedAt?: unknown } | null)?.endedAt;
   const endedAt = typeof endedAtRaw === 'string' && !Number.isNaN(new Date(endedAtRaw).getTime()) ? new Date(endedAtRaw) : null;
   return {
-    id: row.id, userId: row.userId, provider: row.provider, sport: row.sport, startedAt: row.startedAt,
+    id: row.id, userId: row.userId, provider: row.provider, sport: identitySport(row.provider, row.sport, row.providerMetrics), startedAt: row.startedAt,
     durationSec: row.durationSec, distanceMeters: row.distanceMeters, endedAt, observerKey: observerKeyOf(row.provider, row.providerMetrics),
   };
 }

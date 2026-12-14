@@ -11,6 +11,7 @@
 // SessionExecutionLink.evidence. As tolerancias sao graduadas (forte/fraca) e escalam com a duracao; nenhuma e' "verdade universal".
 
 import { canonicalModality } from './canonical-modality';
+import { durationsComparable } from '../file-import/already-recorded';
 import { isChannelProvider, recordingDeviceIdOf, sourceIdOf, sourceNameOf } from './physical-canonical';
 
 export type IdentityVerdict = 'same' | 'ambiguous' | 'distinct';
@@ -60,6 +61,12 @@ const RUNNING_SPORTS = new Set(['corrida', 'esteira']);
 // (10/2026) Familia de forca: o mesmo treino pode chegar como 'forca' num provedor (ex.: Polar STRENGTH_TRAINING) e como 'funcional' em outro (ex.: Apple
 // functionalStrengthTraining/crossTraining). Sem isto, a ampliacao do vocabulario faria o mesmo evento contar duas vezes.
 const STRENGTH_SPORTS = new Set(['forca', 'funcional']);
+
+// Modalidade para COMPARAR identidade: a de um arquivo que nao dizia qual era (foi presumida) conta como desconhecida.
+export function identitySport(provider: string, sport: string | null, providerMetrics: unknown): string | null {
+  const presumed = provider === 'file_import' && (providerMetrics as { file?: { modalityPresumed?: unknown } } | null)?.file?.modalityPresumed === true;
+  return presumed ? null : sport;
+}
 
 type SportCompatibility = 'compatible' | 'incompatible' | 'unknown';
 
@@ -125,6 +132,12 @@ export function compareObservations(a: ObservedActivity, b: ObservedActivity): I
     evidence.push(bothDistances ? { criterion: 'distance_compatible', matched: distanceLevel !== 'no', level: distanceLevel as EvidenceLevel, detail: { diffMeters: Math.round(distanceDiff) } } : { criterion: 'distance_compatible', matched: null });
     if (distanceLevel === 'no') return done('distinct', 'same_observer_two_records');
     return done('same', 'same_observer_identical_record');
+  }
+
+  // Arquivo enviado (13/12/2026): e' copia do que o aparelho gravou; mesmo horario e modalidade compativel bastam, ainda que um conte as pausas e o outro nao.
+  if ((a.provider === 'file_import') !== (b.provider === 'file_import') && Math.abs(a.startedAt.getTime() - b.startedAt.getTime()) <= 180_000 && durationsComparable(a.durationSec, b.durationSec)) {
+    evidence.push({ criterion: 'start_proximity', matched: true, level: 'strong', detail: { diffSec: Math.round(Math.abs(a.startedAt.getTime() - b.startedAt.getTime()) / 1000) } });
+    return done('same', 'uploaded_file_copy');
   }
 
   const referenceDuration = Math.max(a.durationSec ?? 0, b.durationSec ?? 0);

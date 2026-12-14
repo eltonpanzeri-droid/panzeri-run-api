@@ -44,7 +44,7 @@ export interface RecordingChoice {
 }
 
 const LABELS: Record<string, string> = {
-  panzeri_run: 'Panzeri Run', garmin: 'Garmin', wear_os: 'Relógio Wear OS', zepp: 'Zepp/Amazfit', polar: 'Polar', wahoo: 'Wahoo', coros: 'COROS', apple_health: 'Apple Saúde', health_connect: 'Health Connect',
+  panzeri_run: 'Panzeri Run', file_import: 'Arquivo enviado', garmin: 'Garmin', wear_os: 'Relógio Wear OS', zepp: 'Zepp/Amazfit', polar: 'Polar', wahoo: 'Wahoo', coros: 'COROS', apple_health: 'Apple Saúde', health_connect: 'Health Connect',
 };
 
 // Nome da fonte para a aluna. Garmin: a Garmin exige "Garmin [modelo do aparelho]" onde o dado dela aparece (se o modelo nao veio, so' "Garmin").

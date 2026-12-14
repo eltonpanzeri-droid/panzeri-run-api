@@ -1,0 +1,164 @@
+import React, { useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../PtText';
+import { RunConsentCard } from '../run/RunConsentCard';
+import { PickedFile, isActivityName, listZipActivities } from './zip';
+
+// Importar historico (13/12/2026): so' na versao web (o seletor de arquivos no aplicativo das lojas exige nova versao). Um arquivo por requisicao, em sequencia.
+const FALLBACKS = [
+  { id: 'corrida', label: 'Corrida' },
+  { id: 'caminhada', label: 'Caminhada' },
+  { id: 'bike', label: 'Bicicleta' },
+  { id: 'outra', label: 'Outra atividade' },
+];
+
+interface Summary { total: number; done: number; imported: number; already: number; notWorkout: number; failed: string[]; finished: boolean; stopped: string | null }
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; apiUrl: string }) {
+  const [open, setOpen] = useState(false);
+  const [allowed, setAllowed] = useState(false);
+  const [fallback, setFallback] = useState('corrida');
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
+  const cancel = useRef(false);
+  const auth = { Authorization: `Bearer ${accessToken}` };
+
+  const send = async (files: File[]) => {
+    cancel.current = false;
+    setBusy(true);
+    const state: Summary = { total: 0, done: 0, imported: 0, already: 0, notWorkout: 0, failed: [], finished: false, stopped: null };
+    const dates: string[] = [];
+    const publish = () => setSummary({ ...state, failed: [...state.failed] });
+    try {
+      const picked: PickedFile[] = [];
+      for (const file of files) {
+        if (/\.zip$/i.test(file.name)) {
+          try { picked.push(...(await listZipActivities(file))); } catch (error) { state.failed.push(`${file.name}: ${(error as Error).message}`); }
+        } else if (isActivityName(file.name)) picked.push({ name: file.name, read: async () => file });
+        else state.failed.push(`${file.name}: formato não aceito.`);
+      }
+      state.total = picked.length;
+      publish();
+      const tz = -new Date().getTimezoneOffset();
+      for (const item of picked) {
+        if (cancel.current) { state.stopped = 'Envio interrompido por você.'; break; }
+        try {
+          const body = await item.read();
+          let response: Response | null = null;
+          for (let attempt = 0; attempt < 4; attempt += 1) {
+            try {
+              response = await fetch(`${apiUrl}/me/file-import/activities?tz=${tz}&fallback=${fallback}`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/octet-stream' }, body });
+            } catch {
+              response = null;
+            }
+            if (response && response.status !== 429 && response.status < 500) break;
+            await wait(response?.status === 429 ? 20_000 : 3_000);
+          }
+          if (!response) { state.stopped = 'A conexão caiu. Envie os mesmos arquivos de novo: o que já entrou não se repete.'; break; }
+          if (response.status === 401) { state.stopped = 'Sua sessão expirou. Entre de novo e envie os mesmos arquivos: o que já entrou não se repete.'; break; }
+          if (response.status === 403) { state.stopped = 'A importação não está autorizada.'; break; }
+          const result = response.ok ? ((await response.json()) as { status: string; date?: string; code?: string; message?: string }) : null;
+          if (result?.status === 'imported') { state.imported += 1; if (result.date) dates.push(result.date); }
+          else if (result?.status === 'already_there') state.already += 1;
+          // exportacoes trazem muitos arquivos que nao sao treinos (monitoramento diario): so' contamos
+          else if (result?.code === 'no_activity') state.notWorkout += 1;
+          else state.failed.push(`${item.name}: ${result?.message ?? 'não foi possível enviar.'}`);
+        } catch (error) {
+          state.failed.push(`${item.name}: ${(error as Error).message || 'não foi possível ler o arquivo.'}`);
+        }
+        state.done += 1;
+        publish();
+      }
+      if (dates.length > 0) {
+        await fetch(`${apiUrl}/me/file-import/finish`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ dates }) }).catch(() => null);
+      }
+    } finally {
+      state.finished = true;
+      publish();
+      setBusy(false);
+    }
+  };
+
+  const choose = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = '.fit,.gpx,.tcx,.gz,.zip';
+    input.onchange = () => { const files = Array.from(input.files ?? []); if (files.length > 0) void send(files); };
+    input.click();
+  };
+
+  const remove = async () => {
+    if (!window.confirm('Excluir todos os treinos importados por arquivo? Não dá para desfazer.')) return;
+    const response = await fetch(`${apiUrl}/me/file-import/data`, { method: 'DELETE', headers: auth }).catch(() => null);
+    if (response?.ok) setDeleteMessage('Treinos importados excluídos.');
+    else {
+      const data = response ? ((await response.json().catch(() => ({}))) as { message?: string }) : {};
+      setDeleteMessage(data.message ?? 'Não foi possível excluir agora.');
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>Importar histórico de treinos</Text>
+      <Text style={styles.text}>Traga seus treinos antigos para o Panzeri Run por arquivo (FIT, GPX, TCX ou o ZIP exportado pelo aplicativo do seu relógio).</Text>
+      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button"><Text style={styles.link}>{open ? 'Fechar' : 'Abrir'}</Text></Pressable>
+      {open ? (
+        <View style={styles.body}>
+          <RunConsentCard accessToken={accessToken} apiUrl={apiUrl} consentPath="/me/file-import" withdrawnMessage="Autorização retirada. Os treinos já importados continuam guardados até você excluir." onChange={(granted) => setAllowed(granted.activity && !granted.needsReview)} />
+          {allowed ? (
+            <View style={styles.body}>
+              <Text style={styles.text}>Quando o arquivo não disser qual foi a atividade, considerar:</Text>
+              <View style={styles.chips}>
+                {FALLBACKS.map((option) => (
+                  <Pressable key={option.id} onPress={() => setFallback(option.id)} disabled={busy} style={[styles.chip, fallback === option.id && styles.chipOn]} accessibilityRole="button">
+                    <Text style={[styles.chipText, fallback === option.id && styles.chipTextOn]}>{option.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Text style={styles.hint}>Prefira o arquivo FIT quando puder escolher: é o mais completo. Treinos que já estão no Panzeri Run não entram de novo.</Text>
+              <Pressable style={[styles.button, busy && styles.disabled]} disabled={busy} onPress={choose} accessibilityRole="button">
+                {busy ? <ActivityIndicator size="small" color="#0B3D5C" /> : null}
+                <Text style={styles.buttonText}>{busy ? 'Enviando…' : 'Escolher arquivos'}</Text>
+              </Pressable>
+              {busy ? (
+                <Pressable onPress={() => { cancel.current = true; }} accessibilityRole="button"><Text style={styles.link}>Interromper</Text></Pressable>
+              ) : null}
+            </View>
+          ) : null}
+          {summary ? (
+            <View style={styles.body}>
+              <Text style={styles.text}>{summary.finished ? 'Concluído. ' : 'Mantenha esta tela aberta. '}{summary.done} de {summary.total} arquivos: {summary.imported} treinos novos, {summary.already} já estavam no Panzeri Run, {summary.notWorkout} não eram treinos, {summary.failed.length} não entraram.</Text>
+              {summary.stopped ? <Text style={styles.warn}>{summary.stopped}</Text> : null}
+              {summary.failed.slice(0, 8).map((line, index) => <Text key={index} style={styles.hint}>{line}</Text>)}
+              {summary.failed.length > 8 ? <Text style={styles.hint}>E mais {summary.failed.length - 8}.</Text> : null}
+            </View>
+          ) : null}
+          <Pressable onPress={() => void remove()} disabled={busy} accessibilityRole="button"><Text style={styles.hint}>Excluir os treinos importados (retire a autorização antes)</Text></Pressable>
+          {deleteMessage ? <Text style={styles.hint}>{deleteMessage}</Text> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 14, gap: 8, backgroundColor: '#FFFFFF', marginBottom: 12 },
+  body: { gap: 8 },
+  title: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
+  text: { fontSize: 13, color: '#475569' },
+  hint: { fontSize: 12, color: '#475569' },
+  warn: { fontSize: 13, color: '#B42318', fontWeight: '600' },
+  link: { fontSize: 13, color: '#0B3D5C', fontWeight: '700', textDecorationLine: 'underline' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 },
+  chipOn: { backgroundColor: '#0B3D5C', borderColor: '#0B3D5C' },
+  chipText: { fontSize: 13, color: '#0F172A' },
+  chipTextOn: { color: '#FFFFFF', fontWeight: '700' },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: '#0B3D5C', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14 },
+  disabled: { opacity: 0.5 },
+  buttonText: { color: '#0B3D5C', fontWeight: '700', fontSize: 14 },
+});
