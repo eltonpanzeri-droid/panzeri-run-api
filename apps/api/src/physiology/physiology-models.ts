@@ -102,9 +102,15 @@ export interface PerformanceEstimate { indicators: Indicator[]; zones: Zone[]; l
 export const Z2_MARGIN = 0.05;
 export const Z5_MARGIN = 0.03;
 // Limites de velocidade entre as zonas: a mesma regra vale para as zonas mostradas e para o tempo ja' corrido em cada uma.
+// L2 a 5% ou menos do L1 (Elton, 14/12/2026): a Z2 para no meio entre L1 e L2, para a Z3 nao sumir. Vale para velocidade e FC.
+const z2Top = (l1: number, l2: number | null, digits: number) => {
+  const top = round(l1 * (1 + Z2_MARGIN), digits);
+  if (l2 == null || top < l2) return top;
+  return Math.max(l1, round((l1 + l2) / 2, digits));
+};
 export function zoneBounds(l1: number, l2: number, vvo2: number | null) {
   const z2Low = round(l1 * (1 - Z2_MARGIN), 2);
-  const z2High = Math.max(l1, Math.min(l2, round(l1 * (1 + Z2_MARGIN), 2)));
+  const z2High = z2Top(l1, l2, 2);
   const z5Low = vvo2 == null ? null : Math.max(l2, round(vvo2 * (1 - Z5_MARGIN), 2));
   const z5High = vvo2 == null ? null : round(vvo2 * (1 + Z5_MARGIN), 2);
   return { z2Low, z2High, z5Low, z5High };
@@ -113,7 +119,7 @@ export function zonesFrom(p: { l1: number; l2: number; vvo2: number; l1Hr: numbe
   const zone = (id: Zone['id'], label: string, from: number, to: number, hr?: [number, number]): Zone => ({ id, label, speedKmh: [round(from, 2), round(to, 2)], paceSecondsPerKm: [round(kmhToPaceSeconds(to), 0), from > 0 ? round(kmhToPaceSeconds(from), 0) : null], ...(hr ? { heartRate: hr } : {}) });
   const { z2Low, z2High, z5Low, z5High } = zoneBounds(p.l1, p.l2, p.vvo2) as { z2Low: number; z2High: number; z5Low: number; z5High: number };
   const z2HrLow = p.l1Hr != null ? round(p.l1Hr * (1 - Z2_MARGIN), 0) : null;
-  const z2HrHigh = p.l1Hr != null ? Math.min(round(p.l1Hr * (1 + Z2_MARGIN), 0), p.l2Hr ?? Number.MAX_SAFE_INTEGER) : null;
+  const z2HrHigh = p.l1Hr != null ? z2Top(p.l1Hr, p.l2Hr, 0) : null;
   return [
     zone('Z1', 'Muito leve (abaixo do L1)', 0, z2Low, z2HrLow != null ? [0, z2HrLow] : undefined),
     zone('Z2', 'Leve, em cima do L1 (5% para mais e para menos)', z2Low, z2High, z2HrLow != null ? [z2HrLow, z2HrHigh!] : undefined),

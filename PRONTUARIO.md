@@ -5164,4 +5164,4 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - **Navegação:** atalho "Suas zonas de treino atuais", "Página inicial" no menu e toque no cartão do topo.
 - Conferido: typecheck das três frentes; 172 testes das suítes afetadas (`physiology-di` já falhava); telas do aluno vistas no navegador com dados de exemplo. Não visto: painel, aparelho, dados reais. Revisão independente feita no mesmo dia (reprovou a primeira versão).
 - **Corrigido após a revisão:** aplicativos instalados continuam recebendo Z1-Z2 (só quem pede `?zonas=6` recebe seis); 3 km antigo vira o primeiro período da linha do tempo, que lê todas as versões; versões gravadas com 3 zonas voltam a ser recalculadas; a IA recebe `emVigorDesde`; painel avisa quando usa a conta antiga; toque de início não envolve o botão do menu. 177 testes.
-- **Em aberto (decisão de Elton):** quando o L2 fica menos de 5% acima do L1, a Z3 fica com largura zero.
+- **Decidido por Elton (14/12):** com L2 a 5% ou menos do L1, a Z2 termina no meio entre os dois (velocidade e FC), para a Z3 não sumir.
