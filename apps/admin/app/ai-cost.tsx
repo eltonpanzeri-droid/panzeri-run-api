@@ -28,7 +28,7 @@ const AGENT_LABEL: Record<string, string> = {
 const PERIODS = [30, 90, 180, 365];
 const RATE_KEY = 'panzeri.aiCost.usdBrl';
 const CURRENCY_KEY = 'panzeri.aiCost.currency';
-const COLORS = { cost: '#7aa8ff', mm7: '#e0a72d', mm21: '#1a7f5a', band: '#94a3b8', above: '#d9822b' };
+const COLORS = { cost: '#7aa8ff', mm7: '#e0a72d', mm21: '#132A54', band: '#94a3b8', above: '#d9822b' };
 
 const agentLabel = (agent: string) => AGENT_LABEL[agent] ?? agent;
 const dmy = (iso: string) => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; };

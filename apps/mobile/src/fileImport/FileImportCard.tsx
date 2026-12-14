@@ -121,7 +121,7 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
               </View>
               <Text style={styles.hint}>Prefira o arquivo FIT quando puder escolher: é o mais completo. Treinos que já estão no Panzeri Run não entram de novo.</Text>
               <Pressable style={[styles.button, busy && styles.disabled]} disabled={busy} onPress={choose} accessibilityRole="button">
-                {busy ? <ActivityIndicator size="small" color="#0B3D5C" /> : null}
+                {busy ? <ActivityIndicator size="small" color="#06122B" /> : null}
                 <Text style={styles.buttonText}>{busy ? 'Enviando…' : 'Escolher arquivos'}</Text>
               </Pressable>
               {busy ? (
@@ -148,17 +148,17 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 14, gap: 8, backgroundColor: '#FFFFFF', marginBottom: 12 },
   body: { gap: 8 },
-  title: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
+  title: { fontSize: 16, fontWeight: '700', color: '#06122B' },
   text: { fontSize: 13, color: '#475569' },
   hint: { fontSize: 12, color: '#475569' },
   warn: { fontSize: 13, color: '#B42318', fontWeight: '600' },
-  link: { fontSize: 13, color: '#0B3D5C', fontWeight: '700', textDecorationLine: 'underline' },
+  link: { fontSize: 13, color: '#06122B', fontWeight: '700', textDecorationLine: 'underline' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 },
-  chipOn: { backgroundColor: '#0B3D5C', borderColor: '#0B3D5C' },
-  chipText: { fontSize: 13, color: '#0F172A' },
+  chipOn: { backgroundColor: '#06122B', borderColor: '#06122B' },
+  chipText: { fontSize: 13, color: '#06122B' },
   chipTextOn: { color: '#FFFFFF', fontWeight: '700' },
-  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: '#0B3D5C', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14 },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: '#06122B', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14 },
   disabled: { opacity: 0.5 },
-  buttonText: { color: '#0B3D5C', fontWeight: '700', fontSize: 14 },
+  buttonText: { color: '#06122B', fontWeight: '700', fontSize: 14 },
 });

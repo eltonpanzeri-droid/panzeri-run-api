@@ -119,7 +119,7 @@ export function WearOsConsentCard({ accessToken, apiUrl }: { accessToken: string
         </View>
       ) : null}
       <Pressable style={[styles.button, busy && styles.disabled]} disabled={busy} onPress={() => void save(selected)} accessibilityRole="button">
-        {busy ? <ActivityIndicator size="small" color="#0B3D5C" /> : null}
+        {busy ? <ActivityIndicator size="small" color="#06122B" /> : null}
         <Text style={styles.buttonText}>{selected.length === 0 && view.connected ? 'Retirar todas as autorizações' : doc.confirmButtonLabel}</Text>
       </Pressable>
       {message ? <Text style={styles.hint}>{message}</Text> : null}
@@ -129,17 +129,17 @@ export function WearOsConsentCard({ accessToken, apiUrl }: { accessToken: string
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 14, gap: 10, backgroundColor: '#FFFFFF', marginBottom: 12 },
-  title: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
-  subtitle: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
+  title: { fontSize: 16, fontWeight: '700', color: '#06122B' },
+  subtitle: { fontSize: 14, fontWeight: '700', color: '#06122B' },
   text: { fontSize: 13, color: '#475569' },
   warn: { fontSize: 13, color: '#B42318', fontWeight: '600' },
-  link: { fontSize: 13, color: '#0B3D5C', fontWeight: '700', textDecorationLine: 'underline' },
+  link: { fontSize: 13, color: '#06122B', fontWeight: '700', textDecorationLine: 'underline' },
   section: { gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   rowText: { flex: 1, gap: 2 },
-  rowName: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
+  rowName: { fontSize: 14, fontWeight: '600', color: '#06122B' },
   hint: { fontSize: 12, color: '#475569' },
-  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: '#0B3D5C', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: '#FFFFFF' },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: '#06122B', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: '#FFFFFF' },
   disabled: { opacity: 0.5 },
-  buttonText: { color: '#0B3D5C', fontWeight: '700', fontSize: 14 },
+  buttonText: { color: '#06122B', fontWeight: '700', fontSize: 14 },
 });

@@ -26,6 +26,6 @@ const styles = StyleSheet.create({
   box: { borderWidth: 1, borderColor: '#BAE6FD', borderRadius: 12, padding: 14, gap: 8, backgroundColor: '#F0F9FF', marginBottom: 12 },
   title: { fontSize: 15, fontWeight: '700', color: '#0C4A6E' },
   text: { fontSize: 13, color: '#0C4A6E' },
-  button: { alignSelf: 'flex-start', borderWidth: 1, borderColor: '#0B3D5C', borderRadius: 10, paddingVertical: 8, paddingHorizontal: 14, backgroundColor: '#FFFFFF' },
-  buttonText: { color: '#0B3D5C', fontWeight: '700', fontSize: 14 },
+  button: { alignSelf: 'flex-start', borderWidth: 1, borderColor: '#06122B', borderRadius: 10, paddingVertical: 8, paddingHorizontal: 14, backgroundColor: '#FFFFFF' },
+  buttonText: { color: '#06122B', fontWeight: '700', fontSize: 14 },
 });

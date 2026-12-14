@@ -17,7 +17,7 @@ import { ShareFrame } from './ShareFrame';
 
 // Cartao de compartilhar da MUSCULACAO (01/12/2026, ordem de Elton): corpo (frente e costas, arte original do Panzeri Run) com os musculos trabalhados em verde-limao, vindos da biblioteca de exercicios do proprio treino.
 // COM FUNDO (azul-marinho) e SEM FUNDO (figurinha, contorno forte para ler sobre foto). Compartilhar e' um ato da aluna; nada e' publicado pelo Panzeri Run.
-const LIME = '#B8F23A';
+const LIME = '#B1F700';
 const NAVY = '#071827';
 const CARD_WIDTH = 340;
 type Variant = 'dark' | 'clear';
@@ -210,9 +210,9 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 1, borderColor: '#475569', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 16 },
   chipOn: { backgroundColor: LIME, borderColor: LIME },
   chipText: { color: '#CBD5E1', fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-  chipTextOn: { color: '#1F2D05' },
+  chipTextOn: { color: '#06122B' },
   primary: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: LIME, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 32, alignSelf: 'stretch' },
-  primaryText: { color: '#1F2D05', fontWeight: '800', fontSize: 16 },
+  primaryText: { color: '#06122B', fontWeight: '800', fontSize: 16 },
   link: { paddingVertical: 8 },
   linkText: { color: '#93C5FD', fontWeight: '700', fontSize: 15 },
   disabled: { opacity: 0.5 },

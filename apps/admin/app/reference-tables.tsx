@@ -65,7 +65,7 @@ function OneTable({ table, heightCm }: { table: Table; heightCm: number | null }
 }
 
 // Mesmas cores das zonas na tela da aluna (ZONE_CARD em apps/mobile/src/physicalTests/texts.ts).
-const ZONE_COLORS: Record<string, string> = { 'Z1-Z2': '#2f80c9', Z3: '#2e9e6b', Z4: '#e0a526', Z5: '#ec7a2a', Z6: '#d63b32' };
+const ZONE_COLORS: Record<string, string> = { 'Z1-Z2': '#2f80c9', Z3: '#132A54', Z4: '#e0a526', Z5: '#ec7a2a', Z6: '#d63b32' };
 
 function ZonesTable({ zones }: { zones: Zone[] }) {
   return (

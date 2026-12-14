@@ -100,7 +100,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 
-- **Nova logo oficial (14/12/2026)** nos ícones do iPhone e Android, tela de abertura, símbolo dentro do Panzeri Run, cartões de compartilhamento, relógios e fichas das lojas. Hoje todos usam a versão anterior. Ver `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md`.
+- **Visual novo e logo oficial (14/12/2026)**: já no código (cabeçalho, cores, símbolo, ícones e abertura) e entra no build. Falta: figurinha do mapa muscular/força, ícone da Zepp e imagens das fichas das lojas. Ver `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md`.
 - Imagens dos exercícios: NÃO colocar até Elton corrigir.
 - Relevo 3D no replay: IMPLEMENTADO em 13/12 com Mapbox (nunca compilado; o build é o primeiro teste).
 

@@ -1,27 +1,27 @@
-/* 10/12/2026 (pedido de Elton): visual Panzeri Run em todo o painel (verde-escuro + verde-limao, cartoes claros).
+/* 10/12/2026 (pedido de Elton): visual Panzeri Run em todo o painel (azul-marinho bem escuro + somente o verde da logo, cartoes claros).
    So' aparencia. Para voltar ao visual anterior: tirar o import em layout.tsx. */
 :root {
-  --ink: #0d1f17;
-  --muted: #55695f;
-  --line: #dbe6df;
+  --ink: #0b1220;
+  --muted: #55607a;
+  --line: #dbe1eb;
   --paper: #ffffff;
-  --bg: #edf3ef;
-  --panel: #f5f9f6;
-  --accent: #0b6b43;
-  --accent-soft: #e5f8bd;
-  --forest: #07281e;
-  --forest-2: #0e4a33;
-  --lime: #b6f500;
-  --sombra: 0 10px 28px rgba(7, 40, 30, 0.08);
+  --bg: #eef1f6;
+  --panel: #f5f7fb;
+  --accent: #132a54;
+  --accent-soft: #b1f700;
+  --forest: #06122b;
+  --forest-2: #0c1d42;
+  --lime: #b1f700;
+  --sombra: 0 10px 28px rgba(6, 18, 43, 0.08);
 }
 
 html:not([data-tema="escuro"]) body {
-  background: linear-gradient(180deg, #0d3a29 0, #d9e8df 190px, var(--bg) 320px) no-repeat, var(--bg);
+  background: linear-gradient(180deg, #06122B 0, #D9DEE8 190px, var(--bg) 320px) no-repeat, var(--bg);
 }
 
 /* ----- topo ----- */
 .topbar {
-  background: linear-gradient(115deg, transparent 0 68%, rgba(182, 245, 0, 0.9) 68% 72%, transparent 72% 74%, rgba(182, 245, 0, 0.35) 74% 78%, transparent 78%), linear-gradient(100deg, var(--forest), var(--forest-2));
+  background: linear-gradient(115deg, transparent 0 68%, #b1f700 68% 72%, transparent 72% 74%, #b1f700 74% 78%, transparent 78%), linear-gradient(100deg, var(--forest), var(--forest-2));
   color: #ffffff;
   border-radius: 20px;
   padding: 14px 20px;
@@ -54,7 +54,7 @@ html[data-tema="escuro"] .topbar .eyebrow, html[data-tema="escuro"] .topbar .ico
 .stat { border-top: 4px solid var(--lime); }
 .stat strong { color: var(--forest); }
 .chartCard h3, .miniSection h3 { color: var(--forest); }
-.compactMenu { border-radius: 16px; box-shadow: 0 18px 42px rgba(7, 40, 30, 0.22); }
+.compactMenu { border-radius: 16px; box-shadow: 0 18px 42px rgba(6, 18, 43, 0.22); }
 .compactMenu button { border-radius: 10px; }
 .menuButton, .roleSelect, .searchBox, .adminForm input, .adminForm select, .adminForm textarea { border-radius: 10px; }
 
@@ -69,7 +69,7 @@ button:hover:not(:disabled) { filter: brightness(1.05); }
 .secondaryButton, .adminForm .secondaryButton, .secondaryOutlineButton {
   background: #ffffff;
   color: var(--forest);
-  border: 1px solid #b9d3c3;
+  border: 1px solid #B9C2D3;
   border-radius: 12px;
 }
 .detailTabs button.active { background: var(--forest); color: var(--lime); }
@@ -77,7 +77,7 @@ button:hover:not(:disabled) { filter: brightness(1.05); }
 
 /* ----- cabecalho do aluno ----- */
 .studentIdentityHeader {
-  background: linear-gradient(115deg, transparent 0 74%, rgba(182, 245, 0, 0.8) 74% 77%, transparent 77%), linear-gradient(100deg, var(--forest), var(--forest-2));
+  background: linear-gradient(115deg, transparent 0 74%, #b1f700 74% 77%, transparent 77%), linear-gradient(100deg, var(--forest), var(--forest-2));
   color: #ffffff;
   border-radius: 18px;
   padding: 14px 18px;
@@ -123,3 +123,27 @@ html[data-tema="escuro"] .studentIdentityHeader .eyebrow { filter: none; }
 @media (max-width: 760px) {
   .fichaAluno { grid-template-columns: 1fr; grid-template-areas: "contato" "acesso" "pagamento" "mensagem" "acoes"; }
 }
+
+/* ----- 14/12/2026 (ordem de Elton, imagem de referencia): logo oficial, faixas e cartoes novos ----- */
+:root { --lime: #b1f700; }
+.topbar { background: linear-gradient(122deg, transparent 0 62%, var(--lime) 62% 68.5%, transparent 68.5% 70%, #b1f700 70% 75%, transparent 75%), linear-gradient(100deg, var(--forest), var(--forest-2)); border-radius: 0 0 22px 22px; row-gap: 10px; }
+.topbarBrand { flex: 0 0 100%; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.topbarBrand img { height: 46px; width: auto; display: block; }
+.topbarBrand span { border-left: 3px solid var(--lime); padding-left: 16px; font-size: 17px; font-weight: 800; font-style: italic; letter-spacing: 1px; text-transform: uppercase; color: #E9EDF4; }
+.topbar .apiVersion { font-style: italic; }
+html[data-tema="escuro"] .topbarBrand img { filter: none; }
+.loginBrand { background: linear-gradient(100deg, var(--forest), var(--forest-2)); border-radius: 14px; padding: 18px; display: flex; justify-content: center; }
+.loginBrand img { width: 100%; max-width: 270px; height: auto; }
+.notificationStrip { padding: 14px 18px; border-radius: 14px; }
+.notificationHeading { color: var(--forest); }
+.secaoTitulo { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 16px; font-weight: 900; text-transform: uppercase; color: var(--forest); }
+.secaoTitulo::before { content: ''; width: 9px; height: 20px; border-radius: 3px; background: var(--lime); }
+.cartaoPanorama { text-align: left; cursor: pointer; color: var(--ink); gap: 4px; min-width: 0; align-content: start; }
+.cartaoPanorama > strong { font-size: 34px; line-height: 1.1; }
+.cartaoPanorama > span:last-child { font-size: 12px; color: var(--muted); }
+.cartaoRotulo { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+.stat .cartaoRotulo, .cartaoPanorama .cartaoRotulo { color: var(--forest); font-size: 13px; }
+.cartaoIcone { flex: none; }
+.stat strong { letter-spacing: -0.5px; }
+.shell::after { content: ''; position: fixed; right: -30px; bottom: -10px; width: 260px; height: 120px; pointer-events: none; z-index: 0; background: linear-gradient(122deg, transparent 0 34%, #b1f700 34% 54%, transparent 54% 60%, var(--lime) 60% 84%, transparent 84%); }
+.shell > .content { position: relative; z-index: 1; }

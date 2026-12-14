@@ -38,7 +38,7 @@ function useWatchSummary(studentId: string, accessToken: string, apiUrl: string)
 }
 
 // cor de cada marca (apenas identificacao visual; nao sao os logotipos oficiais)
-const BRAND_COLOR: Record<string, string> = { polar: '#d6001c', garmin: '#007cc3', coros: '#e8590c', strava: '#fc4c02', apple_health: '#111827', apple: '#111827', wahoo: '#0b6bcb', zepp: '#0ea5a4', samsung: '#1428a0', health_connect: '#34a853' };
+const BRAND_COLOR: Record<string, string> = { polar: '#d6001c', garmin: '#007cc3', coros: '#e8590c', strava: '#fc4c02', apple_health: '#111827', apple: '#111827', wahoo: '#0b6bcb', zepp: '#132A54', samsung: '#1428a0', health_connect: '#132A54' };
 
 // Selos ao lado do nome: um por integracao conectada. Verde = recebe treino no relogio; cinza = so' devolve atividades. Passar o mouse mostra o nome e o que isso significa.
 export function WatchBadges({ studentId, accessToken, apiUrl }: { studentId: string; accessToken: string; apiUrl: string }) {

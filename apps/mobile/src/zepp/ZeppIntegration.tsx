@@ -588,8 +588,8 @@ export function ZeppIntegration({ accessToken, apiUrl, variant = 'screen', priva
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 8, borderWidth: 1, borderColor: '#dbe4ea', backgroundColor: '#ffffff', padding: 16, gap: 10 },
-  cardTitle: { color: '#111827', fontSize: 18, fontWeight: '800' },
+  card: { borderRadius: 8, borderWidth: 1, borderColor: '#DBDFE6', backgroundColor: '#ffffff', padding: 16, gap: 10 },
+  cardTitle: { color: '#06122B', fontSize: 18, fontWeight: '800' },
   body: { color: '#1f2937', fontSize: 14, lineHeight: 20 },
   hint: { color: '#475569', fontSize: 13, lineHeight: 18 },
   link: { color: PRColors.ocean, fontWeight: '700' },
@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
   outline: { minHeight: 44, borderRadius: 8, borderWidth: 1, borderColor: PRColors.ocean, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   outlineText: { color: PRColors.ocean, fontWeight: '800', fontSize: 14, textAlign: 'center' },
   permRow: { gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#e5edf2' },
-  permLabel: { color: '#111827', fontSize: 14, fontWeight: '800' },
+  permLabel: { color: '#06122B', fontSize: 14, fontWeight: '800' },
   permStatus: { fontSize: 12, fontWeight: '700' },
-  confirmBox: { gap: 10, borderRadius: 8, backgroundColor: '#f8fafc', padding: 12 },
+  confirmBox: { gap: 10, borderRadius: 8, backgroundColor: '#F5F6F9', padding: 12 },
 });

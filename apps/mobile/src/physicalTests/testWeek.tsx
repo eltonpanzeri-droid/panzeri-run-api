@@ -20,7 +20,7 @@ export function TestLearnMore() {
       {TEST_LEARN_MORE.map((item) => (
         <Pressable key={item.title} style={box} onPress={() => setOpen(open === item.title ? null : item.title)} accessibilityRole="button" accessibilityState={{ expanded: open === item.title }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <Text style={{ flex: 1, fontWeight: '700', color: '#071827' }}>{item.title}</Text>
+            <Text style={{ flex: 1, fontWeight: '700', color: '#06122B' }}>{item.title}</Text>
             <Ionicons name={open === item.title ? 'chevron-up' : 'chevron-down'} size={18} color={TEST_COLOR} />
           </View>
           {open === item.title ? <Text style={{ marginTop: 6, color: '#4a5560', lineHeight: 20 }}>{item.body}</Text> : null}
@@ -41,9 +41,9 @@ export function TestOfferModal({ offer, onAnswer, onCancel }: { offer: TestOffer
           <ScrollView contentContainerStyle={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Ionicons name="stopwatch-outline" size={24} color={TEST_COLOR} />
-              <Text style={{ flex: 1, fontSize: 17, fontWeight: '800', color: '#071827' }}>Teste de 3 km</Text>
+              <Text style={{ flex: 1, fontSize: 17, fontWeight: '800', color: '#06122B' }}>Teste de 3 km</Text>
             </View>
-            <Text style={{ color: '#071827', lineHeight: 21 }}>
+            <Text style={{ color: '#06122B', lineHeight: 21 }}>
               {offer.reason === 'vencido' ? `Seu teste físico de referência é de ${date}, há mais de 6 meses.` : 'Você ainda não tem um teste físico de referência.'}
               {' '}Quer que eu inclua um teste de 3 km na sua semana de treinos? Ele entra no lugar de um dos seus treinos de corrida.
             </Text>

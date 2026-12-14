@@ -79,7 +79,7 @@ export function EffortRow({ effort, clear }: { effort: WatchNumbers | null; clea
 
 const NAVY = '#071827';
 const CARD_WIDTH = 340;
-const LIME = '#B8F23A';
+const LIME = '#B1F700';
 
 // effort = calorias e FC (null quando a aluna escolheu esconder ou o treino nao tem).
 type Props = { route: RouteData; clear: boolean; photoUri?: string | null; place?: string | null; effort?: WatchNumbers | null; symbol?: boolean; athlete?: 'male' | 'female' };

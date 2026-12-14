@@ -38,7 +38,7 @@ interface PainReportLite {
 const LEVEL_Y: Record<Level, number> = { none: 0, leve: 1, moderado: 2, forte: 3 };
 const LEVEL_LABEL: Record<Level, string> = { none: 'Nenhuma', leve: 'Leve', moderado: 'Moderada', forte: 'Forte' };
 const LEVEL_ORDER: Level[] = ['none', 'leve', 'moderado', 'forte'];
-const MODALITY_COLORS = ['#1769AA', '#C58A2A', '#2F8F67', '#8B5CF6', '#C95C5C', '#5F6B7A'];
+const MODALITY_COLORS = ['#132A54', '#C58A2A', '#B1F700', '#8B5CF6', '#C95C5C', '#5F6B7A'];
 const TIMING_LABEL: Record<string, string> = {
   ja_comecei_sentindo: 'já comecei o treino sentindo',
   comeco_passou: 'no começo, e passou',
@@ -133,7 +133,7 @@ function PainChart({ entries, colorOf }: { entries: PainEntry[]; colorOf: (modal
               ? <Circle key={e.id} cx={px(e)} cy={sy(e.intensity)} r={4.5} fill={color} />
               : <Circle key={e.id} cx={px(e)} cy={sy(e.intensity)} r={4.5} fill="#fff" stroke={color} strokeWidth={1.6} />;
           })}
-          {selected ? <Circle cx={px(selected)} cy={sy(selected.intensity)} r={8} fill="none" stroke="#0F172A" strokeWidth={1.2} opacity={0.6} /> : null}
+          {selected ? <Circle cx={px(selected)} cy={sy(selected.intensity)} r={8} fill="none" stroke="#06122B" strokeWidth={1.2} opacity={0.6} /> : null}
         </Svg>
       </View>
       {selected ? (
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   selected: { ...HomeTypography.body, color: HomeColors.textPrimary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: HomeColors.surfaceHighlight },
-  chipOff: { backgroundColor: '#F1F5F9' },
+  chipOff: { backgroundColor: '#EEF0F5' },
   chipText: { ...HomeTypography.tertiary, color: HomeColors.textPrimary },
   chipTextOff: { color: HomeColors.textTertiary },
   dot: { width: 9, height: 9, borderRadius: 5 },

@@ -27,7 +27,7 @@ const PROVIDERS: Array<{ id: string; name: string; short: string; color: string;
   { id: 'wahoo', name: 'Wahoo', short: 'W', color: '#0a74da', neverLabel: 'Nunca conectou' },
   { id: 'strava', name: 'Strava', short: 'S', color: '#fc4c02', neverLabel: 'Nunca conectou' },
   { id: 'apple_health', name: 'Apple Saúde', short: 'A', color: '#ff2d55', neverLabel: 'Sem dados recebidos' },
-  { id: 'health_connect', name: 'Health Connect', short: 'H', color: '#34a853', neverLabel: 'Sem dados recebidos' },
+  { id: 'health_connect', name: 'Health Connect', short: 'H', color: '#132A54', neverLabel: 'Sem dados recebidos' },
 ];
 
 // Logotipos oficiais: coloque o arquivo em apps/admin/public/integration-logos/ e informe o caminho aqui (sem arquivo, o cartao usa o monograma da marca; nenhum logo e' baixado ou

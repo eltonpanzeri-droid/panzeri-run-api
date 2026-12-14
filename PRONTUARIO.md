@@ -5130,3 +5130,12 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Registrado em CLAUDE.md, documentos da identidade (aviso), skill `marca-panzeri-run` e memória.
 - O conceito NÃO vai no prompt dos agentes de IA do Panzeri Run. Cheguei a incluir por ler errado o pedido; Elton corrigiu no mesmo dia e foi retirado (nada foi para produção por Deploy).
 - NÃO trocados ainda (versão anterior em uso): ícones, abertura, favicon, símbolo desenhado no código, cartões, página pública (favicon é um "P" ainda mais antigo), ícone Zepp e lojas. Aguarda ordem de Elton.
+
+
+## 14/12/2026 — Visual novo do painel e do aluno (ordem de Elton, imagem de referência)
+
+- Logo oficial (recortada do arquivo original) no painel e no Panzeri Run; cabeçalho azul-marinho com faixas verdes; cartões com borda verde e ícones no painel.
+- Regra de cor: somente o verde da logo (`#B1F700`) e azul-marinho bem escuro. Todos os outros verdes viraram marinho ou o verde da logo, inclusive estados de "concluído".
+- Ícones e abertura gerados do arquivo original (entram no próximo build). Rollback: reverter o commit e reconstruir o painel.
+- Conferido no navegador com dados de exemplo (servidor simulado): entrada e visão geral do painel; entrada e início do aluno. Demais telas e aparelho: não vistos.
+

@@ -94,12 +94,12 @@ export function LegacyAtlasConsentCard({ provider, apiUrl, accessToken, purpose 
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 8, borderWidth: 1, borderColor: '#dbe4ea', backgroundColor: '#ffffff', padding: 16, gap: 10, marginTop: 12 },
-  title: { color: '#111827', fontSize: 17, fontWeight: '800' },
+  card: { borderRadius: 8, borderWidth: 1, borderColor: '#DBDFE6', backgroundColor: '#ffffff', padding: 16, gap: 10, marginTop: 12 },
+  title: { color: '#06122B', fontSize: 17, fontWeight: '800' },
   hint: { color: '#475569', fontSize: 13, lineHeight: 18 },
   link: { color: PRColors.ocean, fontSize: 13, fontWeight: '700' },
   check: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 4 },
-  checkLabel: { color: '#111827', fontSize: 13, fontWeight: '600' },
+  checkLabel: { color: '#06122B', fontSize: 13, fontWeight: '600' },
   box: { width: 22, height: 22, borderRadius: 5, borderWidth: 2, borderColor: PRColors.slate, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   boxOn: { backgroundColor: PRColors.ocean, borderColor: PRColors.ocean },
   tick: { color: '#ffffff', fontWeight: '900', fontSize: 14 },

@@ -9,7 +9,7 @@ export function InfoTip({ label, children }: { label: string; children: string }
   return (
     <View style={styles.wrap}>
       <Pressable onPress={() => setOpen((value) => !value)} accessibilityRole="button" accessibilityLabel={`Entenda: ${label}`} accessibilityState={{ expanded: open }} hitSlop={8} style={styles.row}>
-        <Ionicons name="information-circle-outline" size={18} color="#246F91" />
+        <Ionicons name="information-circle-outline" size={18} color="#132A54" />
         <Text style={styles.label}>{label}</Text>
       </Pressable>
       {open ? <Text style={styles.body}>{children}</Text> : null}
@@ -20,6 +20,6 @@ export function InfoTip({ label, children }: { label: string; children: string }
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  label: { fontSize: 13, color: '#246F91', fontWeight: '600' },
+  label: { fontSize: 13, color: '#132A54', fontWeight: '600' },
   body: { fontSize: 12, color: '#4a5560', lineHeight: 17 },
 });

@@ -11,7 +11,7 @@ type Band = 'safe' | 'attention' | 'high';
 interface Bar { weekStart: string; km: number; pct: number | null; band: Band | null }
 interface Payload { bars: Bar[]; legend: Array<{ band: Band; label: string }> }
 
-const BAND_COLOR: Record<Band, string> = { safe: '#16A34A', attention: '#F59E0B', high: '#DC2626' };
+const BAND_COLOR: Record<Band, string> = { safe: '#B1F700', attention: '#F59E0B', high: '#DC2626' };
 const CHART_HEIGHT = 150;
 const MAX_PCT = 60; // acima disso a barra só fica no teto (o número continua escrito)
 

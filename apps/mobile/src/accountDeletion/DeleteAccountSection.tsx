@@ -171,15 +171,15 @@ function Choice({ selected, onPress, label }: { selected: boolean; onPress: () =
   return (
     <Pressable style={[styles.choice, selected && styles.choiceSelected]} onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }}>
       <View style={[styles.radio, selected && styles.radioSelected]} />
-      <Text style={[styles.hint, { flex: 1, color: '#111827' }]}>{label}</Text>
+      <Text style={[styles.hint, { flex: 1, color: '#06122B' }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 8, borderWidth: 1, borderColor: '#dbe4ea', backgroundColor: '#ffffff', padding: 16, gap: 10 },
-  title: { color: '#111827', fontSize: 17, fontWeight: '800' },
-  sub: { color: '#111827', fontSize: 14, fontWeight: '800' },
+  card: { borderRadius: 8, borderWidth: 1, borderColor: '#DBDFE6', backgroundColor: '#ffffff', padding: 16, gap: 10 },
+  title: { color: '#06122B', fontSize: 17, fontWeight: '800' },
+  sub: { color: '#06122B', fontSize: 14, fontWeight: '800' },
   hint: { color: '#475569', fontSize: 13, lineHeight: 18 },
   warning: { color: DANGER, fontSize: 13, lineHeight: 18, fontWeight: '800' },
   error: { color: DANGER, fontSize: 13, lineHeight: 18 },
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   alertBox: { borderRadius: 8, borderWidth: 1, borderColor: '#f59e0b', backgroundColor: '#fffbeb', padding: 12, gap: 8 },
   alertTitle: { color: '#92400e', fontSize: 14, fontWeight: '800' },
   alertText: { color: '#78350f', fontSize: 13, lineHeight: 18 },
-  input: { minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: '#cbd5e1', paddingHorizontal: 12, fontSize: 15, color: '#111827', backgroundColor: '#ffffff' },
+  input: { minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: '#cbd5e1', paddingHorizontal: 12, fontSize: 15, color: '#06122B', backgroundColor: '#ffffff' },
   danger: { minHeight: 48, borderRadius: 8, backgroundColor: DANGER, alignItems: 'center', justifyContent: 'center' },
   dangerText: { color: '#ffffff', fontWeight: '800', fontSize: 15 },
   disabled: { opacity: 0.4 },

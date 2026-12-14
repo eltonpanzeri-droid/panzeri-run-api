@@ -89,7 +89,7 @@ export function WearOsPairingCard({ accessToken, apiUrl }: { accessToken: string
         accessibilityLabel="Código do relógio"
       />
       <Pressable style={[styles.button, (busy || code.replace('-', '').length < 8) && styles.buttonDisabled]} disabled={busy || code.replace('-', '').length < 8} onPress={() => void connect()} accessibilityRole="button">
-        {busy ? <ActivityIndicator size="small" color="#0B3D5C" /> : null}
+        {busy ? <ActivityIndicator size="small" color="#06122B" /> : null}
         <Text style={styles.buttonText}>Conectar relógio</Text>
       </Pressable>
       {message ? <Text style={styles.hint}>{message}</Text> : null}
@@ -115,18 +115,18 @@ export function WearOsPairingCard({ accessToken, apiUrl }: { accessToken: string
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 14, gap: 10, backgroundColor: '#FFFFFF', marginBottom: 12 },
-  title: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
-  subtitle: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
+  title: { fontSize: 16, fontWeight: '700', color: '#06122B' },
+  subtitle: { fontSize: 14, fontWeight: '700', color: '#06122B' },
   text: { fontSize: 13, color: '#475569' },
-  input: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, fontSize: 16, letterSpacing: 2, color: '#0F172A' },
-  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: '#0B3D5C', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: '#FFFFFF' },
+  input: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, fontSize: 16, letterSpacing: 2, color: '#06122B' },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: '#06122B', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: '#FFFFFF' },
   buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: '#0B3D5C', fontWeight: '700', fontSize: 14 },
+  buttonText: { color: '#06122B', fontWeight: '700', fontSize: 14 },
   hint: { fontSize: 12, color: '#475569' },
   list: { gap: 8, marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   rowText: { flex: 1 },
-  rowName: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
+  rowName: { fontSize: 14, fontWeight: '600', color: '#06122B' },
   removeButton: { borderWidth: 1, borderColor: '#B42318', borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 },
   removeText: { color: '#B42318', fontWeight: '700', fontSize: 13 },
 });

@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/brand/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F4F0E6"
+      "backgroundColor": "#06122B"
     },
     "ios": {
       "supportsTablet": false,
@@ -29,7 +29,7 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-icon-foreground.png",
-        "backgroundColor": "#071827"
+        "backgroundColor": "#06122B"
       },
       "permissions": [
         "android.permission.health.READ_EXERCISE",
@@ -52,8 +52,8 @@
       "name": "Panzeri Run",
       "shortName": "Panzeri",
       "lang": "pt-BR",
-      "themeColor": "#246F91",
-      "backgroundColor": "#F4F0E6",
+      "themeColor": "#06122B",
+      "backgroundColor": "#06122B",
       "display": "standalone",
       "startUrl": "/",
       "favicon": "./assets/brand/favicon.png"

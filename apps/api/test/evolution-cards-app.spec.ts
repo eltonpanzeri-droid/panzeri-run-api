@@ -127,7 +127,7 @@ describe('Resposta à carga: modalidade e aumento semanal', () => {
     const chart = home('VolumeIncreaseChart.tsx');
     expect(chart).toContain('/me/evolution/volume-increase');
     expect(chart).toContain('<IndicatorMeaning id="training.volumeIncreasePct" />');
-    expect(chart).toContain('#16A34A'); // verde
+    expect(chart).toContain('#B1F700'); // verde da logo (unico verde, ordem de Elton 14/12/2026)
     expect(chart).toContain('#DC2626'); // vermelho
   });
 });

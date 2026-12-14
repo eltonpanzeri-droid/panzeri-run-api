@@ -425,9 +425,9 @@ function HeroToday({
 // -----------------------------------------------------------------------------------------
 
 const DAY_CELL_STYLE: Record<string, { bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap | null }> = {
-  done: { bg: HomeColors.success, fg: '#FFFFFF', icon: 'checkmark' },
+  done: { bg: HomeColors.panzeriAccent, fg: HomeColors.panzeriPrimary, icon: 'checkmark' },
   adjusted: { bg: HomeColors.warning, fg: '#FFFFFF', icon: 'swap-horizontal' },
-  extra: { bg: HomeColors.panzeriAccent, fg: '#FFFFFF', icon: 'add' },
+  extra: { bg: HomeColors.panzeriInteraction, fg: '#FFFFFF', icon: 'add' },
   missed: { bg: HomeColors.surfaceSecondary, fg: HomeColors.textTertiary, icon: 'close' },
   today_pending: { bg: HomeColors.panzeriLight, fg: HomeColors.panzeriPrimary, icon: null },
   future: { bg: HomeColors.surfaceSecondary, fg: HomeColors.textTertiary, icon: null },
@@ -640,7 +640,7 @@ function ProgressSection({
             const pts = channel.filter((c): c is NonNullable<typeof c> => c != null);
             const cx = (index: number) => padding.left + step * index + step / 2;
             const d = `M ${pts.map((c) => `${cx(c.index)} ${yOf(c.upper)}`).join(' L ')} L ${[...pts].reverse().map((c) => `${cx(c.index)} ${yOf(c.lower)}`).join(' L ')} Z`;
-            return <Path d={d} fill={HomeColors.panzeriAccent} fillOpacity={0.14} stroke={HomeColors.panzeriAccent} strokeOpacity={0.35} strokeWidth={1} />;
+            return <Path d={d} fill={HomeColors.panzeriInteraction} fillOpacity={0.1} stroke={HomeColors.panzeriInteraction} strokeOpacity={0.3} strokeWidth={1} />;
           })() : null}
           {weeks.map((w, i) => {
             if (w.kmPercorridos == null) return null; // sem dado de km: ausencia, nunca barra de zero
@@ -691,7 +691,7 @@ function ProgressSection({
         <View style={styles.legendItem}><View style={[styles.legendSwatch, { backgroundColor: HomeColors.panzeriAccent }]} /><Text style={styles.legendText}>Realizado (km)</Text></View>
         <Pressable onPress={() => setShow((c) => ({ ...c, prescrito: !c.prescrito }))} style={[styles.legendItem, { opacity: show.prescrito ? 1 : 0.4 }]}><View style={[styles.legendLine, { backgroundColor: HomeColors.panzeriPrimary }]} /><Text style={styles.legendText}>Prescrito (km)</Text></Pressable>
         <Pressable onPress={() => hasMean && setShow((c) => ({ ...c, media: !c.media }))} style={[styles.legendItem, { opacity: show.media && hasMean ? 1 : 0.4 }]}><View style={[styles.legendLine, { backgroundColor: '#d97706' }]} /><Text style={styles.legendText}>{hasMean ? 'Média das últimas 3 semanas' : 'Média de 3 semanas (precisa de 3 semanas)'}</Text></Pressable>
-        <Pressable onPress={() => hasChannel && setShow((c) => ({ ...c, faixa: !c.faixa }))} style={[styles.legendItem, { opacity: show.faixa && hasChannel ? 1 : 0.4 }]}><View style={[styles.legendSwatch, { backgroundColor: HomeColors.panzeriAccent, opacity: 0.35 }]} /><Text style={styles.legendText}>{hasChannel ? 'Sua faixa habitual' : 'Sua faixa habitual (precisa de mais semanas de histórico)'}</Text></Pressable>
+        <Pressable onPress={() => hasChannel && setShow((c) => ({ ...c, faixa: !c.faixa }))} style={[styles.legendItem, { opacity: show.faixa && hasChannel ? 1 : 0.4 }]}><View style={[styles.legendSwatch, { backgroundColor: HomeColors.panzeriInteraction, opacity: 0.2 }]} /><Text style={styles.legendText}>{hasChannel ? 'Sua faixa habitual' : 'Sua faixa habitual (precisa de mais semanas de histórico)'}</Text></Pressable>
       </View>
       {selectedWeek ? (
         <View style={styles.tooltipPanel}>

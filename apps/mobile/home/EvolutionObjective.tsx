@@ -292,15 +292,15 @@ export function EvolutionObjectiveSections({ accessToken, weeks, todayIso }: { a
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#e2e8f0', gap: 8 },
+  card: { backgroundColor: '#fff', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#DBDFE6', gap: 8 },
   cardTitle: { fontSize: 13, fontWeight: '700', color: '#1e293b' },
   sentence: { fontSize: 13, color: '#334155', lineHeight: 19 },
   muted: { fontSize: 12, color: '#64748b' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: '#f1f5f9' },
-  chipActive: { backgroundColor: '#1769AA' },
+  chip: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: '#EEF0F5' },
+  chipActive: { backgroundColor: '#132A54' },
   chipText: { fontSize: 11, fontWeight: '600', color: '#475569' },
   chipTextActive: { color: '#fff' },
-  tag: { alignSelf: 'flex-start', fontSize: 11, color: '#475569', backgroundColor: '#f1f5f9', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  tag: { alignSelf: 'flex-start', fontSize: 11, color: '#475569', backgroundColor: '#EEF0F5', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   caution: { fontSize: 11, color: '#94a3b8' },
 });

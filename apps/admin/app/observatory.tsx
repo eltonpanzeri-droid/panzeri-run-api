@@ -101,7 +101,7 @@ const STRENGTH_OPTIONS = [opt('s0', 'Nenhuma sessão de força'), opt('s1', '1 s
 const SEX_OPTIONS = [opt('F', 'Feminino'), opt('M', 'Masculino'), opt('other', 'Outro'), opt('unknown', 'Não informado')];
 const GROUP_OPTIONS: Array<[GroupBy, string]> = [['volume', 'Volume semanal'], ['age', 'Faixa etária'], ['strength', 'Força na semana'], ['sex', 'Sexo'], ['priorVolume', 'Volume dos 28 dias anteriores'], ['priorStrength', 'Força dos 28 dias anteriores']];
 // paleta categórica em ordem fixa (cor segue a entidade, nunca o ranking)
-const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
+const PALETTE = ['#2a78d6', '#eb6834', '#132A54', '#eda100', '#e87ba4', '#132A54', '#6250d6', '#e34948'];
 const COLOR_INDEX: Record<string, number> = { v1: 0, v2: 1, v3: 2, v4: 3, v5: 4, v6: 5, v7: 6, v8: 7 };
 
 const localToday = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
@@ -563,7 +563,7 @@ function WeeklyRelatarCharts({ w }: { w: WeeklySeries }) {
       <WeeklyCard title="Evolução semanal · relatos no Relatar dor" subtitle={sub} weeks={weeks} lines={[{ key: 'r', label: 'Relatos na semana', color: '#eb6834', values: w.relatar.map((p) => p.reports) }]} unit="relatos" digits={0} />
       <WeeklyCard title="Evolução semanal · nota média do Relatar dor (1–10)" subtitle={sub} weeks={weeks} lines={[{ key: 'n', label: 'Nota média', color: '#e34948', values: w.relatar.map((p) => p.meanNote) }]} unit="nota" digits={1} />
       <WeeklyCard title="Evolução semanal · relatos por 1.000 km e a cada 100 treinos (exposição)" subtitle={`Relatos da semana ÷ volume da mesma semana; não atribui o relato a um treino. ${sub}`} weeks={weeks}
-        lines={[{ key: 'km', label: 'Relatos por 1.000 km de corrida', color: '#6250d6', values: w.relatar.map((p) => p.reportsPer1000Km) }, { key: 't', label: 'Relatos a cada 100 treinos (todos os tipos)', color: '#1baf7a', values: w.relatar.map((p) => p.reportsPer100Trainings) }]} digits={2} />
+        lines={[{ key: 'km', label: 'Relatos por 1.000 km de corrida', color: '#6250d6', values: w.relatar.map((p) => p.reportsPer1000Km) }, { key: 't', label: 'Relatos a cada 100 treinos (todos os tipos)', color: '#132A54', values: w.relatar.map((p) => p.reportsPer100Trainings) }]} digits={2} />
     </div>
   );
 }

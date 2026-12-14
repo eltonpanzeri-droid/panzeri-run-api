@@ -23,7 +23,7 @@ export type ChartLabels = 'off' | 'raw' | 'average' | 'both';
 export type ChartConfig = { view: ChartView; labels: ChartLabels; layers: Layers; expanded: boolean; overlayIds: string[] };
 export type Series = { key: string; variableId: string; modality: string; visible: boolean };
 export const API_URL = 'https://agenteselton-panzeri-run-api.hbljgk.easypanel.host';
-export const COLORS = ['#1683ff', '#935be8', '#e7862f', '#0c9e9a', '#de5371', '#6972c3'];
+export const COLORS = ['#1683ff', '#935be8', '#e7862f', '#132A54', '#de5371', '#6972c3'];
 
 // 15/10/2026 (Fase 4 lote 4.4): so' NOME de exibicao. Quatro indicadores do registro chegam sem rotulo e apareciam
 // com o id tecnico; os demais rotulos vem sem acento. Nada aqui calcula ou altera dado.

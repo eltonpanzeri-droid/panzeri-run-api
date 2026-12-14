@@ -104,11 +104,11 @@ export function StandardDeviceInfo({ name, profile, operational, defaultOpen }: 
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 8, borderWidth: 1, borderColor: '#dbe4ea', backgroundColor: '#ffffff', padding: 16, gap: 10 },
+  card: { borderRadius: 8, borderWidth: 1, borderColor: '#DBDFE6', backgroundColor: '#ffffff', padding: 16, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  title: { color: '#111827', fontSize: 15, fontWeight: '800', flex: 1 },
-  heading: { color: '#111827', fontSize: 14, fontWeight: '800' },
-  groupLabel: { color: '#111827', fontSize: 13, fontWeight: '700' },
+  title: { color: '#06122B', fontSize: 15, fontWeight: '800', flex: 1 },
+  heading: { color: '#06122B', fontSize: 14, fontWeight: '800' },
+  groupLabel: { color: '#06122B', fontSize: 13, fontWeight: '700' },
   body: { color: '#475569', fontSize: 13, lineHeight: 18 },
   small: { color: '#64748b', fontSize: 12, lineHeight: 17 },
 });

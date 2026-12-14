@@ -104,8 +104,8 @@ export interface ActivityDetail {
   paceNote?: string | null;
 }
 
-const BLUE = '#1769AA';
-const GRID = '#e2e8f0';
+const BLUE = '#132A54';
+const GRID = '#DBDFE6';
 const MUTED = '#64748b';
 
 export function formatDurationSec(seconds: number) {
@@ -269,7 +269,7 @@ export function DetailChart({ title, unit, points, xLabel, formatY, higherIsUp, 
     <View style={{ gap: 6 }}>
       <Text style={{ fontSize: 12, fontWeight: '700', color: MUTED }}>{title}</Text>
       {still ? null : (
-        <Text style={{ fontSize: 12, color: cursorPoint ? '#0f172a' : '#94a3b8', minHeight: 16 }}>
+        <Text style={{ fontSize: 12, color: cursorPoint ? '#06122B' : '#94a3b8', minHeight: 16 }}>
           {cursorPoint
             ? `${formatX ? formatX(cursorPoint.x) : xLabel === 'km' ? `km ${roundKm(cursorPoint.x)}` : `${Math.round(cursorPoint.x)} min`} · ${formatY(cursorPoint.y)} ${unit}${cursorBand ? ` · bloco ${cursorBand.shortLabel ?? ''}: ${cursorBand.label}` : ''}`
             : 'Toque no gráfico para ver o valor em cada ponto'}
@@ -331,7 +331,7 @@ export function DetailChart({ title, unit, points, xLabel, formatY, higherIsUp, 
           {real.length <= 40 ? real.map((p, i) => <Circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={2.5} fill={BLUE} />) : null}
           {cursorPoint ? (
             <>
-              <Line x1={sx(cursorPoint.x)} x2={sx(cursorPoint.x)} y1={M.top} y2={M.top + plotH} stroke="#0f172a" strokeWidth={1} opacity={0.5} />
+              <Line x1={sx(cursorPoint.x)} x2={sx(cursorPoint.x)} y1={M.top} y2={M.top + plotH} stroke="#06122B" strokeWidth={1} opacity={0.5} />
               <Circle cx={sx(cursorPoint.x)} cy={sy(cursorPoint.y)} r={4} fill={BLUE} stroke="#fff" strokeWidth={1.5} />
             </>
           ) : null}
@@ -358,7 +358,7 @@ function SplitsTable({ splits, segments }: { splits: ActivityDetailSplit[]; segm
     </View>
   );
   const row = (split: ActivityDetailSplit) => (
-    <View key={split.kmIndex} style={{ flexDirection: 'row', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' }}>
+    <View key={split.kmIndex} style={{ flexDirection: 'row', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: '#EEF0F5' }}>
       <Text style={{ flex: 1, fontSize: 13 }}>{split.isPartial ? `${split.distanceKm} km` : split.kmIndex}</Text>
       <Text style={{ flex: 1, fontSize: 13, textAlign: 'center' }}>{formatDurationSec(split.durationSec)}</Text>
       <View style={{ flex: 1, alignItems: 'center' }}>
@@ -467,7 +467,7 @@ export function ActivityDetailBody({ detail }: { detail: ActivityDetail }) {
 
       {/* 2. Prescrito x Realizado */}
       {detail.prescribed ? (
-        <View style={{ gap: 4, padding: 12, borderRadius: 10, backgroundColor: '#f8fafc' }}>
+        <View style={{ gap: 4, padding: 12, borderRadius: 10, backgroundColor: '#F5F6F9' }}>
           <Text style={sectionTitle}>PRESCRITO × REALIZADO</Text>
           <Text style={{ fontSize: 14 }}>Prescrito: {detail.prescribed.title}{detail.prescribed.distanceKm != null ? ` · ${detail.prescribed.distanceKm} km` : ''}</Text>
           <Text style={{ fontSize: 14 }}>Realizado: {s.distanceKm != null ? `${roundKm(s.distanceKm)} km` : 'indisponível'}{s.durationSec != null ? ` · ${formatDurationSec(s.durationSec)}` : ''}</Text>

@@ -108,7 +108,7 @@ export function NotificationPreferencesScreen({ apiUrl, accessToken }: { apiUrl:
         {END_OPTIONS.map((hour) => <Chip key={hour} label={hourLabel(hour)} active={prefs.windowEndHour === hour} onPress={() => setPrefs({ ...prefs, windowEndHour: hour })} />)}
       </View>
 
-      {note ? <Text style={[styles.hint, { color: note.ok ? '#166534' : '#b91c1c', marginTop: 8 }]}>{note.text}</Text> : null}
+      {note ? <Text style={[styles.hint, { color: note.ok ? '#132A54' : '#b91c1c', marginTop: 8 }]}>{note.text}</Text> : null}
       <View style={styles.actions}>
         <Pressable onPress={() => void save(prefs)} disabled={busy} accessibilityRole="button" style={[styles.save, busy && { opacity: 0.6 }]}>
           <Text style={styles.saveText}>{busy ? 'Salvando…' : 'Salvar preferências'}</Text>
@@ -122,13 +122,13 @@ export function NotificationPreferencesScreen({ apiUrl, accessToken }: { apiUrl:
 }
 
 const styles = StyleSheet.create({
-  box: { gap: 10, padding: 16, borderRadius: 14, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#e2e8f0' },
-  title: { fontSize: 18, fontWeight: '800', color: '#0f172a' },
+  box: { gap: 10, padding: 16, borderRadius: 14, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#DBDFE6' },
+  title: { fontSize: 18, fontWeight: '800', color: '#06122B' },
   hint: { fontSize: 13, color: '#475569' },
-  section: { marginTop: 8, fontSize: 13, fontWeight: '800', color: '#0f172a' },
-  row: { gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
+  section: { marginTop: 8, fontSize: 13, fontWeight: '800', color: '#06122B' },
+  row: { gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#EEF0F5' },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  rowLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: '#0f172a' },
+  rowLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: '#06122B' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: PRColors.ocean },
   chipActive: { backgroundColor: PRColors.ocean },

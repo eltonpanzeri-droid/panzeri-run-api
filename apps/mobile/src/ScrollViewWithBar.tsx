@@ -23,7 +23,7 @@ export function ScrollViewWithBar({ children, contentContainerStyle }: { childre
         {children}
       </ScrollView>
       {bar ? (
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, right: 5, width: 6, borderRadius: 3, backgroundColor: '#e2e8f0' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, right: 5, width: 6, borderRadius: 3, backgroundColor: '#DBDFE6' }}>
           <View style={{ position: 'absolute', left: 0, right: 0, top: bar.top, height: bar.height, borderRadius: 3, backgroundColor: '#64748b' }} />
         </View>
       ) : null}

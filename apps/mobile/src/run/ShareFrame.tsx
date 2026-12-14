@@ -7,7 +7,7 @@ import { BRAND_SYMBOL } from './bodyMap';
 
 // Moldura "foto da aluna + numeros" (02/12/2026, arte de Elton): a FOTO e' da aluna (galeria); o Panzeri Run so' coloca por cima a marca, o selo da modalidade, os numeros do treino, o trajeto e o perfil de elevacao (quando existem) e os cantos verdes.
 // Serve para corrida, musculacao e fortalecimento: cada tela monta os seus numeros. Nada e' inventado: dado que o treino nao tem simplesmente nao aparece (sem cidade, sem trajeto, sem elevacao).
-const LIME = '#B8F23A';
+const LIME = '#B1F700';
 export const FRAME_SIZE = 340;
 export const FRAME_ROUTE_BOX = { width: 150, height: 130 };
 export const FRAME_PROFILE_BOX = { width: 130, height: 46 };
@@ -121,12 +121,12 @@ const styles = StyleSheet.create({
   statIcon: { width: 26, ...SHADOW },
   statValue: { color: '#FFFFFF', fontSize: 23, fontWeight: '800', ...SHADOW },
   statUnit: { fontSize: 15 },
-  statCaption: { color: '#E2E8F0', fontSize: 11, fontWeight: '700', ...SHADOW },
+  statCaption: { color: '#DBDFE6', fontSize: 11, fontWeight: '700', ...SHADOW },
   route: { position: 'absolute', right: 18, top: 100 },
   profileRow: { position: 'absolute', left: 20, bottom: 56, flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   gain: { width: 122, paddingLeft: 10, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.55)', gap: 1 },
   footer: { position: 'absolute', left: 20, right: 80, bottom: 58, color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 1.2, ...SHADOW },
   place: { position: 'absolute', left: 20, right: 84, bottom: 28, flexDirection: 'row', alignItems: 'center', gap: 6 },
   placeText: { flexShrink: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '800', ...SHADOW },
-  source: { position: 'absolute', left: 20, bottom: 12, color: '#E2E8F0', fontSize: 9, fontWeight: '700', letterSpacing: 1, ...SHADOW },
+  source: { position: 'absolute', left: 20, bottom: 12, color: '#DBDFE6', fontSize: 9, fontWeight: '700', letterSpacing: 1, ...SHADOW },
 });

@@ -144,7 +144,7 @@ export default function BestMarks({ studentId, accessToken, apiUrl }: { studentI
                 <td>{fmtDate(row.localDate)}</td>
                 <td>{row.distanceKm !== null ? `${String(row.distanceKm).replace('.', ',')} km` : '—'}</td>
                 <td>{row.durationMin !== null ? `${Math.round(row.durationMin)} min` : '—'}</td>
-                <td><strong style={{ color: row.included ? '#15803d' : '#8b96a5' }}>{row.included ? 'Entra' : 'Não entra'}</strong></td>
+                <td><strong style={{ color: row.included ? '#132A54' : '#8b96a5' }}>{row.included ? 'Entra' : 'Não entra'}</strong></td>
                 <td>{row.reason}</td>
               </tr>
             ))}</tbody>

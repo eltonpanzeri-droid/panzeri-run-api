@@ -72,7 +72,6 @@ import { useTabHistory } from './src/useTabHistory';
 import { keysAnsweredInQuickIntake } from './src/interviewSkip';
 import { TYPED_FIELDS, typedParts, typedValue, type TypedKind } from './src/typedAnswer';
 import { NativeInviteCard } from './src/nativeInvite/NativeInviteCard';
-import { BrandMark } from './theme/BrandMark';
 import Svg, { G, Rect, Text as SvgText, Path, Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { PRColors, PRFonts } from './theme/tokens';
 import { HomeScreen } from './home/HomeScreen';
@@ -2239,7 +2238,7 @@ function registerWebApp() {
 
     const theme = browser.document.createElement('meta');
     theme.name = 'theme-color';
-    theme.content = PRColors.ocean;
+    theme.content = PRColors.mineral;
     browser.document.head?.appendChild(theme);
 
     const iosCapable = browser.document.createElement('meta');
@@ -2259,8 +2258,8 @@ function registerWebApp() {
 
     const iosIcon = browser.document.createElement('link');
     iosIcon.rel = 'apple-touch-icon';
-    iosIcon.href = '/icon.svg';
-    iosIcon.sizes = '512x512';
+    iosIcon.href = '/apple-touch-icon.png';
+    iosIcon.sizes = '180x180';
     browser.document.head?.appendChild(iosIcon);
   }
 
@@ -2274,10 +2273,7 @@ function Onboarding({ onStart }: { onStart: () => void }) {
   return (
     <View style={[styles.screen, styles.onboardingScreen]}>
       <View style={styles.brandRow}>
-        <View style={styles.logoMark}>
-          <BrandMark size={24} color={PRColors.pulse} />
-        </View>
-        <Text style={styles.brand}>Panzeri Run</Text>
+        <Image source={require('./assets/brand/oficial/logo-horizontal.png')} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="Panzeri Run" />
       </View>
 
       <View style={styles.heroBlock}>
@@ -2582,10 +2578,7 @@ function Login({
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={styles.brandRow}>
-        <View style={styles.logoMark}>
-          <BrandMark size={24} color={PRColors.pulse} />
-        </View>
-        <Text style={styles.brand}>Panzeri Run</Text>
+        <Image source={require('./assets/brand/oficial/logo-horizontal.png')} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="Panzeri Run" />
       </View>
 
       <Text style={styles.sectionLabel}>Conta</Text>
@@ -2766,18 +2759,20 @@ function ExerciseResponsibility({ accessToken, onAccepted }: { accessToken: stri
 function AppHeader({ userEmail, userName, photoUri, objective, onOpenMenu }: { userEmail: string; userName: string; photoUri: string | null; objective?: string | null; onOpenMenu: () => void }) {
   return (
     <View style={styles.appHeader}>
+      {/* Faixas verde-limao do visual novo (so' decoracao) */}
+      <View pointerEvents="none" style={styles.headerStripe} />
+      <View pointerEvents="none" style={styles.headerStripeSoft} />
       <View style={{ marginRight: 12 }}><Avatar uri={photoUri} name={userName} size={48} /></View>
       <View style={{ flex: 1 }}>
         <View style={styles.headerBrandRow}>
-          <BrandMark size={14} color={PRColors.ocean} />
-          <Text style={styles.headerOverline}>Panzeri Run</Text>
+          <Image source={require('./assets/brand/oficial/logo-horizontal.png')} style={styles.headerLogo} resizeMode="contain" accessibilityLabel="Panzeri Run" />
         </View>
         <Text style={styles.headerTitle}>{userName || 'Programa inicial 10 km'}</Text>
         {userEmail ? <Text style={styles.headerEmail}>{userEmail}</Text> : null}
         <Text style={styles.headerObjective}>Objetivo: {objective ? accentPt(shortGoalLabel(objective)) : 'ainda não foi assinalado'}</Text>
       </View>
       <Pressable style={styles.menuButton} onPress={onOpenMenu}>
-        <Ionicons name="menu" size={24} color="#ffffff" />
+        <Ionicons name="menu" size={24} color={PRColors.mineral} />
       </Pressable>
     </View>
   );
@@ -3635,7 +3630,7 @@ async function loadInterviewState(url: string, accessToken: string): Promise<Int
 // Cores de gradiente para a escala 1-5: vermelho -> laranja -> amarelo -> verde claro -> verde.
 // Cada botao tem cor propria — 1 = pior, 5 = melhor — independente de estar ativo ou nao.
 // Ativo: cor cheia com texto branco. Inativo: fundo neutro claro, texto grafite.
-const SCALE_GRADIENT = ['#E03E2D', '#F5893A', '#F5C800', '#66BB6A', '#1B8A5A'];
+const SCALE_GRADIENT = ['#E03E2D', '#F5893A', '#F5C800', '#B1F700', '#132A54'];
 
 // 31/08: seletor de escala 1-5 reutilizado nas 3 perguntas do check-in semanal — mesmo numero por
 // baixo das avaliacoes por sessao que ja existem no app (nao redesenha o conceito, so' aplica na
@@ -4285,7 +4280,7 @@ function WeeklyCheckInModal({
 // Aviso de feedback no cartao do treino (09/11/2026): pendente chama a atencao; enviado confirma.
 function FeedbackBadgeView({ state }: { state: FeedbackBadgeState }) {
   if (!state) return null;
-  if (state === 'done') return <Text style={{ fontSize: 12, color: '#15803d', fontWeight: '600', marginTop: 2 }}>{FEEDBACK_BADGE_TEXT.done}</Text>;
+  if (state === 'done') return <Text style={{ fontSize: 12, color: '#132A54', fontWeight: '600', marginTop: 2 }}>{FEEDBACK_BADGE_TEXT.done}</Text>;
   return (
     <View style={{ alignSelf: 'flex-start', marginTop: 6, backgroundColor: '#fef3c7', borderColor: '#f59e0b', borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
       <Text style={{ fontSize: 12, color: '#92400e', fontWeight: '700' }}>{FEEDBACK_BADGE_TEXT.pending}</Text>
@@ -5154,7 +5149,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
     <Modal visible transparent animationType="fade" onRequestClose={() => setPendingMove(null)}>
       <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         <View style={{ backgroundColor: '#ffffff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 360, gap: 12 }}>
-          <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a' }}>Mover este treino?</Text>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: '#06122B' }}>Mover este treino?</Text>
           <Text style={{ fontSize: 14, color: '#334155' }}>De {moveDayLabel(pendingMove.fromIso)} para {moveDayLabel(pendingMove.toIso)}.</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 24 }}>
             <Pressable accessibilityRole="button" style={{ paddingVertical: 10 }} onPress={() => setPendingMove(null)}>
@@ -5578,16 +5573,16 @@ ${message}`)) void runCancelCompletion(session);
                 // Atividade alternativa (Feedback de Atividade Alternativa, 02/10/2026) usa cor
                 // neutra, NUNCA vermelho/amarelo de "erro"/"nao feito" — e' so' uma classificacao
                 // objetiva, nao um veredito sobre o aluno.
-                // Atividade alternativa JA com feedback de "treino extra" feito: verde escuro (feito, mas fora da rotina planejada).
+                // Atividade alternativa JA com feedback de "treino extra" feito: marinho (feito, mas fora da rotina planejada).
                 const alternativeDone = Boolean(session.isAlternative && (session.completion?.status === 'done' || session.completion?.status === 'adjusted'));
                 const cardStatusStyle = alternativeDone
-                  ? { backgroundColor: '#dcfce7', borderColor: '#15803d', borderWidth: 2 }
+                  ? { backgroundColor: '#E4E9F4', borderColor: '#132A54', borderWidth: 2 }
                   : session.isAlternative
-                  ? { backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }
+                  ? { backgroundColor: '#F5F6F9', borderColor: '#DBDFE6' }
                   : isExtraSession(session) && (sessionStatus === 'done' || sessionStatus === 'adjusted' || (hasRealized && sessionStatus !== 'missed'))
-                  ? { backgroundColor: '#dcfce7', borderColor: '#15803d', borderWidth: 2 } // verde escuro: feito, mas fora da rotina planejada
+                  ? { backgroundColor: '#E4E9F4', borderColor: '#132A54', borderWidth: 2 } // marinho: feito, mas fora da rotina planejada
                   : sessionStatus === 'done' || sessionStatus === 'adjusted' || (hasRealized && sessionStatus !== 'missed')
-                  ? { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }
+                  ? { backgroundColor: '#FFFFFF', borderColor: '#B1F700', borderWidth: 2 } // feito no programa: verde da logo
                   : sessionStatus === 'missed'
                   ? { backgroundColor: '#fef2f2', borderColor: '#fecaca' }
                   : isPastUnregistered
@@ -5627,7 +5622,7 @@ ${message}`)) void runCancelCompletion(session);
                     >
                       <View style={styles.weekSessionTitleBlock}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <Ionicons name={iconForModality(session.modality)} size={18} color="#111827" />
+                          <Ionicons name={iconForModality(session.modality)} size={18} color="#06122B" />
                           <Text style={styles.sessionTitle}>{session.title}</Text>
                         </View>
                         {raceOfCard ? (
@@ -5659,16 +5654,16 @@ ${message}`)) void runCancelCompletion(session);
                           <>
                             <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>{session.ownActivity ? `${session.ownActivity}: você já faz` : 'Atividade alternativa'}</Text>
                             {session.completion ? (
-                              <Text style={[styles.sessionStatusDone, alternativeDone && { color: '#14532d', fontWeight: '800' }]}>{alternativeDone ? '✓ Treino extra realizado' : '✓ Feedback registrado'}</Text>
+                              <Text style={[styles.sessionStatusDone, alternativeDone && { color: '#132A54', fontWeight: '800' }]}>{alternativeDone ? '✓ Treino extra realizado' : '✓ Feedback registrado'}</Text>
                             ) : (
-                              <Text style={{ fontSize: 12, color: '#1769AA', fontWeight: '600' }}>Registrar feedback</Text>
+                              <Text style={{ fontSize: 12, color: '#132A54', fontWeight: '600' }}>Registrar feedback</Text>
                             )}
                             <ProviderLabel provider={session.alternativeProvider ?? null} />
                           </>
                         ) : sessionStatus === 'missed' ? (
                           <Text style={styles.sessionStatusMissed}>✗ Não feito</Text>
                         ) : sessionStatus === 'done' || sessionStatus === 'adjusted' || hasRealized ? (
-                          <Text style={[styles.sessionStatusDone, isExtraSession(session) && { color: '#14532d', fontWeight: '800' }]}>{isExtraSession(session) ? '✓ Treino extra realizado' : '✓ Realizado'}</Text>
+                          <Text style={[styles.sessionStatusDone, isExtraSession(session) && { color: '#132A54', fontWeight: '800' }]}>{isExtraSession(session) ? '✓ Treino extra realizado' : '✓ Realizado'}</Text>
                         ) : isPastUnregistered ? (
                           <Text style={{ fontSize: 12, color: '#92400e', fontWeight: '600' }}>⚠ Sem registro</Text>
                         ) : null}
@@ -6476,7 +6471,7 @@ function KmLineChart({ weeks, series, serverBand }: { weeks: EvolutionWeekMobile
     activeSeries.push({
       key: 'percorrido',
       label: 'Percorrido',
-      color: '#22c55e',
+      color: '#132A54',
       data: weeks.map((w) => {
         // kmPercorridos JA' INCLUI os extras (contrato da API: evolution.types.ts, "Ja' incluso em kmPercorridos"). Somar kmExtras de novo contava o extra duas vezes (bug 24/10/2026).
         const total = w.kmPercorridos ?? 0;
@@ -6545,9 +6540,9 @@ function KmLineChart({ weeks, series, serverBand }: { weeks: EvolutionWeekMobile
         {/* Grade horizontal leve */}
         {[0.25, 0.5, 0.75, 1].map((frac) => {
           const yG = getY(maxKm * frac).toFixed(1);
-          return <Rect key={frac} x={paddingLeft} y={yG} width={svgW - paddingLeft - paddingRight} height={1} fill={frac === 1 ? '#cbd5e1' : '#f1f5f9'} />;
+          return <Rect key={frac} x={paddingLeft} y={yG} width={svgW - paddingLeft - paddingRight} height={1} fill={frac === 1 ? '#cbd5e1' : '#EEF0F5'} />;
         })}
-        <Rect x={paddingLeft} y={(paddingTop + chartH).toFixed(1)} width={svgW - paddingLeft - paddingRight} height={1} fill="#e2e8f0" />
+        <Rect x={paddingLeft} y={(paddingTop + chartH).toFixed(1)} width={svgW - paddingLeft - paddingRight} height={1} fill="#DBDFE6" />
 
         {/* Eixo Y */}
         {yTicks.map((tick) => (
@@ -6560,7 +6555,7 @@ function KmLineChart({ weeks, series, serverBand }: { weeks: EvolutionWeekMobile
         {channelPts.length > 1 ? (
           <Path
             d={`M ${channelPts.map((c) => `${getX(c.index).toFixed(1)} ${getY(c.upper).toFixed(1)}`).join(' L ')} L ${[...channelPts].reverse().map((c) => `${getX(c.index).toFixed(1)} ${getY(c.lower).toFixed(1)}`).join(' L ')} Z`}
-            fill="#22c55e" fillOpacity={0.12} stroke="#22c55e" strokeOpacity={0.3} strokeWidth={1}
+            fill="#B1F700" fillOpacity={0.12} stroke="#B1F700" strokeOpacity={0.3} strokeWidth={1}
           />
         ) : null}
 
@@ -6608,7 +6603,7 @@ function KmLineChart({ weeks, series, serverBand }: { weeks: EvolutionWeekMobile
                     )}
                   </G>
                 ) : (
-                  <Circle key={p.i} cx={p.x} cy={paddingTop + chartH - 2} r={2} fill="#e2e8f0" />
+                  <Circle key={p.i} cx={p.x} cy={paddingTop + chartH - 2} r={2} fill="#DBDFE6" />
                 ),
               )}
             </G>
@@ -6627,7 +6622,7 @@ function KmLineChart({ weeks, series, serverBand }: { weeks: EvolutionWeekMobile
       </Svg>
     </ScrollView>
     {channelPts.length > 1 ? (
-      <Text style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>Faixa verde clara: sua faixa habitual, onde o que você percorre costuma ficar (média das últimas 8 semanas completas). Ela se ajusta com o tempo.</Text>
+      <Text style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>Faixa clara: sua faixa habitual, onde o que você percorre costuma ficar (média das últimas 8 semanas completas). Ela se ajusta com o tempo.</Text>
     ) : null}
     </View>
   );
@@ -6736,7 +6731,7 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
                   paddingHorizontal: 12,
                   paddingVertical: 6,
                   borderRadius: 20,
-                  backgroundColor: period === p ? PRColors.ocean : '#f1f5f9',
+                  backgroundColor: period === p ? PRColors.ocean : '#EEF0F5',
                 }}
               >
                 <Text style={{ fontSize: 12, fontWeight: '600', color: period === p ? '#fff' : '#64748b' }}>
@@ -6748,12 +6743,12 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
 
           {/* Cards de resumo */}
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
-            <View style={{ flex: 1, backgroundColor: '#f0fdf4', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#bbf7d0' }}>
-              <Text style={{ fontSize: 11, color: '#16a34a', fontWeight: '600', marginBottom: 4 }}>ADERÊNCIA</Text>
-              <Text style={{ fontSize: 22, fontWeight: '800', color: '#15803d' }}>
+            <View style={{ flex: 1, backgroundColor: '#F3F5FA', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#CAD4E8' }}>
+              <Text style={{ fontSize: 11, color: '#132A54', fontWeight: '600', marginBottom: 4 }}>ADERÊNCIA</Text>
+              <Text style={{ fontSize: 22, fontWeight: '800', color: '#132A54' }}>
                 {adherence?.adherencePercent != null ? `${adherence.adherencePercent}%` : '—'}
               </Text>
-              <Text style={{ fontSize: 10, color: '#4ade80', marginTop: 2 }}>
+              <Text style={{ fontSize: 10, color: '#132A54', marginTop: 2 }}>
                 {adherence ? `${adherence.sessoesFeitas} feito${adherence.sessoesFeitas !== 1 ? 's' : ''} / ${adherence.sessoesFeitas + adherence.sessoesNaoFeitas} reg.` : ''}
               </Text>
               {adherence && adherence.sessoesNaoFeitas > 0 ? (
@@ -6793,7 +6788,7 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
 
           {focus !== 'adherence' ? (<>
           {/* Gráfico de km — linhas interativas, 10/09 */}
-          <View style={{ backgroundColor: '#fff', borderRadius: 12, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: '#e2e8f0' }}>
+          <View style={{ backgroundColor: '#fff', borderRadius: 12, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: '#DBDFE6' }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
               <Text style={{ fontSize: 13, fontWeight: '700', color: '#1e293b' }}>Volume por semana</Text>
               <Text style={{ fontSize: 13, fontWeight: '800', color: '#0369a1' }}>
@@ -6811,7 +6806,7 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
                   onPress={() => setChartPeriod(p.key)}
                   style={{
                     paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14,
-                    backgroundColor: chartPeriod === p.key ? '#0ea5e9' : '#f1f5f9',
+                    backgroundColor: chartPeriod === p.key ? '#0ea5e9' : '#EEF0F5',
                   }}
                 >
                   <Text style={{ fontSize: 11, fontWeight: '600', color: chartPeriod === p.key ? '#fff' : '#64748b' }}>
@@ -6829,9 +6824,9 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
             })()}
 
             {/* Checkboxes de séries — abaixo do gráfico */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#f1f5f9' }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#EEF0F5' }}>
               {([
-                { key: 'percorrido' as const, label: 'Total percorrido', color: '#22c55e' },
+                { key: 'percorrido' as const, label: 'Total percorrido', color: '#132A54' },
                 { key: 'prescrito' as const, label: 'Total prescrito', color: '#94a3b8' },
                 { key: 'extras' as const, label: 'Extras (pelo aluno)', color: '#06b6d4' },
               ]).map((serie) => {
@@ -6867,7 +6862,7 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
             </View>
 
             {/* Os cinco blocos (14/11/2026): seguem o que está marcado no gráfico (realizado, prescrito, os dois ou extras). */}
-            <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#f1f5f9' }}>
+            <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#EEF0F5' }}>
               <IndicatorMeaning id={volumeReadingId(chartSeries) ?? 'training.volume'} />
             </View>
           </View>
@@ -7235,10 +7230,10 @@ function TargetRaceScreen({ accessToken }: { accessToken: string }) {
                   <View
                     key={race.id}
                     style={{
-                      backgroundColor: isPast ? '#f9fafb' : '#f0fdf4',
+                      backgroundColor: isPast ? '#f9fafb' : '#F3F5FA',
                       borderRadius: 10,
                       borderWidth: 1,
-                      borderColor: isPast ? '#e5e7eb' : '#bbf7d0',
+                      borderColor: isPast ? '#e5e7eb' : '#CAD4E8',
                       padding: 12,
                       marginBottom: 8,
                       opacity: isConcluida ? 0.7 : 1,
@@ -7263,11 +7258,11 @@ function TargetRaceScreen({ accessToken }: { accessToken: string }) {
                       </View>
                       <View style={{ alignItems: 'flex-end', marginLeft: 8 }}>
                         {race.outcome ? (
-                          <Text style={{ fontSize: 13, fontWeight: '800', color: race.outcome === 'feita' ? '#16a34a' : '#b91c1c' }}>
+                          <Text style={{ fontSize: 13, fontWeight: '800', color: race.outcome === 'feita' ? '#132A54' : '#b91c1c' }}>
                             {race.outcome === 'feita' ? 'Feita ✓' : 'Não feita'}
                           </Text>
                         ) : (
-                          <Text style={{ fontSize: 12, fontWeight: '600', color: isPast ? '#6b7280' : '#16a34a' }}>
+                          <Text style={{ fontSize: 12, fontWeight: '600', color: isPast ? '#6b7280' : '#132A54' }}>
                             {daysUntilRace(race.raceDate)}
                           </Text>
                         )}
@@ -7444,7 +7439,7 @@ function RoutineTable({ availability }: { availability: SavedAvailabilityDay[] }
                 paddingHorizontal: 10,
                 borderTopWidth: 1,
                 borderTopColor: PRColors.stone,
-                backgroundColor: i % 2 === 0 ? '#FAFAF8' : '#F4F0E6',
+                backgroundColor: i % 2 === 0 ? '#FAFAF8' : '#EDEFF3',
               }}
             >
               <Text style={{ fontSize: 12, fontWeight: '700', color: PRColors.graphite }}>{mod.label}</Text>
@@ -7499,10 +7494,10 @@ function RoutineTable({ availability }: { availability: SavedAvailabilityDay[] }
                           borderTopWidth: 1,
                           borderTopColor: PRColors.stone,
                           backgroundColor: cell.active
-                            ? '#E8FAD0'
+                            ? '#DBE2EF'
                             : cell.rest
                             ? '#EFEFED'
-                            : i % 2 === 0 ? '#FAFAF8' : '#F4F0E6',
+                            : i % 2 === 0 ? '#FAFAF8' : '#EDEFF3',
                         }}
                       >
                         <Text
@@ -7721,7 +7716,7 @@ function StrengthSplitCard({ accessToken }: { accessToken: string }) {
     <View style={[styles.formSection, { marginTop: 16 }]}>
       <Text style={styles.formSectionTitle}>Divisão da musculação por dia</Text>
       {lines.map((line) => <Text key={line} style={styles.copyTight}>{line}</Text>)}
-      {notice ? <Text style={[styles.statusMessage, { color: '#15803d' }]}>{notice}</Text> : null}
+      {notice ? <Text style={[styles.statusMessage, { color: '#132A54' }]}>{notice}</Text> : null}
       <Pressable style={[styles.secondaryButton, { marginTop: 8 }]} onPress={openEditor} accessibilityRole="button">
         <Text style={styles.secondaryButtonText}>{status.current ? 'Conferir ou alterar a divisão' : 'Responder a divisão'}</Text>
       </Pressable>
@@ -9686,7 +9681,7 @@ function PolarConnect({ accessToken, variant = 'profile' }: { accessToken: strin
             ) : (
               <Text style={styles.reportText}>A Polar não está conectada.</Text>
             )}
-            <View style={{ height: 1, backgroundColor: '#e2e8f0', marginVertical: 8 }} />
+            <View style={{ height: 1, backgroundColor: '#DBDFE6', marginVertical: 8 }} />
             <Text style={styles.reportTitle}>Excluir dados importados da Polar</Text>
             <Text style={styles.formHint}>Ação diferente de desconectar. Remove os dados que vieram exclusivamente da Polar; informações que você mesmo registrou podem ser preservadas. Para excluir, desconecte primeiro.</Text>
             <Pressable
@@ -11084,11 +11079,11 @@ function isHistorySessionDone(session: HistorySessionMobile): boolean {
 function sessionBubbleColor(session: HistorySessionMobile, today: string): string {
   const isRun = session.modality === 'corrida' || session.modality === 'esteira';
   if (isHistorySessionDone(session)) {
-    return isRun ? '#22c55e' : '#6366f1';
+    return isRun ? '#B1F700' : '#6366f1';
   }
   if (session.completionStatus === 'missed') return '#ef4444';
   if (session.date < today) return '#f59e0b';
-  return '#e2e8f0';
+  return '#DBDFE6';
 }
 
 function SessionBubble({ session }: { session: HistorySessionMobile }) {
@@ -11157,8 +11152,8 @@ function DayCellMulti({ sessions, colIndex }: { sessions: HistorySessionMobile[]
   const isPast = sessions.some((s) => s.date < today);
   const hasExtra = sessions.some((s) => s.isExtra);
 
-  let bgColor = '#e2e8f0';
-  if (allDone) bgColor = hasRun ? '#22c55e' : '#6366f1';
+  let bgColor = '#DBDFE6';
+  if (allDone) bgColor = hasRun ? '#B1F700' : '#6366f1';
   else if (anyMissed) bgColor = '#ef4444';
   else if (isPast) bgColor = '#f59e0b';
 
@@ -11212,11 +11207,11 @@ function HistoryCalendar({ accessToken, onNavigateToWeek }: { accessToken: strin
 
   // 10/09: legenda compacta em 2 linhas, acima do cabeçalho.
   const legendItems = [
-    { color: '#22c55e', label: 'Corrida' },
+    { color: '#132A54', label: 'Corrida' },
     { color: '#6366f1', label: 'Força' },
     { color: '#ef4444', label: 'Não feito' },
     { color: '#f59e0b', label: 'Sem registro' },
-    { color: '#e2e8f0', label: 'Futuro' },
+    { color: '#DBDFE6', label: 'Futuro' },
   ];
 
   return (
@@ -11236,11 +11231,11 @@ function HistoryCalendar({ accessToken, onNavigateToWeek }: { accessToken: strin
             </View>
           ))}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#22c55e', borderWidth: 2, borderColor: '#06b6d4' }} />
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#B1F700', borderWidth: 2, borderColor: '#06b6d4' }} />
             <Text style={{ fontSize: 10, color: '#64748b' }}>Extra</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <View style={{ width: 15, height: 15, borderRadius: 8, backgroundColor: '#22c55e', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 15, height: 15, borderRadius: 8, backgroundColor: '#B1F700', alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: '#fff', fontSize: 7, fontWeight: '800' }}>2</Text>
             </View>
             <Text style={{ fontSize: 10, color: '#64748b' }}>+ sessões no dia</Text>
@@ -11281,7 +11276,7 @@ function HistoryCalendar({ accessToken, onNavigateToWeek }: { accessToken: strin
                 paddingTop: weekIndex === 0 ? 6 : 10,
                 paddingBottom: 4,
                 borderTopWidth: weekIndex === 0 ? 0 : 1,
-                borderTopColor: '#e2e8f0',
+                borderTopColor: '#DBDFE6',
               }}>
                 <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569', flex: 1 }}>{week.weekLabel}</Text>
                 {week.totalKmDone > 0 ? (
@@ -11810,7 +11805,7 @@ function SessionCard({
   return (
     <View style={styles.sessionCard}>
       <View style={styles.sessionIcon}>
-        <Ionicons name={icon} size={22} color="#111827" />
+        <Ionicons name={icon} size={22} color="#06122B" />
       </View>
       <View style={styles.sessionText}>
         <Text style={styles.sessionTitle}>{title}</Text>
@@ -11837,7 +11832,7 @@ function ExecutionReportCard({ title, lines, updating, collapsible = false }: { 
         </Pressable>
       ) : <Text style={{ fontSize: 12, fontWeight: '700', color: '#1e3a8a' }}>{title.toUpperCase()}</Text>}
       {updating && !hidden ? <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400e' }}>Em atualização, uma correção recente ainda está sendo processada.</Text> : null}
-      {hasLines && !hidden ? lines!.map((line, index) => <Text key={index} style={{ fontSize: 14, color: '#0f172a' }}>{line}</Text>) : null}
+      {hasLines && !hidden ? lines!.map((line, index) => <Text key={index} style={{ fontSize: 14, color: '#06122B' }}>{line}</Text>) : null}
     </View>
   );
 }
@@ -12030,7 +12025,7 @@ function ActivityLinkControls({ activityLogId, linked, accessToken, onChanged }:
       ['dont_count', 'Não quero que conte'],
       ['other', 'Outro motivo'],
     ];
-    const choiceStyle = (selected: boolean) => [styles.secondaryOutlineButton, selected && { borderColor: '#1769AA', backgroundColor: '#E8F2FA' }, busy && styles.disabledButton];
+    const choiceStyle = (selected: boolean) => [styles.secondaryOutlineButton, selected && { borderColor: '#132A54', backgroundColor: '#E8F2FA' }, busy && styles.disabledButton];
     return (
       <View style={{ gap: 8, marginTop: 6 }}>
         <Text style={{ fontSize: 14, fontWeight: '700' }}>Tirar esta atividade da análise</Text>
@@ -12222,7 +12217,7 @@ function ActivityDetailModal({ activityLogId, accessToken, visible, onClose }: {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, paddingTop: modalTopInset + 12, borderBottomWidth: 1, borderBottomColor: '#e5e7eb', backgroundColor: '#fff' }}>
           <Text style={{ fontSize: 17, fontWeight: '700' }}>Treino completo</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Fechar" hitSlop={12} onPress={onClose} style={{ paddingVertical: 8, paddingHorizontal: 8 }}>
-            <Text style={{ fontSize: 15, color: '#1769AA', fontWeight: '600' }}>Fechar</Text>
+            <Text style={{ fontSize: 15, color: '#132A54', fontWeight: '600' }}>Fechar</Text>
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
@@ -12266,12 +12261,12 @@ function ActivityDetailButton({ activityLogId, accessToken, share }: { activityL
       <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
         {activityLogId ? (
           <Pressable onPress={() => setOpen(true)} style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 6 }}>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: '#1769AA' }}>Ver treino completo ›</Text>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#132A54' }}>Ver treino completo ›</Text>
           </Pressable>
         ) : null}
         {share ? (
           <Pressable onPress={() => setSharing(true)} style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 6 }} accessibilityRole="button">
-            <Text style={{ fontSize: 13, fontWeight: '700', color: '#1769AA' }}>Compartilhar ›</Text>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#132A54' }}>Compartilhar ›</Text>
           </Pressable>
         ) : null}
       </View>
@@ -12303,30 +12298,30 @@ function RealizedComparisonCard({
   const durationDiffers = realizedDurationMin != null && prescribedDurationMin != null && realizedDurationMin !== Math.round(prescribedDurationMin);
 
   return (
-    <View style={{ backgroundColor: '#f0fdf4', borderRadius: 10, padding: 12, marginBottom: 12, gap: 4 }}>
+    <View style={{ backgroundColor: '#F3F5FA', borderRadius: 10, padding: 12, marginBottom: 12, gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Ionicons name="checkmark-circle" size={16} color="#16a34a" />
-        <Text style={{ fontSize: 13, fontWeight: '700', color: '#166534' }}>Realizado</Text>
+        <Ionicons name="checkmark-circle" size={16} color="#132A54" />
+        <Text style={{ fontSize: 13, fontWeight: '700', color: '#132A54' }}>Realizado</Text>
       </View>
       {realizedDistanceKm != null ? (
         distanceDiffers ? (
-          <Text style={{ fontSize: 13, color: '#166534' }}>Prescrito: {roundKm(prescribedDistanceKm!)} km  ·  Realizado: {realizedDistanceKm} km</Text>
+          <Text style={{ fontSize: 13, color: '#132A54' }}>Prescrito: {roundKm(prescribedDistanceKm!)} km  ·  Realizado: {realizedDistanceKm} km</Text>
         ) : (
-          <Text style={{ fontSize: 13, color: '#166534' }}>Distancia: {realizedDistanceKm} km</Text>
+          <Text style={{ fontSize: 13, color: '#132A54' }}>Distancia: {realizedDistanceKm} km</Text>
         )
       ) : null}
       {realizedDurationMin != null ? (
         durationDiffers ? (
-          <Text style={{ fontSize: 13, color: '#166534' }}>Duracao prescrita: {Math.round(prescribedDurationMin!)} min  ·  Realizada: {realizedDurationMin} min</Text>
+          <Text style={{ fontSize: 13, color: '#132A54' }}>Duracao prescrita: {Math.round(prescribedDurationMin!)} min  ·  Realizada: {realizedDurationMin} min</Text>
         ) : (
-          <Text style={{ fontSize: 13, color: '#166534' }}>Duracao: {realizedDurationMin} min</Text>
+          <Text style={{ fontSize: 13, color: '#132A54' }}>Duracao: {realizedDurationMin} min</Text>
         )
       ) : null}
       {realized.avgPaceSecondsKm ? (
-        <Text style={{ fontSize: 13, color: '#166534' }}>Ritmo medio: {paceSecondsToInput(realized.avgPaceSecondsKm)}/km</Text>
+        <Text style={{ fontSize: 13, color: '#132A54' }}>Ritmo medio: {paceSecondsToInput(realized.avgPaceSecondsKm)}/km</Text>
       ) : null}
       {realized.avgHeartRateBpm ? (
-        <Text style={{ fontSize: 13, color: '#166534' }}>FC media: {realized.avgHeartRateBpm} bpm{realized.maxHeartRateBpm ? ` (max ${realized.maxHeartRateBpm})` : ''}</Text>
+        <Text style={{ fontSize: 13, color: '#132A54' }}>FC media: {realized.avgHeartRateBpm} bpm{realized.maxHeartRateBpm ? ` (max ${realized.maxHeartRateBpm})` : ''}</Text>
       ) : null}
       <ProviderLabel provider={realized.provider} />
     </View>
@@ -12393,7 +12388,7 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
   }
 
   return (
-    <View style={[styles.weekSessionCard, { backgroundColor: '#f8fafc', borderColor: highlighted ? '#1769AA' : '#e2e8f0', borderWidth: highlighted ? 2 : 1 }]}>
+    <View style={[styles.weekSessionCard, { backgroundColor: '#F5F6F9', borderColor: highlighted ? '#132A54' : '#DBDFE6', borderWidth: highlighted ? 2 : 1 }]}>
       <View style={{ padding: 14, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name={iconForModality(activity.modality ?? 'outra')} size={18} color="#475569" />
@@ -12456,7 +12451,7 @@ function PendingActivityCard({ activity, accessToken, onConfirmed, highlighted }
   }
 
   return (
-    <View style={[styles.weekSessionCard, { backgroundColor: '#fffbeb', borderColor: highlighted ? '#1769AA' : '#fde68a', borderWidth: highlighted ? 2 : 1 }]}>
+    <View style={[styles.weekSessionCard, { backgroundColor: '#fffbeb', borderColor: highlighted ? '#132A54' : '#fde68a', borderWidth: highlighted ? 2 : 1 }]}>
       <View style={{ padding: 14, gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name="help-circle-outline" size={18} color="#b45309" />
@@ -12676,7 +12671,7 @@ function StrengthExerciseList({
               </View>
               {/* Indicador rapido de feedback ja preenchido (sem precisar abrir o exercicio) */}
               {fb && (fb.loadKg || fb.satisfaction) ? (
-                <Ionicons name="checkmark-circle" size={16} color="#187A55" />
+                <Ionicons name="checkmark-circle" size={16} color="#132A54" />
               ) : null}
               <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={PRColors.ocean} />
             </Pressable>
@@ -12758,13 +12753,13 @@ function PainIntensityField({ value, onChangeValue }: { value: string; onChangeV
     <View style={{ marginTop: 6, marginBottom: 4 }}>
       <Text style={styles.formHint}>Qual a intensidade da dor? 1 = dor muito leve, 10 = dor extremamente forte.</Text>
       <Pressable onPress={() => { setTemp(value ? Number(value) - 1 : 4); setOpen(true); }} style={{ alignItems: 'center', gap: 3, paddingVertical: 8 }}>
-        <Text style={{ fontSize: 28, fontWeight: '800', color: picked ? '#111827' : '#9CA3AF' }}>{picked ?? '–'}<Text style={{ fontSize: 14, fontWeight: '600', color: '#6B7280' }}> / 10</Text></Text>
+        <Text style={{ fontSize: 28, fontWeight: '800', color: picked ? '#06122B' : '#9CA3AF' }}>{picked ?? '–'}<Text style={{ fontSize: 14, fontWeight: '600', color: '#6B7280' }}> / 10</Text></Text>
         <Text style={{ fontSize: 11, color: PRColors.ocean, fontWeight: '600' }}>{picked ? 'Toque para alterar' : 'Toque para escolher a nota'}</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }} onPress={() => setOpen(false)}>
           <View style={{ backgroundColor: '#FAF8F5', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 }} onStartShouldSetResponder={() => true}>
-            <Text style={{ textAlign: 'center', fontSize: 14, fontWeight: '700', color: '#111827', marginBottom: 4 }}>Intensidade da dor</Text>
+            <Text style={{ textAlign: 'center', fontSize: 14, fontWeight: '700', color: '#06122B', marginBottom: 4 }}>Intensidade da dor</Text>
             <Text style={{ textAlign: 'center', fontSize: 12, color: '#6B7280', marginBottom: 12 }}>1 = dor muito leve · 10 = dor extremamente forte</Text>
             <WheelPicker columns={[{ values: Array.from({ length: 10 }, (_, i) => String(i + 1)), selectedIndex: temp, onChangeIndex: (i) => setTemp(i) }]} />
             <Pressable style={{ backgroundColor: PRColors.ocean, borderRadius: 10, padding: 14, alignItems: 'center', marginTop: 16 }} onPress={() => { onChangeValue(String(temp + 1)); setOpen(false); }}>
@@ -12805,13 +12800,13 @@ function DurationWheelField({ value, onChangeValue }: { value: string; onChangeV
   return (
     <>
       <Pressable onPress={openModal} style={{ alignItems: 'center', gap: 3 }}>
-        <Text style={{ fontSize: 22, fontWeight: '700', color: '#111827', letterSpacing: 0.5 }}>{display}</Text>
+        <Text style={{ fontSize: 22, fontWeight: '700', color: '#06122B', letterSpacing: 0.5 }}>{display}</Text>
         <Text style={{ fontSize: 11, color: PRColors.ocean, fontWeight: '600' }}>Toque para alterar</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }} onPress={() => setOpen(false)}>
           <View style={{ backgroundColor: '#FAF8F5', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 }} onStartShouldSetResponder={() => true}>
-            <Text style={{ textAlign: 'center', fontSize: 14, fontWeight: '700', color: '#111827', marginBottom: 16 }}>Duração do treino</Text>
+            <Text style={{ textAlign: 'center', fontSize: 14, fontWeight: '700', color: '#06122B', marginBottom: 16 }}>Duração do treino</Text>
             <WheelPicker columns={[
               { label: 'h',   values: Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')), selectedIndex: tempH, onChangeIndex: (i) => setTempH(i) },
               { label: 'min', values: Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0')), selectedIndex: tempM, onChangeIndex: (i) => setTempM(i) },
@@ -12873,13 +12868,13 @@ function DistanceWheelField({ value, onChangeValue }: { value: string; onChangeV
   return (
     <>
       <Pressable onPress={openModal} style={{ alignItems: 'center', gap: 3 }}>
-        <Text style={{ fontSize: 22, fontWeight: '700', color: '#111827' }}>{display}</Text>
+        <Text style={{ fontSize: 22, fontWeight: '700', color: '#06122B' }}>{display}</Text>
         <Text style={{ fontSize: 11, color: PRColors.ocean, fontWeight: '600' }}>Toque para alterar</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }} onPress={() => setOpen(false)}>
           <View style={{ backgroundColor: '#FAF8F5', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 }} onStartShouldSetResponder={() => true}>
-            <Text style={{ textAlign: 'center', fontSize: 14, fontWeight: '700', color: '#111827', marginBottom: 16 }}>Distância percorrida</Text>
+            <Text style={{ textAlign: 'center', fontSize: 14, fontWeight: '700', color: '#06122B', marginBottom: 16 }}>Distância percorrida</Text>
             <WheelPicker columns={[
               { label: 'km',   values: Array.from({ length: 100 }, (_, i) => String(i)),                     selectedIndex: tempKm,         onChangeIndex: (i) => setTempKm(i) },
               { label: ',X',   values: ['0','1','2','3','4','5','6','7','8','9'],                             selectedIndex: tempTenths,     onChangeIndex: (i) => setTempTenths(i) },
@@ -12973,7 +12968,7 @@ function isIntervalSession(session: WeekPlanSession): boolean {
 }
 
 // Gradiente de 10 cores para o RPE (vermelho → verde escuro), mapeando 1-10
-const RPE_GRADIENT_10 = ['#E03E2D', '#E35020', '#E66214', '#F0823A', '#F5A300', '#F5C800', '#90CC44', '#5CB85C', '#2A9E60', '#1B8A5A'];
+const RPE_GRADIENT_10 = ['#E03E2D', '#E35020', '#E66214', '#F0823A', '#F5A300', '#F5C800', '#B1F700', '#B1F700', '#132A54', '#132A54'];
 
 // Sub-opcoes quando o aluno precisou caminhar/parar em treino continuo
 const WALKING_SUBOPTIONS: { label: string; value: string }[] = [
@@ -13460,7 +13455,7 @@ function CompletionForm({
 
       {locked && (
         <View style={styles.completionRegisteredBanner}>
-          <Ionicons name="checkmark-circle" size={15} color="#187A55" />
+          <Ionicons name="checkmark-circle" size={15} color="#132A54" />
           <Text style={styles.completionRegisteredText}>
             {draft.status === 'done' ? (isExtraSession(session) ? 'Treino extra' : 'Feito como planejado') : draft.status === 'adjusted' ? 'Fiz, mas mudei o treino' : 'Nao feito'}
             {draft.completedDate ? ` em ${draft.completedDate}` : ''}, treinador pode acompanhar.
@@ -14891,7 +14886,7 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F5F6F9',
   },
   screen: {
     flexGrow: 1,
@@ -14910,19 +14905,23 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 560,
     alignSelf: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F5F6F9',
   },
   appHeader: {
     paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: PRColors.stone,
-    backgroundColor: PRColors.white,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    backgroundColor: PRColors.mineral,
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  headerStripe: { position: 'absolute', right: 6, top: -30, width: 18, height: 220, backgroundColor: PRColors.pulse, transform: [{ skewX: '-16deg' }] },
+  headerStripeSoft: { position: 'absolute', right: -6, top: -30, width: 7, height: 220, backgroundColor: PRColors.pulse, transform: [{ skewX: '-16deg' }] },
+  headerLogo: { width: 150, height: 31 },
   headerBrandRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -14939,7 +14938,7 @@ const styles = StyleSheet.create({
   },
   alertBox: {
     borderWidth: 1,
-    borderColor: '#dbe4ea',
+    borderColor: '#DBDFE6',
     borderRadius: 8,
     backgroundColor: '#ffffff',
     padding: 14,
@@ -14948,9 +14947,9 @@ const styles = StyleSheet.create({
   },
   alertItem: {
     borderWidth: 1,
-    borderColor: '#ccfbf1',
+    borderColor: '#D9E0EE',
     borderRadius: 8,
-    backgroundColor: '#f0fdfa',
+    backgroundColor: '#F3F5FA',
     padding: 10,
     gap: 4,
   },
@@ -14966,9 +14965,9 @@ const styles = StyleSheet.create({
   },
   earlyStudentNotice: {
     borderWidth: 1,
-    borderColor: '#99f6e4',
+    borderColor: '#B1F700',
     borderRadius: 8,
-    backgroundColor: '#f0fdfa',
+    backgroundColor: '#F3F5FA',
     padding: 16,
     gap: 10,
   },
@@ -15003,8 +15002,12 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    justifyContent: 'center',
+    backgroundColor: PRColors.mineral,
+    borderRadius: 18,
+    paddingVertical: 18,
   },
+  brandLogo: { width: 230, height: 48 },
   logoMark: {
     width: 44,
     height: 44,
@@ -15047,13 +15050,13 @@ const styles = StyleSheet.create({
   startItem: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#dbe4ea',
+    borderColor: '#DBDFE6',
     backgroundColor: '#ffffff',
     padding: 16,
     gap: 6,
   },
   startTitle: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 16,
     fontWeight: '800',
   },
@@ -15078,22 +15081,22 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   titleSmall: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 26,
     fontWeight: '800',
   },
   headerTitle: {
-    color: PRColors.mineral,
+    color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '800',
   },
   headerEmail: {
-    color: '#64748b',
+    color: '#B9C0CF',
     fontSize: 12,
     marginTop: 2,
   },
   headerObjective: {
-    color: PRColors.ocean,
+    color: PRColors.pulse,
     fontSize: 12,
     fontWeight: '800',
     marginTop: 5,
@@ -15108,7 +15111,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 8,
-    backgroundColor: PRColors.mineral,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -15126,7 +15129,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderRadius: 16,
     overflow: 'hidden',
-    shadowColor: '#0f172a',
+    shadowColor: '#06122B',
     shadowOpacity: 0.2,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
@@ -15147,7 +15150,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   menuItemActive: {
-    backgroundColor: '#f0fdfa',
+    backgroundColor: '#F3F5FA',
   },
   menuItemText: {
     flex: 1,
@@ -15224,7 +15227,7 @@ const styles = StyleSheet.create({
     minHeight: 86,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#dbe4ea',
+    borderColor: '#DBDFE6',
     backgroundColor: '#ffffff',
     padding: 16,
     gap: 4,
@@ -15235,7 +15238,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   metricValue: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 18,
     fontWeight: '800',
   },
@@ -15246,7 +15249,7 @@ const styles = StyleSheet.create({
     borderColor: '#cbd5e1',
     backgroundColor: '#ffffff',
     paddingHorizontal: 16,
-    color: '#111827',
+    color: '#06122B',
     fontSize: 16,
   },
   testTimeRow: {
@@ -15272,7 +15275,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#dbe4ea',
+    borderColor: '#DBDFE6',
     backgroundColor: '#ffffff',
     flexDirection: 'row',
     alignItems: 'center',
@@ -15316,7 +15319,7 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     // 30/08: cor de decisao primaria da identidade visual (Verde Pulso) — era azul-petroleo
-    // (#0f766e) generico, sem ligacao com o resto do sistema de marca. Fundo claro exige texto
+    // (#132A54) generico, sem ligacao com o resto do sistema de marca. Fundo claro exige texto
     // escuro (ver primaryButtonText/os Ionicons brancos dentro de primaryButton, trocados junto
     // pra Mineral — senao ficam ilegiveis em cima do verde).
     minHeight: 54,
@@ -15409,7 +15412,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     marginBottom: 8,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F5F6F9',
   },
   optionButtonSelected: {
     borderColor: PRColors.ocean,
@@ -15457,8 +15460,8 @@ const styles = StyleSheet.create({
   noticeBox: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#99f6e4',
-    backgroundColor: '#f0fdfa',
+    borderColor: '#B1F700',
+    backgroundColor: '#F3F5FA',
     padding: 14,
     flexDirection: 'column',
     gap: 10,
@@ -15469,12 +15472,12 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   noticeText: {
-    color: '#115e59',
+    color: '#132A54',
     fontSize: 14,
     lineHeight: 20,
   },
   inputLabel: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 14,
     fontWeight: '800',
   },
@@ -15506,15 +15509,15 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   donePill: {
-    backgroundColor: '#dcfce7',
+    backgroundColor: '#E4E9F4',
   },
   doneText: {
-    color: '#166534',
+    color: '#132A54',
   },
   sessionCard: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#dbe4ea',
+    borderColor: '#DBDFE6',
     backgroundColor: '#ffffff',
     padding: 16,
     flexDirection: 'row',
@@ -15524,7 +15527,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 8,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#DBDFE6',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -15533,7 +15536,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   sessionTitle: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 17,
     fontWeight: '800',
   },
@@ -15545,7 +15548,7 @@ const styles = StyleSheet.create({
   sessionStatusDone: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#166534',
+    color: '#132A54',
   },
   sessionStatusMissed: {
     fontSize: 11,
@@ -15588,17 +15591,17 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#dbe4ea',
+    borderTopColor: '#DBDFE6',
     gap: 6,
   },
   exerciseRow: {
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#DBDFE6',
     paddingBottom: 8,
     gap: 3,
   },
   exerciseName: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 14,
     fontWeight: '900',
   },
@@ -15618,7 +15621,7 @@ const styles = StyleSheet.create({
   },
   strengthExercise: {
     borderBottomWidth: 1,
-    borderBottomColor: '#dbe4ea',
+    borderBottomColor: '#DBDFE6',
     paddingVertical: 12,
     gap: 8,
   },
@@ -15631,12 +15634,12 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 6,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#DBDFE6',
     alignItems: 'center',
     justifyContent: 'center',
   },
   exerciseNumberText: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -15658,7 +15661,7 @@ const styles = StyleSheet.create({
     minWidth: 72,
     flexGrow: 1,
     borderLeftWidth: 2,
-    borderLeftColor: '#99f6e4',
+    borderLeftColor: '#B1F700',
     paddingLeft: 6,
   },
   exerciseMetricLabel: {
@@ -15668,7 +15671,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   exerciseMetricValue: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 12,
     fontWeight: '800',
     marginTop: 2,
@@ -15680,12 +15683,12 @@ const styles = StyleSheet.create({
   },
   exerciseExplanation: {
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#DBDFE6',
     paddingTop: 9,
     gap: 7,
   },
   explanationTitle: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 13,
     fontWeight: '900',
   },
@@ -15715,7 +15718,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   runMetricValue: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 15,
     fontWeight: '900',
     marginTop: 2,
@@ -15723,7 +15726,7 @@ const styles = StyleSheet.create({
   runBlock: {
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#DBDFE6',
     gap: 8,
   },
   runBlockHeader: {
@@ -15733,7 +15736,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   runBlockTitle: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 14,
     fontWeight: '900',
   },
@@ -15746,7 +15749,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   runBlockMetric: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 13,
     fontWeight: '700',
     lineHeight: 18,
@@ -15767,8 +15770,8 @@ const styles = StyleSheet.create({
     minHeight: 30,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#99f6e4',
-    backgroundColor: '#f0fdfa',
+    borderColor: '#B1F700',
+    backgroundColor: '#F3F5FA',
     paddingHorizontal: 9,
     marginTop: 4,
     flexDirection: 'row',
@@ -15796,7 +15799,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   completionTitle: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 13,
     fontWeight: '900',
   },
@@ -15807,7 +15810,7 @@ const styles = StyleSheet.create({
   },
   exerciseFeedbackRow: {
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#DBDFE6',
     paddingTop: 10,
     marginTop: 6,
     gap: 6,
@@ -15853,7 +15856,7 @@ const styles = StyleSheet.create({
   },
   completionChipActive: {
     borderColor: PRColors.ocean,
-    backgroundColor: '#ccfbf1',
+    backgroundColor: '#D9E0EE',
   },
   completionChipText: {
     color: '#334155',
@@ -15861,7 +15864,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   completionChipTextActive: {
-    color: '#115e59',
+    color: '#132A54',
   },
   completionGrid: {
     flexDirection: 'row',
@@ -15892,7 +15895,7 @@ const styles = StyleSheet.create({
     borderColor: '#cbd5e1',
     backgroundColor: '#ffffff',
     paddingHorizontal: 10,
-    color: '#111827',
+    color: '#06122B',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -15922,7 +15925,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 6,
-    backgroundColor: '#ecfdf5',
+    backgroundColor: '#F0F3F9',
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -15930,7 +15933,7 @@ const styles = StyleSheet.create({
   },
   completionRegisteredText: {
     flex: 1,
-    color: '#166534',
+    color: '#132A54',
     fontSize: 13,
     fontWeight: '600',
     lineHeight: 18,
@@ -15938,13 +15941,13 @@ const styles = StyleSheet.create({
   reportRow: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    backgroundColor: '#f8fafc',
+    borderColor: '#DBDFE6',
+    backgroundColor: '#F5F6F9',
     padding: 10,
     gap: 4,
   },
   reportTitle: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 13,
     fontWeight: '900',
   },
@@ -16000,7 +16003,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 5,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#DBDFE6',
   },
   weekDate: {
     width: 54,
@@ -16012,8 +16015,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#dbe4ea',
-    backgroundColor: '#f8fafc',
+    borderColor: '#DBDFE6',
+    backgroundColor: '#F5F6F9',
     padding: 14,
     gap: 10,
   },
@@ -16029,7 +16032,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   weekDay: {
-    color: '#111827',
+    color: '#06122B',
     fontWeight: '800',
   },
   weekNumber: {
@@ -16041,7 +16044,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 8,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#DBDFE6',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -16052,14 +16055,14 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     minWidth: 42,
     borderRadius: 6,
-    backgroundColor: '#ccfbf1',
+    backgroundColor: '#D9E0EE',
     alignItems: 'center',
     paddingHorizontal: 8,
     paddingVertical: 4,
     marginTop: 4,
   },
   zoneText: {
-    color: '#115e59',
+    color: '#132A54',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -16073,8 +16076,8 @@ const styles = StyleSheet.create({
     minHeight: 32,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#99f6e4',
-    backgroundColor: '#f0fdfa',
+    borderColor: '#B1F700',
+    backgroundColor: '#F3F5FA',
     paddingHorizontal: 9,
     flexDirection: 'row',
     alignItems: 'center',
@@ -16088,7 +16091,7 @@ const styles = StyleSheet.create({
   zoneTable: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#dbe4ea',
+    borderColor: '#DBDFE6',
     overflow: 'hidden',
     backgroundColor: '#ffffff',
   },
@@ -16098,7 +16101,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#DBDFE6',
     gap: 10,
   },
   zoneName: {
@@ -16112,7 +16115,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   zonePace: {
-    color: '#111827',
+    color: '#06122B',
     fontWeight: '800',
   },
   badgeRow: {
@@ -16137,13 +16140,13 @@ const styles = StyleSheet.create({
   formSection: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#dbe4ea',
+    borderColor: '#DBDFE6',
     backgroundColor: '#ffffff',
     padding: 16,
     gap: 12,
   },
   formSectionTitle: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 18,
     fontWeight: '800',
   },
@@ -16153,7 +16156,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   confirmationText: {
-    color: '#0f172a',
+    color: '#06122B',
     fontSize: 14,
     fontWeight: '600',
     marginTop: 4,
@@ -16194,8 +16197,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   quickIntakeAckBox: {
-    backgroundColor: '#f0fdfa',
-    borderColor: '#99f6e4',
+    backgroundColor: '#F3F5FA',
+    borderColor: '#B1F700',
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 14,
@@ -16209,7 +16212,7 @@ const styles = StyleSheet.create({
   progressTrack: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#DBDFE6',
     overflow: 'hidden',
   },
   progressFill: {
@@ -16218,7 +16221,7 @@ const styles = StyleSheet.create({
     backgroundColor: PRColors.ocean,
   },
   interviewQuestion: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 22,
     lineHeight: 30,
     fontWeight: '900',
@@ -16261,7 +16264,7 @@ const styles = StyleSheet.create({
   wheelValueActive: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#111827',
+    color: '#06122B',
   },
   wheelHighlight: {
     position: 'absolute',
@@ -16289,7 +16292,7 @@ const styles = StyleSheet.create({
   },
   dropdownFieldText: {
     fontSize: 16,
-    color: '#111827',
+    color: '#06122B',
     fontWeight: '600',
   },
   dropdownFieldPlaceholder: {
@@ -16317,7 +16320,7 @@ const styles = StyleSheet.create({
   },
   interviewDropdownOptionText: {
     fontSize: 16,
-    color: '#111827',
+    color: '#06122B',
   },
   interviewDropdownOptionTextActive: {
     fontSize: 16,
@@ -16353,7 +16356,7 @@ const styles = StyleSheet.create({
   },
   answerButtonActive: {
     borderColor: PRColors.ocean,
-    backgroundColor: '#ccfbf1',
+    backgroundColor: '#D9E0EE',
   },
   answerButtonText: {
     color: '#334155',
@@ -16417,8 +16420,8 @@ const styles = StyleSheet.create({
   calculationBox: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#99f6e4',
-    backgroundColor: '#f0fdfa',
+    borderColor: '#B1F700',
+    backgroundColor: '#F3F5FA',
     padding: 12,
     gap: 4,
   },
@@ -16452,7 +16455,7 @@ const styles = StyleSheet.create({
   },
   optionChipActive: {
     borderColor: PRColors.ocean,
-    backgroundColor: '#ccfbf1',
+    backgroundColor: '#D9E0EE',
   },
   optionChipText: {
     color: '#334155',
@@ -16460,7 +16463,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   optionChipTextActive: {
-    color: '#115e59',
+    color: '#132A54',
   },
   availabilityBox: {
     borderRadius: 8,
@@ -16469,7 +16472,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   availabilityText: {
-    color: '#e2e8f0',
+    color: '#DBDFE6',
     fontSize: 14,
   },
   routineList: {
@@ -16478,13 +16481,13 @@ const styles = StyleSheet.create({
   routineCard: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    backgroundColor: '#f8fafc',
+    borderColor: '#DBDFE6',
+    backgroundColor: '#F5F6F9',
     padding: 12,
     gap: 10,
   },
   routineTitle: {
-    color: '#111827',
+    color: '#06122B',
     fontSize: 15,
     fontWeight: '900',
   },
@@ -16496,7 +16499,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#DBDFE6',
     paddingHorizontal: 10,
     paddingVertical: 8,
     flexDirection: 'row',
@@ -16506,7 +16509,7 @@ const styles = StyleSheet.create({
   },
   modalityTimeLabel: {
     flex: 1,
-    color: '#111827',
+    color: '#06122B',
     fontSize: 14,
     fontWeight: '800',
     paddingTop: 9,
@@ -16544,10 +16547,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     justifyContent: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#DBDFE6',
   },
   dropdownOptionActive: {
-    backgroundColor: '#ccfbf1',
+    backgroundColor: '#D9E0EE',
   },
   dropdownOptionText: {
     color: '#334155',
@@ -16555,7 +16558,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   dropdownOptionTextActive: {
-    color: '#115e59',
+    color: '#132A54',
     fontWeight: '900',
   },
   tabBar: {
@@ -16565,7 +16568,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     minHeight: 78,
     borderTopWidth: 1,
-    borderTopColor: '#dbe4ea',
+    borderTopColor: '#DBDFE6',
     backgroundColor: '#ffffff',
     flexDirection: 'row',
     alignItems: 'center',

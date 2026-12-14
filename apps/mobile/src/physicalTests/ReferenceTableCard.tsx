@@ -70,14 +70,14 @@ export function ReferenceTableCard({ table, heightCm }: { table: ReferenceTable;
 
 const styles = StyleSheet.create({
   card: { padding: 12, borderWidth: 1, borderColor: '#d6dee6', borderRadius: 10, gap: 6, backgroundColor: '#fff' },
-  title: { fontSize: 15, fontWeight: '700', color: '#071827' },
+  title: { fontSize: 15, fontWeight: '700', color: '#06122B' },
   hint: { fontSize: 12, color: '#4a5560', lineHeight: 17 },
-  change: { fontSize: 13, fontWeight: '700', color: '#071827' },
+  change: { fontSize: 13, fontWeight: '700', color: '#06122B' },
   row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#e5ebf0', paddingVertical: 4 },
   lineLabel: { width: 92, fontSize: 11, color: '#4a5560' },
-  head: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '800', color: '#071827' },
+  head: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '800', color: '#06122B' },
   cell: { flex: 1, alignItems: 'center' },
-  value: { fontSize: 13, fontWeight: '700', color: '#071827', textAlign: 'center' },
+  value: { fontSize: 13, fontWeight: '700', color: '#06122B', textAlign: 'center' },
   missing: { fontSize: 11, color: '#6b7783', textAlign: 'center' },
   estimated: { fontSize: 10, color: '#6b7783' },
 });

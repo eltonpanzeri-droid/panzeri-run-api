@@ -162,9 +162,9 @@ export function HealthConnectCard({ accessToken, apiUrl }: { accessToken: string
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 8, borderWidth: 1, borderColor: '#dbe4ea', backgroundColor: '#ffffff', padding: 16, gap: 10 },
+  card: { borderRadius: 8, borderWidth: 1, borderColor: '#DBDFE6', backgroundColor: '#ffffff', padding: 16, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  title: { color: '#111827', fontSize: 17, fontWeight: '800' },
+  title: { color: '#06122B', fontSize: 17, fontWeight: '800' },
   hint: { color: '#475569', fontSize: 13, lineHeight: 18 },
   badge: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   badgeText: { fontSize: 12, fontWeight: '800' },

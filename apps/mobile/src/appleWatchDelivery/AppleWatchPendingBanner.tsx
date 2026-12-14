@@ -52,7 +52,7 @@ export function AppleWatchPendingBanner({ accessToken, apiUrl, refreshKey }: { a
     <View style={styles.box}>
       <Text style={styles.title}>{missing === 1 ? '1 treino ainda não está no seu Apple Watch' : `${missing} treinos ainda não estão no seu Apple Watch`}</Text>
       <Pressable style={[styles.button, busy && styles.disabled]} disabled={busy} onPress={() => void onSend()} accessibilityRole="button">
-        {busy ? <ActivityIndicator size="small" color="#0B3D5C" /> : null}
+        {busy ? <ActivityIndicator size="small" color="#06122B" /> : null}
         <Text style={styles.buttonText}>Enviar ao relógio agora</Text>
       </Pressable>
       {message ? <Text style={styles.hint}>{message}</Text> : null}
@@ -62,9 +62,9 @@ export function AppleWatchPendingBanner({ accessToken, apiUrl, refreshKey }: { a
 
 const styles = StyleSheet.create({
   box: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 12, gap: 8, backgroundColor: '#FFFFFF', marginBottom: 12 },
-  title: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
-  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: '#0B3D5C', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: '#FFFFFF' },
+  title: { fontSize: 14, fontWeight: '700', color: '#06122B' },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: '#06122B', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: '#FFFFFF' },
   disabled: { opacity: 0.6 },
-  buttonText: { color: '#0B3D5C', fontWeight: '700', fontSize: 14 },
+  buttonText: { color: '#06122B', fontWeight: '700', fontSize: 14 },
   hint: { fontSize: 12, color: '#475569' },
 });

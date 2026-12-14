@@ -24,7 +24,7 @@ export const REPEAT_TESTS_BODY = 'Recomendamos repetir seus testes físicos a ca
 // Card das zonas (30/10/2026): nome curto e explicação breve de cada zona; a explicação aparece ao tocar na zona. Referência visual escolhida por Elton, com os dados e a metodologia do Panzeri Run.
 export const ZONE_CARD: Record<string, { name: string; color: string; title: string; text: string }> = {
   'Z1-Z2': { name: 'ZONAS 1 E 2', color: '#2f80c9', title: 'Leve', text: 'Abaixo do seu primeiro limiar (L1): esforço confortável, em que dá para conversar. O exame não separa a zona 1 (recuperação) da zona 2 (aeróbico leve); o programa faz essa separação conforme o seu histórico e a sua resposta aos treinos.' },
-  Z3: { name: 'ZONA 3', color: '#2e9e6b', title: 'Moderado', text: 'Entre o L1 e o L2: esforço moderado, respiração mais presente mas ainda controlada. Serve para sustentar ritmo por mais tempo.' },
+  Z3: { name: 'ZONA 3', color: '#132A54', title: 'Moderado', text: 'Entre o L1 e o L2: esforço moderado, respiração mais presente mas ainda controlada. Serve para sustentar ritmo por mais tempo.' },
   Z4: { name: 'ZONA 4', color: '#e0a526', title: 'Intenso', text: 'Entre o L2 e perto da sua velocidade no VO₂máx: esforço forte e desconfortável, que só se sustenta por períodos limitados.' },
   Z5: { name: 'ZONA 5', color: '#ec7a2a', title: 'VO₂máx', text: 'Em torno da velocidade em que você atinge o consumo máximo de oxigênio, com 3% de margem para mais e para menos. Esforço muito forte, em tiros e intervalos.' },
   Z6: { name: 'ZONA 6', color: '#d63b32', title: 'Supramáximo', text: 'Acima da velocidade do VO₂máx: esforço máximo e curtíssimo, de poucos segundos a pouco mais de um minuto.' },

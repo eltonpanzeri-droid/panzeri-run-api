@@ -72,7 +72,7 @@ export function AppleWatchWorkoutsCard({ accessToken, apiUrl }: { accessToken: s
       </View>
       {authorized ? (
         <Pressable style={[styles.button, busy && styles.buttonDisabled]} disabled={busy} onPress={() => void onSync()} accessibilityRole="button">
-          {busy ? <ActivityIndicator size="small" color="#0B3D5C" /> : null}
+          {busy ? <ActivityIndicator size="small" color="#06122B" /> : null}
           <Text style={styles.buttonText}>Sincronizar envio de treinos ao relógio</Text>
         </Pressable>
       ) : null}
@@ -83,12 +83,12 @@ export function AppleWatchWorkoutsCard({ accessToken, apiUrl }: { accessToken: s
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 14, gap: 10, backgroundColor: '#FFFFFF', marginBottom: 12 },
-  title: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
+  title: { fontSize: 16, fontWeight: '700', color: '#06122B' },
   text: { fontSize: 13, color: '#475569' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  rowLabel: { flex: 1, fontSize: 14, color: '#0F172A', fontWeight: '600' },
-  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: '#0B3D5C', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: '#FFFFFF' },
+  rowLabel: { flex: 1, fontSize: 14, color: '#06122B', fontWeight: '600' },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: '#06122B', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: '#FFFFFF' },
   buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#0B3D5C', fontWeight: '700', fontSize: 14 },
+  buttonText: { color: '#06122B', fontWeight: '700', fontSize: 14 },
   hint: { fontSize: 12, color: '#475569' },
 });

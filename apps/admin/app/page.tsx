@@ -1,6 +1,7 @@
 'use client';
 
-import { Activity, AlertTriangle, ArrowUp, Bell, CheckCircle2, ClipboardList, Dumbbell, Footprints, HeartPulse, Ruler, ShieldCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CreditCard, Eye, EyeOff, FileText, Flag, Flame, Gauge, Info, LayoutDashboard, LogIn, Menu, Moon, Pin, Plus, RefreshCw, Save, Search, Sun, Ticket, Trash2, TrendingUp, UserRound, UserX, Users, Wrench, X } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowUp, Bell, CheckCircle2, ClipboardList, Dumbbell, Footprints, HeartPulse, Ruler, ShieldCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CreditCard, Eye, EyeOff, FileText, Flag, Flame, Gauge, Info, LayoutDashboard, LogIn, Menu, Moon, Pin, Plus, RefreshCw, Save, Search, Sun, Ticket, Trash2, TrendingUp, UserRound, UserX, Users, Wrench, X,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import React, { useEffect, useRef, useState } from 'react';
 import { Area, Bar, CartesianGrid, Cell, LabelList, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -1385,11 +1386,8 @@ export default function AdminHome() {
     return (
       <main className="loginShell">
         <section className="loginCard">
-          <div className="brand brandDark">
-            <div className="brandMark">
-              <Activity size={22} />
-            </div>
-            <strong>Panzeri Run</strong>
+          <div className="loginBrand">
+            <img src="/logo-horizontal.png" alt="Panzeri Run" />
           </div>
           <p className="eyebrow">Painel do treinador</p>
           <h1>Entrar</h1>
@@ -1459,6 +1457,10 @@ export default function AdminHome() {
     <main className="shell">
       <section className="content">
         <header className="topbar">
+          <div className="topbarBrand">
+            <img src="/logo-horizontal.png" alt="Panzeri Run" />
+            <span>Painel do treinador</span>
+          </div>
           <div className="topbarIdentity">
             <button className="menuButton" type="button" onClick={() => setMenuOpen((current) => !current)} aria-label="Abrir menu">
               {menuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -1467,8 +1469,6 @@ export default function AdminHome() {
               <button className="menuButton" type="button" onClick={goBackAdmin} aria-label="Voltar" title="Voltar"><ChevronLeft size={22} /></button>
             ) : null}
             <div>
-              <p className="marcaPanzeri"><span className="marcaBarras" aria-hidden="true"><i /><i /><i /></span>PANZERI <b>RUN</b></p>
-              <p className="eyebrow">Painel do treinador</p>
               <h1>{activeView === 'dashboard' ? 'Visao geral' : activeView === 'students' ? 'Alunos' : activeView === 'prospects' ? 'Prospectos' : activeView === 'exStudents' ? 'Ex-alunos' : activeView === 'weeks' ? 'Planejamento semanal' : activeView === 'coupons' ? 'Cupons' : activeView === 'notifications' ? 'Notificacoes' : activeView === 'funnel' ? 'Funil de cadastro' : activeView === 'raceCalendar' ? 'Calendario de provas' : activeView === 'equipment' ? 'Equipamentos' : activeView === 'testAccounts' ? 'Alunas de teste' : activeView === 'observatory' ? 'Observatório Panzeri Run' : activeView === 'knowledge' ? 'Conteúdos' : activeView === 'trainingIntelligence' ? 'Training Intelligence' : activeView === 'tools' ? 'Ferramentas' : activeView === 'ai' ? 'Programas e IA' : activeView === 'problemReports' ? 'Relatos de problema' : 'Financeiro'}</h1>
               <small className="apiVersion">API {apiVersion}</small>
             </div>
@@ -1651,7 +1651,7 @@ export default function AdminHome() {
                 trendKey="Confirmado"
                 rows={monthlyEvolution.map((m) => ({ month: m.month, Confirmado: m.groups.confirmed, Cortesia: m.groups.courtesy, Atrasado: m.groups.overdue, Cancelado: m.groups.canceled }))}
                 series={[
-                  { key: 'Confirmado', label: 'Confirmado', kind: 'bar', color: '#1a7f5a' },
+                  { key: 'Confirmado', label: 'Confirmado', kind: 'bar', color: '#132A54' },
                   { key: 'Cortesia', label: 'Cortesia', kind: 'bar', color: '#7aa8ff' },
                   { key: 'Atrasado', label: 'Atrasado', kind: 'bar', color: '#e0a72d' },
                   { key: 'Cancelado', label: 'Cancelado', kind: 'bar', color: '#d9534f' },
@@ -1694,7 +1694,7 @@ export default function AdminHome() {
                 money
                 trendKey="receita"
                 rows={monthlyEvolution.map((m) => ({ month: m.month, receita: m.revenueReceivedCents / 100 }))}
-                series={[{ key: 'receita', label: 'Receita recebida', kind: 'bar', color: '#1a7f5a' }]}
+                series={[{ key: 'receita', label: 'Receita recebida', kind: 'bar', color: '#132A54' }]}
               />
             ) : <p className="formHintText">Carregando receita mensal...</p>}
           </section>
@@ -1733,7 +1733,7 @@ export default function AdminHome() {
                   <Legend />
                   <Area yAxisId="right" type="monotone" dataKey="canal" name="Canal de tendência (aderência)" stroke="#6366f1" strokeOpacity={0.5} fill="#6366f1" fillOpacity={0.12} connectNulls={false} isAnimationActive={false} />
                   <Bar yAxisId="left" dataKey="prescribed" name="Prescrito" fill="#c9c9c9" maxBarSize={14} />
-                  <Bar yAxisId="left" dataKey="completed" name="Realizado" fill="#1a7f5a" maxBarSize={14} />
+                  <Bar yAxisId="left" dataKey="completed" name="Realizado" fill="#132A54" maxBarSize={14} />
                   <Bar yAxisId="left" dataKey="missed" name="Não realizado" fill="#d9534f" maxBarSize={14} />
                   <Bar yAxisId="left" dataKey="extra" name="Extra" fill="#7aa8ff" maxBarSize={14} />
                   <Line yAxisId="right" type="monotone" dataKey="adherencePercent" name="Aderência %" stroke="#e0a72d" strokeWidth={2} dot={false} />
@@ -2291,7 +2291,7 @@ function trailingMean(values: number[], size: number): Array<number | null> {
 const PROSPECT_CHARTS: Array<{ series: keyof ProspectsSeriesResponse['series']; title: string; description: string; color: string }> = [
   { series: 'signups', title: 'Geral: novos cadastros por dia', description: 'Contas criadas por dia. Todo cadastro entra como prospecto; quem paga vira aluna e sai desta visão.', color: '#2f6fed' },
   { series: 'accessed', title: 'Só acessaram o app', description: 'Sessões que abriram o app e não terminaram em cadastro. São sessões, não pessoas.', color: '#8b5cf6' },
-  { series: 'interview', title: 'Fizeram o cadastro e aguardam o pagamento', description: 'Cadastro curto concluído (nome, e-mail, telefone e CPF), por dia. Quem usa uma versão antiga do aplicativo entra aqui ao terminar as 5 perguntas.', color: '#157a4a' },
+  { series: 'interview', title: 'Fizeram o cadastro e aguardam o pagamento', description: 'Cadastro curto concluído (nome, e-mail, telefone e CPF), por dia. Quem usa uma versão antiga do aplicativo entra aqui ao terminar as 5 perguntas.', color: '#132A54' },
   { series: 'checkout', title: 'Cobrança gerada e não paga', description: 'Cobranças criadas por dia para quem segue pendente e nunca pagou. Quem pagou já virou aluna.', color: '#d97706' },
 ];
 
@@ -2513,7 +2513,7 @@ function PanoramaSection({ totals, evolution, onOpenGroup, onOpenFinance, onOpen
   const delta = (current: number, before: number | undefined) => {
     if (before == null) return null;
     const diff = current - before;
-    return { text: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${Math.abs(diff)}`, tone: diff === 0 ? 'var(--muted)' : diff > 0 ? '#15803d' : '#b91c1c' };
+    return { text: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${Math.abs(diff)}`, tone: diff === 0 ? 'var(--muted)' : diff > 0 ? '#132A54' : '#b91c1c' };
   };
   const payingDelta = delta(totals.paymentConfirmed, previous?.groups.confirmed);
   const overdueDelta = delta(totals.paymentOverdue, previous?.groups.overdue);
@@ -2522,9 +2522,8 @@ function PanoramaSection({ totals, evolution, onOpenGroup, onOpenFinance, onOpen
   const receivedCents = last?.revenueReceivedCents ?? null;
   const projectedCents = totals.paymentConfirmed * 1990;
   const tile = (label: string, value: string, hint: string, onClick: () => void, change: { text: string; tone: string } | null, tone?: string) => (
-    <button type="button" onClick={onClick}
-      style={{ textAlign: 'left', background: 'var(--paper)', border: '1px solid var(--line)', borderRadius: 10, padding: '14px 16px', cursor: 'pointer', color: 'var(--ink)', display: 'grid', gap: 4, minWidth: 0 }}>
-      <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 600 }}>{label}</span>
+    <button type="button" onClick={onClick} className="stat cartaoPanorama">
+      <span className="cartaoRotulo"><IconeDoCartao rotulo={label} />{label}</span>
       <strong style={{ fontSize: 34, lineHeight: 1.1, color: tone ?? 'var(--ink)' }}>{value}</strong>
       <span style={{ fontSize: 12, color: 'var(--muted)' }}>
         {change ? <strong style={{ color: change.tone }}>{change.text} </strong> : null}{hint}
@@ -2533,7 +2532,7 @@ function PanoramaSection({ totals, evolution, onOpenGroup, onOpenFinance, onOpen
   );
   return (
     <section style={{ marginBottom: 16 }}>
-      <p className="eyebrow" style={{ margin: '0 0 8px' }}>Panorama do negócio</p>
+      <p className="secaoTitulo">Panorama do negócio</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
         {tile('Pagantes', String(totals.paymentConfirmed), previous ? 'vs fim do mês anterior · clique para ver quem' : 'clique para ver quem', () => onOpenGroup('confirmed'), payingDelta)}
         {tile('Pagamento atrasado', String(totals.paymentOverdue), previous ? 'vs fim do mês anterior · clique para ver quem' : 'clique para ver quem', () => onOpenGroup('overdue'), overdueDelta, totals.paymentOverdue > 0 ? '#b45309' : undefined)}
@@ -2943,7 +2942,7 @@ function RaceCalendarView({ races, loading, onRefresh }: { races: RaceCalendarEn
                       {/* Coluna 1: data + countdown */}
                       <div>
                         <div style={{ fontSize: 13, fontWeight: 600 }}>{formatDate(race.raceDate)}</div>
-                        <div style={{ fontSize: 11, color: isPast ? 'var(--muted)' : '#16a34a', marginTop: 2 }}>{daysUntil(race.raceDate)}</div>
+                        <div style={{ fontSize: 11, color: isPast ? 'var(--muted)' : '#132A54', marginTop: 2 }}>{daysUntil(race.raceDate)}</div>
                       </div>
 
                       {/* Coluna 2: nome da prova + aluno */}
@@ -3061,8 +3060,8 @@ function DueDatesSection({ accessToken }: { accessToken: string }) {
               <button key={day} type="button" onClick={() => choose(day)} title={`${dayLabel(day)}: ${count} vencimento(s)`}
                 style={{ flex: '0 0 26px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, background: 'transparent', border: 0, padding: 0, cursor: 'pointer' }}>
                 <span style={{ fontSize: 11, fontWeight: 700, minHeight: 14 }}>{count || ''}</span>
-                <span style={{ width: 20, height: Math.max(3, Math.round((count / maxCount) * 70)), borderRadius: 3, background: count ? (isPicked ? '#08492f' : '#0b6b43') : '#cbd5e1' }} />
-                <span style={{ fontSize: 10, color: isPicked ? '#08492f' : 'var(--muted)', fontWeight: isPicked ? 800 : 400 }}>{day.slice(8, 10)}</span>
+                <span style={{ width: 20, height: Math.max(3, Math.round((count / maxCount) * 70)), borderRadius: 3, background: count ? (isPicked ? '#06122B' : '#132A54') : '#cbd5e1' }} />
+                <span style={{ fontSize: 10, color: isPicked ? '#06122B' : 'var(--muted)', fontWeight: isPicked ? 800 : 400 }}>{day.slice(8, 10)}</span>
               </button>
             );
           })}
@@ -3135,7 +3134,7 @@ function FinanceView({ finance, evolution, onRefresh, accessToken, onOpenGroup, 
             money
             trendKey="receita"
             rows={evolution.map((m) => ({ month: m.month, receita: m.revenueReceivedCents / 100 }))}
-            series={[{ key: 'receita', label: 'Receita recebida', kind: 'bar', color: '#1a7f5a' }]}
+            series={[{ key: 'receita', label: 'Receita recebida', kind: 'bar', color: '#132A54' }]}
           />
         ) : <p className="formHintText">Carregando evolução de receita...</p>}
       </section>
@@ -3163,7 +3162,7 @@ function FinanceView({ finance, evolution, onRefresh, accessToken, onOpenGroup, 
               series={[
                 { key: 'pagantes', label: 'Pagantes', kind: 'bar', color: '#7aa8ff', axis: 'left' },
                 { key: 'projetado', label: 'Projetado', kind: 'line', color: '#e0a72d', axis: 'right', dashed: true },
-                { key: 'recebido', label: 'Recebido', kind: 'line', color: '#1a7f5a', axis: 'right' },
+                { key: 'recebido', label: 'Recebido', kind: 'line', color: '#132A54', axis: 'right' },
               ]}
             />
             <div style={{ overflowX: 'auto', marginTop: 8 }}>
@@ -3292,10 +3291,27 @@ function PeriodPicker({
   );
 }
 
+/** Icone do cartao pelo assunto do rotulo (visual de 14/12/2026). So' decoracao. */
+function IconeDoCartao({ rotulo }: { rotulo: string }) {
+  const r = rotulo.toLowerCase();
+  const Icone = /atrasad|inadimpl|alerta|sem programa/.test(r) ? AlertTriangle
+    : /cancel|ex-/.test(r) ? UserX
+    : /receita|pagamento|cortesia|cupo|valor|custo|assin/.test(r) ? CreditCard
+    : /prospect|cadastr/.test(r) ? Flame
+    : /teste/.test(r) ? FlaskConical
+    : /ader|médi|medi|taxa|convers/.test(r) ? TrendingUp
+    : /alun|pagante/.test(r) ? Users
+    : /prova/.test(r) ? Flag
+    : /trein|program/.test(r) ? Activity
+    : Gauge;
+  return <Icone size={18} aria-hidden="true" className="cartaoIcone" />;
+}
+
 function Stat({ label, value, detail, onClick, info }: { label: string; value: string; detail: string; onClick?: () => void; info?: string }) {
   return (
     <article className={`stat${onClick ? ' statClickable' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+      <span className="cartaoRotulo">
+        <IconeDoCartao rotulo={label} />
         {label}
         {info ? <InfoIcon text={info} /> : null}
       </span>
@@ -4322,7 +4338,7 @@ function StudentPanel({
                         <div key={r.completedAt ?? i} style={{ borderLeft: '3px solid var(--line)', paddingLeft: 12, marginBottom: 12 }}>
                           <strong style={{ fontSize: 13 }}>{r.completedAt ? dateLabel(r.completedAt) : 'Data nao registrada'}</strong>
                           {r.evolutionSummary ? <p style={{ fontSize: 13, marginTop: 4 }}>{r.evolutionSummary}</p> : <p style={{ fontSize: 13, color: 'var(--muted)' }}>Sem analise gerada.</p>}
-                          {r.evolutionWins?.length ? <p style={{ fontSize: 12, color: '#22c55e', marginTop: 4 }}>✓ {r.evolutionWins.join(' · ')}</p> : null}
+                          {r.evolutionWins?.length ? <p style={{ fontSize: 12, color: '#132A54', marginTop: 4 }}>✓ {r.evolutionWins.join(' · ')}</p> : null}
                           {r.evolutionConcerns?.length ? <p style={{ fontSize: 12, color: '#f59e0b', marginTop: 2 }}>⚠ {r.evolutionConcerns.join(' · ')}</p> : null}
                         </div>
                       ))
@@ -5235,7 +5251,7 @@ function ReassessmentTrajectoryPanel({ studentId, accessToken }: { studentId: st
                 <tr key={t.variableId} style={{ borderTop: '1px solid var(--line)' }}>
                   <td style={{ padding: '4px 8px' }}>{t.label}</td>
                   <td style={{ padding: '4px 8px' }}>
-                    <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: t.comparability === 'DIRECT' ? '#22c55e22' : '#f59e0b22', color: t.comparability === 'DIRECT' ? '#22c55e' : '#f59e0b' }}>{t.comparability}</span>
+                    <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: t.comparability === 'DIRECT' ? '#B1F70022' : '#f59e0b22', color: t.comparability === 'DIRECT' ? '#132A54' : '#f59e0b' }}>{t.comparability}</span>
                   </td>
                   <td style={{ padding: '4px 8px' }}>
                     {t.points.map((p, i) => (
@@ -5257,7 +5273,7 @@ function ReassessmentTrajectoryPanel({ studentId, accessToken }: { studentId: st
           <strong style={{ fontSize: 13 }}>Evolution Report mais recente ({dateLabel(latestReport.createdAt)})</strong>
           <p style={{ fontSize: 12, color: 'var(--muted)', margin: '2px 0 6px' }}>Interpretação longitudinal baseada na trajetória disponível — não é um veredito definitivo.</p>
           <p style={{ fontSize: 13 }}>{latestReport.summary}</p>
-          {latestReport.wins.length > 0 && <p style={{ fontSize: 12, color: '#22c55e' }}>✓ {latestReport.wins.join(' · ')}</p>}
+          {latestReport.wins.length > 0 && <p style={{ fontSize: 12, color: '#132A54' }}>✓ {latestReport.wins.join(' · ')}</p>}
           {latestReport.concerns.length > 0 && <p style={{ fontSize: 12, color: '#f59e0b' }}>⚠ {latestReport.concerns.join(' · ')}</p>}
           {latestReport.domainObservations && Object.keys(latestReport.domainObservations).length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 6 }}>
@@ -8200,7 +8216,7 @@ function modalityOrderRank(modality: string) {
 }
 
 function modalityAccentColor(modality: string) {
-  if (modality === 'corrida' || modality === 'esteira') return '#0b6b43';
+  if (modality === 'corrida' || modality === 'esteira') return '#132A54';
   if (modality === 'fortalecimento_corredores') return '#d97706';
   if (modality === 'forca') return '#7c3aed';
   return '#64748b';
@@ -8958,7 +8974,7 @@ function InterviewAnswersView({ answers }: { answers: Record<string, unknown> })
     'Saude': { icon: <HeartPulse size={16} />, color: '#dc2626' },
     'Experiencia com corrida': { icon: <Footprints size={16} />, color: '#2563eb' },
     'Treinamento de forca': { icon: <Dumbbell size={16} />, color: '#7c3aed' },
-    'Habitos': { icon: <ClipboardList size={16} />, color: '#157a4a' },
+    'Habitos': { icon: <ClipboardList size={16} />, color: '#132A54' },
     'Avaliacao fisica recente': { icon: <Ruler size={16} />, color: '#d97706' },
     'Autoavaliacao': { icon: <Gauge size={16} />, color: '#0891b2' },
     'Informacoes adicionais': { icon: <FileText size={16} />, color: '#64748b' },
@@ -9096,10 +9112,10 @@ function painFlagNumeric(flag: string | null): number {
   return 0;
 }
 
-const PAIN_COLOR: Record<number, string> = { 0: '#22c55e', 1: '#facc15', 2: '#fb923c', 3: '#ef4444' };
+const PAIN_COLOR: Record<number, string> = { 0: '#B1F700', 1: '#facc15', 2: '#fb923c', 3: '#ef4444' };
 const PAIN_LABEL: Record<number, string> = { 0: 'Sem dor', 1: 'Leve', 2: 'Moderada', 3: 'Forte' };
 
-const SCALE5_GRADIENT = ['#ef4444', '#fb923c', '#facc15', '#86efac', '#22c55e'];
+const SCALE5_GRADIENT = ['#ef4444', '#fb923c', '#facc15', '#B1F700', '#B1F700'];
 function scale5Color(v: number | null) { return v ? SCALE5_GRADIENT[v - 1] : '#cbd5e1'; }
 
 const PAIN_TIMING_LABELS: Record<string, string> = {
@@ -9149,7 +9165,7 @@ function VisaoGeralSection({ sessions, weeks }: { sessions: FlatSession[]; weeks
   const totalEligible = sessions.filter((s) => s.date <= todayBR).length;
 
   const tiles: Array<{ label: string; value: string; sub?: string; color?: string }> = [
-    { label: 'Aderência', value: adherence != null ? `${adherence}%` : '–', color: adherence != null ? (adherence >= 80 ? '#22c55e' : adherence >= 60 ? '#fb923c' : '#ef4444') : undefined },
+    { label: 'Aderência', value: adherence != null ? `${adherence}%` : '–', color: adherence != null ? (adherence >= 80 ? '#132A54' : adherence >= 60 ? '#fb923c' : '#ef4444') : undefined },
     { label: 'Treinos feitos', value: totalEligible > 0 ? `${done.length}` : '–', sub: totalEligible > 0 ? `de ${totalEligible}` : undefined },
     { label: 'Km', value: totalKmC > 0 ? `${totalKmC.toFixed(0)}` : '–', sub: totalKmP > 0 ? `de ${totalKmP.toFixed(0)} km` : undefined },
     { label: 'RPE médio', value: fmt(avgRPE, 10), sub: withRPE.length > 0 ? `${withRPE.length} registros` : undefined },
@@ -9178,7 +9194,7 @@ const PRE_SERIES: Array<{ key: PreWorkoutSeries; label: string; color: string; f
   { key: 'sono',      label: 'Sono',       color: '#6366f1', field: 'preSleepQuality' },
   { key: 'cansaco',   label: 'Cansaço',    color: '#f59e0b', field: 'prePhysicalFatigue' },
   { key: 'estresse',  label: 'Estresse',   color: '#ef4444', field: 'preStressLevel' },
-  { key: 'motivacao', label: 'Motivação',  color: '#22c55e', field: 'preMotivation' },
+  { key: 'motivacao', label: 'Motivação',  color: '#132A54', field: 'preMotivation' },
 ];
 
 // Passo 5 (25/09/2026) — REMOVIDO: `computeReadiness` (indice de "prontidao" calculado no frontend
@@ -9276,11 +9292,11 @@ function PreWorkoutStateSection({ history }: { history: StudentDetail['history']
       {/* Gráfico */}
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', overflow: 'visible' }}>
         {/* Bandas de zona: vermelho 1-2, amarelo 2-3.5, verde 3.5-5 */}
-        <rect x={PL} y={yScale(5)} width={gW} height={yScale(3.5) - yScale(5)} fill="#22c55e18" />
+        <rect x={PL} y={yScale(5)} width={gW} height={yScale(3.5) - yScale(5)} fill="#B1F70018" />
         <rect x={PL} y={yScale(3.5)} width={gW} height={yScale(2) - yScale(3.5)} fill="#f59e0b14" />
         <rect x={PL} y={yScale(2)} width={gW} height={PT + gH - yScale(2)} fill="#ef444418" />
         {/* Rótulos de zona (direita) */}
-        <text x={W - PR + 3} y={yScale(4.5) + 4} fontSize={7} fill="#22c55e99" textAnchor="start">ótimo</text>
+        <text x={W - PR + 3} y={yScale(4.5) + 4} fontSize={7} fill="#B1F70099" textAnchor="start">ótimo</text>
         <text x={W - PR + 3} y={yScale(2.75) + 4} fontSize={7} fill="#f59e0b99" textAnchor="start">ok</text>
         <text x={W - PR + 3} y={yScale(1.5) + 4} fontSize={7} fill="#ef444499" textAnchor="start">baixo</text>
         {/* Grid */}
@@ -9324,7 +9340,7 @@ type ExpSeries = 'elaboracao' | 'execucao' | 'sensacao' | 'humor';
 // visualmente separável mas sem distorcer a leitura dos dados.
 const EXP_SERIES: Array<{ key: ExpSeries; label: string; color: string; yOffset: number; dash?: string }> = [
   { key: 'elaboracao', label: 'Elaboração',        color: '#818cf8', yOffset: -3 },
-  { key: 'execucao',   label: 'Execução',           color: '#34d399', yOffset: -1, dash: '6,3' },
+  { key: 'execucao',   label: 'Execução',           color: '#132A54', yOffset: -1, dash: '6,3' },
   { key: 'sensacao',   label: 'Sensação corporal',  color: '#f472b6', yOffset: +1, dash: '2,4' },
   { key: 'humor',      label: 'Humor final',        color: '#fb923c', yOffset: +3, dash: '9,3' },
 ];
@@ -9445,7 +9461,7 @@ function ExperienciaTreinoSection({ history, onDayClick }: { history: StudentDet
         })()}
         <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', overflow: 'visible', cursor: aggBy === 'sessao' && onDayClick ? 'default' : undefined }}>
           {/* Bandas de zona: verde 3.5-5, amarelo 2-3.5, vermelho 1-2 */}
-          <rect x={PL} y={yScale(5)} width={gW} height={yScale(3.5) - yScale(5)} fill="#22c55e18" />
+          <rect x={PL} y={yScale(5)} width={gW} height={yScale(3.5) - yScale(5)} fill="#B1F70018" />
           <rect x={PL} y={yScale(3.5)} width={gW} height={yScale(2) - yScale(3.5)} fill="#f59e0b14" />
           <rect x={PL} y={yScale(2)} width={gW} height={PT + gH - yScale(2)} fill="#ef444418" />
           {[1,2,3,4,5].map((v) => { const y = yScale(v); return (
@@ -9742,7 +9758,7 @@ function ExplorarRelacoesSection({ history }: { history: StudentDetail['history'
               <circle
                 key={p.s.id}
                 cx={xPos(p.a)} cy={yPos(p.b)} r={5}
-                fill={p.s.modality.toLowerCase().includes('corrida') ? '#6366f1' : p.s.modality.toLowerCase().includes('muscula') ? '#f59e0b' : '#22c55e'}
+                fill={p.s.modality.toLowerCase().includes('corrida') ? '#6366f1' : p.s.modality.toLowerCase().includes('muscula') ? '#f59e0b' : '#B1F700'}
                 opacity={hovered === p.s.id ? 1 : 0.65}
                 stroke={hovered === p.s.id ? 'var(--fg)' : 'none'} strokeWidth={1.5}
                 onMouseEnter={() => setHovered(p.s.id)}
@@ -9770,7 +9786,7 @@ function ExplorarRelacoesSection({ history }: { history: StudentDetail['history'
                 <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 3 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: '50%', background: '#6366f1' }} /><span style={{ fontSize: 10, color: 'var(--muted)' }}>Corrida</span></div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: '50%', background: '#f59e0b' }} /><span style={{ fontSize: 10, color: 'var(--muted)' }}>Musculação</span></div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e' }} /><span style={{ fontSize: 10, color: 'var(--muted)' }}>Outros</span></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: '50%', background: '#B1F700' }} /><span style={{ fontSize: 10, color: 'var(--muted)' }}>Outros</span></div>
                 </div>
               </div>
             )}
@@ -9827,7 +9843,7 @@ function TimelineIntegradaSection({ history }: {
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'baseline', marginBottom: 4 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--fg)' }}>{String(s.date).slice(5).replace('-', '/')}</span>
                   <span style={{ fontSize: 11, color: 'var(--muted)' }}>{s.title}</span>
-                  <span style={{ fontSize: 10, padding: '1px 5px', borderRadius: 3, background: isMissed ? '#94a3b822' : '#22c55e22', color: isMissed ? '#94a3b8' : '#22c55e', fontWeight: 600 }}>
+                  <span style={{ fontSize: 10, padding: '1px 5px', borderRadius: 3, background: isMissed ? '#94a3b822' : '#B1F70022', color: isMissed ? '#94a3b8' : '#132A54', fontWeight: 600 }}>
                     {isMissed ? 'Não fez' : s.completionStatus === 'adjusted' ? 'Ajustado' : 'Feito'}
                   </span>
                 </div>
@@ -10007,7 +10023,7 @@ function KmEvolutionChart({ weeks, period }: { weeks: WeekData[]; period: number
       linearTrend
       bars={[
         { key: 'prescrito', label: 'Prescrito', color: '#94a3b8' },
-        { key: 'realizado', label: 'Realizado', color: '#22c55e', stack: 'real' },
+        { key: 'realizado', label: 'Realizado', color: '#132A54', stack: 'real' },
         { key: 'extras', label: 'Extras (em cima do realizado)', color: '#06b6d4', stack: 'real' },
       ]}
     />
@@ -10030,7 +10046,7 @@ function EvolutionKeyNumbers({ weeks, period }: { weeks: WeekData[]; period: num
       {/* legenda */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginLeft: 'auto', fontSize: 11, color: 'var(--muted)', flexWrap: 'wrap' }}>
         <span><span style={{ display:'inline-block', width:10, height:10, borderRadius:2, background:'#94a3b8', marginRight:4, verticalAlign:'middle' }} />Prescrito</span>
-        <span><span style={{ display:'inline-block', width:10, height:10, borderRadius:2, background:'#22c55e', marginRight:4, verticalAlign:'middle' }} />Realizado</span>
+        <span><span style={{ display:'inline-block', width:10, height:10, borderRadius:2, background:'#B1F700', marginRight:4, verticalAlign:'middle' }} />Realizado</span>
         <span><span style={{ display:'inline-block', width:10, height:10, borderRadius:2, background:'#06b6d4', marginRight:4, verticalAlign:'middle' }} />Extras</span>
         <span style={{ display:'inline-flex', alignItems:'center', gap:4 }}>
           <svg width={22} height={4} style={{ verticalAlign:'middle' }}><line x1={0} y1={2} x2={22} y2={2} stroke="#6366f1" strokeWidth={2} /></svg>
@@ -10337,7 +10353,7 @@ const SAT_EMOJI: Record<string, string> = { amei: '😍', gostei: '😊', ok: '�
 // e divergentes entre gráficos).
 const EVOLUTION_COLORS = {
   prescrito: '#94a3b8',
-  feito: '#22c55e',
+  feito: '#B1F700',
   extra: '#06b6d4',
   perdido: '#ef4444',
   semRegistro: '#f59e0b',
@@ -10546,7 +10562,7 @@ function SatisfactionSection({ history, period }: { history: StudentDetail['hist
   const sessions = sessionsByPeriod.filter((s) => matchesModality(s.modality, modalityFilter));
 
   const categories: Array<{ key: 'satisfaction'|'satisfactionElaboracao'|'satisfactionCapacidade'|'satisfactionCarga'; label: string; desc: string; color: string; icon: string }> = [
-    { key: 'satisfaction', label: 'Geral', desc: 'Como se sentiu com o treino no geral', color: '#22c55e', icon: '⭐' },
+    { key: 'satisfaction', label: 'Geral', desc: 'Como se sentiu com o treino no geral', color: '#132A54', icon: '⭐' },
     { key: 'satisfactionElaboracao', label: 'Elaboração', desc: 'Se achou o treino bem elaborado/explicado', color: '#6366f1', icon: '📋' },
     { key: 'satisfactionCapacidade', label: 'Capacidade', desc: 'Se se sentiu capaz de realizar', color: '#f59e0b', icon: '💪' },
     { key: 'satisfactionCarga', label: 'Carga', desc: 'Se a carga foi adequada ao seu momento', color: '#ef4444', icon: '⚖️' },
@@ -10631,13 +10647,13 @@ function SatisfactionSection({ history, period }: { history: StudentDetail['hist
           <span style={{ fontWeight: 700, fontSize: 14 }}>{cat.icon} {cat.label}</span>
           <span style={{ fontSize: 11, color: 'var(--muted)', flex: 1 }}>{cat.desc}</span>
           {trend !== null && Math.abs(trend) >= 0.1 && (
-            <span style={{ fontSize: 12, color: trend > 0 ? '#22c55e' : '#ef4444', fontWeight: 700 }}>
+            <span style={{ fontSize: 12, color: trend > 0 ? '#132A54' : '#ef4444', fontWeight: 700 }}>
               {trend > 0 ? '↑' : '↓'} {Math.abs(trend).toFixed(1)}
             </span>
           )}
           {avg !== null && (
             <span style={{ fontWeight: 800, fontSize: 17,
-              color: avg >= 4 ? '#22c55e' : avg >= 3 ? '#fbbf24' : '#ef4444' }}>
+              color: avg >= 4 ? '#132A54' : avg >= 3 ? '#fbbf24' : '#ef4444' }}>
               {avg.toFixed(1)}<span style={{ fontSize: 11, fontWeight: 400, color: 'var(--muted)' }}>/5</span>
             </span>
           )}
@@ -10848,8 +10864,8 @@ function LoadAnalysisSection({ weeks }: { weeks: WeekData[] }) {
 // Escala de acompanhamento do aumento de volume em relacao a semana anterior (definida por Elton em 15/10/2026).
 // E' referencia visual para o treinador: uma entre muitas variaveis, nunca um veredito sobre a aluna.
 const VOLUME_STEPS: Array<{ upTo: number; color: string; label: string }> = [
-  { upTo: 10, color: '#15803d', label: 'até 10%' },
-  { upTo: 20, color: '#84cc16', label: '10 a 20%' },
+  { upTo: 10, color: '#132A54', label: 'até 10%' },
+  { upTo: 20, color: '#132A54', label: '10 a 20%' },
   { upTo: 30, color: '#facc15', label: '20 a 30%' },
   { upTo: 40, color: '#fb923c', label: '30 a 40%' },
   { upTo: Infinity, color: '#dc2626', label: 'acima de 40%' },
@@ -10916,7 +10932,7 @@ function LoadChartSemanal({ weeks }: { weeks: WeekData[] }) {
     <div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
         <SeriesChip label="Colunas: realizado (cor = variação)" color="#3b82f6" on={on.colunas} onClick={() => toggle('colunas')} />
-        <SeriesChip label="Linha do realizado" color="#22c55e" on={on.real} onClick={() => toggle('real')} />
+        <SeriesChip label="Linha do realizado" color="#132A54" on={on.real} onClick={() => toggle('real')} />
         <SeriesChip label="Linha do prescrito" color="#94a3b8" on={on.prescrito} onClick={() => toggle('prescrito')} />
         <SeriesChip label={has('mm21') ? 'Média de 21 dias' : 'Média de 21 dias (sem histórico)'} color="#e0a72d" on={on.mm21 && has('mm21')} onClick={() => toggle('mm21')} />
         <SeriesChip label={has('mm60') ? 'Média de 60 dias' : 'Média de 60 dias (precisa de 9 semanas)'} color="#a855f7" on={on.mm60 && has('mm60')} onClick={() => toggle('mm60')} />
@@ -10952,7 +10968,7 @@ function LoadChartSemanal({ weeks }: { weeks: WeekData[] }) {
             </Bar>
           ) : null}
           {on.prescrito ? <Line type="monotone" dataKey="prescrito" name="Prescrito" stroke="#94a3b8" strokeWidth={2} strokeDasharray="6 4" dot={false} /> : null}
-          {on.real ? <Line type="monotone" dataKey="realizado" name="Linha do realizado" stroke="#22c55e" strokeWidth={2} dot={{ r: 3 }} /> : null}
+          {on.real ? <Line type="monotone" dataKey="realizado" name="Linha do realizado" stroke="#B1F700" strokeWidth={2} dot={{ r: 3 }} /> : null}
           {on.mm21 ? <Line type="monotone" dataKey="mm21" name="Média 21 dias" stroke="#e0a72d" strokeWidth={2} dot={false} connectNulls={false} /> : null}
           {on.mm60 ? <Line type="monotone" dataKey="mm60" name="Média 60 dias" stroke="#a855f7" strokeWidth={2} dot={false} connectNulls={false} /> : null}
           {on.mm200 ? <Line type="monotone" dataKey="mm200" name="Média 200 dias" stroke="#ec4899" strokeWidth={2} dot={false} connectNulls={false} /> : null}

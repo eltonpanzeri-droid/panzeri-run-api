@@ -8,17 +8,18 @@
 // cada tela migra na sua vez, comecando pelos pontos de maior impacto de marca (icone, splash,
 // onboarding, login, cabecalho), antes das telas densas de prescricao/treino.
 
+// 14/12/2026 (ordem de Elton): cores do visual novo (azul-marinho bem escuro + somente o verde da logo).
 export const PRColors = {
-  mineral: '#071827',
-  limestone: '#F4F0E6',
-  pulse: '#C7F36B',
-  ocean: '#246F91',
-  mist: '#B8E6EF',
+  mineral: '#06122B',
+  limestone: '#EEF1F6',
+  pulse: '#B1F700',
+  ocean: '#132A54',
+  mist: '#E6EBF5',
   white: '#FFFFFF',
-  stone: '#D9D6CC',
-  slate: '#748692',
-  graphite: '#364B59',
-  success: '#187A55',
+  stone: '#DBE1EB',
+  slate: '#6B7690',
+  graphite: '#374258',
+  success: '#132A54',
   warning: '#A35C00',
   danger: '#B42318',
 } as const;

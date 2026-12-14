@@ -6,28 +6,28 @@
 // futuro sem precisar reescrever os componentes.
 
 export const HomeColors = {
-  background: '#F5F7FA',
+  background: '#EEF1F6',
   surface: '#FFFFFF',
-  surfaceSecondary: '#F8FAFC',
-  surfaceHighlight: '#F1F6FC',
-  panzeriPrimary: '#123B67',
-  panzeriInteraction: '#1769AA',
-  panzeriAccent: '#2186D4',
-  panzeriLight: '#DCECF8',
-  textPrimary: '#152033',
-  textSecondary: '#5F6B7A',
-  textTertiary: '#8B96A5',
-  divider: '#E5EAF0',
-  success: '#2F8F67',
+  surfaceSecondary: '#F5F7FB',
+  surfaceHighlight: '#EBEFF7',
+  panzeriPrimary: '#06122B',
+  panzeriInteraction: '#132A54',
+  panzeriAccent: '#B1F700',
+  panzeriLight: '#E6EBF5',
+  textPrimary: '#0B1220',
+  textSecondary: '#55607A',
+  textTertiary: '#7C869C',
+  divider: '#DBE1EB',
+  success: '#132A54',
   warning: '#C58A2A',
   alert: '#C95C5C',
-  plotArea: '#F6F9FC',
+  plotArea: '#F5F7FB',
 } as const;
 
 export const HomeGradients = {
-  hero: ['#123B67', '#1769AA', '#2186D4'] as const, // 0% / 55% / 100%, ver angle no componente (135deg)
-  acompanhamento: ['#F1F6FC', '#FFFFFF'] as const,
-  glow: 'rgba(77, 169, 230, 0.18)',
+  hero: ['#06122B', '#0C1D42', '#132A54'] as const, // 0% / 55% / 100%, ver angle no componente (135deg)
+  acompanhamento: ['#EBEFF7', '#FFFFFF'] as const,
+  glow: 'rgba(177, 247, 0, 0.18)',
 } as const;
 
 export const HomeRadius = {

@@ -455,7 +455,7 @@ export function AppleHealthSyncCard({ accessToken, apiUrl }: { accessToken: stri
             </Pressable>
           ) : null}
           <Pressable style={[styles.button, disabled && styles.buttonDisabled]} disabled={disabled} onPress={() => void saveConsent()} accessibilityRole="button">
-            {saving ? <ActivityIndicator size="small" color="#246F91" /> : null}
+            {saving ? <ActivityIndicator size="small" color="#132A54" /> : null}
             <Text style={styles.buttonText}>{document.confirmButtonLabel}</Text>
           </Pressable>
           {permissions.connected ? (
@@ -465,7 +465,7 @@ export function AppleHealthSyncCard({ accessToken, apiUrl }: { accessToken: stri
       ) : null}
 
       <Pressable style={[styles.button, (disabled || !consentCurrent) && styles.buttonDisabled]} disabled={disabled || !consentCurrent} onPress={() => void sync()} accessibilityRole="button">
-        {busy ? <ActivityIndicator size="small" color="#246F91" /> : null}
+        {busy ? <ActivityIndicator size="small" color="#132A54" /> : null}
         <Text style={styles.buttonText}>{busy ? 'Sincronizando…' : 'Continuar e sincronizar'}</Text>
       </Pressable>
       {!consentCurrent && document ? <Text style={styles.hint}>Salve suas autorizações (marque ao menos um grupo) para poder sincronizar.</Text> : null}
@@ -477,21 +477,21 @@ export function AppleHealthSyncCard({ accessToken, apiUrl }: { accessToken: stri
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: 16, padding: 14, borderWidth: 1, borderColor: '#246F91', borderRadius: 8, gap: 10 },
-  title: { fontSize: 16, fontWeight: '700', color: '#071827' },
-  subtitle: { fontSize: 14, fontWeight: '700', color: '#071827' },
-  sectionTitle: { fontSize: 12, fontWeight: '700', color: '#071827' },
+  card: { marginTop: 16, padding: 14, borderWidth: 1, borderColor: '#132A54', borderRadius: 8, gap: 10 },
+  title: { fontSize: 16, fontWeight: '700', color: '#06122B' },
+  subtitle: { fontSize: 14, fontWeight: '700', color: '#06122B' },
+  sectionTitle: { fontSize: 12, fontWeight: '700', color: '#06122B' },
   section: { gap: 4 },
   consent: { gap: 10 },
   hint: { fontSize: 12, color: '#4a5560' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4 },
   rowDisabled: { opacity: 0.5 },
-  rowTitle: { fontSize: 13, fontWeight: '600', color: '#071827' },
-  check: { fontSize: 18, color: '#246F91' },
-  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: '#246F91' },
+  rowTitle: { fontSize: 13, fontWeight: '600', color: '#06122B' },
+  check: { fontSize: 18, color: '#132A54' },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: '#132A54' },
   buttonDisabled: { opacity: 0.5 },
-  buttonText: { fontSize: 15, color: '#246F91', fontWeight: '700' },
+  buttonText: { fontSize: 15, color: '#132A54', fontWeight: '700' },
   link: { fontSize: 13, color: '#b91c1c', textDecorationLine: 'underline' },
-  message: { fontSize: 13, color: '#14532d' },
+  message: { fontSize: 13, color: '#132A54' },
   problem: { fontSize: 13, color: '#b91c1c' },
 });

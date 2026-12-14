@@ -61,8 +61,15 @@ materiais promocionais e tudo sobre treinamento, desempenho e evolução.
 - Os cortes não são linhas decorativas: têm significado.
 - Qualquer alteração na identidade visual depende de autorização expressa de Elton Panzeri.
 
+## Cores do Panzeri Run (ordem de Elton, 14/12/2026)
+
+- Um único verde: o da logo, `#B1F700`. Não usar um segundo tom de verde, nem verde transparente sobre fundo escuro.
+- Azul-marinho bem escuro: `#06122B` (variações do próprio marinho: `#0C1D42`, `#132A54`).
+- Fundos claros neutros, puxados para o azul; cartões brancos.
+
 ## Situação da troca (14/12/2026)
 
-Os ícones, a tela de abertura, o símbolo desenhado dentro do Panzeri Run, os cartões de
-compartilhamento, a página pública e os modelos deste pacote **ainda usam versões anteriores**.
-Não copiar a logo desses arquivos.
+Trocados: painel do treinador, Panzeri Run do aluno (cabeçalho, entrada, símbolo e cores), ícones e
+abertura (entram no próximo build). Ainda com versão anterior: figurinha do mapa muscular e de força
+(`apps/mobile/src/run/bodyMap.ts`), ícone da Zepp, fichas das lojas, página pública e os modelos
+deste pacote. Não copiar a logo desses arquivos.

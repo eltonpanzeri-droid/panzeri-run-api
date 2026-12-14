@@ -112,12 +112,12 @@ export function CycleReportSection({ accessToken, apiUrl }: { accessToken: strin
 }
 
 const styles = StyleSheet.create({
-  box: { gap: 10, padding: 16, borderRadius: 14, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#e2e8f0', marginTop: 16 },
-  title: { fontSize: 18, fontWeight: '800', color: '#0f172a' },
-  sub: { fontSize: 14, fontWeight: '800', color: '#0f172a' },
+  box: { gap: 10, padding: 16, borderRadius: 14, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#DBDFE6', marginTop: 16 },
+  title: { fontSize: 18, fontWeight: '800', color: '#06122B' },
+  sub: { fontSize: 14, fontWeight: '800', color: '#06122B' },
   hint: { fontSize: 12, color: '#475569' },
   body: { fontSize: 13, color: '#1e293b' },
-  card: { gap: 4, padding: 12, borderRadius: 10, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0' },
+  card: { gap: 4, padding: 12, borderRadius: 10, backgroundColor: '#F5F6F9', borderWidth: 1, borderColor: '#DBDFE6' },
   button: { paddingVertical: 12, borderRadius: 10, alignItems: 'center', backgroundColor: PRColors.ocean },
   buttonText: { color: '#ffffff', fontWeight: '800' },
 });

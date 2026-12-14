@@ -74,13 +74,13 @@ export function RecordingChoiceCard({ apiUrl, accessToken, activityLogId, choice
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: '#BAE6FD', backgroundColor: '#F0F9FF', borderRadius: 12, padding: 12, gap: 8, marginTop: 8 },
   title: { fontSize: 14, fontWeight: '800', color: '#0C4A6E' },
-  text: { fontSize: 13, color: '#0F172A' },
-  alt: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  text: { fontSize: 13, color: '#06122B' },
+  alt: { fontSize: 13, fontWeight: '700', color: '#06122B' },
   hint: { fontSize: 12, color: '#475569' },
   warn: { fontSize: 12, color: '#B42318', fontWeight: '600' },
-  primary: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B3D5C', borderRadius: 10, paddingVertical: 11 },
+  primary: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#06122B', borderRadius: 10, paddingVertical: 11 },
   primaryText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
-  secondary: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#0B3D5C', borderRadius: 10, paddingVertical: 10, backgroundColor: '#FFFFFF' },
-  secondaryText: { color: '#0B3D5C', fontWeight: '700', fontSize: 14 },
+  secondary: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#06122B', borderRadius: 10, paddingVertical: 10, backgroundColor: '#FFFFFF' },
+  secondaryText: { color: '#06122B', fontWeight: '700', fontSize: 14 },
   disabled: { opacity: 0.5 },
 });

@@ -4,7 +4,7 @@
 import { MODALITY_LABELS, groupOfModality } from './explorer-data';
 
 export const MODALITY_COLORS = {
-  agregada: '#8B5CF6', corrida: '#16A34A', forca: '#2563EB', esportes: '#F59E0B', outras_aerobicas: '#06B6D4', desconhecida: '#94A3B8',
+  agregada: '#8B5CF6', corrida: '#132A54', forca: '#2563EB', esportes: '#F59E0B', outras_aerobicas: '#06B6D4', desconhecida: '#94A3B8',
 } as const;
 export type ModalityColorKey = keyof typeof MODALITY_COLORS;
 export const MODALITY_COLOR_LABELS: Record<ModalityColorKey, string> = {

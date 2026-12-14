@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   headOpen: { backgroundColor: HomeColors.panzeriPrimary, borderColor: HomeColors.panzeriPrimary },
   headText: { flex: 1, fontSize: 14, fontWeight: '700', color: HomeColors.panzeriPrimary, paddingRight: 8 },
   headTextOpen: { color: '#FFFFFF' },
-  body: { backgroundColor: HomeColors.surface, borderRadius: HomeRadius.cardLarge, padding: HomeSpace.component, borderWidth: 1, borderColor: '#E2E8F0' },
+  body: { backgroundColor: HomeColors.surface, borderRadius: HomeRadius.cardLarge, padding: HomeSpace.component, borderWidth: 1, borderColor: '#DBDFE6' },
   text: { fontSize: 16, lineHeight: 25, fontWeight: '400', color: HomeColors.textPrimary },
   numberRow: { gap: 2, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#EEF2F7' },
   numberLabel: { fontSize: 15, fontWeight: '700', color: HomeColors.textSecondary },

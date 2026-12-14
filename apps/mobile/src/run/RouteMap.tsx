@@ -8,7 +8,7 @@ import { RunnerFigureShape } from './RunnerFigureShape';
 
 // Mapa do percurso (21/11/2026). No iPhone usa o mapa nativo da Apple (sem custo e sem chave); no Android e no navegador desenha so' o trajeto (sem mapa de fundo) ate haver uma chave de mapa do Android.
 // O percurso aparece INTEIRO, do primeiro ao ultimo ponto. `upTo` (0..1) desenha so' o trecho ja' percorrido, para o replay; `marker` e' a posicao atual do replay.
-export const ROUTE_COLOR = '#2DD4BF';
+export const ROUTE_COLOR = '#B1F700';
 
 type Props = {
   points: RoutePoint[];

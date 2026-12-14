@@ -8,7 +8,7 @@ import { SIGNAL_LABEL, referenceFor, layerLabelOf, type ExplorerSnapshot, type R
 // entrega (media historica, MM7/21/60/200 e faixa habitual). O SVG so' mapeia valores canonicos para coordenadas: nenhuma estatistica e' calculada aqui.
 export type ExplorerLayers = { mean: boolean; mm7: boolean; mm21: boolean; mm60: boolean; mm200: boolean; band: boolean };
 export const DEFAULT_EXPLORER_LAYERS: ExplorerLayers = { mean: true, mm7: false, mm21: true, mm60: false, mm200: false, band: true };
-export const LAYER_COLORS: Record<keyof ExplorerLayers, string> = { mean: '#b9822e', mm7: '#12a19a', mm21: '#3a78e6', mm60: '#d8a118', mm200: '#8a5fd0', band: '#7a56c2' };
+export const LAYER_COLORS: Record<keyof ExplorerLayers, string> = { mean: '#b9822e', mm7: '#132A54', mm21: '#3a78e6', mm60: '#d8a118', mm200: '#8a5fd0', band: '#7a56c2' };
 const MOVING: ReferenceWindowKey[] = ['mm7', 'mm21', 'mm60', 'mm200'];
 
 type Bar = { observation: Observation; index: number; reference: ReferencePoint | null; x: number; width: number; value: number; colorKey: ModalityColorKey | null };

@@ -214,7 +214,7 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
 
   if (stage === 'recording' && snapshot) {
     const paused = snapshot.phase === 'paused';
-    const zoneColor = snapshot.zone === 'in-zone' ? '#15803D' : snapshot.zone === 'unavailable' ? '#475569' : '#B45309';
+    const zoneColor = snapshot.zone === 'in-zone' ? '#132A54' : snapshot.zone === 'unavailable' ? '#475569' : '#B45309';
     const step = snapshot.step;
     const target = step?.targets.find((t) => t.metric === 'pace');
     return (
@@ -396,36 +396,36 @@ function SummaryView({ apiUrl, accessToken, summary, upload, onRetry, onClose }:
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   page: { padding: 16, gap: 12 },
-  h1: { fontSize: 22, fontWeight: '800', color: '#0F172A' },
-  h2: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
+  h1: { fontSize: 22, fontWeight: '800', color: '#06122B' },
+  h2: { fontSize: 16, fontWeight: '700', color: '#06122B' },
   text: { fontSize: 14, color: '#334155' },
   hint: { fontSize: 12, color: '#475569' },
   warn: { fontSize: 13, color: '#B42318', fontWeight: '600' },
-  done: { fontSize: 15, fontWeight: '700', color: '#15803D' },
+  done: { fontSize: 15, fontWeight: '700', color: '#132A54' },
   card: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 14, gap: 6, backgroundColor: '#FFFFFF' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  phase: { fontSize: 12, fontWeight: '800', letterSpacing: 2, color: '#0B3D5C', textAlign: 'center' },
-  clock: { fontSize: 64, fontWeight: '800', color: '#0F172A', textAlign: 'center' },
+  phase: { fontSize: 12, fontWeight: '800', letterSpacing: 2, color: '#06122B', textAlign: 'center' },
+  clock: { fontSize: 64, fontWeight: '800', color: '#06122B', textAlign: 'center' },
   stepCard: { borderWidth: 2, borderRadius: 14, padding: 14, gap: 4, backgroundColor: '#FFFFFF' },
   stepName: { fontSize: 12, fontWeight: '800', letterSpacing: 1, color: '#475569' },
-  stepMain: { fontSize: 26, fontWeight: '800', color: '#0F172A' },
+  stepMain: { fontSize: 26, fontWeight: '800', color: '#06122B' },
   stepTarget: { fontSize: 14, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   metric: { width: '47%', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 12, backgroundColor: '#FFFFFF' },
   metricLabel: { fontSize: 11, fontWeight: '700', color: '#64748B', letterSpacing: 1 },
-  metricValue: { fontSize: 20, fontWeight: '800', color: '#0F172A' },
-  primary: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B3D5C', borderRadius: 12, paddingVertical: 14 },
+  metricValue: { fontSize: 20, fontWeight: '800', color: '#06122B' },
+  primary: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#06122B', borderRadius: 12, paddingVertical: 14 },
   primaryText: { color: '#FFFFFF', fontWeight: '800', fontSize: 16 },
-  secondary: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#0B3D5C', borderRadius: 12, paddingVertical: 12 },
-  secondaryText: { color: '#0B3D5C', fontWeight: '700', fontSize: 15 },
+  secondary: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#06122B', borderRadius: 12, paddingVertical: 12 },
+  secondaryText: { color: '#06122B', fontWeight: '700', fontSize: 15 },
   danger: { alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
   dangerText: { color: '#B42318', fontWeight: '800', fontSize: 15 },
   disabled: { opacity: 0.5 },
-  countNumber: { fontSize: 120, fontWeight: '800', color: '#0B3D5C', marginVertical: 24 },
-  stepNow: { fontWeight: '800', color: '#0F172A' },
-  stepDone: { color: '#15803D' },
-  chip: { borderWidth: 1, borderColor: '#0B3D5C', borderRadius: 16, paddingVertical: 6, paddingHorizontal: 12 },
-  chipOn: { backgroundColor: '#0B3D5C' },
-  chipText: { color: '#0B3D5C', fontWeight: '700', fontSize: 12 },
+  countNumber: { fontSize: 120, fontWeight: '800', color: '#06122B', marginVertical: 24 },
+  stepNow: { fontWeight: '800', color: '#06122B' },
+  stepDone: { color: '#132A54' },
+  chip: { borderWidth: 1, borderColor: '#06122B', borderRadius: 16, paddingVertical: 6, paddingHorizontal: 12 },
+  chipOn: { backgroundColor: '#06122B' },
+  chipText: { color: '#06122B', fontWeight: '700', fontSize: 12 },
   chipTextOn: { color: '#FFFFFF' },
 });

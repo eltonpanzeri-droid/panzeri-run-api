@@ -104,12 +104,12 @@ export const BODY_VIEWS_BY_SEX: Record<BodySex, BodyViews | null> = { male: BODY
 export const regionGroupsInView = (view: BodyView): Set<BodyGroup> => new Set(BODY_VIEWS[view].regions.map((region) => region.group));
 
 // ---------- Cores (identidade Panzeri Run) ----------
-export const BODY_COLORS = { background: '#04142E', secondary: '#07365B', lime: '#C6FF32', edge: '#8AC9E8', inactive: '#41617B' } as const;
+export const BODY_COLORS = { background: '#04142E', secondary: '#07365B', lime: '#B1F700', edge: '#8AC9E8', inactive: '#41617B' } as const;
 export const BODY_THEME = {
   // com fundo: holograma azulado sobre azul-marinho
-  dark: { bodyTop: '#4F86B8', bodyBottom: '#0E3E66', bodyOpacity: 0.42, edge: BODY_COLORS.edge, edgeOpacity: 0.9, inactive: BODY_COLORS.inactive, inactiveOpacity: 0.16, lime: BODY_COLORS.lime, limeDeep: '#8FD400', glow: BODY_COLORS.lime },
+  dark: { bodyTop: '#4F86B8', bodyBottom: '#0E3E66', bodyOpacity: 0.42, edge: BODY_COLORS.edge, edgeOpacity: 0.9, inactive: BODY_COLORS.inactive, inactiveOpacity: 0.16, lime: BODY_COLORS.lime, limeDeep: '#132A54', glow: BODY_COLORS.lime },
   // sem fundo (figurinha sobre foto): contorno escuro para ler sobre qualquer imagem
-  light: { bodyTop: '#8DB5DE', bodyBottom: '#4F7FB0', bodyOpacity: 0.6, edge: '#0B2745', edgeOpacity: 0.95, inactive: '#2A5C94', inactiveOpacity: 0.2, lime: BODY_COLORS.lime, limeDeep: '#8FD400', glow: '#0B2745' },
+  light: { bodyTop: '#8DB5DE', bodyBottom: '#4F7FB0', bodyOpacity: 0.6, edge: '#0B2745', edgeOpacity: 0.95, inactive: '#2A5C94', inactiveOpacity: 0.2, lime: BODY_COLORS.lime, limeDeep: '#132A54', glow: '#0B2745' },
 } as const;
 export type BodyThemeName = keyof typeof BODY_THEME;
 
@@ -124,7 +124,7 @@ export function bodySvgString(activations: MuscleActivations, options: { theme?:
   const t = BODY_THEME[options.theme ?? 'dark'];
   const views = BODY_VIEWS_BY_SEX[options.sex ?? 'male'] ?? BODY_VIEWS;
   const p = options.idPrefix ?? 'mb';
-  const defs = `<defs><linearGradient id="${p}-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.bodyTop}"/><stop offset="1" stop-color="${t.bodyBottom}"/></linearGradient><clipPath id="${p}-clip-front"><path d="${views.front.outline}"/></clipPath><clipPath id="${p}-clip-back"><path d="${views.back.outline}"/></clipPath><radialGradient id="${p}-lime" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#E6FF8A"/><stop offset="0.45" stop-color="${t.lime}"/><stop offset="1" stop-color="${t.limeDeep}"/></radialGradient></defs>`;
+  const defs = `<defs><linearGradient id="${p}-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.bodyTop}"/><stop offset="1" stop-color="${t.bodyBottom}"/></linearGradient><clipPath id="${p}-clip-front"><path d="${views.front.outline}"/></clipPath><clipPath id="${p}-clip-back"><path d="${views.back.outline}"/></clipPath><radialGradient id="${p}-lime" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#B1F700"/><stop offset="0.45" stop-color="${t.lime}"/><stop offset="1" stop-color="${t.limeDeep}"/></radialGradient></defs>`;
   const layer = (name: BodyView, offsetX: number) => {
     const view = views[name];
     const draw = (cb: (d: string, level: MuscleLevel) => string) => view.regions.map((region) => (['d', 'e'] as const).map((side) => { const d = regionPath(region, side); return d ? cb(d, levelOf(sideValue(activations, region.id, side))) : ''; }).join('')).join('');

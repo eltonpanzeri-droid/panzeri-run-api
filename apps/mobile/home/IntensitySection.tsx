@@ -9,7 +9,7 @@ interface Buckets { lightSec: number; moderateSec: number; intenseSec: number }
 interface Distribution { hasReference: boolean; l1Pace: string | null; l2Pace: string | null; weeks: Array<Buckets & { weekStart: string; runs: number }>; runsTotal: number; runsWithPace: number }
 
 const PARTS = [
-  { key: 'lightSec', label: 'Leve', zones: 'Z1 e Z2', color: '#7BC67E' },
+  { key: 'lightSec', label: 'Leve', zones: 'Z1 e Z2', color: '#132A54' },
   { key: 'moderateSec', label: 'Moderado', zones: 'Z3', color: '#F2B84B' },
   { key: 'intenseSec', label: 'Intenso', zones: 'Z4 a Z6', color: '#E4694F' },
 ] as const;

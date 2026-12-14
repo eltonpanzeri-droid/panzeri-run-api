@@ -9,7 +9,7 @@ import { Empty, nf } from './viz';
 
 export type WeeklyLine = { key: string; label: string; color: string; values: Array<number | null>; dashed?: boolean };
 
-export const SEG_COLOR: Record<string, string> = { total: '#475569', corridas: '#e5484d', corrida: '#e5484d', extra_corrida: '#8b5cf6', fortalecimento: '#22a06b', musculacao: '#2f7de1', extra_geral: '#94a3b8', outras: '#e8a317' };
+export const SEG_COLOR: Record<string, string> = { total: '#475569', corridas: '#e5484d', corrida: '#e5484d', extra_corrida: '#8b5cf6', fortalecimento: '#132A54', musculacao: '#2f7de1', extra_geral: '#94a3b8', outras: '#e8a317' };
 export const SEG_SHORT: Record<string, string> = { total: 'Todos os treinos', corridas: 'Corrida (prescrita + extra)', corrida: 'Corrida', extra_corrida: 'Extra corrida', fortalecimento: 'Fortalecimento p/ corredores', musculacao: 'Musculação', extra_geral: 'Extra geral', outras: 'Outras prescritas' };
 const SEG_ICON: Record<string, React.ReactNode> = { corridas: <Footprints size={15} />, corrida: <Footprints size={15} />, fortalecimento: <Dumbbell size={15} />, musculacao: <Dumbbell size={15} />, extra_corrida: <Route size={15} />, extra_geral: <Plus size={15} />, total: <Layers size={15} /> };
 
@@ -146,7 +146,7 @@ export function PainDashboard({ ins }: { ins: DashInsights }) {
   const v = variation(pointsOf(sel));
   const vTot = variation(pointsOf('total'));
   const compKeys = options.map((o) => o.key);
-  const levelParts = d ? [{ label: 'Leve', value: d.levels.leve, color: '#22a06b' }, { label: 'Moderada', value: d.levels.moderado, color: '#e8a317' }, { label: 'Forte', value: d.levels.forte, color: '#e5484d' }] : [];
+  const levelParts = d ? [{ label: 'Leve', value: d.levels.leve, color: '#B1F700' }, { label: 'Moderada', value: d.levels.moderado, color: '#e8a317' }, { label: 'Forte', value: d.levels.forte, color: '#e5484d' }] : [];
   const regions = ins.standalone.locations.filter((l) => !l.suppressed && l.data && l.key !== 'nao_informado').slice(0, 6);
   const maxReg = Math.max(1, ...regions.map((r) => r.data?.reports ?? 0));
   const color = SEG_COLOR[sel] ?? '#2f7de1';

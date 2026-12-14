@@ -172,13 +172,13 @@ export function AppleHealthProofCard({ accessToken, apiUrl }: { accessToken: str
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: 16, padding: 14, borderWidth: 1, borderColor: '#246F91', borderRadius: 8, gap: 8 },
-  title: { fontSize: 16, fontWeight: '700', color: '#071827' },
+  card: { marginTop: 16, padding: 14, borderWidth: 1, borderColor: '#132A54', borderRadius: 8, gap: 8 },
+  title: { fontSize: 16, fontWeight: '700', color: '#06122B' },
   hint: { fontSize: 12, color: '#4a5560' },
-  button: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: '#246F91' },
+  button: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: '#132A54' },
   buttonDisabled: { opacity: 0.5 },
-  buttonText: { fontSize: 14, color: '#246F91', fontWeight: '600' },
+  buttonText: { fontSize: 14, color: '#132A54', fontWeight: '600' },
   spinner: { marginTop: 4 },
-  log: { marginTop: 6, padding: 8, borderRadius: 6, backgroundColor: '#F4F0E6', gap: 2 },
-  logText: { fontSize: 11, color: '#071827', fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
+  log: { marginTop: 6, padding: 8, borderRadius: 6, backgroundColor: '#EDEFF3', gap: 2 },
+  logText: { fontSize: 11, color: '#06122B', fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
 });

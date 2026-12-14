@@ -29,8 +29,8 @@ interface Profile {
   operationalReference?: { version: number; source: string; justification: string; createdAt: string; payload?: { zones?: Zone[] | null; adjustment?: { changes: Array<{ key: string; from: number; to: number }> } } } | null;
 }
 
-const COLORS = { ink: '#071827', muted: '#4a5560', soft: '#6b7783', line: '#d6dee6', brand: '#246F91', brandSoft: '#8fc3d9', danger: '#b91c1c', ok: '#1f7a4d' };
-const METHOD_COLORS: Record<string, string> = { three_km: '#246F91', ergospirometry: '#1f7a4d', five_km: '#b7791f', cooper_12min: '#7b4fa3', incremental: '#c2410c', lactate: '#0f766e', other: '#6b7783', unknown: '#6b7783' };
+const COLORS = { ink: '#06122B', muted: '#4a5560', soft: '#6b7783', line: '#d6dee6', brand: '#132A54', brandSoft: '#8fc3d9', danger: '#b91c1c', ok: '#132A54' };
+const METHOD_COLORS: Record<string, string> = { three_km: '#132A54', ergospirometry: '#132A54', five_km: '#b7791f', cooper_12min: '#7b4fa3', incremental: '#c2410c', lactate: '#132A54', other: '#6b7783', unknown: '#6b7783' };
 const SHAPES = ['circle', 'square', 'diamond', 'triangle'] as const;
 // Forma fixa por método (além da cor), para o gráfico não depender só de cor.
 const SHAPE_BY_METHOD: Record<string, (typeof SHAPES)[number]> = { three_km: 'circle', ergospirometry: 'square', five_km: 'diamond', cooper_12min: 'triangle', lactate: 'diamond', incremental: 'triangle', other: 'circle', unknown: 'circle' };

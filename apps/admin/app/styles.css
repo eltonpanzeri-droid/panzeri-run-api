@@ -6,8 +6,8 @@
   --paper: #ffffff;
   --bg: #f6f8fb;
   --panel: #f8fafc;
-  --accent: #0b6b43;
-  --accent-soft: #e5f8bd;
+  --accent: #132A54;
+  --accent-soft: #CCD6E9;
   --warn: #b45309;
   --warn-soft: #fef3c7;
   --danger: #b91c1c;
@@ -288,7 +288,7 @@ button {
 .compactMenu button:hover,
 .compactMenu button.active {
   background: var(--accent-soft);
-  color: #08492f;
+  color: #06122B;
 }
 
 .topActions {
@@ -454,7 +454,7 @@ h3 {
 
 .statClickable:hover,
 .statClickable:focus-visible {
-  border-color: var(--accent, #1a7f5a);
+  border-color: var(--accent, #132A54);
   transform: translateY(-1px);
 }
 
@@ -503,9 +503,9 @@ h3 {
 }
 
 .chartPeriodPicker button.active {
-  background: var(--accent, #1a7f5a);
+  background: var(--accent, #132A54);
   color: #fff;
-  border-color: var(--accent, #1a7f5a);
+  border-color: var(--accent, #132A54);
 }
 
 .customPeriodInputs {
@@ -524,8 +524,8 @@ h3 {
 }
 
 .customPeriodInputs button {
-  border: 1px solid var(--accent, #1a7f5a);
-  background: var(--accent, #1a7f5a);
+  border: 1px solid var(--accent, #132A54);
+  background: var(--accent, #132A54);
   color: #fff;
   border-radius: 6px;
   padding: 3px 10px;
@@ -742,7 +742,7 @@ h3 {
 .inviteBox {
   border: 1px solid var(--accent);
   border-radius: 8px;
-  background: #ecfdf5;
+  background: #F0F3F9;
   padding: 12px;
   display: grid;
   gap: 10px;
@@ -915,7 +915,7 @@ h3 {
 .row select.good {
   background: var(--accent-soft);
   border-color: var(--accent-soft);
-  color: #08492f;
+  color: #06122B;
 }
 
 .row select.warn {
@@ -956,7 +956,7 @@ h3 {
 .rowButton:hover,
 .rowButton.selected {
   border-color: var(--accent);
-  background: #f4fbe6;
+  background: #EBEFF6;
 }
 
 .row small {
@@ -969,7 +969,7 @@ h3 {
   width: fit-content;
   border-radius: 8px;
   background: var(--accent-soft);
-  color: #08492f;
+  color: #06122B;
   padding: 6px 10px;
   font-size: 13px;
   font-weight: 800;
@@ -987,7 +987,7 @@ h3 {
 
 .status.good {
   background: var(--accent-soft);
-  color: #08492f;
+  color: #06122B;
 }
 
 .sidePanel {
@@ -1389,9 +1389,9 @@ h3 {
 
 .historyExecution {
   margin: 0;
-  background: #ecfdf5;
+  background: #F0F3F9;
   padding: 7px;
-  color: #08492f;
+  color: #06122B;
   font-size: 12px;
   font-weight: 700;
 }
@@ -1536,7 +1536,7 @@ h3 {
 
 .decisionSourceAi {
   background: var(--accent-soft);
-  color: #08492f;
+  color: #06122B;
 }
 
 .decisionSourceDeterministic {
@@ -1603,7 +1603,7 @@ h3 {
 .generatingBar {
   height: 6px;
   border-radius: 999px;
-  background: rgba(11, 107, 67, 0.18);
+  background: rgba(19, 42, 84, 0.18);
   overflow: hidden;
 }
 
@@ -1755,7 +1755,7 @@ h3 {
 .execution-done,
 .execution-adjusted {
   background: var(--accent-soft);
-  color: #08492f;
+  color: #06122B;
 }
 
 .execution-missed {
@@ -1808,8 +1808,8 @@ h3 {
 }
 
 .recommendationsBox {
-  border: 1px solid #e5f8bd;
-  background: #f0fdf9;
+  border: 1px solid #CCD6E9;
+  background: #F3F5FA;
   border-radius: 8px;
   padding: 8px 10px;
   display: grid;
@@ -1820,11 +1820,11 @@ h3 {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #0b6b43;
+  color: #132A54;
 }
 
 .recommendationsBox p {
-  color: #07281e;
+  color: #06122B;
   font-size: 13px;
   line-height: 1.4;
 }
@@ -1863,7 +1863,7 @@ h3 {
 
 .routineCellOn {
   background: var(--accent-soft);
-  color: #08492f;
+  color: #06122B;
   font-weight: 700;
 }
 
@@ -1965,7 +1965,7 @@ h3 {
 
 .executionPanel {
   border-top: 2px solid var(--accent);
-  background: #ecfdf5;
+  background: #F0F3F9;
   padding: 8px;
   display: grid;
   gap: 3px;
@@ -2338,7 +2338,7 @@ h3 {
 .modalSaveMessage.saveSuccess {
   border-left-color: var(--accent);
   background: var(--accent-soft);
-  color: #08492f;
+  color: #06122B;
 }
 
 .sessionEditorHeader {
@@ -2419,7 +2419,7 @@ h3 {
 
 .studentFeedback {
   padding: 8px;
-  background: #ecfdf5;
+  background: #F0F3F9;
   border-radius: 6px;
 }
 
@@ -2845,7 +2845,7 @@ h3 {
 .calLegend { display: flex; flex-wrap: wrap; gap: 6px; }
 .calChip { display: block; width: 100%; text-align: left; border: 0; border-radius: 6px; padding: 3px 6px; margin-top: 3px; font-size: 11.5px; line-height: 1.25; cursor: pointer; color: #1b2430; background: #e5e7eb; }
 .calLegend .calChip { width: auto; cursor: default; margin-top: 0; }
-.calChip.status-feito { background: #c9efd3; }
+.calChip.status-feito { background: #CED7EA; }
 .calChip.status-ajustado { background: #ffe9a8; }
 .calChip.status-nao_feito { background: #f8c9c9; }
 .calChip.status-sem_registro { background: #e5e7eb; }
@@ -2912,7 +2912,7 @@ h3 {
 .integrationCard:not(.live) { background: var(--panel); }
 .integrationCard:not(.live) .integrationLogo { filter: grayscale(1); opacity: 0.55; }
 .integrationCard:not(.live) h3 { color: var(--muted); }
-.integrationCard.live { border-color: var(--accent); box-shadow: 0 1px 0 rgba(11, 107, 67, 0.15), 0 4px 14px rgba(11, 107, 67, 0.08); }
+.integrationCard.live { border-color: var(--accent); box-shadow: 0 1px 0 rgba(19, 42, 84, 0.15), 0 4px 14px rgba(19, 42, 84, 0.08); }
 .integrationCard.live.tone-bad { border-color: var(--danger); box-shadow: 0 4px 14px rgba(185, 28, 28, 0.08); }
 .integrationCard.live.tone-warn { border-color: var(--warn); box-shadow: 0 4px 14px rgba(180, 83, 9, 0.08); }
 .integrationCard header { display: flex; align-items: center; gap: 12px; }
@@ -2942,7 +2942,7 @@ h3 {
 .integrationWarnings { margin: 0; padding: 8px 10px 8px 26px; background: var(--warn-soft); color: var(--warn); border-radius: 8px; font-size: 13px; }
 .integrationCategories { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .integrationCategories li, .integrationAtlas { display: flex; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
-.integrationCategories li.has { border-color: var(--accent-soft); background: rgba(204, 251, 241, 0.25); }
+.integrationCategories li.has { border-color: var(--accent-soft); background: rgba(217, 224, 238, 0.25); }
 .integrationCategories li > div, .integrationAtlas > div { display: grid; gap: 3px; min-width: 0; }
 .integrationCategories small, .integrationAtlas small, .integrationFailures small { color: var(--muted); font-weight: 400; }
 .integrationCategories em, .integrationAtlas em { color: var(--muted); font-size: 12px; font-style: normal; }
@@ -3349,7 +3349,7 @@ h3 {
 .mr-field select { padding: 8px 10px; border-radius: 10px; border: 1px solid #dbe4ea; font-size: 14px; }
 .mr-send { padding: 12px 14px; border-radius: 12px; border: 0; background: #1769aa; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
 .mr-send:disabled { background: #a8b6c5; cursor: not-allowed; }
-.mr-msg { margin: 0; font-size: 13px; color: #15803d; }
+.mr-msg { margin: 0; font-size: 13px; color: #132A54; }
 .mr-facts { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 12px; color: #5f6b7a; line-height: 1.45; }
 @media (max-width: 900px) { .bm-split, .mr-split { grid-template-columns: 1fr; } .mr-side { position: static; } .bm-big .bm-time { font-size: 36px; } }
 .bm-table.bm-static tbody tr { cursor: default; }
@@ -3366,7 +3366,7 @@ h3 {
 .obwKpi strong em { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .obwKpi p { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); }
 .obwKpiIcon { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; }
-.obwKpiIcon.red { background: #fee2e2; color: #dc2626; } .obwKpiIcon.amber { background: #fef3c7; color: #d97706; } .obwKpiIcon.green { background: #dcfce7; color: #16a34a; } .obwKpiIcon.blue { background: #dbeafe; color: #2563eb; }
+.obwKpiIcon.red { background: #fee2e2; color: #dc2626; } .obwKpiIcon.amber { background: #fef3c7; color: #d97706; } .obwKpiIcon.green { background: #E4E9F4; color: #132A54; } .obwKpiIcon.blue { background: #dbeafe; color: #2563eb; }
 .obwTabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
 .obwTabs button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .obwTabs button:hover { background: var(--panel); color: var(--ink); }
@@ -3381,7 +3381,7 @@ h3 {
 .obwStats small { font-size: 11.5px; color: var(--muted); }
 .obwStats strong { font-size: 21px; letter-spacing: -0.02em; }
 .obwDelta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 999px; width: fit-content; }
-.obwDelta.good { background: #dcfce7; color: #15803d; } .obwDelta.bad { background: #fee2e2; color: #b91c1c; } .obwDelta.flat { background: var(--panel); color: var(--muted); }
+.obwDelta.good { background: #E4E9F4; color: #132A54; } .obwDelta.bad { background: #fee2e2; color: #b91c1c; } .obwDelta.flat { background: var(--panel); color: var(--muted); }
 .obwChart { position: relative; width: 100%; }
 .obwChart svg { display: block; }
 .obwGrid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }

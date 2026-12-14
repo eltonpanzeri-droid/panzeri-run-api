@@ -237,15 +237,15 @@ export function HealthConnectConsent({ apiUrl, accessToken, onSaved }: { apiUrl:
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 8, borderWidth: 1, borderColor: '#dbe4ea', backgroundColor: '#ffffff', padding: 16, gap: 10 },
-  inner: { borderTopWidth: 1, borderTopColor: '#dbe4ea', paddingTop: 12, gap: 8 },
-  title: { color: '#111827', fontSize: 17, fontWeight: '800' },
-  subtitle: { color: '#111827', fontSize: 15, fontWeight: '800' },
+  card: { borderRadius: 8, borderWidth: 1, borderColor: '#DBDFE6', backgroundColor: '#ffffff', padding: 16, gap: 10 },
+  inner: { borderTopWidth: 1, borderTopColor: '#DBDFE6', paddingTop: 12, gap: 8 },
+  title: { color: '#06122B', fontSize: 17, fontWeight: '800' },
+  subtitle: { color: '#06122B', fontSize: 15, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   hint: { color: '#475569', fontSize: 13, lineHeight: 18 },
   link: { color: PRColors.ocean, fontSize: 13, fontWeight: '700' },
   check: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 4 },
-  checkLabel: { color: '#111827', fontSize: 14, fontWeight: '700' },
+  checkLabel: { color: '#06122B', fontSize: 14, fontWeight: '700' },
   box: { width: 22, height: 22, borderRadius: 5, borderWidth: 2, borderColor: PRColors.slate, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   boxOn: { backgroundColor: PRColors.ocean, borderColor: PRColors.ocean },
   tick: { color: '#ffffff', fontWeight: '900', fontSize: 14 },

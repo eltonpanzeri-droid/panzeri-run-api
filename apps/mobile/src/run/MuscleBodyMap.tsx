@@ -39,7 +39,7 @@ export function MuscleBodyMap({ activations, theme = 'dark', width, showLogo = f
         <LinearGradient id={`${idPrefix}-body`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={t.bodyTop} /><Stop offset="1" stopColor={t.bodyBottom} /></LinearGradient>
         <ClipPath id={`${idPrefix}-clip-front`}><Path d={views.front.outline} /></ClipPath>
         <ClipPath id={`${idPrefix}-clip-back`}><Path d={views.back.outline} /></ClipPath>
-        <RadialGradient id={`${idPrefix}-lime`} cx="0.4" cy="0.35" r="0.8"><Stop offset="0" stopColor="#E6FF8A" /><Stop offset="0.45" stopColor={t.lime} /><Stop offset="1" stopColor={t.limeDeep} /></RadialGradient>
+        <RadialGradient id={`${idPrefix}-lime`} cx="0.4" cy="0.35" r="0.8"><Stop offset="0" stopColor="#B1F700" /><Stop offset="0.45" stopColor={t.lime} /><Stop offset="1" stopColor={t.limeDeep} /></RadialGradient>
       </Defs>
       {showLogo ? (
         <>
@@ -63,7 +63,7 @@ export function RunnerFigure({ theme, width, sex = 'male' }: { theme: BodyThemeN
     <Svg width={width} height={height} viewBox={`0 0 ${art.view.width} ${art.view.height}`} accessibilityLabel="Corredor em plena passada com os músculos das pernas e do tronco em destaque">
       <Defs>
         <LinearGradient id="runner-body" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={t.bodyTop} /><Stop offset="1" stopColor={t.bodyBottom} /></LinearGradient>
-        <RadialGradient id="runner-lime" cx="0.4" cy="0.35" r="0.8"><Stop offset="0" stopColor="#E6FF8A" /><Stop offset="0.45" stopColor={t.lime} /><Stop offset="1" stopColor={t.limeDeep} /></RadialGradient>
+        <RadialGradient id="runner-lime" cx="0.4" cy="0.35" r="0.8"><Stop offset="0" stopColor="#B1F700" /><Stop offset="0.45" stopColor={t.lime} /><Stop offset="1" stopColor={t.limeDeep} /></RadialGradient>
         <ClipPath id="runner-clip"><Path d={art.outline} clipRule="evenodd" /></ClipPath>
       </Defs>
       <Path d={art.outline} fill="none" stroke={t.edge} strokeOpacity={t.edgeOpacity * 0.45} strokeWidth={5} strokeLinejoin="round" />

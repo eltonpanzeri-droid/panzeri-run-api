@@ -232,7 +232,7 @@ function ShoesSection({ apiUrl, accessToken }: { apiUrl: string; accessToken: st
         <Text style={st.muted}>{shoe.workoutsCount > 0 ? fmtKm(shoe.totalDistanceKm) + ' acumulados' : 'Sem corridas ainda'}</Text>
       </View>
       <View style={[st.pill, shoe.status === 'active' ? st.pillOn : st.pillOff]}>
-        <Text style={[st.pillText, { color: shoe.status === 'active' ? '#2E7D4F' : '#8A8578' }]}>{shoe.status === 'active' ? 'Em uso' : 'Aposentado'}</Text>
+        <Text style={[st.pillText, { color: shoe.status === 'active' ? '#132A54' : '#8A8578' }]}>{shoe.status === 'active' ? 'Em uso' : 'Aposentado'}</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={PRColors.slate} />
     </Pressable>
@@ -461,7 +461,7 @@ function DevicesSection({ apiUrl, accessToken }: { apiUrl: string; accessToken: 
             <View key={p.provider} style={st.deviceCard}>
               <View style={[st.row, { justifyContent: 'space-between' }]}>
                 <Text style={st.shoeTitle}>{p.name}</Text>
-                <View style={[st.pill, p.state === 'connected' ? st.pillOn : st.pillOff]}><Text style={[st.pillText, { color: p.state === 'connected' ? '#2E7D4F' : '#8A8578' }]}>{p.stateLabel}</Text></View>
+                <View style={[st.pill, p.state === 'connected' ? st.pillOn : st.pillOff]}><Text style={[st.pillText, { color: p.state === 'connected' ? '#132A54' : '#8A8578' }]}>{p.stateLabel}</Text></View>
               </View>
               <Text style={st.kv}><Text style={st.k}>Última sincronização: </Text>{fmtDate(p.lastSyncAt)}</Text>
               {p.activityCount != null && p.activityCount > 0 ? <Text style={st.kv}><Text style={st.k}>Atividades recebidas: </Text>{p.activityCount}</Text> : null}
@@ -512,14 +512,14 @@ const st = StyleSheet.create({
   thumb: { backgroundColor: PRColors.limestone, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   preview: { width: 64, height: 64, borderRadius: 16 },
   pill: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999 },
-  pillOn: { backgroundColor: '#E8F3EC' },
+  pillOn: { backgroundColor: '#E8ECF3' },
   pillOff: { backgroundColor: '#EFEDE8' },
   pillText: { fontSize: 11, fontWeight: '700' },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: PRColors.stone, backgroundColor: PRColors.white, marginTop: 12 },
   stat: { minWidth: 100 },
   statValue: { color: PRColors.mineral, fontSize: 18, fontWeight: '800' },
-  retro: { backgroundColor: '#E8F3EC', borderRadius: 12, padding: 12, marginTop: 12 },
-  retroText: { color: '#1F5E3C', fontSize: 14, fontWeight: '600' },
+  retro: { backgroundColor: '#E8ECF3', borderRadius: 12, padding: 12, marginTop: 12 },
+  retroText: { color: '#132A54', fontSize: 14, fontWeight: '600' },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   barLabel: { width: 108, color: PRColors.graphite, fontSize: 12 },
   barTrack: { flex: 1, height: 10, borderRadius: 5, backgroundColor: PRColors.limestone, overflow: 'hidden' },

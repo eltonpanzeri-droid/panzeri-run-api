@@ -12,7 +12,7 @@ const FRAMES: Limbs[] = [
 ];
 export const RUNNER_FRAMES = FRAMES.length;
 const NEAR = '#0B3D5C';
-const FAR = '#0F766E';
+const FAR = '#132A54';
 
 // `x`,`y` = ponto do chao onde o corredor esta'; `flip` = correndo para a esquerda.
 export function RunnerFigureShape({ frame, flip = false, x = 16, y = 30, color = NEAR }: { frame: number; flip?: boolean; x?: number; y?: number; color?: string }) {

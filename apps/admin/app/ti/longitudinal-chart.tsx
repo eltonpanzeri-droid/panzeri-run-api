@@ -5,7 +5,7 @@ import { ChartConfig, ChartLabels, ChartView, ContextEvent, EVENT_TYPES, Layers,
 
 export type Comparison = { snapshot: Snapshot; color: string; title: string; layer?: 'prescribed' | 'completed' };
 type Props = { comparisons?: Comparison[]; overlayCandidates?: Variable[]; loading?: boolean; snapshot: Snapshot; color: string; layers: Layers; config: ChartConfig; onConfig: (next: ChartConfig) => void; onReset: () => void; onRemove: () => void; range: [number, number]; cursor: string; onCursor: (date: string) => void; events: ContextEvent[]; onEvent: (event: ContextEvent) => void; compact?: boolean; title: string };
-const WINDOWS = [{ key: 'short_21d', toggle: 'mm21', name: 'MM21', color: '#139d94' }, { key: 'medium_60d', toggle: 'mm60', name: 'MM60', color: '#aa6ee1' }, { key: 'long_200d', toggle: 'mm200', name: 'MM200', color: '#c58b4c' }] as const;
+const WINDOWS = [{ key: 'short_21d', toggle: 'mm21', name: 'MM21', color: '#132A54' }, { key: 'medium_60d', toggle: 'mm60', name: 'MM60', color: '#aa6ee1' }, { key: 'long_200d', toggle: 'mm200', name: 'MM200', color: '#c58b4c' }] as const;
 function axisDates(range: [number, number], width: number) {
   const count = Math.max(2, Math.min(8, Math.floor(width / 110)));
   return Array.from({ length: count + 1 }, (_, i) => range[0] + (range[1] - range[0]) * i / count);

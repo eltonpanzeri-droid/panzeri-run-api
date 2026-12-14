@@ -48,14 +48,14 @@ export function ExportDataSection({ accessToken, apiUrl }: { accessToken: string
       <Pressable onPress={() => void exportData()} disabled={busy} accessibilityRole="button" style={[styles.button, busy && { opacity: 0.6 }]}>
         {busy ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.buttonText}>Baixar meus dados</Text>}
       </Pressable>
-      {note ? <Text style={[styles.hint, { color: note.ok ? '#166534' : '#b91c1c' }]}>{note.text}</Text> : null}
+      {note ? <Text style={[styles.hint, { color: note.ok ? '#132A54' : '#b91c1c' }]}>{note.text}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { gap: 8, padding: 16, borderRadius: 14, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#e2e8f0' },
-  title: { fontSize: 16, fontWeight: '800', color: '#0f172a' },
+  box: { gap: 8, padding: 16, borderRadius: 14, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#DBDFE6' },
+  title: { fontSize: 16, fontWeight: '800', color: '#06122B' },
   hint: { fontSize: 13, color: '#475569' },
   button: { paddingVertical: 12, borderRadius: 10, alignItems: 'center', backgroundColor: PRColors.ocean },
   buttonText: { color: '#ffffff', fontWeight: '800' },
