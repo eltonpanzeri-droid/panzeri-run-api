@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ageOn, estimateFromPerformance, formatPaceSeconds, kmhToPaceSeconds, MODEL_VERSION, normalizeSex } from './physiology-models';
 import { LATEST_TEST_ORDER } from '../fitness-tests/performance-calculations';
 import { isRunModality } from '../activity-execution/canonical-modality';
-import { buildAgentView, effectiveReference, validateAdjustment, type AdjustmentProposal, type AgentReferenceView, type ReferencePayload, type ReferenceRow } from './operational-reference';
+import { buildAgentView, effectiveReference, validateAdjustment, zoneTimeline, type AdjustmentProposal, type AgentReferenceView, type ReferencePayload, type ReferenceRow } from './operational-reference';
 
 // Camada 3 (referência operacional) vista pelos agentes de IA (Testes físicos, Lote 4, 30/10/2026).
 // Fonte única: IA de prescrição, Gerente Técnico, Agente de Evolução e resumo do atleta leem daqui, para não haver divergência entre eles.
@@ -22,6 +22,16 @@ export class OperationalReferenceService {
   private async rows(userId: string): Promise<ReferenceRow[]> {
     const rows = await this.prisma.operationalReference.findMany({ where: { userId }, orderBy: { version: 'desc' }, take: 50 });
     return rows.map((r) => ({ version: r.version, source: r.source, createdAt: r.createdAt, justification: r.justification, payload: r.payload as unknown as ReferencePayload }));
+  }
+
+  // Limiares em vigor em cada periodo, do mais antigo ao mais novo. Aluno so' com o 3 km antigo tem um periodo unico.
+  async timeline(userId: string, now: Date = new Date()) {
+    const periods = zoneTimeline(await this.rows(userId));
+    if (periods.length > 0) return periods;
+    const view = await this.getAgentView(userId, now);
+    const value = (key: string) => view?.indicadores.find((item) => item.indicador === key)?.valor ?? null;
+    const l1 = value('l1_speed_kmh'), l2 = value('l2_speed_kmh');
+    return l1 != null && l2 != null ? [{ from: '0000-01-01', l1, l2, vvo2: value('vvo2max_kmh') }] : [];
   }
 
   // Versão vigente (qualquer origem) e versão mais recente vinda de AVALIAÇÕES; o programa guarda a segunda para avisar o treinador quando houver avaliação nova.

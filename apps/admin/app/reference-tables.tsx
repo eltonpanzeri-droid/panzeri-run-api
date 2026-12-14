@@ -65,7 +65,8 @@ function OneTable({ table, heightCm }: { table: Table; heightCm: number | null }
 }
 
 // Mesmas cores das zonas na tela da aluna (ZONE_CARD em apps/mobile/src/physicalTests/texts.ts).
-const ZONE_COLORS: Record<string, string> = { 'Z1-Z2': '#2f80c9', Z3: '#132A54', Z4: '#e0a526', Z5: '#ec7a2a', Z6: '#d63b32' };
+const ZONE_COLORS: Record<string, string> = { Z1: '#A6E89B', Z2: '#2E9E44', Z3: '#F5C518', Z4: '#F47B20', Z5: '#E02D1B', Z6: '#8B0000' };
+const DARK_INK_ZONES = ['Z1', 'Z3'];
 
 function ZonesTable({ zones }: { zones: Zone[] }) {
   return (
@@ -74,7 +75,7 @@ function ZonesTable({ zones }: { zones: Zone[] }) {
       <tbody>
         {zones.map((zone) => (
           <tr key={zone.id} style={{ background: ZONE_COLORS[zone.id] ? `${ZONE_COLORS[zone.id]}33` : undefined, printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}>
-            <th style={{ ...td, background: ZONE_COLORS[zone.id], color: '#fff', whiteSpace: 'nowrap', textShadow: '0 1px 2px rgba(0,0,0,0.45)' }}>{zone.id === 'Z1-Z2' ? 'Z1 e Z2' : zone.id}</th>
+            <th style={{ ...td, background: ZONE_COLORS[zone.id], color: DARK_INK_ZONES.includes(zone.id) ? '#06122B' : '#fff', whiteSpace: 'nowrap' }}>{zone.id}</th>
             <td style={td}>{zone.label}</td>
             <td style={td}>{zoneText(zone).pace}</td>
             <td style={td}>{zoneText(zone).speed}</td>

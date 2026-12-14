@@ -26,10 +26,10 @@ describe('tabelas de referência fisiológica', () => {
     expect(l2).toMatchObject({ heartRate: null, percentHeartRate: null, speedKmh: { estimated: true } });
   });
 
-  it('5 zonas na tabela (Z1 e Z2 juntas) com Z5 em 3%; sem L1 não inventa zonas', () => {
+  it('6 zonas na tabela (Z2 em cima do L1) com Z5 em 3%; sem L1 não inventa zonas', () => {
     const zones = buildZonesFromValues(values)!;
-    expect(zones.map((z) => z.id)).toEqual(['Z1-Z2', 'Z3', 'Z4', 'Z5', 'Z6']);
-    expect(zones[3].speedKmh).toEqual([14.55, 15.45]);
+    expect(zones.map((z) => z.id)).toEqual(['Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'Z6']);
+    expect(zones[4].speedKmh).toEqual([14.55, 15.45]);
     expect(buildZonesFromValues(values.filter((v) => v.key !== 'l1_speed_kmh'))).toBeNull();
   });
 
@@ -76,7 +76,7 @@ describe('registrar teste antigo (08/12/2026)', () => {
     const { current, adjustments } = effectiveReference(rows);
     expect(current?.source).toBe('ai_adjustment');
     expect(current?.payload.indicators.find((i) => i.key === 'l1_speed_kmh')?.value).toBe(10.8);
-    expect(current?.payload.zones?.[1].speedKmh).toEqual([10.8, 13.4]);
+    expect(current?.payload.zones?.[2].speedKmh).toEqual([11.34, 13.4]);
     expect(adjustments).toHaveLength(1);
   });
 

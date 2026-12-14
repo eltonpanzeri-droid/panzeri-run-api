@@ -13,13 +13,11 @@ export class IntensityDistributionService {
   constructor(private readonly prisma: PrismaService, private readonly reference: OperationalReferenceService) {}
 
   async forStudent(userId: string, now: Date = new Date()) {
-    const view = await this.reference.getAgentView(userId, now);
-    const value = (key: string) => view?.indicadores.find((item) => item.indicador === key)?.valor ?? null;
-    const l1 = value('l1_speed_kmh'), l2 = value('l2_speed_kmh');
+    const periods = await this.reference.timeline(userId, now);
     const today = now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
     const range = intensityRange(today);
-    const empty = { l1Pace: null, l2Pace: null, from: range.from, weeks: [], runsTotal: 0, runsWithPace: 0 };
-    if (l1 == null || l2 == null) return { hasReference: false, ...empty };
+    const empty = { l1Pace: null, l2Pace: null, from: range.from, weeks: [], changes: [], runsTotal: 0, runsWithPace: 0 };
+    if (periods.length === 0) return { hasReference: false, ...empty };
 
     const rows = await this.prisma.activityLog.findMany({
       where: { userId, startedAt: { gte: new Date(`${range.from}T00:00:00Z`), lt: new Date(Date.parse(`${range.to}T00:00:00Z`) + 86_400_000) }, executionClassification: { in: ['corresponding', 'alternative', 'ambiguous'] }, ...aiActivityWhere() },
@@ -44,8 +42,11 @@ export class IntensityDistributionService {
       const all = byRun.get(run.id) ?? [];
       const latest = all.reduce((max, p) => Math.max(max, p.normalizationVersion), 0);
       return { day: run.day, points: all.filter((p) => p.normalizationVersion === latest) };
-    }), l1, l2);
+    }), periods);
     const pace = (kmh: number) => `${formatPaceSeconds(3600 / kmh)}/km`;
-    return { hasReference: true, l1Pace: pace(l1), l2Pace: pace(l2), from: range.from, weeks, runsTotal: runs.length, runsWithPace };
+    const now_ = periods[periods.length - 1];
+    // A primeira referencia nao e' uma mudanca: so' as seguintes aparecem como "zonas atualizadas".
+    const changes = periods.slice(1).filter((period) => period.from >= range.from).map((period) => ({ date: period.from, l1Pace: pace(period.l1), l2Pace: pace(period.l2) }));
+    return { hasReference: true, l1Pace: pace(now_.l1), l2Pace: pace(now_.l2), from: range.from, weeks, changes, runsTotal: runs.length, runsWithPace };
   }
 }

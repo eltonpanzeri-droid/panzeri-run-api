@@ -109,6 +109,11 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Figurinhas sem fundo de bike indoor, mountain bike, natação e esteira; símbolo das artes trocado pelo da logo oficial.
 - Importação: guarda todos os dados do arquivo, o original e a planilha do Strava (texto de autorização versão 1.1, rascunho; advogado).
 
+**Acrescentado em 14/12 (zonas e navegação; tudo em código, no PWA vale com o Deploy da API, do web e do painel)**
+- Zonas Z1 a Z6 (Z2 em cima do L1 com 5% para mais e para menos), cores novas, gráfico de intensidade com a marca "Zonas atualizadas em DD/MM" e sem reescrever o passado.
+- Atalho "Suas zonas de treino atuais" na tela inicial.
+- "Página inicial" no menu e toque no cartão do topo leva ao início.
+
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 
 - Imagens novas das fichas das lojas (capturas do aparelho, depois do build).

@@ -1554,6 +1554,8 @@ function AppInner() {
   // Sair da Evolução apaga a área escolhida: voltar pelo menu abre a grade, não a última área.
   useEffect(() => { if (activeTab !== 'progress') setEvolutionArea(undefined); }, [activeTab]);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Atalho "Suas zonas de treino" da tela inicial: abre os testes fisicos direto nas zonas.
+  const [openZones, setOpenZones] = useState(false);
   menuOpenRef.current = menuOpen;
   closeMenuRef.current = () => setMenuOpen(false);
   const [restartInterviewFromStart, setRestartInterviewFromStart] = useState(false);
@@ -1866,7 +1868,7 @@ function AppInner() {
       )}
       {screen === 'app' && (
         <View style={styles.appShell}>
-          <AppHeader userEmail={userEmail} userName={userName} photoUri={profilePhotoUri} objective={savedMe?.preferences?.mainGoal} onOpenMenu={() => setMenuOpen((open) => !open)} />
+          <AppHeader userEmail={userEmail} userName={userName} photoUri={profilePhotoUri} objective={savedMe?.preferences?.mainGoal} onOpenMenu={() => setMenuOpen((open) => !open)} onHome={() => { setMenuOpen(false); setOpenZones(false); setActiveTab('home'); }} />
           <AppMenu
             visible={menuOpen}
             activeTab={activeTab}
@@ -1877,6 +1879,7 @@ function AppInner() {
             onChange={(tab) => {
               setActiveTab(tab);
               setMenuOpen(false);
+              setOpenZones(false);
             }}
           />
           <ScrollView ref={registerAppScroll} onScroll={(event) => reportAppScrollOffset(event.nativeEvent.contentOffset.y)} scrollEventThrottle={32} contentContainerStyle={[styles.appContent, { paddingBottom: 96 + safeAreaInsets.bottom }]}>
@@ -1906,6 +1909,7 @@ function AppInner() {
                 onOpenMedalsAll={() => setActiveTab('medals')}
                 onOpenTargetRace={() => setActiveTab('targetRace')}
                 onOpenBestMarks={() => { setEvolutionArea('marks'); setActiveTab('progress'); }}
+                onOpenZones={PHYSICAL_TESTS_ENABLED ? () => { setOpenZones(true); setActiveTab('physicalTests'); } : undefined}
               />
             )}
             {activeTab === 'feelings' && (
@@ -2000,7 +2004,7 @@ function AppInner() {
                 mode="fixModule"
               />
             )}
-            {activeTab === 'physicalTests' && PHYSICAL_TESTS_ENABLED && <PhysicalTestsScreen accessToken={accessToken} apiUrl={API_URL} onBack={() => setActiveTab('week')} />}
+            {activeTab === 'physicalTests' && PHYSICAL_TESTS_ENABLED && <PhysicalTestsScreen accessToken={accessToken} apiUrl={API_URL} initialView={openZones ? 'results' : undefined} onBack={() => { setOpenZones(false); setActiveTab(openZones ? 'home' : 'week'); }} />}
             {activeTab === 'week' && (
               <Week
                 deepLink={weekDeepLink}
@@ -2756,9 +2760,10 @@ function ExerciseResponsibility({ accessToken, onAccepted }: { accessToken: stri
   );
 }
 
-function AppHeader({ userEmail, userName, photoUri, objective, onOpenMenu }: { userEmail: string; userName: string; photoUri: string | null; objective?: string | null; onOpenMenu: () => void }) {
+function AppHeader({ userEmail, userName, photoUri, objective, onOpenMenu, onHome }: { userEmail: string; userName: string; photoUri: string | null; objective?: string | null; onOpenMenu: () => void; onHome: () => void }) {
   return (
-    <View style={styles.appHeader}>
+    // 14/12/2026 (Elton): tocar no cartao do topo leva a pagina inicial (o botao do menu continua abrindo o menu). Sem papel de botao no cartao para nao aninhar botoes na web.
+    <Pressable style={styles.appHeader} onPress={onHome} accessibilityLabel="Ir para a página inicial">
       {/* Faixas verde-limao do visual novo (so' decoracao) */}
       <View pointerEvents="none" style={styles.headerStripe} />
       <View pointerEvents="none" style={styles.headerStripeSoft} />
@@ -2774,7 +2779,7 @@ function AppHeader({ userEmail, userName, photoUri, objective, onOpenMenu }: { u
       <Pressable style={styles.menuButton} onPress={onOpenMenu}>
         <Ionicons name="menu" size={24} color={PRColors.mineral} />
       </Pressable>
-    </View>
+    </Pressable>
   );
 }
 
@@ -11312,6 +11317,7 @@ function isFemaleSex(sex?: string | null): boolean {
 
 function AppMenu({ visible, activeTab, notificationsCount, onChange, onLogout, onClose, isFeminino }: { visible: boolean; activeTab: Tab; notificationsCount: number; onChange: (tab: Tab) => void; onLogout: () => void; onClose: () => void; isFeminino: boolean }) {
   const tabs: Array<{ id: Tab; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
+    { id: 'home', label: 'Página inicial', icon: 'home-outline' },
     { id: 'notifications', label: 'Avisos', icon: 'notifications-outline' },
     { id: 'week', label: 'Treino da semana', icon: 'calendar' },
     // 10/09: removido do menu — era redundante com "Corrigir respostas anteriores", que ja tem

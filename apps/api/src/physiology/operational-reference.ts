@@ -52,9 +52,9 @@ const METHOD_PT = (m: string) => METHOD_LABELS[m] ?? m;
 export const confidenceFor = (origin: string, stored: string) => (origin === 'reported' ? 'alta' : stored);
 export const REPORTED_RESULTS_LIMITATION = 'Resultados informados por quem não aplicou o teste: o Panzeri Run não confere o método nem os valores.';
 
-// Versões gravadas antes das 6 zonas (30/10/2026) trazem 3 zonas: as zonas são DERIVADAS dos indicadores, então são recalculadas na leitura (nada gravado é alterado).
+// Versões gravadas com o desenho antigo (3 zonas, ou Z1 e Z2 juntas) são recalculadas na leitura: as zonas são DERIVADAS dos indicadores (nada gravado é alterado).
 export function withCurrentZones(payload: ReferencePayload): ReferencePayload {
-  if (!payload.zones || payload.zones.length !== 3) return payload;
+  if (!payload.zones || payload.zones.some((z) => z.id === 'Z2')) return payload;
   const val = (k: string) => payload.indicators.find((i) => i.key === k)?.value ?? null;
   const l1 = val('l1_speed_kmh'), l2 = val('l2_speed_kmh'), top = val('vvo2max_kmh');
   return l1 != null && l2 != null && top != null ? { ...payload, zones: zonesFrom({ l1, l2, vvo2: top, l1Hr: val('l1_hr_bpm'), l2Hr: val('l2_hr_bpm'), hrMax: val('hrmax_bpm') }) } : payload;
@@ -110,6 +110,25 @@ export function effectiveReference<T extends ReferenceRow>(rows: T[]): { current
   const l1 = v('l1_speed_kmh'), l2 = v('l2_speed_kmh'), top = v('vvo2max_kmh');
   const zones = l1 != null && l2 != null && top != null ? zonesFrom({ l1, l2, vvo2: top, l1Hr: v('l1_hr_bpm'), l2Hr: v('l2_hr_bpm'), hrMax: v('hrmax_bpm') }) : tests.payload.zones;
   return { current: { ...adjustment, payload: { ...tests.payload, indicators, zones, adjustment: adjustment.payload.adjustment } }, adjustments };
+}
+
+// Desde quando cada par de limiares vale para o aluno (14/12/2026, Elton): o que ja' foi corrido e' lido com as zonas que existiam naquele dia; uma referencia
+// nova so' vale do dia em que entrou em diante. `rows` vem da versao mais nova para a mais antiga. Antes da primeira versao vale a primeira (nao havia outra).
+export interface ZonePeriod { from: string; l1: number; l2: number; vvo2: number | null }
+export function zoneTimeline(rows: ReferenceRow[]): ZonePeriod[] {
+  const periods: ZonePeriod[] = [];
+  for (const row of [...rows].sort((a, b) => a.version - b.version)) {
+    const { current } = effectiveReference(rows.filter((r) => r.version <= row.version));
+    const value = (key: string) => current?.payload.indicators.find((i) => i.key === key)?.value ?? null;
+    const l1 = value('l1_speed_kmh'), l2 = value('l2_speed_kmh'), vvo2 = value('vvo2max_kmh');
+    if (l1 == null || l2 == null) continue;
+    const from = dateKey(new Date(row.createdAt.getTime() - 3 * 3_600_000)); // dia de Brasilia
+    const last = periods[periods.length - 1];
+    if (last && last.from === from) periods.pop(); // varias no mesmo dia: vale a ultima
+    const previous = periods[periods.length - 1];
+    if (!previous || previous.l1 !== l1 || previous.l2 !== l2 || previous.vvo2 !== vvo2) periods.push({ from, l1, l2, vvo2 });
+  }
+  return periods;
 }
 
 // ---- validação de proposta de ajuste ----

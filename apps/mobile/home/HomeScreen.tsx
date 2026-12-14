@@ -7,6 +7,7 @@ import { saoPauloDateString } from '../src/weekWindow';
 import { SummaryPanel } from './SummaryPanel';
 import { ThisWeekCard } from './ThisWeekCard';
 import { KnowledgeCarousel } from './KnowledgeCarousel';
+import { ZonesShortcut } from './ZonesShortcut';
 import { BestMarksHome } from './BestMarksHome';
 import { PendingIdentityNotice } from './PendingIdentity';
 import { EvolutionAreaGrid, EvolutionAreaId } from './EvolutionAreaGrid';
@@ -125,6 +126,7 @@ export function HomeScreen({
   onOpenMedalsAll,
   onOpenTargetRace,
   onOpenBestMarks,
+  onOpenZones,
 }: {
   accessToken: string;
   userName: string;
@@ -139,6 +141,8 @@ export function HomeScreen({
   onOpenMedalsAll: () => void;
   onOpenTargetRace: () => void;
   onOpenBestMarks: () => void;
+  // Ausente quando os testes fisicos estao desligados.
+  onOpenZones?: () => void;
 }) {
   const todayIso = useMemo(() => saoPauloDateString(new Date()), []);
 
@@ -296,6 +300,8 @@ export function HomeScreen({
 
       {/* Esta semana (14/11/2026, pedido de Elton): a semana em curso fica FORA dos números gerais e ganha área própria, junto com o antigo "Seu acompanhamento". */}
       <ThisWeekCard accessToken={accessToken} firstName={firstName} extraLines={extraWeekLines} />
+
+      {onOpenZones ? <ZonesShortcut onPress={onOpenZones} /> : null}
 
       {/* Melhores marcas na tela inicial (01/12/2026, pedido de Elton): marcas feitas depois de comecar no Panzeri Run. */}
       <BestMarksHome accessToken={accessToken} onOpenAll={onOpenBestMarks} />

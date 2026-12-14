@@ -473,7 +473,7 @@ function ZoneCard({ zones, unit }: { zones: Zone[]; unit: SpeedUnit }) {
           <View key={z.id} style={{ borderRadius: 10, overflow: 'hidden', backgroundColor: meta.color + '33' }}>
             <Pressable onPress={() => setOpen(isOpen ? null : z.id)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} accessibilityLabel={`${meta.name}, ${meta.title}, ${speed}, ${other}`}
               style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52 }}>
-              <View style={{ backgroundColor: meta.color, alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 10, width: 92 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{meta.name}</Text></View>
+              <View style={{ backgroundColor: meta.color, alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 10, width: 92 }}><Text style={{ color: meta.ink, fontWeight: '800', fontSize: 13 }}>{meta.name}</Text></View>
               <View style={{ flex: 1, paddingHorizontal: 10, paddingVertical: 6 }}>
                 <Text style={{ fontWeight: '800', fontSize: 14, color: COLORS.ink }}>{meta.title}</Text>
                 <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.ink }}>{speed}</Text>

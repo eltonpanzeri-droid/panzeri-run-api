@@ -4502,6 +4502,7 @@ function StudentPanel({
         <p className="hrNotice warn" role="status"><span><strong>A rotina da aluna mudou depois que este programa foi gerado.</strong> Para aplicar a rotina nova, use &quot;Refazer nova semana de treinos&quot;. A aluna também pode refazer sozinha, desde que a semana não tenha começado e nada tenha sido registrado.</span></p>
       ) : null}
 
+      <StudentZonesProvider studentId={student.id} token={token}>
       <section className="miniSection weekWorkspace">
         <div className="weekWorkspaceHeader">
           <div>
@@ -4577,6 +4578,7 @@ function StudentPanel({
           </div>
         ) : <p>Sem programa ativo.</p>}
       </section>
+      </StudentZonesProvider>
       </>
       ) : null}
 
@@ -7635,6 +7637,7 @@ function RunStepEditor({
   onRemove: () => void;
   hideRemove?: boolean;
 }) {
+  const zones = React.useContext(StudentZonesContext);
   const durationType = String(block.durationType ?? (block.distanceValue ? 'distance' : 'time'));
   const intensityMode = String(block.intensityMode ?? 'pace');
   const parsedPaces = parsePaceRange(String(block.paceRange ?? ''));
@@ -7655,7 +7658,7 @@ function RunStepEditor({
       const fast = Math.min(startSeconds, endSeconds);
       next.paceRange = `${paceFromSeconds(fast)} a ${paceFromSeconds(slow)}`;
       next.speedRange = speedRangeForPaces(fast, slow);
-      next.zone = zoneForPace(Math.round((fast + slow) / 2), testPaceSeconds);
+      next.zone = zoneForPace(Math.round((fast + slow) / 2), testPaceSeconds, zones);
     }
     onChange(next);
   }
@@ -7673,13 +7676,13 @@ function RunStepEditor({
       const slowPace = Math.round(3600 / minimum);
       next.speedRange = `${minimum.toFixed(1)} a ${maximum.toFixed(1)} km/h`;
       next.paceRange = `${paceFromSeconds(fastPace)} a ${paceFromSeconds(slowPace)}`;
-      next.zone = zoneForPace(Math.round((fastPace + slowPace) / 2), testPaceSeconds);
+      next.zone = zoneForPace(Math.round((fastPace + slowPace) / 2), testPaceSeconds, zones);
     }
     onChange(next);
   }
 
   function updateZone(zone: string, mode = 'zone') {
-    const recommended = paceRangeForZone(zone, testPaceSeconds);
+    const recommended = paceRangeForZone(zone, testPaceSeconds, zones);
     onChange({
       ...block,
       intensityMode: mode,
@@ -7702,7 +7705,7 @@ function RunStepEditor({
       muito_forte: 'Z5',
     };
     updateZone(zoneByRpe[rpe] ?? 'Z2', 'rpe');
-    onChange({ ...block, ...zonePrescription(zoneByRpe[rpe] ?? 'Z2', testPaceSeconds), intensityMode: 'rpe', rpe });
+    onChange({ ...block, ...zonePrescription(zoneByRpe[rpe] ?? 'Z2', testPaceSeconds, zones), intensityMode: 'rpe', rpe });
   }
 
   const stageOptions = ['Aquecimento', 'Caminhada', 'Corrida', 'Principal', 'Recuperacao', 'Tiro', 'Repeticao', 'Desaquecimento'];
@@ -7756,7 +7759,7 @@ function RunStepEditor({
         <div className="intensityInputs"><label>Velocidade minima<input value={speedStart} onChange={(event) => updateSpeed('speedStart', event.target.value)} placeholder="10,7" /></label><label>Velocidade maxima<input value={speedEnd} onChange={(event) => updateSpeed('speedEnd', event.target.value)} placeholder="11,5" /></label></div>
       ) : null}
       {intensityMode === 'zone' ? (
-        <div className="intensityInputs"><label>Zona<select value={String(block.zone ?? 'Z2')} onChange={(event) => updateZone(event.target.value)}>{['Z1', 'Z2', 'Z3', 'Z4', 'Z5'].map((zone) => <option key={zone}>{zone}</option>)}</select></label></div>
+        <div className="intensityInputs"><label>Zona<select value={String(block.zone ?? 'Z2')} onChange={(event) => updateZone(event.target.value)}>{(zones ? zones.map((item) => item.zona) : ['Z1', 'Z2', 'Z3', 'Z4', 'Z5']).map((zone) => <option key={zone}>{zone}</option>)}</select></label></div>
       ) : null}
       {intensityMode === 'rpe' ? (
         <div className="intensityInputs"><label>Percepcao de esforco<select value={String(block.rpe ?? 'moderado')} onChange={(event) => updateRpe(event.target.value)}><option value="muito_fraco">Muito fraco</option><option value="fraco">Fraco</option><option value="moderado">Moderado</option><option value="forte">Forte</option><option value="muito_forte">Muito forte</option></select></label></div>
@@ -8309,7 +8312,27 @@ function speedRangeForPaces(fastPace: number, slowPace: number) {
   return `${minimum.toFixed(1)} a ${maximum.toFixed(1)} km/h`;
 }
 
-function zoneForPace(paceSeconds: number, testPaceSeconds: number | null) {
+// Zonas atuais da aluna (as mesmas que a IA recebe). Sem referencia fisiologica, o editor manual segue com a conta antiga pelo teste de 3 km.
+type CoachZone = { zona: string; ritmoMaisRapido: string; ritmoMaisLento: string | null };
+const StudentZonesContext = React.createContext<CoachZone[] | null>(null);
+
+function StudentZonesProvider({ studentId, token, children }: { studentId: string; token: string; children: React.ReactNode }) {
+  const [zones, setZones] = React.useState<CoachZone[] | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    setZones(null);
+    void fetch(`${API_URL}/coach/physiology/students/${studentId}/tests`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => { if (alive) setZones(body?.aiReference?.zonas ?? null); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [studentId, token]);
+  return <StudentZonesContext.Provider value={zones}>{children}</StudentZonesContext.Provider>;
+}
+
+function zoneForPace(paceSeconds: number, testPaceSeconds: number | null, zones: CoachZone[] | null = null) {
+  // As zonas vem da mais lenta para a mais rapida: vale a primeira cujo limite rapido o ritmo ainda nao passou.
+  if (zones) return zones.find((zone) => { const fast = parsePaceSeconds(zone.ritmoMaisRapido); return fast != null && paceSeconds >= fast; })?.zona ?? 'Z6';
   if (!testPaceSeconds) return 'Sem teste';
   const factor = paceSeconds / testPaceSeconds;
   if (factor >= 1.5) return 'Z1';
@@ -8319,7 +8342,15 @@ function zoneForPace(paceSeconds: number, testPaceSeconds: number | null) {
   return 'Z5';
 }
 
-function paceRangeForZone(zone: string, testPaceSeconds: number | null) {
+function paceRangeForZone(zone: string, testPaceSeconds: number | null, zones: CoachZone[] | null = null) {
+  const own = zones?.find((item) => item.zona === zone);
+  if (own) {
+    const fast = parsePaceSeconds(own.ritmoMaisRapido);
+    const slow = own.ritmoMaisLento ? parsePaceSeconds(own.ritmoMaisLento) : null;
+    // Z1 nao tem limite lento e Z6 nao tem limite rapido: mostra uma faixa curta a partir do limite que existe.
+    if (fast != null) return { fast, slow: slow ?? fast + 60 };
+    if (slow != null) return { fast: Math.max(slow - 15, 1), slow };
+  }
   if (!testPaceSeconds) return null;
   const targetFactors: Record<string, number> = {
     Z1: 1.57,
@@ -8332,8 +8363,8 @@ function paceRangeForZone(zone: string, testPaceSeconds: number | null) {
   return { slow: target + 12, fast: Math.max(target - 12, 1) };
 }
 
-function zonePrescription(zone: string, testPaceSeconds: number | null) {
-  const recommended = paceRangeForZone(zone, testPaceSeconds);
+function zonePrescription(zone: string, testPaceSeconds: number | null, zones: CoachZone[] | null = null) {
+  const recommended = paceRangeForZone(zone, testPaceSeconds, zones);
   if (!recommended) return { zone };
   return {
     zone,

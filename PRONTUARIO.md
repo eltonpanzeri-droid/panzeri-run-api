@@ -5154,3 +5154,12 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - **Página pública:** logo oficial e cores novas. Os 2 testes que falham em `journey-foundation` já falhavam antes desta mudança.
 - **Artes de bike/natação/esteira/ciclismo:** o símbolo do cabeçalho era um desenho parecido; trocado pelo oficial. Versões sem fundo recortadas com `u2net` (o `bria-rmbg` foi descartado e apagado: licença não comercial).
 - **Wear OS:** 0.2.2 (100004); compilado sem assinatura; assinatura por Elton em `apps/wearos/assinar-wear.ps1`.
+
+## 14/12/2026 — Zonas Z1 a Z6, histórico preservado e navegação (ordem de Elton)
+
+- **Regra das zonas:** Z2 = velocidade no L1 com 5% para mais e para menos (teto no L2); Z1 (muito leve) abaixo; Z3 até o L2; Z4 até perto do VO2máx; Z5 = VO2máx ±3%; Z6 (severo) acima. FC da Z2 com os mesmos 5% (só observação). Versões antigas são recalculadas na leitura; nada gravado muda.
+- **Cores:** Z1 #A6E89B, Z2 #2E9E44, Z3 #F5C518, Z4 #F47B20, Z5 #E02D1B, Z6 #8B0000 (exceção, só para zonas, à regra de um verde só).
+- **Histórico:** a intensidade de cada corrida usa os limiares que valiam no dia dela (`zoneTimeline`, dia de Brasília em que a versão entrou); o gráfico marca "Zonas atualizadas em DD/MM". Antes da primeira referência vale a primeira.
+- **Agentes:** metodologia e prompt de prescrição atualizados. Editor manual do painel usa as zonas da aluna; sem referência, segue a conta antiga pelo 3 km.
+- **Navegação:** atalho "Suas zonas de treino atuais", "Página inicial" no menu e toque no cartão do topo.
+- Conferido: typecheck das três frentes; 172 testes das suítes afetadas (`physiology-di` já falhava); telas do aluno vistas no navegador com dados de exemplo. Não visto: painel, aparelho, dados reais. Revisão independente pendente.

@@ -42,7 +42,7 @@ Repertorio, nao formulario: nao precisa nomear o treino ao aluno. Volume e ritmo
 - MISTO: etapas com metodos diferentes (ex.: continuo + intervalado + continuo); os trechos lentos sao treino.
 
 ## Zonas
-Z1 e Z2 LEVE (abaixo do L1, conversa tranquila). Z3 MODERADO (entre L1 e L2, frases curtas). Z4 INTENSO (L2 ate perto do VO2max, palavras espacadas). Z5 MAXIMO (em torno da velocidade no VO2max, poucas palavras). Z6 SUPRAMAXIMO (acima do VO2max, quase sem falar).
+Z1 MUITO LEVE (abaixo de 95% da velocidade no L1; recuperacao, conversa solta). Z2 LEVE (em cima do L1, 5% para mais e para menos; conversa tranquila). Z3 MODERADO (do fim da Z2 ate o L2, frases curtas). Z4 INTENSO (L2 ate perto do VO2max, palavras espacadas). Z5 MAXIMO (em torno da velocidade no VO2max, poucas palavras). Z6 SEVERO (acima do VO2max, quase sem falar).
 
 ## Funcao dos treinos
 Intervalado: (1) construir a capacidade de correr no iniciante (corrida e caminhada); (2) acumular volume no L2 ou no ritmo de prova com menos fadiga; (3) passar mais tempo perto do VO2max (tiro longo com pausa ativa tende a dar mais tempo e exige mais; curto com caminhada e mais facil de cumprir); (4) supramaximo (quanto mais forte e longo o tiro, menos series e mais recuperacao).
