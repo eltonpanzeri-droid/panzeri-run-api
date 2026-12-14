@@ -2763,10 +2763,12 @@ function ExerciseResponsibility({ accessToken, onAccepted }: { accessToken: stri
 function AppHeader({ userEmail, userName, photoUri, objective, onOpenMenu, onHome }: { userEmail: string; userName: string; photoUri: string | null; objective?: string | null; onOpenMenu: () => void; onHome: () => void }) {
   return (
     // 14/12/2026 (Elton): tocar no cartao do topo leva a pagina inicial (o botao do menu continua abrindo o menu). Sem papel de botao no cartao para nao aninhar botoes na web.
-    <Pressable style={styles.appHeader} onPress={onHome} accessibilityLabel="Ir para a página inicial">
+    <View style={styles.appHeader}>
       {/* Faixas verde-limao do visual novo (so' decoracao) */}
       <View pointerEvents="none" style={styles.headerStripe} />
       <View pointerEvents="none" style={styles.headerStripeSoft} />
+      {/* O toque para o inicio fica ao lado do botao do menu, nao em volta dele (leitor de tela alcanca os dois). */}
+      <Pressable style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }} onPress={onHome} accessibilityLabel="Ir para a página inicial">
       <View style={{ marginRight: 12 }}><Avatar uri={photoUri} name={userName} size={48} /></View>
       <View style={{ flex: 1 }}>
         <View style={styles.headerBrandRow}>
@@ -2776,10 +2778,11 @@ function AppHeader({ userEmail, userName, photoUri, objective, onOpenMenu, onHom
         {userEmail ? <Text style={styles.headerEmail}>{userEmail}</Text> : null}
         <Text style={styles.headerObjective}>Objetivo: {objective ? accentPt(shortGoalLabel(objective)) : 'ainda não foi assinalado'}</Text>
       </View>
+      </Pressable>
       <Pressable style={styles.menuButton} onPress={onOpenMenu}>
         <Ionicons name="menu" size={24} color={PRColors.mineral} />
       </Pressable>
-    </Pressable>
+    </View>
   );
 }
 

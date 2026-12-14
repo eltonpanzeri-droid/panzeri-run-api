@@ -4,6 +4,7 @@ import { CurrentUser, CurrentUserPayload } from '../common/current-user';
 import { Roles } from '../common/roles.decorator';
 import { RolesGuard } from '../common/roles.guard';
 import { CreateExternalAssessmentDto } from './dto/create-external-assessment.dto';
+import { forInstalledApps } from './zone-compat';
 import { PhysiologyService } from './physiology.service';
 import { OperationalReferenceService } from './operational-reference.service';
 import { IntensityDistributionService } from './intensity-distribution.service';
@@ -25,8 +26,9 @@ export class PhysiologyController {
   }
 
   @Get('profile')
-  profile(@CurrentUser() user: CurrentUserPayload) {
-    return this.physiology.profile(user.sub);
+  async profile(@CurrentUser() user: CurrentUserPayload, @Query('zonas') zonas?: string) {
+    const data = await this.physiology.profile(user.sub);
+    return zonas === '6' ? data : forInstalledApps(data);
   }
 
   @Post('main-reference')
@@ -40,8 +42,9 @@ export class PhysiologyController {
   }
 
   @Get('tables')
-  tables(@CurrentUser() user: CurrentUserPayload) {
-    return this.physiology.tables(user.sub);
+  async tables(@CurrentUser() user: CurrentUserPayload, @Query('zonas') zonas?: string) {
+    const data = await this.physiology.tables(user.sub);
+    return zonas === '6' ? data : forInstalledApps(data);
   }
 
   @Get('history')

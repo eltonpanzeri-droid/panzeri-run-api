@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, type FitnessTest } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ageOn, estimateFromPerformance, formatPaceSeconds, kmhToPaceSeconds, MODEL_VERSION, normalizeSex } from './physiology-models';
 import { LATEST_TEST_ORDER } from '../fitness-tests/performance-calculations';
@@ -19,19 +19,39 @@ export class OperationalReferenceService {
   private readonly logger = new Logger(OperationalReferenceService.name);
   constructor(private readonly prisma: PrismaService) {}
 
-  private async rows(userId: string): Promise<ReferenceRow[]> {
-    const rows = await this.prisma.operationalReference.findMany({ where: { userId }, orderBy: { version: 'desc' }, take: 50 });
+  private async rows(userId: string, take: number | undefined = 50): Promise<ReferenceRow[]> {
+    const rows = await this.prisma.operationalReference.findMany({ where: { userId }, orderBy: { version: 'desc' }, take });
     return rows.map((r) => ({ version: r.version, source: r.source, createdAt: r.createdAt, justification: r.justification, payload: r.payload as unknown as ReferencePayload }));
   }
 
-  // Limiares em vigor em cada periodo, do mais antigo ao mais novo. Aluno so' com o 3 km antigo tem um periodo unico.
-  async timeline(userId: string, now: Date = new Date()) {
-    const periods = zoneTimeline(await this.rows(userId));
-    if (periods.length > 0) return periods;
-    const view = await this.getAgentView(userId, now);
-    const value = (key: string) => view?.indicadores.find((item) => item.indicador === key)?.valor ?? null;
-    const l1 = value('l1_speed_kmh'), l2 = value('l2_speed_kmh');
-    return l1 != null && l2 != null ? [{ from: '0000-01-01', l1, l2, vvo2: value('vvo2max_kmh') }] : [];
+  // Limiares em vigor em cada periodo, do mais antigo ao mais novo. O 3 km antigo (fora da estrutura nova) conta como o primeiro
+  // periodo: registrar um teste novo nao pode reinterpretar o que foi corrido antes dele (14/12/2026). Le todas as versoes.
+  async timeline(userId: string) {
+    const rows = await this.rows(userId, undefined);
+    const firstRowAt = rows.length > 0 ? rows[rows.length - 1].createdAt : null;
+    const legacy = await this.prisma.fitnessTest.findMany({ where: { userId, testType: '3km', assessment: null, ...(firstRowAt ? { createdAt: { lt: firstRowAt } } : {}) }, orderBy: LATEST_TEST_ORDER });
+    const before: ReferenceRow[] = [];
+    if (legacy.length > 0) {
+      const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { birthDate: true, sex: true } });
+      // Sem referencia nova, vale o 3 km mais recente para todo o periodo (como sempre foi).
+      const ordered = [...legacy].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+      ordered.forEach((test, index) => before.push({ version: index - ordered.length, source: 'tests', createdAt: test.createdAt, justification: '', payload: this.legacyPayload(test, user) }));
+    }
+    const periods = zoneTimeline([...before, ...rows]);
+    return periods.map((period, index) => (index === 0 ? { ...period, from: '0000-01-01' } : period));
+  }
+
+  private legacyPayload(test: FitnessTest, user: { birthDate: Date | null; sex: string | null } | null): ReferencePayload {
+    const performedAt = test.performedAt ?? new Date(`${dateKey(brtDay(test.createdAt))}T00:00:00.000Z`);
+    const estimate = estimateFromPerformance({ distanceMeters: 3000, totalSeconds: test.totalSeconds, observedMaxHeartRate: test.maxHeartRate, sex: normalizeSex(user?.sex), age: ageOn(user?.birthDate ?? null, performedAt) });
+    return {
+      reference: { assessmentId: test.id, method: 'three_km', performedAt: dateKey(performedAt), reason: 'unica' },
+      indicators: estimate.indicators.map((i) => ({
+        key: i.key, value: i.value, unit: i.unit, origin: i.origin, confidence: i.confidence, rangeLow: i.rangeLow ?? null, rangeHigh: i.rangeHigh ?? null,
+        ...(i.unit === 'km/h' ? { pace: `${formatPaceSeconds(kmhToPaceSeconds(i.value))}/km` } : {}),
+      })),
+      zones: estimate.zones, limitations: estimate.limitations, modelVersion: MODEL_VERSION,
+    };
   }
 
   // Versão vigente (qualquer origem) e versão mais recente vinda de AVALIAÇÕES; o programa guarda a segunda para avisar o treinador quando houver avaliação nova.
@@ -67,16 +87,7 @@ export class OperationalReferenceService {
     const test = await this.prisma.fitnessTest.findFirst({ where: { userId, testType: '3km' }, orderBy: LATEST_TEST_ORDER });
     if (!test) return null;
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { birthDate: true, sex: true } });
-    const performedAt = test.performedAt ?? new Date(`${dateKey(brtDay(test.createdAt))}T00:00:00.000Z`);
-    const estimate = estimateFromPerformance({ distanceMeters: 3000, totalSeconds: test.totalSeconds, observedMaxHeartRate: test.maxHeartRate, sex: normalizeSex(user?.sex), age: ageOn(user?.birthDate ?? null, performedAt) });
-    const payload: ReferencePayload = {
-      reference: { assessmentId: test.id, method: 'three_km', performedAt: dateKey(performedAt), reason: 'unica' },
-      indicators: estimate.indicators.map((i) => ({
-        key: i.key, value: i.value, unit: i.unit, origin: i.origin, confidence: i.confidence, rangeLow: i.rangeLow ?? null, rangeHigh: i.rangeHigh ?? null,
-        ...(i.unit === 'km/h' ? { pace: `${formatPaceSeconds(kmhToPaceSeconds(i.value))}/km` } : {}),
-      })),
-      zones: estimate.zones, limitations: estimate.limitations, modelVersion: MODEL_VERSION,
-    };
+    const payload = this.legacyPayload(test, user);
     const view = buildAgentView({ version: 0, source: 'tests', createdAt: test.createdAt, justification: '', payload }, [], now);
     return { ...view, fonte: 'teste_de_3km_recalculado_na_leitura', versao: null, origemDaVersao: 'legado' };
   }

@@ -73,7 +73,7 @@ export function PhysicalTestsScreen({ accessToken, apiUrl, onBack, initialView }
   const load = useCallback(async () => {
     setLoading(true); setLoadError(false);
     try {
-      const [p, h, t] = await Promise.all([api<Profile>(apiUrl, accessToken, '/physiology/profile'), api<HistoryRow[]>(apiUrl, accessToken, '/physiology/history'), api<ReferenceTables>(apiUrl, accessToken, '/physiology/tables')]);
+      const [p, h, t] = await Promise.all([api<Profile>(apiUrl, accessToken, '/physiology/profile?zonas=6'), api<HistoryRow[]>(apiUrl, accessToken, '/physiology/history'), api<ReferenceTables>(apiUrl, accessToken, '/physiology/tables?zonas=6')]);
       setProfile(p); setHistory(h); setTables(t);
       return p;
     } catch { setLoadError(true); return null; } finally { setLoading(false); }

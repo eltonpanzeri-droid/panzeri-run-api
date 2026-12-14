@@ -8318,16 +8318,27 @@ const StudentZonesContext = React.createContext<CoachZone[] | null>(null);
 
 function StudentZonesProvider({ studentId, token, children }: { studentId: string; token: string; children: React.ReactNode }) {
   const [zones, setZones] = React.useState<CoachZone[] | null>(null);
+  const [status, setStatus] = React.useState<'loading' | 'ready' | 'error'>('loading');
   React.useEffect(() => {
     let alive = true;
     setZones(null);
+    setStatus('loading');
     void fetch(`${API_URL}/coach/physiology/students/${studentId}/tests`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body) => { if (alive) setZones(body?.aiReference?.zonas ?? null); })
-      .catch(() => undefined);
+      .then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
+      .then((body) => { if (alive) { setZones(body?.aiReference?.zonas ?? null); setStatus('ready'); } })
+      .catch(() => { if (alive) setStatus('error'); });
     return () => { alive = false; };
   }, [studentId, token]);
-  return <StudentZonesContext.Provider value={zones}>{children}</StudentZonesContext.Provider>;
+  const warning = status === 'loading' ? 'Carregando as zonas do aluno. Espere antes de editar um treino.'
+    : status === 'error' ? 'Não consegui carregar as zonas do aluno: o editor está usando a conta antiga pelo teste de 3 km. Recarregue a página antes de editar.'
+    : !zones ? 'Este aluno não tem L1, L2 e VO₂máx registrados: o editor usa a conta antiga pelo teste de 3 km.'
+    : null;
+  return (
+    <StudentZonesContext.Provider value={zones}>
+      {warning ? <p className="hrNotice warn" role="status"><span>{warning}</span></p> : null}
+      {children}
+    </StudentZonesContext.Provider>
+  );
 }
 
 function zoneForPace(paceSeconds: number, testPaceSeconds: number | null, zones: CoachZone[] | null = null) {

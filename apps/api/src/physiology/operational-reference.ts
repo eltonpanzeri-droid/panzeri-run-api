@@ -38,6 +38,7 @@ export interface AgentReferenceView {
   fonte: 'referencia_operacional' | 'teste_de_3km_recalculado_na_leitura';
   versao: number | null;
   origemDaVersao: 'avaliacoes' | 'ajuste_da_ia' | 'ajuste_do_treinador' | 'legado';
+  emVigorDesde: string; // dia (Brasilia) em que esta referencia passou a valer; treinos anteriores nao sao julgados por ela
   avaliacaoDeReferencia: { metodo: string; data: string; diasDesdeAAvaliacao: number; motivoDaEscolha: string | null } | null;
   indicadores: Array<{ indicador: string; rotulo: string; valor: number; unidade: string; pace?: string; origem: string; confianca: string; faixa?: [number, number]; valorOriginalDaAvaliacao?: number; vindoDe?: { metodo: string; data: string } }>;
   zonas: Array<{ zona: string; descricao: string; ritmoMaisRapido: string; ritmoMaisLento: string | null; fcMinima?: number; fcMaxima?: number }> | null;
@@ -54,7 +55,7 @@ export const REPORTED_RESULTS_LIMITATION = 'Resultados informados por quem não 
 
 // Versões gravadas com o desenho antigo (3 zonas, ou Z1 e Z2 juntas) são recalculadas na leitura: as zonas são DERIVADAS dos indicadores (nada gravado é alterado).
 export function withCurrentZones(payload: ReferencePayload): ReferencePayload {
-  if (!payload.zones || payload.zones.some((z) => z.id === 'Z2')) return payload;
+  if (!payload.zones || (payload.zones.length === 6 && payload.zones.some((z) => z.id === 'Z2') && payload.zones.some((z) => z.id === 'Z6'))) return payload;
   const val = (k: string) => payload.indicators.find((i) => i.key === k)?.value ?? null;
   const l1 = val('l1_speed_kmh'), l2 = val('l2_speed_kmh'), top = val('vvo2max_kmh');
   return l1 != null && l2 != null && top != null ? { ...payload, zones: zonesFrom({ l1, l2, vvo2: top, l1Hr: val('l1_hr_bpm'), l2Hr: val('l2_hr_bpm'), hrMax: val('hrmax_bpm') }) } : payload;
@@ -70,6 +71,7 @@ export function buildAgentView(row: ReferenceRow, adjustments: ReferenceRow[], n
   const ref = p.reference;
   return {
     fonte: 'referencia_operacional', versao: row.version, origemDaVersao: origem,
+    emVigorDesde: dateKey(new Date(row.createdAt.getTime() - 3 * 3_600_000)),
     avaliacaoDeReferencia: ref ? { metodo: ref.methodLabel ?? METHOD_PT(ref.method), data: ref.performedAt, diasDesdeAAvaliacao: Math.max(0, daysBetween(new Date(`${ref.performedAt}T00:00:00Z`), now)), motivoDaEscolha: ref.reason ?? null } : null,
     indicadores: p.indicators.map((i) => ({
       indicador: i.key, rotulo: LABELS[i.key] ?? i.key, valor: i.value, unidade: i.unit,
@@ -118,7 +120,7 @@ export interface ZonePeriod { from: string; l1: number; l2: number; vvo2: number
 export function zoneTimeline(rows: ReferenceRow[]): ZonePeriod[] {
   const periods: ZonePeriod[] = [];
   for (const row of [...rows].sort((a, b) => a.version - b.version)) {
-    const { current } = effectiveReference(rows.filter((r) => r.version <= row.version));
+    const { current } = effectiveReference(rows.filter((r) => r.version <= row.version).sort((a, b) => b.version - a.version));
     const value = (key: string) => current?.payload.indicators.find((i) => i.key === key)?.value ?? null;
     const l1 = value('l1_speed_kmh'), l2 = value('l2_speed_kmh'), vvo2 = value('vvo2max_kmh');
     if (l1 == null || l2 == null) continue;

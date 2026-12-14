@@ -13,7 +13,7 @@ export class IntensityDistributionService {
   constructor(private readonly prisma: PrismaService, private readonly reference: OperationalReferenceService) {}
 
   async forStudent(userId: string, now: Date = new Date()) {
-    const periods = await this.reference.timeline(userId, now);
+    const periods = await this.reference.timeline(userId);
     const today = now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
     const range = intensityRange(today);
     const empty = { l1Pace: null, l2Pace: null, from: range.from, weeks: [], changes: [], runsTotal: 0, runsWithPace: 0 };
