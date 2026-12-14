@@ -50,7 +50,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Treinamento de corrida individualizado com a metodologia Elton Panzeri, inteligência artificial e acompanhamento contínuo da sua evolução.">
-<meta name="theme-color" content="#061724">
+<meta name="theme-color" content="#06122B">
 <link rel="icon" href="/landing-assets/panzeri-run-logo.png">
 <link rel="canonical" href="https://eltonpanzeripersonal.com.br/">
 <meta property="og:type" content="website">
@@ -69,7 +69,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
 <body>
   <a class="skip" href="#conteudo">Ir para o conteúdo</a>
   <header class="topbar">
-    <a class="brand" href="#inicio" aria-label="Panzeri Run, início"><span class="brand-mark">▥</span> PANZERI RUN</a>
+    <a class="brand" href="#inicio" aria-label="Panzeri Run, início"><img src="/landing-assets/panzeri-run-nome.png" alt="Panzeri Run" width="168" style="height:auto"></a>
     <nav aria-label="Navegação principal">
       <a href="#como-funciona">Como funciona</a>
       <a href="#metodo">Metodologia</a>
@@ -281,7 +281,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </div>
   </div>
 
-  <footer class="footer"><a class="brand" href="#inicio"><span class="brand-mark">▥</span> PANZERI RUN</a><p>Metodologia, ciência e tecnologia a serviço da sua corrida.</p><div><span>Termos e privacidade disponíveis no fluxo de assinatura</span><a href="https://www.instagram.com/eltonpanzeripersonal/">Instagram</a></div></footer>
+  <footer class="footer"><a class="brand" href="#inicio"><img src="/landing-assets/panzeri-run-nome.png" alt="Panzeri Run" width="168" style="height:auto"></a><p>Metodologia, ciência e tecnologia a serviço da sua corrida.</p><div><span>Termos e privacidade disponíveis no fluxo de assinatura</span><a href="https://www.instagram.com/eltonpanzeripersonal/">Instagram</a></div></footer>
   <script id="landing-config" type="application/json">${config}</script>
   <script>${script}</script>
 </body>
