@@ -1,6 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { IS_WEB, makeCardFile, shareCardFile, shareCardNative, useWebCardFile } from './shareImage';
 import * as Sharing from 'expo-sharing';
@@ -9,7 +8,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../PtText';
 import { BodySexContext } from './bodySex';
 import { LayerBodyMap, LayerRunner } from './MuscleLayerMap';
-import { BRAND_SYMBOL } from './bodyMap';
 import { ShareExercise, strengthShareData } from './strengthShare';
 import { WatchNumbers, bodyEffortStats, exerciseLine, heartRateSummary, watchNumbers } from './shareCardData';
 import { sourceLine } from './ShareActivityScreen';
@@ -136,7 +134,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
         <View ref={cardRef} collapsable={false} style={[styles.card, clear ? styles.cardClear : styles.cardDark]}>
           <View style={styles.cardHead}>
             <View style={styles.brand}>
-              <Svg width={26} height={26} viewBox="20 20 200 200">{BRAND_SYMBOL.map((d) => <Path key={d} d={d} fill={LIME} />)}</Svg>
+              <Image source={require('../../assets/brand/oficial/simbolo.png')} style={{ width: 29, height: 26 }} resizeMode="contain" />
               <Text style={[styles.brandText, shadow]}>PANZERI <Text style={styles.brandLime}>RUN</Text></Text>
             </View>
             <Text style={[styles.cardDate, clear && styles.onClearMuted]}>{dateLabel}</Text>

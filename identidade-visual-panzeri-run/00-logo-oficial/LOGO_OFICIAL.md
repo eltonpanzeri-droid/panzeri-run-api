@@ -69,7 +69,7 @@ materiais promocionais e tudo sobre treinamento, desempenho e evolução.
 
 ## Situação da troca (14/12/2026)
 
-Trocados: painel do treinador, Panzeri Run do aluno (cabeçalho, entrada, símbolo e cores), ícones e
-abertura (entram no próximo build). Ainda com versão anterior: figurinha do mapa muscular e de força
-(`apps/mobile/src/run/bodyMap.ts`), ícone da Zepp, fichas das lojas, página pública e os modelos
-deste pacote. Não copiar a logo desses arquivos.
+Trocados: painel do treinador, Panzeri Run do aluno (cabeçalho, entrada, símbolo e cores), cartões e
+figurinha do mapa muscular, ícones e abertura (entram no próximo build), ícone da Zepp (falta enviar
+no console) e do relógio Wear OS. Ainda com versão anterior: imagens das fichas das lojas, página
+pública e os modelos deste pacote. Não copiar a logo desses arquivos.

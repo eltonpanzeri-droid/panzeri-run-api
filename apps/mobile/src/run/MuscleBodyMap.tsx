@@ -1,6 +1,7 @@
 import React from 'react';
-import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Stop, Text as SvgText, TSpan } from 'react-native-svg';
-import { BODY_THEME, BODY_VIEWS_BY_SEX, BRAND_SYMBOL, BodyThemeName, BodyView, BodyViews, MuscleActivations, RUNNER_BY_SEX, levelOf, regionPath, sideValue } from './bodyMap';
+import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Stop, Text as SvgText, TSpan, Image as SvgImage } from 'react-native-svg';
+import { BRAND_SYMBOL_RATIO, BRAND_SYMBOL_URI } from './brandSymbol';
+import { BODY_THEME, BODY_VIEWS_BY_SEX, BodyThemeName, BodyView, BodyViews, MuscleActivations, RUNNER_BY_SEX, levelOf, regionPath, sideValue } from './bodyMap';
 import type { BodySex } from './bodySex';
 
 // MuscleBodyMap (01/12/2026): mapa muscular do Panzeri Run, frente e costas. O desenho e' a ilustracao de referencia de Elton VETORIZADA (bodyArt.ts): contorno e regioes musculares independentes (direita e esquerda).
@@ -43,7 +44,7 @@ export function MuscleBodyMap({ activations, theme = 'dark', width, showLogo = f
       </Defs>
       {showLogo ? (
         <>
-          <G transform="translate(150,6) scale(0.17)">{BRAND_SYMBOL.map((d) => <Path key={d} d={d} fill={t.lime} />)}</G>
+          <SvgImage x={150} y={11} width={31 * BRAND_SYMBOL_RATIO} height={31} href={{ uri: BRAND_SYMBOL_URI }} />
           <SvgText x={198} y={34} fontWeight="800" fontStyle="italic" fontSize={22} fill="#FFFFFF">PANZERI <TSpan fill={t.lime}>RUN</TSpan></SvgText>
         </>
       ) : null}

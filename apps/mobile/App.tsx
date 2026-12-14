@@ -9994,7 +9994,7 @@ function DevicesIntegrationsScreen({ accessToken, initialProviderId, onOpenProbl
   };
   return (
     <View style={styles.section}>
-      {Platform.OS === 'web' && !initialProviderId ? <FileImportCard accessToken={accessToken} apiUrl={API_URL} /> : null}
+      {!initialProviderId ? <FileImportCard accessToken={accessToken} apiUrl={API_URL} /> : null}
       <IntegrationsHub accessToken={accessToken} apiUrl={API_URL} screens={screens} initialProviderId={initialProviderId} fallback={[{ id: 'polar', name: 'Polar' }]} />
     </View>
   );

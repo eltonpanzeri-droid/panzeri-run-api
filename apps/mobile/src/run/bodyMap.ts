@@ -8,6 +8,7 @@ import { BODY_ART_FEMALE } from './bodyArtFemale';
 import { RUNNER_ART_FEMALE } from './runnerArtFemale';
 import { RUNNER_ART } from './runnerArt';
 import type { BodySex } from './bodySex';
+import { BRAND_SYMBOL_RATIO, BRAND_SYMBOL_URI } from './brandSymbol';
 
 export type BodyGroup = 'quadriceps' | 'posterior' | 'gluteos' | 'panturrilha' | 'quadril' | 'peito' | 'costas' | 'ombros' | 'biceps' | 'triceps' | 'core';
 export const BODY_GROUPS: BodyGroup[] = ['peito', 'costas', 'ombros', 'biceps', 'triceps', 'core', 'quadril', 'gluteos', 'quadriceps', 'posterior', 'panturrilha'];
@@ -113,12 +114,6 @@ export const BODY_THEME = {
 } as const;
 export type BodyThemeName = keyof typeof BODY_THEME;
 
-// ATENCAO (14/12/2026): este desenho e a versao ANTERIOR da logo. Oficial: identidade-visual-panzeri-run/00-logo-oficial/.
-// Simbolo anterior da marca (Triade Adaptativa, assets/brand/symbol-primary.svg), caminhos em viewBox 240 x 240. Recolorido, nunca redesenhado.
-export const BRAND_SYMBOL: string[] = [
-  'M39 28H79V83L39 101V28Z', 'M39 116L79 98V212H39V116Z', 'M100 28H140V118L100 136V28Z', 'M100 151L140 133V212H100V151Z', 'M161 28H201V96L161 114V28Z', 'M161 129L201 111V212H161V129Z',
-];
-
 // SVG completo (frente + costas) para previa e testes. `activations` por regiao (0..100). `idPrefix` evita choque de ids de gradiente quando ha varios SVGs na mesma pagina.
 export function bodySvgString(activations: MuscleActivations, options: { theme?: BodyThemeName; background?: string; idPrefix?: string; showLogo?: boolean; sex?: BodySex } = {}): string {
   const t = BODY_THEME[options.theme ?? 'dark'];
@@ -137,7 +132,7 @@ export function bodySvgString(activations: MuscleActivations, options: { theme?:
       + draw((d, level) => (level > 0 ? `<path d="${d}" fill="url(#${p}-lime)" fill-opacity="${level / 100}" stroke="${t.lime}" stroke-opacity="${Math.min(1, level / 100 + 0.2)}" stroke-width="0.9" stroke-linejoin="round"/>` : ''))
       + '</g></g>';
   };
-  const logo = options.showLogo ? `<g transform="translate(150,6) scale(0.17)">${BRAND_SYMBOL.map((d) => `<path d="${d}" fill="${t.lime}"/>`).join('')}</g><text x="198" y="34" font-family="Arial" font-weight="800" font-style="italic" font-size="22" fill="#FFFFFF">PANZERI <tspan fill="${t.lime}">RUN</tspan></text>` : '';
+  const logo = options.showLogo ? `<image x="150" y="11" width="${31 * BRAND_SYMBOL_RATIO}" height="31" href="${BRAND_SYMBOL_URI}"/><text x="198" y="34" font-family="Arial" font-weight="800" font-style="italic" font-size="22" fill="#FFFFFF">PANZERI <tspan fill="${t.lime}">RUN</tspan></text>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 ${options.showLogo ? 590 : 556}" width="460" height="${options.showLogo ? 590 : 556}">${defs}${options.background ? `<rect width="460" height="600" fill="${options.background}"/>` : ''}${logo}${layer('front', 10)}${layer('back', 250)}</svg>`;
 }
 

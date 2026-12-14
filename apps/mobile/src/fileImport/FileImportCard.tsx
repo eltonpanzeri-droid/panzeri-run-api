@@ -2,9 +2,10 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../PtText';
 import { RunConsentCard } from '../run/RunConsentCard';
+import { InputFile, MAX_INNER_ZIP_BYTES, confirmDestructive, pickFiles } from './pickFiles';
 import { PickedFile, isActivityName, listZipActivities } from './zip';
 
-// Importar historico (13/12/2026): so' na versao web (o seletor de arquivos no aplicativo das lojas exige nova versao). Um arquivo por requisicao, em sequencia.
+// Importar historico (13/12/2026; no aplicativo das lojas desde a 1.0.8, 14/12/2026). Um arquivo por requisicao, em sequencia.
 const FALLBACKS = [
   { id: 'corrida', label: 'Corrida' },
   { id: 'caminhada', label: 'Caminhada' },
@@ -26,7 +27,7 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
   const cancel = useRef(false);
   const auth = { Authorization: `Bearer ${accessToken}` };
 
-  const send = async (files: File[]) => {
+  const send = async (files: InputFile[]) => {
     cancel.current = false;
     setBusy(true);
     const state: Summary = { total: 0, done: 0, imported: 0, already: 0, notWorkout: 0, failed: [], finished: false, stopped: null };
@@ -36,8 +37,8 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
       const picked: PickedFile[] = [];
       for (const file of files) {
         if (/\.zip$/i.test(file.name)) {
-          try { picked.push(...(await listZipActivities(file))); } catch (error) { state.failed.push(`${file.name}: ${(error as Error).message}`); }
-        } else if (isActivityName(file.name)) picked.push({ name: file.name, read: async () => file });
+          try { picked.push(...(await listZipActivities(file.source, MAX_INNER_ZIP_BYTES))); } catch (error) { state.failed.push(`${file.name}: ${(error as Error).message}`); }
+        } else if (isActivityName(file.name)) picked.push({ name: file.name, read: file.source.whole });
         else state.failed.push(`${file.name}: formato não aceito.`);
       }
       state.total = picked.length;
@@ -50,7 +51,7 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
           let response: Response | null = null;
           for (let attempt = 0; attempt < 4; attempt += 1) {
             try {
-              response = await fetch(`${apiUrl}/me/file-import/activities?tz=${tz}&fallback=${fallback}`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/octet-stream' }, body });
+              response = await fetch(`${apiUrl}/me/file-import/activities?tz=${tz}&fallback=${fallback}`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/octet-stream' }, body: body as BodyInit });
             } catch {
               response = null;
             }
@@ -76,23 +77,24 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
         await fetch(`${apiUrl}/me/file-import/finish`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ dates }) }).catch(() => null);
       }
     } finally {
+      for (const file of files) file.release();
       state.finished = true;
       publish();
       setBusy(false);
     }
   };
 
-  const choose = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.multiple = true;
-    input.accept = '.fit,.gpx,.tcx,.gz,.zip';
-    input.onchange = () => { const files = Array.from(input.files ?? []); if (files.length > 0) void send(files); };
-    input.click();
+  const choose = async () => {
+    try {
+      const files = await pickFiles();
+      if (files.length > 0) await send(files);
+    } catch {
+      setSummary({ total: 0, done: 0, imported: 0, already: 0, notWorkout: 0, failed: [], finished: true, stopped: 'Não foi possível abrir os arquivos. Tente de novo.' });
+    }
   };
 
   const remove = async () => {
-    if (!window.confirm('Excluir todos os treinos importados por arquivo? Não dá para desfazer.')) return;
+    if (!(await confirmDestructive('Excluir todos os treinos importados por arquivo? Não dá para desfazer.'))) return;
     const response = await fetch(`${apiUrl}/me/file-import/data`, { method: 'DELETE', headers: auth }).catch(() => null);
     if (response?.ok) setDeleteMessage('Treinos importados excluídos.');
     else {
@@ -120,7 +122,7 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
                 ))}
               </View>
               <Text style={styles.hint}>Prefira o arquivo FIT quando puder escolher: é o mais completo. Treinos que já estão no Panzeri Run não entram de novo.</Text>
-              <Pressable style={[styles.button, busy && styles.disabled]} disabled={busy} onPress={choose} accessibilityRole="button">
+              <Pressable style={[styles.button, busy && styles.disabled]} disabled={busy} onPress={() => void choose()} accessibilityRole="button">
                 {busy ? <ActivityIndicator size="small" color="#06122B" /> : null}
                 <Text style={styles.buttonText}>{busy ? 'Enviando…' : 'Escolher arquivos'}</Text>
               </Pressable>

@@ -5139,3 +5139,11 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Ícones e abertura gerados do arquivo original (entram no próximo build). Rollback: reverter o commit e reconstruir o painel.
 - Conferido no navegador com dados de exemplo (servidor simulado): entrada e visão geral do painel; entrada e início do aluno. Demais telas e aparelho: não vistos.
 
+
+## 14/12/2026 — Código do que faltava no build 1.0.8 (ordem de Elton)
+
+- Importar histórico no aplicativo das lojas: seletor do aparelho, ZIP lido por trechos (`fflate`), cópia temporária apagada após o envio. Na web o caminho do navegador foi mantido; `zip.ts` refeito sobre `ByteSource` com testes (`file-import-zip.spec.ts`).
+- Logo oficial na figurinha de força/fortalecimento, no mapa muscular, no ícone da Zepp e no do relógio (era um "P" provisório).
+- Conferido: typecheck, pacotes web/Android/iPhone montam, recursos do relógio compilam, mapa muscular visto no navegador. NADA visto em aparelho; envio de binário pelo aplicativo nativo não testado.
+- Não feitos: imagens dos exercícios (aguardam correção de Elton) e temas de cores (adiados; conflitam com a regra de um só verde de 14/12).
+

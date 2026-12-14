@@ -3,7 +3,6 @@ import { Image, ImageBackground, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Polygon, Polyline } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../PtText';
-import { BRAND_SYMBOL } from './bodyMap';
 
 // Moldura "foto da aluna + numeros" (02/12/2026, arte de Elton): a FOTO e' da aluna (galeria); o Panzeri Run so' coloca por cima a marca, o selo da modalidade, os numeros do treino, o trajeto e o perfil de elevacao (quando existem) e os cantos verdes.
 // Serve para corrida, musculacao e fortalecimento: cada tela monta os seus numeros. Nada e' inventado: dado que o treino nao tem simplesmente nao aparece (sem cidade, sem trajeto, sem elevacao).
@@ -38,7 +37,7 @@ export const ShareFrame = React.forwardRef<View, Props>(function ShareFrame({ ph
         <Polygon points={`${FRAME_SIZE - 62},${FRAME_SIZE} ${FRAME_SIZE - 74},${FRAME_SIZE} ${FRAME_SIZE},${FRAME_SIZE - 98} ${FRAME_SIZE},${FRAME_SIZE - 84}`} fill={LIME} opacity={0.55} />
       </Svg>
       <View style={styles.brand}>
-        <Svg width={26} height={26} viewBox="20 20 200 200">{BRAND_SYMBOL.map((d) => <Path key={d} d={d} fill={LIME} />)}</Svg>
+        <Image source={require('../../assets/brand/oficial/simbolo.png')} style={{ width: 29, height: 26 }} resizeMode="contain" />
         <Text style={styles.brandText}>PANZERI <Text style={styles.brandLime}>RUN</Text></Text>
       </View>
       {symbol ? <Image source={symbol} style={styles.symbol} resizeMode="contain" /> : null}

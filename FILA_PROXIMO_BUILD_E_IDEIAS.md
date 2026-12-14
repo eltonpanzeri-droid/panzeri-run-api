@@ -99,16 +99,21 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Ganho de elevação da Polar corrigido (servidor, só Deploy) e cartão lendo o valor corrigido (6268267).
 
 **Visual novo (14/12)**
-- **Visual novo e logo oficial (14/12/2026)**: já no código (cabeçalho, cores, símbolo, ícones e abertura) e entra no build. Falta: figurinha do mapa muscular/força, ícone da Zepp e imagens das fichas das lojas. Ver `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md`.
+- **Visual novo e logo oficial (14/12/2026)**: cabeçalho, cores, símbolo, ícones, abertura, figurinha do mapa muscular/força e ícones da Zepp e do relógio (Wear OS), tudo do arquivo original.
+
+**Importar histórico por arquivo no aplicativo das lojas (14/12, pronto no código, nada visto em aparelho)**
+- Seletor de arquivos e leitura de ZIP no celular (dependências novas: `expo-document-picker`, `expo-file-system`, `fflate`). ZIP interno da Garmin acima de 150 MB não abre no celular (aparece na lista dos que não entraram).
 
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 
+- Imagens novas das fichas das lojas (capturas do aparelho, depois do build).
+- Importação gravar TODOS os dados do arquivo + planilha do Strava + guardar o original (servidor e web, sem build; aprovado em 14/12).
+
 - Imagens dos exercícios: NÃO colocar até Elton corrigir.
-- Importar histórico por arquivo no aplicativo das lojas (falta o seletor de arquivos `expo-document-picker`). Hoje só na versão web.
-- Importação gravar TODOS os dados do arquivo + planilha do Strava + guardar o original: é servidor e web (sem build), aprovado em 14/12; a parte das lojas vai junto do item acima.
 - Temas de cores (5 opções): decidido em 09/11, adiado por Elton. Não entra sem nova ordem.
 
 ### 3. Antes de gerar
+- Aplicativo do relógio (Wear OS) tem build próprio: o ícone novo exige subir `versionCode` (hoje 100003) e gerar o `.aab` dele. O ícone da Zepp é enviado por Elton no console da Zepp.
 - `app.json` já está em 1.0.8; os números de build sobem sozinhos no EAS. Os builds de 13/12 (Android 23, iPhone 25) não vão às lojas.
 - Deploy da API publicado antes do build.
 - Conferir typecheck e suítes; rodar o script de 16 KB no `.aab`.
@@ -118,6 +123,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - A importação por arquivo nas lojas muda o que o aplicativo coleta: revisar as declarações de privacidade no mesmo envio.
 
 ### 4. Validar no aparelho (nada disto foi visto em aparelho)
+- Importar um FIT e um ZIP real no Android e no iPhone, interromper no meio e excluir os importados.
 - Cartões: musculação do relógio e manual, corrida com e sem GPS, esteira, com e sem foto, com e sem cidade.
 - Replay no iPhone: vista 3D (corredor sempre na tela), SATÉLITE 3D (há relevo na região?), boneco no mapa, botões.
 - Arrastar treino, "Compartilhar" em extra, barra do menu, registro de treino em branco.
