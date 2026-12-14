@@ -1,5 +1,10 @@
 # Handoff para Claude Code
 
+> **Logo e significado da marca mudaram em 14/12/2026.** Vale o documento
+> `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md`. O que este arquivo diz sobre
+> a logo anterior (Tríade "Planejado, Realizado, Próximo") é histórico; não usar.
+
+
 ## Objetivo
 
 Aplicar gradualmente a nova identidade do Panzeri Run sem alterar regras de negócio, fluxos de pagamento, prescrição, autenticação ou persistência. A mudança é visual e editorial; qualquer mudança funcional precisa de autorização separada.

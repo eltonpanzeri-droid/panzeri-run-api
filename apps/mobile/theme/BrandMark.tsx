@@ -12,6 +12,7 @@ import { PRColors } from './tokens';
 // suporte a SVG antes de adicionar dependencia nova. Fonte de verdade do desenho continua sendo
 // o master em identidade-visual-panzeri-run/02-logos/symbol-primary.svg — qualquer ajuste de forma
 // deve ser feito nos dois lugares.
+// ATENCAO (14/12/2026): este desenho e a versao ANTERIOR da logo. Oficial: identidade-visual-panzeri-run/00-logo-oficial/.
 const SYMBOL_PATHS = [
   'M39 28H79V83L39 101V28Z',
   'M39 116L79 98V212H39V116Z',

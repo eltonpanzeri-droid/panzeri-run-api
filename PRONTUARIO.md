@@ -5122,3 +5122,11 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Painel destaca dia de corrida que a IA não escreveu (`inputSnapshot.uncoveredRunWeekdays`), em programas gerados a partir de agora.
 - Revisão independente: 4 achados corrigidos (origem de treino movido antes do histórico, aviso silenciado por treino arrastado ou extra, temporizador do arrasto, dia já passado). Suíte: 7 falhas de arquivo já conhecidas, 406 passam. Tela não vista; sem uso em aparelho.
 - Treinos movidos antes disto ficam sem marca. Deploy: API, painel e web; lojas no próximo build (FILA).
+
+## 14/12/2026 — Nova logo oficial e conceito da marca (ordem de Elton)
+
+- Logo oficial substituída. Fonte única: `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md` + arquivo original (webp, fundo transparente).
+- Significado: os três cortes são um gráfico de evolução não linear. Substitui "Planejado, Realizado, Próximo" como leitura da logo.
+- Registrado em CLAUDE.md, documentos da identidade (aviso), skill `marca-panzeri-run` e memória.
+- Conceito incluído no prompt dos agentes que escrevem texto a aluno (semana, dia de corrida, dia de força, Agente da Mulher, gerente técnico), limitado ao texto: não altera decisão de treino. Constante em `apps/api/src/common/brand-concept.ts`. Rollback: reverter o commit.
+- NÃO trocados ainda (versão anterior em uso): ícones, abertura, favicon, símbolo desenhado no código, cartões, página pública (favicon é um "P" ainda mais antigo), ícone Zepp e lojas. Aguarda ordem de Elton.

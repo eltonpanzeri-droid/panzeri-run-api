@@ -1,5 +1,10 @@
 # Prompt para o ChatGPT — Identidade Visual do Panzeri Run
 
+> **Logo e significado da marca mudaram em 14/12/2026.** Vale o documento
+> `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md`. O que este arquivo diz sobre
+> a logo anterior (Tríade "Planejado, Realizado, Próximo") é histórico; não usar.
+
+
 Cole o texto abaixo num chat novo (de preferência dentro de um Projeto do ChatGPT chamado "Panzeri
 Run", pra ele salvar os arquivos gerados ali dentro).
 

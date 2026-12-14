@@ -199,6 +199,17 @@ Como aplicar:
 - **GPS LIBERADO para o próximo build (Elton, 17/11/2026) — substitui o "GPS adiado" de 01/11:** o percurso de treino passa a ser pedido em TODAS as integrações, EXCETO Health Connect (política da Google Play para ele). Finalidades: onde a aluna corre, temperatura, altimetria e mapas de percurso no estilo Strava. Não há mais lembrete obrigatório. Cuidados que continuam: percurso só com consentimento registrado e nunca coletado fora do treino; **a IA USA o percurso** (premissa de 01/11: todo dado vai à IA salvo falta de consentimento ou regra da empresa do relógio, como o Strava) — os textos de consentimento atuais da Apple Saúde dizem que o percurso não vai à IA, então para a IA usá-lo é preciso texto novo e nova autorização (mudança de texto obriga reconfirmar); no Wear OS e no Panz Fit o consentimento já nasce com a IA incluída. Detalhes em FILA_PROXIMO_BUILD_E_IDEIAS.md (17/11/2026).
 - **A frase "somente o Strava está bloqueado" é a REGRA, não o retrato do código.** Bloqueio existente que contrarie a premissa é desvio a corrigir e deve ser dito como tal, nunca apresentado como "decisão opcional". Desvios conhecidos em 01/11/2026 (a corrigir só com ordem de Elton): Apple Saúde com pressão arterial, glicemia e ciclo menstrual fora da IA (decidido para o próximo build). **Polar saúde (sono/HRV/atividade diária): CORRIGIDO em 01/11/2026** — alimenta a IA quando a aluna autoriza o Atlas e marca o grupo, num cartão único (ver PRONTUARIO).
 
+## Marca: logo oficial e conceito (ordem de Elton, 14/12/2026)
+
+Fonte única: `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md` (com o arquivo original ao lado).
+Ler antes de qualquer trabalho de design, marketing, texto ao aluno ou ícone.
+
+- Usar o arquivo original; nunca redesenhar, reinterpretar por IA ou usar versão anterior.
+- Os três cortes são um gráfico de evolução: a evolução não é linear, oscila, e com preparação adequada a tendência é crescer.
+- Nunca prometer crescimento linear, resultado imediato ou evolução a cada treino.
+- Agente, skill ou prompt novo que escreva para aluno ou público recebe esse conceito (`apps/api/src/common/brand-concept.ts`).
+- Mudar a identidade visual só com autorização expressa de Elton.
+
 ## Comunicação com Elton
 
 **Linguagem e formato:**

@@ -113,7 +113,8 @@ export const BODY_THEME = {
 } as const;
 export type BodyThemeName = keyof typeof BODY_THEME;
 
-// Simbolo oficial da marca (Triade Adaptativa, assets/brand/symbol-primary.svg), caminhos em viewBox 240 x 240. Recolorido, nunca redesenhado.
+// ATENCAO (14/12/2026): este desenho e a versao ANTERIOR da logo. Oficial: identidade-visual-panzeri-run/00-logo-oficial/.
+// Simbolo anterior da marca (Triade Adaptativa, assets/brand/symbol-primary.svg), caminhos em viewBox 240 x 240. Recolorido, nunca redesenhado.
 export const BRAND_SYMBOL: string[] = [
   'M39 28H79V83L39 101V28Z', 'M39 116L79 98V212H39V116Z', 'M100 28H140V118L100 136V28Z', 'M100 151L140 133V212H100V151Z', 'M161 28H201V96L161 114V28Z', 'M161 129L201 111V212H161V129Z',
 ];

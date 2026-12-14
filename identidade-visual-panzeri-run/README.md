@@ -1,5 +1,10 @@
 # Panzeri Run — Sistema de Marca
 
+> **Logo e significado da marca mudaram em 14/12/2026.** Vale o documento
+> `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md`. O que este arquivo diz sobre
+> a logo anterior (Tríade "Planejado, Realizado, Próximo") é histórico; não usar.
+
+
 Entrega de identidade visual e kit de implementação, criada a partir da auditoria do produto real em 29 de agosto de 2026.
 
 ## Ideia central

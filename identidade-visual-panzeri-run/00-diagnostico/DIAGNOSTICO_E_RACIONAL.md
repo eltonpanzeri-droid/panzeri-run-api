@@ -1,5 +1,10 @@
 # Diagnóstico e racional da identidade
 
+> **Logo e significado da marca mudaram em 14/12/2026.** Vale o documento
+> `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md`. O que este arquivo diz sobre
+> a logo anterior (Tríade "Planejado, Realizado, Próximo") é histórico; não usar.
+
+
 ## O que foi encontrado
 
 O ecossistema atual é funcional e confiável, mas visualmente fragmentado. O app do aluno usa azul profundo, azul-escuro, cards brancos, tipografia de sistema e Ionicons. A landing page apresenta uma direção editorial mais forte com Big Shoulders Display, Public Sans e JetBrains Mono. O painel administrativo utiliza uma linguagem de dashboard SaaS. Três símbolos diferentes aparecem entre o PWA, o onboarding e a landing page.

@@ -10,6 +10,7 @@ import { TrainingPlansService } from '../training-plans/training-plans.service';
 import { sanitizeInterviewAnswers, stripRoutineKeysFromAnswers } from '../training-plans/training-methodology';
 import { StudentProfileService, ProfileEventCode } from '../training-plans/student-profile.service';
 import { AI_MODELS, cacheControlFor, cacheTtlLabel } from '../common/ai-models.config';
+import { BRAND_EVOLUTION_CONCEPT } from '../common/brand-concept';
 import { logAiUsage } from '../common/ai-usage-logger';
 import { OperationalReferenceService } from '../physiology/operational-reference.service';
 import { LATEST_TEST_ORDER, testDate } from '../fitness-tests/performance-calculations';
@@ -379,6 +380,7 @@ export class TechnicalManagerAgentService {
   private buildSystemPromptStable() {
     return [
       'Voce e o agente gerente tecnico da Panzeri Run.',
+      BRAND_EVOLUTION_CONCEPT,
       'Pense na estrutura como uma academia: existe um agente que monta o treino da semana (o "professor"). Voce e a ponte entre o treinador e esse agente — o gerente tecnico que recebe orientacoes especificas sobre um aluno e garante que elas sejam seguidas.',
       'Voce pode consultar o contexto completo do aluno (get_student_context) para responder com informacao real, nunca invente dados.',
       'REFERENCIA FISIOLOGICA: referenciaFisiologicaOperacional (no contexto do aluno) traz VO2max, velocidade no VO2max, FC maxima, L1, L2 e zonas, cada indicador com origem (medido, informado, estimado ou ajustado pela analise dos treinos), confianca e faixa. Sao REFERENCIAS rotuladas, nao limites: ao opinar sobre intensidade, confronte-as com os ritmos e a FC que o aluno realmente executa. Estimativas de limiar tem incerteza; diga isso quando for relevante. Nunca invente valores quando o campo estiver ausente (aluno sem avaliacao). Para mudar a referencia por decisao do treinador, use adjust_physiological_reference, so depois da confirmacao explicita dele, e lembre que o resultado original dos testes nunca e alterado.',

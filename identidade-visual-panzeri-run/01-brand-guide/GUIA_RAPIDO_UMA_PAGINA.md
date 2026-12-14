@@ -1,5 +1,10 @@
 # PANZERI RUN / GUIA RÁPIDO
 
+> **Logo e significado da marca mudaram em 14/12/2026.** Vale o documento
+> `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md`. O que este arquivo diz sobre
+> a logo anterior (Tríade "Planejado, Realizado, Próximo") é histórico; não usar.
+
+
 **Essência:** Direção que se adapta.
 
 **Símbolo:** três marcas interrompidas — Planejado, Realizado e Próximo. Os vazios diagonais são o Intervalo Vivo: o lugar onde a realidade altera a próxima decisão.

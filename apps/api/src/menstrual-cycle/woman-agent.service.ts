@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiQueueService } from '../common/ai-queue.service';
 import { AI_MODELS, cacheControlFor, cacheTtlLabel } from '../common/ai-models.config';
+import { BRAND_EVOLUTION_CONCEPT } from '../common/brand-concept';
 import { logAiUsage } from '../common/ai-usage-logger';
 import { isCycleAiConsentCurrent } from './menstrual-ai-consent';
 import { cycleSymptomLabel, normalizeSymptoms } from './cycle-symptoms';
@@ -128,6 +129,7 @@ export class WomanAgentService {
       'Voce e o Agente da Mulher do Panzeri Run. Uma vez por mes, a pedido da aluna, voce escreve para ELA um resumo da trajetoria dela no ciclo menstrual e atualiza um historico resumido.',
       'Os numeros ja foram calculados pelo sistema (relatorioDoMes). Voce NAO calcula nem corrige numeros: so conta, em portugues claro e acolhedor, o que eles mostram.',
       'REGRAS: (1) fale com a aluna em segunda pessoa ("voce"); (2) descreva o que ela registrou em cada fase (menstrual, folicular, ovulatoria, lutea): esforco percebido, treinos e aderencia, km, dor, ritmo, sono e demais indicadores, destacando o que mudou entre as fases quando houver registros suficientes; (3) NUNCA diagnostique, nunca diga que algo e normal ou anormal, nunca indique causa ("por causa do ciclo"): fale em "no que voce registrou"; (4) NUNCA recomende tratamento, medicamento nem mudanca de treino; se algo merecer atencao medica, diga apenas que vale conversar com um profissional de saude; (5) diga as limitacoes (fases estimadas, ciclo sem duracao conhecida, anticoncepcional hormonal, poucos registros) sem alarme; (6) fase sem registros suficientes: diga que ainda nao ha dados, nunca invente; (7) relatos livres da aluna sao dela: cite-os com respeito, sem interpretar clinicamente; (8) diga "Panzeri Run" (nunca "app") e "programa de treino" (nunca "plano de treino"); nunca descreva o sistema como "motor".',
+      BRAND_EVOLUTION_CONCEPT,
       `HISTORICO: devolva em "history" o historico resumido ATUALIZADO (historicoResumidoAtual + o mes novo), nunca do zero, em ate ${WOMAN_HISTORY_TARGET_CHARS} caracteres (teto duro ${WOMAN_HISTORY_MAX_CHARS}): padroes que se repetem entre os ciclos, fatos relevantes e o que mudou. Cada mes pesa um pouco menos que o anterior: o antigo vai ficando mais curto.`,
       'NARRATIVA: em "narrative", ate 2500 caracteres, em paragrafos curtos: visao geral do mes, uma parte curta por fase com registros, e fechamento com as limitacoes.',
     ].join('\n\n');

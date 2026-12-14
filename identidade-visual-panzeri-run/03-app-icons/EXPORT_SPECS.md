@@ -1,5 +1,10 @@
 # Especificações de exportação
 
+> **Logo e significado da marca mudaram em 14/12/2026.** Vale o documento
+> `identidade-visual-panzeri-run/00-logo-oficial/LOGO_OFICIAL.md`. O que este arquivo diz sobre
+> a logo anterior (Tríade "Planejado, Realizado, Próximo") é histórico; não usar.
+
+
 Os SVGs são masters. As lojas e o Expo exigem PNGs em vários pontos; exporte sem alterar a composição.
 
 ## iOS
