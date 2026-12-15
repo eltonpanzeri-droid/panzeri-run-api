@@ -176,7 +176,7 @@ export class AppController {
       filename !== 'elton.jpeg' &&
       filename !== 'panzeri-run-logo.png' &&
       filename !== 'panzeri-run-logo-oficial-480.png' &&
-      !/^icon-(run|clock|check|flame|route|gauge|dumbbell|medal|calendar|flag)\.png$/.test(filename) &&
+      !/^icon-(run|clock|check|flame|route|gauge|dumbbell|medal|calendar|flag|heart)\.png$/.test(filename) &&
       filename !== 'panzeri-run-nome.png' &&
       filename !== 'panzeri-run-brand-300.png' &&
       !/^result-(0[1-9]|1[0-9]|2[01])\.jpeg$/.test(filename)

@@ -96,6 +96,14 @@ def calendar(folder):
         for y in (52, 65): disc(d, x, y, 3.2)
     save(im, folder, 'calendar')
 
+def heart(folder):
+    im, d = new()
+    disc(d, 39, 42, 13); disc(d, 61, 42, 13)
+    poly(d, [(27, 48), (73, 48), (50, 76)])
+    line(d, [(18, 56), (30, 56), (35, 47), (42, 63), (48, 52), (53, 56), (82, 56)], 3.5 * S)
+    d.line([(px(18), px(56)), (px(30), px(56))], fill=NAVY, width=int(3.5 * S))
+    save(im, folder, 'heart')
+
 def flag(folder):
     im, d = new()
     line(d, [(34, 20), (34, 82)])
@@ -104,4 +112,4 @@ def flag(folder):
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    for f in (run, clock, check, flame, route, gauge, dumbbell, medal, calendar, flag): f(out)
+    for f in (run, clock, check, flame, route, gauge, dumbbell, medal, calendar, flag, heart): f(out)

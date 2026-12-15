@@ -11,6 +11,7 @@ export type ShareSportKey = SportKey | 'conditioning' | 'other';
 export interface WeekShareModality { key: ShareSportKey; label: string; workouts: number; minutes: number; kcal: number | null }
 
 export interface WeekShare {
+  /** Primeiro e ultimo dia do periodo (semana, mes, ano ou datas livres). */
   weekStart: string;
   weekEnd: string;
   workouts: number;
@@ -22,13 +23,16 @@ export interface WeekShare {
   modalities: WeekShareModality[];
   /** Null quando a semana não tem programa. */
   planned: { done: number; total: number; runKm: number | null; byModality: Array<{ key: ShareSportKey; label: string; done: number; total: number }> } | null;
-  volume: { weeks: Array<{ weekStart: string; km: number }>; totalKm: number };
+  /** `unit`: cada barra e' uma semana ou, em periodos longos, um mes (weekStart = primeiro dia do mes). */
+  volume: { weeks: Array<{ weekStart: string; km: number }>; totalKm: number; unit?: 'week' | 'month' };
+  /** FC do relogio: media ponderada pelo tempo dos treinos que a tem e a maior maxima; null = nenhum treino com FC. */
+  heartRate: { avg: number | null; max: number | null };
   /** Crédito exigido pelos fabricantes dos dados usados (vai escrito na figurinha). */
   source: string | null;
   warnings: { withoutDuration: number; withoutKcal: number };
 }
 
-export interface ShareActivity { id: string; sport: string | null; providerMetrics: unknown; caloriesKcal: number | null; attribution: string | null }
+export interface ShareActivity { id: string; sport: string | null; providerMetrics: unknown; caloriesKcal: number | null; attribution: string | null; avgHeartRateBpm?: number | null; maxHeartRateBpm?: number | null }
 
 const LABEL: Partial<Record<ShareSportKey, string>> = { conditioning: 'Fortalecimento', other: 'Outros', bike: 'Ciclismo', tennis: 'Tênis / beach tênis' };
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -42,16 +46,20 @@ export function shareSportOf(modality: string, activity: ShareActivity | null): 
   return { key, label: LABEL[key] ?? sportLabel(source)?.label ?? sportLabel({ sport: canonical })?.label ?? 'Outros' };
 }
 
+/** So' o que o resumo le dos totais: serve para uma semana ou para varias somadas. */
+export type ShareTotals = { prescription: { executedEvents: WeeklyRealizedTotals['prescription']['executedEvents'] }; extras: { events: WeeklyRealizedTotals['extras']['events'] }; pendingConfirmation: { events: WeeklyRealizedTotals['pendingConfirmation']['events'] }; total: { activityLogIds: string[] } };
+
 export interface WeekShareInput {
-  totals: WeeklyRealizedTotals;
+  totals: ShareTotals;
   week: CurrentWeek;
   activities: ShareActivity[];
   /** Treinos do programa na semana. */
   prescribed: Array<{ modality: string; done: boolean }>;
   volume: Array<{ weekStart: string; km: number }>;
+  volumeUnit?: 'week' | 'month';
 }
 
-export function buildWeekShare({ totals, week, activities, prescribed, volume }: WeekShareInput): WeekShare {
+export function buildWeekShare({ totals, week, activities, prescribed, volume, volumeUnit }: WeekShareInput): WeekShare {
   const byId = new Map(activities.map((a) => [a.id, a]));
   const events = [...totals.prescription.executedEvents, ...totals.extras.events, ...totals.pendingConfirmation.events];
   const rows = new Map<ShareSportKey, WeekShareModality>();
@@ -61,6 +69,9 @@ export function buildWeekShare({ totals, week, activities, prescribed, volume }:
   let rateMinutes = 0;
   let minutes = 0;
   let withoutDuration = 0;
+  let hrWeighted = 0;
+  let hrMinutes = 0;
+  let hrMax = 0;
   const sources = new Set<string>();
   for (const event of events) {
     const activity = event.activityLogId ? byId.get(event.activityLogId) ?? null : null;
@@ -75,6 +86,8 @@ export function buildWeekShare({ totals, week, activities, prescribed, volume }:
       withKcal += 1;
       if (event.durationMin) { rateKcal += calories; rateMinutes += event.durationMin; }
     }
+    if (activity?.avgHeartRateBpm && activity.avgHeartRateBpm > 0 && event.durationMin) { hrWeighted += activity.avgHeartRateBpm * event.durationMin; hrMinutes += event.durationMin; }
+    if (activity?.maxHeartRateBpm && activity.maxHeartRateBpm > hrMax) hrMax = activity.maxHeartRateBpm;
     if (activity?.attribution) sources.add(activity.attribution);
     rows.set(sport.key, row);
   }
@@ -102,7 +115,8 @@ export function buildWeekShare({ totals, week, activities, prescribed, volume }:
     planned: week.treinosPrescritos > 0
       ? { done: week.prescritosFeitos, total: week.treinosPrescritos, runKm: week.kmPrescritos, byModality: [...planned.values()].sort((a, b) => b.total - a.total) }
       : null,
-    volume: { weeks: volume, totalKm: round1(volume.reduce((total, item) => total + item.km, 0)) },
+    volume: { weeks: volume, totalKm: round1(volume.reduce((total, item) => total + item.km, 0)), ...(volumeUnit ? { unit: volumeUnit } : {}) },
+    heartRate: { avg: hrMinutes > 0 ? Math.round(hrWeighted / hrMinutes) : null, max: hrMax > 0 ? Math.round(hrMax) : null },
     source: sources.size > 0 ? [...sources].sort().join(' · ') : null,
     warnings: { withoutDuration, withoutKcal: events.length - withKcal },
   };
@@ -122,3 +136,38 @@ export function closedWeeksKm(kmByDay: Map<string, number>, currentWeekStart: st
   }
   return out;
 }
+
+/** Limite do periodo livre: cada semana pede varias leituras ao banco; mais que isso deixaria o pedido lento. */
+export const MAX_SHARE_PERIOD_DAYS = 400;
+
+const shiftIso = (iso: string, days: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
+
+/** Segundas-feiras das semanas que tocam o periodo. */
+export function weekStartsBetween(from: string, to: string, weekStartOf: (iso: string) => string): string[] {
+  const out: string[] = [];
+  for (let start = weekStartOf(from); start <= to; start = shiftIso(start, 7)) out.push(start);
+  return out;
+}
+
+/** Junta os totais de varias semanas, ficando so' com os eventos DENTRO do periodo (semana de borda pode ter dias fora). Cada evento pertence a uma unica semana, entao nada e' contado duas vezes. */
+export function mergeShareTotals(list: ShareTotals[], from: string, to: string): ShareTotals {
+  const inside = <T extends { date: string }>(events: T[]) => events.filter((event) => event.date >= from && event.date <= to);
+  const executed = list.flatMap((item) => inside(item.prescription.executedEvents));
+  const extras = list.flatMap((item) => inside(item.extras.events));
+  const pending = list.flatMap((item) => inside(item.pendingConfirmation.events));
+  const ids = [...new Set([...executed, ...extras, ...pending].map((event) => event.activityLogId).filter((id): id is string => id != null))];
+  return { prescription: { executedEvents: executed }, extras: { events: extras }, pendingConfirmation: { events: pending }, total: { activityLogIds: ids } };
+}
+
+/** Barras de km do periodo: por semana (ate' 14) ou por mes. Sem zeros inventados antes do primeiro treino. */
+export function periodVolume(kmByDay: Map<string, number>, from: string, to: string, weekStartOf: (iso: string) => string): { weeks: Array<{ weekStart: string; km: number }>; unit: 'week' | 'month' } {
+  const first = [...kmByDay.keys()].filter((day) => day >= from && day <= to).sort()[0];
+  if (!first) return { weeks: [], unit: 'week' };
+  const starts = weekStartsBetween(first, to, weekStartOf);
+  const sumDays = (start: string, end: string) => { let km = 0; for (let day = start; day <= end; day = shiftIso(day, 1)) km += kmByDay.get(day) ?? 0; return round1(km); };
+  if (starts.length <= 14) return { weeks: starts.map((start) => ({ weekStart: start < first ? first : start, km: sumDays(start < from ? from : start, shiftIso(start, 6) > to ? to : shiftIso(start, 6)) })), unit: 'week' };
+  const months = new Map<string, number>();
+  for (let day = first; day <= to; day = shiftIso(day, 1)) { const km = kmByDay.get(day) ?? 0; if (km > 0 || months.has(day.slice(0, 7))) months.set(day.slice(0, 7), (months.get(day.slice(0, 7)) ?? 0) + km); else months.set(day.slice(0, 7), 0); }
+  return { weeks: [...months.entries()].map(([month, km]) => ({ weekStart: `${month}-01`, km: round1(km) })), unit: 'month' };
+}
+

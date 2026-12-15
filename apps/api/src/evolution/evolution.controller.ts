@@ -39,7 +39,17 @@ export class EvolutionController {
 
   // Figurinhas do resumo da semana: só os dados do próprio aluno (o id vem do token).
   @Get('week-share')
-  getWeekShare(@CurrentUser() user: CurrentUserPayload, @Query('week') week?: string) {
+  async getWeekShare(@CurrentUser() user: CurrentUserPayload, @Query('week') week?: string, @Query('from') from?: string, @Query('to') to?: string) {
+    // Resumo de evolucao (15/12/2026): periodo livre por datas. `week` segue valendo para os aplicativos ja' instalados.
+    if (from || to) {
+      const valid = (value?: string) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(`${value}T12:00:00Z`).getTime());
+      if (!valid(from) || !valid(to)) throw new BadRequestException('Informe as datas inicial e final no formato AAAA-MM-DD.');
+      if (from! > to!) throw new BadRequestException('A data inicial não pode ser depois da final.');
+      try { return await this.evolutionMetric.getPeriodShare(user.sub, from!, to!); } catch (error) {
+        if (error instanceof Error && error.message === 'periodo_longo') throw new BadRequestException('Escolha um período de até 13 meses.');
+        throw error;
+      }
+    }
     if (week && week !== 'current' && week !== 'previous') throw new BadRequestException('Semana deve ser current ou previous.');
     return this.evolutionMetric.getWeekShare(user.sub, week === 'previous' ? 'previous' : 'current');
   }

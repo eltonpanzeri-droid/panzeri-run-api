@@ -30,7 +30,7 @@ const Icon = ({ name, size, color = LIME }: { name: IconName; size: number; colo
 const Symbol = ({ height }: { height: number }) => <Image source={SYMBOL} style={{ height, width: height * (266 / 240) }} resizeMode="contain" />;
 const Name = ({ width, dark = false }: { width: number; dark?: boolean }) => <Image source={dark ? NAME_DARK : NAME} style={{ width, height: width * (117 / 900) }} resizeMode="contain" />;
 const Brand = ({ symbol = 34, name = 150 }: { symbol?: number; name?: number }) => <View style={s.row}><Symbol height={symbol} /><Name width={name} /></View>;
-const Title = ({ size = 24 }: { size?: number }) => <Text style={[s.title, { fontSize: size }]}>RESUMO <Text style={{ color: LIME }}>DA SEMANA</Text></Text>;
+const Title = ({ size = 24 }: { size?: number }) => <Text style={[s.title, { fontSize: size }]}>RESUMO <Text style={{ color: LIME }}>DE EVOLUÇÃO</Text></Text>;
 const Underline = ({ width }: { width: number }) => <View style={{ width, height: 4, backgroundColor: LIME, borderRadius: 2, transform: [{ skewX: '-30deg' }] }} />;
 const Num = ({ children, size, color = WHITE }: { children: React.ReactNode; size: number; color?: string }) => <Text style={[s.num, { fontSize: size, lineHeight: size * 1.12, color }]} numberOfLines={1}>{children}</Text>;
 const Label = ({ children, size = 12, color = WHITE }: { children: React.ReactNode; size?: number; color?: string }) => <Text style={[s.label, { fontSize: size, color }]} numberOfLines={1}>{children}</Text>;
@@ -42,12 +42,15 @@ const Pill = ({ icon, label }: { icon: IconName; label: string }) => (
 );
 
 type StatRow = { icon: IconName; value: string; label: string };
-function baseStats(d: WeekShare): StatRow[] {
+function baseStats(d: WeekShare, withHeartRate = false): StatRow[] {
   return [
     { icon: 'calendar-check', value: String(d.workouts), label: plural(d.workouts, 'treino', 'treinos') },
     ...(d.minutes > 0 ? [{ icon: 'timer-outline' as IconName, value: durationText(d.minutes), label: 'tempo total' }] : []),
     ...(d.kcal != null ? [{ icon: 'fire' as IconName, value: thousands(d.kcal), label: 'kcal' }] : []),
     ...(d.runKm > 0 ? [{ icon: 'run-fast' as IconName, value: kmText(d.runKm), label: 'km' }] : []),
+    // FC do relogio (15/12/2026): media do periodo e a maior maxima; so' nos modelos que comportam as linhas a mais.
+    ...(withHeartRate && d.heartRate?.avg != null ? [{ icon: 'heart-pulse' as IconName, value: String(d.heartRate.avg), label: 'bpm média' }] : []),
+    ...(withHeartRate && d.heartRate?.max != null ? [{ icon: 'heart-pulse' as IconName, value: String(d.heartRate.max), label: 'bpm máx' }] : []),
   ];
 }
 
@@ -101,7 +104,7 @@ function VolumeChart({ d }: { d: WeekShare }) {
       {points.map((p) => (
         <React.Fragment key={p.start}>
           <Text style={[s.chartValue, { left: p.x - 18, top: p.y - 18 }]}>{Math.round(p.km)}</Text>
-          <Text style={[s.chartAxis, { left: p.x - 20 }]}>{`${p.start.slice(8, 10)}/${p.start.slice(5, 7)}`}</Text>
+          <Text style={[s.chartAxis, { left: p.x - 20 }]}>{d.volume.unit === 'month' ? `${p.start.slice(5, 7)}/${p.start.slice(2, 4)}` : `${p.start.slice(8, 10)}/${p.start.slice(5, 7)}`}</Text>
         </React.Fragment>
       ))}
     </View>
@@ -113,7 +116,7 @@ function Chip({ icon, value, label }: { icon: IconName; value: string; label: st
     <View style={[s.panel, s.row, { gap: 14, paddingVertical: 12 }]}>
       <View style={{ alignItems: 'center', gap: 4 }}>
         <Symbol height={40} />
-        <Text style={s.chipTitle}>{'RESUMO\nDA SEMANA'}</Text>
+        <Text style={s.chipTitle}>{'RESUMO DE\nEVOLUÇÃO'}</Text>
         <Underline width={84} />
       </View>
       <View style={s.vertical} />
@@ -142,10 +145,10 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
       return (
         <View style={{ alignItems: 'center' }}>
           <View style={[s.tag, s.row]}><Symbol height={34} /><Name width={150} /></View>
-          <View style={s.ribbon}><Text style={s.ribbonText}>RESUMO DA SEMANA</Text></View>
+          <View style={s.ribbon}><Text style={s.ribbonText}>RESUMO DE EVOLUÇÃO</Text></View>
           <View style={[s.panel, s.limeBorder, { width: STICKER_WIDTH - 10, alignItems: 'center', marginTop: -6 }]}>
             <View style={s.row}><Icon name="fire" size={70} /><Num size={66}>{thousands(d.kcal ?? 0)}</Num></View>
-            <Text style={[s.title, { fontSize: 19 }]}>CALORIAS NA SEMANA</Text>
+            <Text style={[s.title, { fontSize: 19 }]}>CALORIAS NO PERÍODO</Text>
           </View>
         </View>
       );
@@ -156,7 +159,7 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
           <Title size={28} />
           <Underline width={200} />
           <View style={{ gap: 10, alignSelf: 'flex-start', paddingLeft: 56 }}>
-            {baseStats(d).map((row) => (
+            {baseStats(d, true).map((row) => (
               <View key={row.label} style={[s.row, { gap: 14 }]}>
                 <Icon name={row.icon} size={36} />
                 <View style={s.vertical} />
@@ -169,7 +172,7 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
     case 'full':
       return (
         <View style={{ alignItems: 'center', gap: 6 }}>
-          <View style={[s.tag, s.row]}><Symbol height={26} /><Name width={108} /><View style={s.slash} /><Text style={s.tagText}>RESUMO DA SEMANA</Text></View>
+          <View style={[s.tag, s.row]}><Symbol height={26} /><Name width={108} /><View style={s.slash} /><Text style={s.tagText}>RESUMO DE EVOLUÇÃO</Text></View>
           <View style={[s.panel, s.whiteBorder, s.row, { width: STICKER_WIDTH - 4, justifyContent: 'space-around', gap: 2, paddingHorizontal: 6 }]}>
             {baseStats(d).map((row) => (
               <View key={row.label} style={{ alignItems: 'center' }}>
@@ -180,6 +183,9 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
               </View>
             ))}
           </View>
+          {d.heartRate?.avg != null ? (
+            <View style={[s.row, { gap: 6 }]}><Icon name="heart-pulse" size={18} /><Text style={s.small}>FC média {d.heartRate.avg} bpm{d.heartRate.max != null ? ` · máx ${d.heartRate.max} bpm` : ''}</Text></View>
+          ) : null}
           {topModalities(d.modalities).map((m) => (
             <View key={m.key} style={[s.panel, s.limeBorder, s.row, { width: STICKER_WIDTH - 4, justifyContent: 'space-between', paddingVertical: 6, paddingHorizontal: 10, gap: 4 }]}>
               <Pill icon={sportIcon(m.key)} label={m.label} />
@@ -194,7 +200,7 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
       const planned = d.planned!;
       return (
         <View style={{ alignItems: 'center', gap: 6 }}>
-          <View style={[s.tag, s.row]}><Symbol height={26} /><Name width={108} /><View style={s.slash} /><Text style={s.tagText}>RESUMO DA SEMANA</Text></View>
+          <View style={[s.tag, s.row]}><Symbol height={26} /><Name width={108} /><View style={s.slash} /><Text style={s.tagText}>RESUMO DE EVOLUÇÃO</Text></View>
           <View style={[s.panel, s.whiteBorder, { width: STICKER_WIDTH - 4, gap: 10 }]}>
             <View style={[s.row, { justifyContent: 'space-between' }]}>
               <View style={s.row}><Icon name="calendar-check" size={30} /><Label size={15}>Treinos</Label></View>
@@ -258,12 +264,12 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
     case 'volume':
       return (
         <View style={{ alignItems: 'center', gap: 6 }}>
-          <View style={[s.tag, s.row]}><Symbol height={26} /><Name width={112} /><View style={s.slash} /><Text style={s.tagText}>VOLUME SEMANAL</Text></View>
+          <View style={[s.tag, s.row]}><Symbol height={26} /><Name width={112} /><View style={s.slash} /><Text style={s.tagText}>VOLUME</Text></View>
           <View style={[s.panel, s.whiteBorder, { width: STICKER_WIDTH - 4, gap: 8, paddingHorizontal: 14 }]}>
             <View style={[s.row, { justifyContent: 'space-between' }]}>
               <View style={s.row}>
                 <Icon name="run-fast" size={32} />
-                <View><Label size={13}>Evolução do volume</Label><Text style={s.small}>Últimas {d.volume.weeks.length} semanas</Text></View>
+                <View><Label size={13}>Evolução do volume</Label><Text style={s.small}>{d.volume.weeks.length} {d.volume.unit === 'month' ? 'meses' : 'semanas'}</Text></View>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Num size={26} color={LIME}>{kmText(d.volume.totalKm)} km</Num>
@@ -275,9 +281,9 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
         </View>
       );
     case 'timeSplit':
-      return <TotalAndSplit title="TEMPO TOTAL DE TREINO" icon="timer-outline" total={durationText(d.minutes)} unit="" caption={'tempo total\nda semana'} rows={topModalities(d.modalities.filter((m) => m.minutes > 0)).map((m) => ({ key: m.key, label: m.label, value: durationText(m.minutes) }))} />;
+      return <TotalAndSplit title="TEMPO TOTAL DE TREINO" icon="timer-outline" total={durationText(d.minutes)} unit="" caption={'tempo total\ndo período'} rows={topModalities(d.modalities.filter((m) => m.minutes > 0)).map((m) => ({ key: m.key, label: m.label, value: durationText(m.minutes) }))} />;
     case 'kcalSplit':
-      return <TotalAndSplit title="GASTO CALÓRICO" icon="fire" total={thousands(d.kcal ?? 0)} unit="kcal" caption={'gasto total\nda semana'} rows={topModalities(d.modalities.filter((m) => m.kcal != null)).map((m) => ({ key: m.key, label: m.label, value: `${thousands(m.kcal ?? 0)} kcal` }))} />;
+      return <TotalAndSplit title="GASTO CALÓRICO" icon="fire" total={thousands(d.kcal ?? 0)} unit="kcal" caption={'gasto total\ndo período'} rows={topModalities(d.modalities.filter((m) => m.kcal != null)).map((m) => ({ key: m.key, label: m.label, value: `${thousands(m.kcal ?? 0)} kcal` }))} />;
     case 'timePill':
       return (
         <View style={[s.panel, s.whiteBorder, s.row, { padding: 6, gap: 12, borderRadius: 24 }]}>
@@ -325,7 +331,7 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
           <View style={{ alignItems: 'center', gap: 4 }}>
             <Symbol height={48} />
             <Name width={96} />
-            <Text style={s.chipTitle}>{'RESUMO\nDA SEMANA'}</Text>
+            <Text style={s.chipTitle}>{'RESUMO DE\nEVOLUÇÃO'}</Text>
             <Underline width={84} />
           </View>
           <View style={s.vertical} />
@@ -347,6 +353,8 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
       return <Chip icon="timer-outline" value={durationShort(d.minutes)} label="Tempo total" />;
     case 'chipKcal':
       return <Chip icon="fire" value={thousands(d.kcal ?? 0)} label="kcal" />;
+    case 'chipHr':
+      return <Chip icon="heart-pulse" value={`${d.heartRate?.avg ?? 0} bpm`} label={d.heartRate?.max != null ? `FC média · máx ${d.heartRate.max}` : 'FC média'} />;
   }
 }
 
@@ -361,7 +369,7 @@ function Total({ icon, label, value }: { icon: IconName; label: string; value: s
 }
 
 /** A figurinha pronta para capturar. `background` = cartão azul-marinho com os cantos verdes; sem ele, o que está fora da figurinha fica transparente. */
-export const WeekSticker = React.forwardRef<View, { id: StickerId; data: WeekShare; background: boolean }>(function WeekSticker({ id, data, background }, ref) {
+export const WeekSticker = React.forwardRef<View, { id: StickerId; data: WeekShare; background: boolean; period?: string }>(function WeekSticker({ id, data, background, period }, ref) {
   return (
     <View ref={ref} collapsable={false} style={[s.root, background && s.background]}>
       {background ? (
@@ -371,6 +379,7 @@ export const WeekSticker = React.forwardRef<View, { id: StickerId; data: WeekSha
         </Svg>
       ) : null}
       <Body id={id} d={data} />
+      {period ? <Text style={s.period}>{period}</Text> : null}
       {data.source ? <Text style={s.source} numberOfLines={2}>FONTE: {data.source.toUpperCase()}</Text> : null}
     </View>
   );
@@ -393,7 +402,7 @@ const s = StyleSheet.create({
   tagText: { color: WHITE, fontSize: 13, fontWeight: '900', fontStyle: 'italic', paddingRight: 2 },
   slash: { width: 4, height: 24, backgroundColor: LIME, borderRadius: 2, transform: [{ skewX: '-20deg' }] },
   ribbon: { backgroundColor: LIME, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 4, marginTop: -4, zIndex: 2 },
-  ribbonText: { color: NAVY, fontSize: 20, fontWeight: '900', fontStyle: 'italic', paddingRight: 2 },
+  ribbonText: { color: NAVY, fontSize: 18, fontWeight: '900', fontStyle: 'italic', paddingRight: 2 },
   pill: { backgroundColor: LIME, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, flexShrink: 1, transform: [{ skewX: '-12deg' }] },
   pillText: { color: NAVY, fontSize: 13, fontWeight: '900', fontStyle: 'italic', paddingRight: 2 },
   divider: { height: 1.5, backgroundColor: 'rgba(255,255,255,0.7)' },
@@ -409,5 +418,6 @@ const s = StyleSheet.create({
   tr: { backgroundColor: PANEL, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 7 },
   chartValue: { position: 'absolute', width: 36, textAlign: 'center', color: WHITE, fontSize: 11, fontWeight: '900' },
   chartAxis: { position: 'absolute', bottom: 0, width: 40, textAlign: 'center', color: WHITE, fontSize: 8.5, fontWeight: '600' },
+  period: { color: '#FFFFFF', fontSize: 8.5, fontWeight: '700', letterSpacing: 0.6, textAlign: 'center', ...SHADOW },
   source: { color: '#DBDFE6', fontSize: 9, fontWeight: '700', letterSpacing: 0.6, textAlign: 'center', ...SHADOW },
 });

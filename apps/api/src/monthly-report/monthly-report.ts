@@ -5,9 +5,9 @@ import { createHmac, timingSafeEqual } from 'crypto';
 // anterior, e as novas melhores marcas do mes. Modulo PURO (sem banco, sem e-mail): recebe atividades ja' filtradas (uma observacao por evento, sem excluidas) e devolve dados e textos.
 // So' dado de TREINO: nada de sono, dor, ciclo ou outros dados de saude (e-mail nao e' canal seguro para isso). Sem texto de IA e sem recomendacao: so' fatos e comparacoes.
 
-export interface ReportActivity { localDate: string; isRun: boolean; distanceMeters: number | null; durationSec: number | null; caloriesKcal: number | null }
+export interface ReportActivity { localDate: string; isRun: boolean; distanceMeters: number | null; durationSec: number | null; caloriesKcal: number | null; avgHeartRateBpm?: number | null }
 
-export interface Totals { activities: number; durationSec: number; caloriesKcal: number }
+export interface Totals { activities: number; durationSec: number; caloriesKcal: number; /** media da FC ponderada pelo tempo dos treinos que tem FC; null = nenhum treino com FC */ avgHeartRateBpm: number | null }
 export interface RunTotals extends Totals { distanceMeters: number; paceSecondsKm: number | null }
 export interface ReportMark { label: string; seconds: number; paceSecondsKm: number; localDate: string }
 
@@ -47,11 +47,22 @@ export function isMonthKey(value: unknown): value is string {
 
 export const monthOf = (localDate: string) => localDate.slice(0, 7);
 
+// FC media do periodo: cada treino pesa pelo seu tempo; treino sem FC ou sem tempo fica de fora (nada estimado).
+function weightedHeartRate(rows: ReportActivity[]): number | null {
+  let weighted = 0;
+  let seconds = 0;
+  for (const row of rows) {
+    if (row.avgHeartRateBpm && row.avgHeartRateBpm > 0 && row.durationSec && row.durationSec > 0) { weighted += row.avgHeartRateBpm * row.durationSec; seconds += row.durationSec; }
+  }
+  return seconds > 0 ? Math.round(weighted / seconds) : null;
+}
+
 function totalsOf(rows: ReportActivity[]): Totals {
   return {
     activities: rows.length,
     durationSec: rows.reduce((sum, row) => sum + (row.durationSec ?? 0), 0),
     caloriesKcal: rows.reduce((sum, row) => sum + (row.caloriesKcal ?? 0), 0),
+    avgHeartRateBpm: weightedHeartRate(rows),
   };
 }
 
@@ -113,6 +124,11 @@ export function reportSubject(data: MonthlyReportData): string {
   return `Seu mês no Panzeri Run: ${data.monthLabel}`;
 }
 
+const fmtBpm = (bpm: number) => `${Math.round(bpm)} bpm`;
+function hrRow(current: number | null, previous: number | null): Array<{ label: string; value: string; delta: string }> {
+  return current == null ? [] : [{ label: 'FC média', value: fmtBpm(current), delta: deltaText(current, previous ?? 0, (v) => `${Math.round(v)} bpm`, previous != null) }];
+}
+
 function statRows(data: MonthlyReportData) {
   const o = data.overall;
   const r = data.running;
@@ -125,16 +141,21 @@ function statRows(data: MonthlyReportData) {
       { label: 'Treinos', value: String(o.current.activities), delta: deltaText(o.current.activities, o.previous.activities, (v) => String(Math.round(v)), hadO) },
       { label: 'Tempo', value: fmtDuration(o.current.durationSec), delta: deltaText(o.current.durationSec, o.previous.durationSec, fmtDuration, hadO) },
       ...(o.current.caloriesKcal > 0 ? [{ label: 'Calorias', value: fmtKcal(o.current.caloriesKcal), delta: deltaText(o.current.caloriesKcal, o.previous.caloriesKcal, fmtKcal, hadO && o.previous.caloriesKcal > 0) }] : []),
+      ...hrRow(o.current.avgHeartRateBpm, o.previous.avgHeartRateBpm),
     ],
     running: r.current.activities > 0 ? [
       { label: 'Corridas', value: String(r.current.activities), delta: deltaText(r.current.activities, r.previous.activities, (v) => String(Math.round(v)), hadR) },
       { label: 'Distância', value: fmtKm(r.current.distanceMeters), delta: deltaText(r.current.distanceMeters, r.previous.distanceMeters, fmtKm, hadR) },
       { label: 'Tempo', value: fmtDuration(r.current.durationSec), delta: deltaText(r.current.durationSec, r.previous.durationSec, fmtDuration, hadR) },
       ...(r.current.paceSecondsKm !== null ? [{ label: 'Pace médio', value: fmtPace(r.current.paceSecondsKm), delta: r.previous.paceSecondsKm !== null && hadR ? deltaText(r.current.paceSecondsKm, r.previous.paceSecondsKm, (v) => `${Math.round(v)}s`, true).replace('a mais', 'por km a mais').replace('a menos', 'por km a menos') : 'sem comparação com o mês anterior' }] : []),
+      ...(r.current.caloriesKcal > 0 ? [{ label: 'Calorias', value: fmtKcal(r.current.caloriesKcal), delta: deltaText(r.current.caloriesKcal, r.previous.caloriesKcal, fmtKcal, hadR && r.previous.caloriesKcal > 0) }] : []),
+      ...hrRow(r.current.avgHeartRateBpm, r.previous.avgHeartRateBpm),
     ] : [],
     other: x.current.activities > 0 ? [
       { label: 'Treinos', value: String(x.current.activities), delta: deltaText(x.current.activities, x.previous.activities, (v) => String(Math.round(v)), hadX) },
       { label: 'Tempo', value: fmtDuration(x.current.durationSec), delta: deltaText(x.current.durationSec, x.previous.durationSec, fmtDuration, hadX) },
+      ...(x.current.caloriesKcal > 0 ? [{ label: 'Calorias', value: fmtKcal(x.current.caloriesKcal), delta: deltaText(x.current.caloriesKcal, x.previous.caloriesKcal, fmtKcal, hadX && x.previous.caloriesKcal > 0) }] : []),
+      ...hrRow(x.current.avgHeartRateBpm, x.previous.avgHeartRateBpm),
     ] : [],
   };
 }
@@ -163,7 +184,7 @@ export function renderMonthlyReportHtml(data: MonthlyReportData, links: ReportLi
   const NAVY = '#06122B';
   const LIME = '#B1F700';
   const base = links.assetBase ?? EMAIL_ASSET_BASE;
-  const ICONS: Record<string, EmailIcon> = { Treinos: 'check', Tempo: 'clock', Calorias: 'flame', Corridas: 'run', 'Distância': 'route', 'Pace médio': 'gauge' };
+  const ICONS: Record<string, EmailIcon> = { Treinos: 'check', Tempo: 'clock', Calorias: 'flame', Corridas: 'run', 'Distância': 'route', 'Pace médio': 'gauge', 'FC média': 'heart' };
   const card = (title: string, headIcon: EmailIcon, list: Array<{ label: string; value: string; delta: string }>, fixed?: Record<string, EmailIcon>) => (list.length === 0 ? '' : `
     <tr><td style="padding:24px 24px 4px 24px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px">${emailIcon(headIcon, 28, base)}</td><td style="width:6px;background:${LIME};border-radius:3px">&nbsp;</td><td style="padding-left:10px;font:italic 800 13px Arial,sans-serif;letter-spacing:1px;color:${NAVY};text-transform:uppercase">${esc(title)}</td></tr></table></td></tr>
     <tr><td style="padding:0 24px 8px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${list.map((row) => `

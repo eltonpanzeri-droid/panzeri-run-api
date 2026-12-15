@@ -32,8 +32,8 @@ describe('calculo do relatorio', () => {
   ];
   const data = buildMonthlyReport(activities, '2026-10', 'Ana', []);
   it('resumo do mes e do mes anterior', () => {
-    expect(data.overall.current).toEqual({ activities: 3, durationSec: (55 + 28 + 45) * 60, caloriesKcal: 900 });
-    expect(data.overall.previous).toEqual({ activities: 2, durationSec: (48 + 30) * 60, caloriesKcal: 480 });
+    expect(data.overall.current).toEqual({ activities: 3, durationSec: (55 + 28 + 45) * 60, caloriesKcal: 900, avgHeartRateBpm: null });
+    expect(data.overall.previous).toEqual({ activities: 2, durationSec: (48 + 30) * 60, caloriesKcal: 480, avgHeartRateBpm: null });
   });
   it('corrida: distancia, tempo e pace medio; outras modalidades separadas', () => {
     expect(data.running.current).toMatchObject({ activities: 2, distanceMeters: 15000, durationSec: 83 * 60, paceSecondsKm: Math.round((83 * 60) / 15) });

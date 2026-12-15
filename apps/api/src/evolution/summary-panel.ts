@@ -89,9 +89,10 @@ export function longestActiveWeekStreak(activeWeeks: Set<ISODate>): number {
   return best;
 }
 
-export function buildCurrentWeek(sessions: RawSessionData[], activities: RawRealizedActivity[], todayBR: ISODate, statusOf: (s: RawSessionData) => SessionStatus): CurrentWeek {
-  const weekStart = weekStartOf(todayBR);
-  const weekEnd = addDays(weekStart, 6);
+// `range` (15/12/2026, resumo de evolucao): janela livre no lugar da semana de `todayBR`; os mesmos calculos, so' que entre as duas datas.
+export function buildCurrentWeek(sessions: RawSessionData[], activities: RawRealizedActivity[], todayBR: ISODate, statusOf: (s: RawSessionData) => SessionStatus, range?: { from: ISODate; to: ISODate }): CurrentWeek {
+  const weekStart = range?.from ?? weekStartOf(todayBR);
+  const weekEnd = range?.to ?? addDays(weekStart, 6);
   const week = sessions.filter((s) => s.scheduledDate >= weekStart && s.scheduledDate <= weekEnd);
   const doneWeek = week.filter((s) => statusOf(s) === 'feita');
   const prescribed = week.filter((s) => s.isPrescribed);

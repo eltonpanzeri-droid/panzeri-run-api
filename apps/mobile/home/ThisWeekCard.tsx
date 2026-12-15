@@ -74,7 +74,7 @@ export function ThisWeekCard({ accessToken, firstName, extraLines }: { accessTok
       {[...story, ...newRecordLines(marks, week.weekStart), ...(extraLines.length > 0 ? [extraLines.join(' ')] : [])].map((line) => <Text key={line} style={styles.extra}>{line}</Text>)}
       <Pressable onPress={() => setSharing(true)} style={styles.share} accessibilityRole="button">
         <Ionicons name="share-social" size={18} color="#B1F700" />
-        <Text style={styles.shareText}>Compartilhar resumo da semana</Text>
+        <Text style={styles.shareText}>Compartilhar resumo de evolução</Text>
       </Pressable>
       {sharing ? <WeekShareScreen accessToken={accessToken} onClose={() => setSharing(false)} /> : null}
     </View>

@@ -72,7 +72,7 @@ export class MonthlyReportService {
     const picks = await pickCanonicalPerEvent(rows, (ids) => this.prisma.activityLog.findMany({ where: { userId, id: { in: ids } } }));
     const prevKey = addMonths(monthKey, -1);
     const activities: ReportActivity[] = picks
-      .map(({ row }) => ({ localDate: activityLocalDate(row.startedAt, row.utcOffsetMinutes), isRun: isRunModality(row.sport), distanceMeters: row.distanceMeters, durationSec: row.durationSec, caloriesKcal: row.caloriesKcal }))
+      .map(({ row }) => ({ localDate: activityLocalDate(row.startedAt, row.utcOffsetMinutes), isRun: isRunModality(row.sport), distanceMeters: row.distanceMeters, durationSec: row.durationSec, caloriesKcal: row.caloriesKcal, avgHeartRateBpm: row.avgHeartRateBpm }))
       .filter((activity) => activity.localDate.slice(0, 7) === monthKey || activity.localDate.slice(0, 7) === prevKey);
 
     const marks = await this.bestMarks.forUser(userId);

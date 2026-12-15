@@ -597,3 +597,5 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Botão "Arrastar" no cartão, mudança para dia que já passou, "Reagendar" com as mesmas regras e "Data realizada" já preenchida com o dia do treino. A API precisa estar publicada antes.
 
 - 14/12: pergunta de confirmação ao salvar rotina sem nenhum dia de corrida (aplicativo das lojas só com build novo).
+
+- 15/12/2026 — Build: Resumo de evolução com escolha de período + FC nas figurinhas (mobile `WeekShareScreen`, `WeekStickers`, `weekShareData`). API (Deploy): `getPeriodShare`, FC no e-mail mensal.

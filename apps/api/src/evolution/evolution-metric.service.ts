@@ -8,7 +8,7 @@ import { pickCanonicalPerEvent } from '../activity-execution/canonical-observati
 import { weekStartOf as getWeekStart } from '../common/weekly-volume';
 import { canonicalModality } from '../activity-execution/canonical-modality';
 import { buildCurrentWeek, buildSummaryPanel, kmByDate, type PanelPeriod, type SummaryPanel } from './summary-panel';
-import { buildWeekShare, closedWeeksKm, type WeekShare } from './week-share';
+import { buildWeekShare, closedWeeksKm, MAX_SHARE_PERIOD_DAYS, mergeShareTotals, periodVolume, weekStartsBetween, type WeekShare } from './week-share';
 import { loadWeeklyRealizedTotals } from '../activity-execution/weekly-realized-totals.loader';
 import { attributionFor } from '../activity-execution/activity-detail.service';
 import { buildWeekStory } from './week-story';
@@ -546,14 +546,58 @@ export class EvolutionMetricService {
     // ai-scope: nao-ia (figurinhas que o proprio aluno compartilha; nada vai a IA)
     const logs = totals.total.activityLogIds.length === 0 ? [] : await this.prisma.activityLog.findMany({
       where: { userId, id: { in: totals.total.activityLogIds } },
-      select: { id: true, sport: true, provider: true, providerMetrics: true, caloriesKcal: true },
+      select: { id: true, sport: true, provider: true, providerMetrics: true, caloriesKcal: true, avgHeartRateBpm: true, maxHeartRateBpm: true },
     });
     return buildWeekShare({
       totals,
       week,
-      activities: logs.map((log) => ({ id: log.id, sport: log.sport, providerMetrics: log.providerMetrics, caloriesKcal: log.caloriesKcal, attribution: attributionFor(log.provider, log.providerMetrics) })),
+      activities: logs.map((log) => ({ id: log.id, sport: log.sport, providerMetrics: log.providerMetrics, caloriesKcal: log.caloriesKcal, avgHeartRateBpm: log.avgHeartRateBpm, maxHeartRateBpm: log.maxHeartRateBpm, attribution: attributionFor(log.provider, log.providerMetrics) })),
       prescribed: prescribed.map((s) => ({ modality: s.modality, done: statusOf(s) === 'feita' })),
       volume: closedWeeksKm(kmByDate(sessions, activities, statusOf), currentWeekStart),
+    });
+  }
+
+  /**
+   * Resumo de evolucao (15/12/2026, ordem de Elton): o mesmo resumo das figurinhas para QUALQUER periodo (semana, mes, 3/6 meses, ano ou datas livres, ate' MAX_SHARE_PERIOD_DAYS).
+   * Soma semana a semana pelos mesmos totais ja' usados (cada treino uma vez) e fica so' com os eventos entre as duas datas. GET /me/evolution/week-share?from=&to=
+   */
+  async getPeriodShare(userId: string, fromInput: string, toInput: string): Promise<WeekShare> {
+    const todayBR = getTodayBR();
+    const to = toInput > todayBR ? todayBR : toInput;
+    const from = fromInput;
+    if (from > to) return this.getPeriodShare(userId, to, to);
+    if ((new Date(`${to}T12:00:00Z`).getTime() - new Date(`${from}T12:00:00Z`).getTime()) / 86_400_000 > MAX_SHARE_PERIOD_DAYS) throw new Error('periodo_longo');
+    const sessions = await this.fetchRawSessions(userId);
+    const activities = await this.fetchRealizedActivities(userId);
+    const statusOf = (s: RawSessionData) => this.classifySession(s, todayBR);
+    const starts = weekStartsBetween(from, to, getWeekStart);
+    const weekly: Awaited<ReturnType<typeof loadWeeklyRealizedTotals>>[] = [];
+    for (let i = 0; i < starts.length; i += 4) {
+      weekly.push(...await Promise.all(starts.slice(i, i + 4).map((start) => {
+        const end = (() => { const d = new Date(`${start}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 6); return d.toISOString().slice(0, 10); })();
+        const ids = sessions.filter((s) => s.isPrescribed && s.scheduledDate >= start && s.scheduledDate <= end).map((s) => s.sessionId);
+        return loadWeeklyRealizedTotals(this.prisma, userId, start, ids);
+      })));
+    }
+    const totals = mergeShareTotals(weekly, from, to);
+    const window = buildCurrentWeek(sessions, activities, todayBR, statusOf, { from, to });
+    const prescribed = sessions.filter((s) => s.isPrescribed && s.scheduledDate >= from && s.scheduledDate <= to);
+    // ai-scope: nao-ia (figurinhas que o proprio aluno compartilha; nada vai a IA)
+    const logs = totals.total.activityLogIds.length === 0 ? [] : await this.prisma.activityLog.findMany({
+      where: { userId, id: { in: totals.total.activityLogIds } },
+      select: { id: true, sport: true, provider: true, providerMetrics: true, caloriesKcal: true, avgHeartRateBpm: true, maxHeartRateBpm: true },
+    });
+    const singleWeek = starts.length === 1 && from === starts[0];
+    const volume = singleWeek
+      ? { weeks: closedWeeksKm(kmByDate(sessions, activities, statusOf), getWeekStart(from)), unit: 'week' as const }
+      : periodVolume(kmByDate(sessions, activities, statusOf), from, to, getWeekStart);
+    return buildWeekShare({
+      totals,
+      week: window,
+      activities: logs.map((log) => ({ id: log.id, sport: log.sport, providerMetrics: log.providerMetrics, caloriesKcal: log.caloriesKcal, avgHeartRateBpm: log.avgHeartRateBpm, maxHeartRateBpm: log.maxHeartRateBpm, attribution: attributionFor(log.provider, log.providerMetrics) })),
+      prescribed: prescribed.map((s) => ({ modality: s.modality, done: statusOf(s) === 'feita' })),
+      volume: volume.weeks,
+      volumeUnit: volume.unit,
     });
   }
 
