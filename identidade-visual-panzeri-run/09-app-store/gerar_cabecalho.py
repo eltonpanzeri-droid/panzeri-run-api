@@ -45,6 +45,5 @@ def gerar(W, H, saida):
     bg.convert('RGB').save(saida, optimize=True)
 
 if __name__ == '__main__':
-    gerar(3840, 2160, os.path.join(AQUI, 'cabecalho-app-store-3840x2160.png'))
-    gerar(1672, 941, os.path.join(AQUI, 'cabecalho-app-store-1672x941.png'))
+    gerar(5244, 2950, os.path.join(AQUI, 'cabecalho-app-store-5244x2950.png'))
     print('ok')

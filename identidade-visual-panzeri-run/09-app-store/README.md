@@ -20,3 +20,6 @@
 ## Tela completa (15/12/2026)
 - Por decisão de Elton, o celular 3D usa a captura COMPLETA (com o cabeçalho do app: logo, nome, e-mail e foto da conta pessoal dele), guardada em `mockup3d/tela.png`.
 - Atenção: a imagem publicada na App Store mostra esses dados pessoais. Para uma versão sem dados pessoais, trocar `mockup3d/tela.png` por uma captura da conta de revisão da Apple (`revisao-apple-ativa`).
+
+## Medida aceita pela Apple (15/12/2026)
+- O cabeçalho rejeitou 3840x2160. Medidas aceitas, segundo a tela: 5244 × 2950 px e 3840 × 1646 px. Usar `cabecalho-app-store-5244x2950.png` (16:9).
