@@ -22,7 +22,7 @@ export const NOTIFICATION_LIBRARY: readonly LibraryTip[] = [
   // Dicas de saude (orientacao geral, sem diagnostico)
   { id: 'saude-sono', category: 'saude', title: 'Sono também é treino', message: 'É dormindo que o corpo absorve o treino. Manter horários regulares de sono ajuda na recuperação.' },
   { id: 'saude-hidratacao', category: 'saude', title: 'Hidratação ao longo do dia', message: 'Beba água ao longo do dia, não só perto do treino. Em dias quentes, preste ainda mais atenção.' },
-  { id: 'saude-dor', category: 'saude', title: 'Dor que não passa', message: 'Desconforto leve que some é comum. Dor que continua ou piora merece atenção: registre no feedback e, se persistir, procure um profissional de saúde.' },
+  { id: 'saude-dor', category: 'saude', title: 'Dor que não passa', message: 'Desconforto leve que some é comum. Dor que continua ou piora merece atenção: registre no feedback e, se persistir, fale com a gente pelo Panzeri Run.' },
   { id: 'saude-aquecimento', category: 'saude', title: 'Comece devagar', message: 'Antes do treino, alguns minutos de caminhada ou trote leve preparam o corpo e ajudam a evitar sustos.' },
   // Educacao para o treino
   { id: 'educacao-leve', category: 'educacao_treino', title: 'Dia leve tem função', message: 'Os treinos leves servem para você absorver o treino e render nos dias mais fortes. Respeitar o ritmo leve faz parte do programa.' },

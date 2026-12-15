@@ -1,0 +1,2 @@
+// 14/12/2026 (ordem de Elton): quem orienta o aluno somos nos; nenhum texto ao aluno manda procurar outro profissional por dor, lesao ou desconforto.
+export const REFERRAL_INSTRUCTION = 'QUEM ORIENTA O ALUNO SOMOS NOS: em nenhum texto para o aluno, ao falar de dor, lesao ou desconforto, mande procurar medico, fisioterapeuta, ortopedista ou outro profissional. Se for o caso de procurar alguem, oriente a falar com o treinador pelo Panzeri Run.';

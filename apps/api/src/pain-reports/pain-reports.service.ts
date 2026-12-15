@@ -16,6 +16,8 @@ export interface PainSafetyTier {
   reason: string | null;
   lastReportAt: Date | null;
 }
+import { TelegramService } from '../billing/telegram.service';
+import { SEVERE_PAIN_ABOVE, severePainAlert } from './severe-pain-alert';
 
 @Injectable()
 export class PainReportsService {
@@ -23,6 +25,8 @@ export class PainReportsService {
     private readonly prisma: PrismaService,
     private readonly studentProfile: StudentProfileService,
     private readonly reportTimeline: ReportTimelineService,
+    // opcional so' para testes que constroem o servico sem ele
+    private readonly telegram?: TelegramService,
   ) {}
 
   list(userId: string) {
@@ -142,6 +146,11 @@ export class PainReportsService {
       originalText: dto.otherLocation,
       occurredAt: report.createdAt,
     });
+
+    if (dto.intensity > SEVERE_PAIN_ABOVE && this.telegram) {
+      const telegram = this.telegram;
+      void severePainAlert(this.prisma, userId, report.createdAt).then((text) => (text ? telegram.notifyCoach(text) : undefined)).catch(() => undefined);
+    }
 
     return report;
   }

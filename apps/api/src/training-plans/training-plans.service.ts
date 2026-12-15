@@ -1,3 +1,4 @@
+import { SEVERE_PAIN_ABOVE, severePainAlert } from '../pain-reports/severe-pain-alert';
 import { scheduleContextForPrompt } from '../common/schedule-context';
 import { keepLinksAsStudentDecision } from '../activity-execution/executed-date-move';
 import { appendDateChange, movedInfo } from '../activity-execution/date-change';
@@ -3060,6 +3061,10 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         source: 'student_extra',
       },
     });
+
+    if ((manualPain.painIntensity ?? 0) > SEVERE_PAIN_ABOVE) {
+      void severePainAlert(this.prisma, userId, completedAtNoon).then((text) => (text ? this.telegram.notifyCoach(text) : undefined)).catch(() => undefined);
+    }
 
     if (input.shoeId) {
       await this.shoes.setUsage(userId, extraCompletion.id, input.shoeId);

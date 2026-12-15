@@ -5179,3 +5179,9 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Sincronização do relógio: usar o máximo que cada empresa permite. O que for mais antigo, o aluno pede à empresa e envia pelo Panzeri Run. Na importação importa o formato do arquivo, não a empresa.
 - Feito: testes por formato (FIT, GPX, TCX, .gz, ZIP e ZIP dentro de ZIP, com arquivos gerados nos testes, não reais); passo a passo de como pedir o arquivo na tela de importação (não visto em aparelho).
 - Falta: ampliar os períodos (situação por empresa na FILA), confirmar o formato da exportação em massa da Polar e revisão do advogado.
+
+## 14/12/2026 — Quem orienta o aluno somos nós; aviso de dor forte repetida (ordem de Elton)
+
+- Nenhum texto ao aluno manda procurar outro profissional por dor ou lesão (rodapé removido; regra `REFERRAL_INSTRUCTION` nos agentes; aviso de dor, texto da Evolução e metodologia ajustados). Não acrescentar frases desse tipo sem ordem dele.
+- Mantidos por serem de emergência ou jurídicos: Termos e autorizações ("não substitui avaliação médica"), declaração de procurar SAMU/pronto-socorro, teste de 3 km (dor no peito ou tontura: médico).
+- Telegram: dor 9 ou 10 em 3 dias de 7, ou em 4 dias de 14 (um dia conta uma vez). Só registros novos disparam. Sem uso real ainda.

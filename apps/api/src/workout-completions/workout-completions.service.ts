@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { UpsertWorkoutCompletionDto } from './dto/upsert-workout-completion.dto';
 import { StudentProfileService, ProfileEventCode } from '../training-plans/student-profile.service';
 import { TelegramService, formatStudentCode } from '../billing/telegram.service';
+import { SEVERE_PAIN_ABOVE, severePainAlert } from '../pain-reports/severe-pain-alert';
 import { ContextEventsService } from '../context-events/context-events.service';
 import { ReportTimelineService } from '../reporter/report-timeline.service';
 import { STUDENT_REPORT_SOURCE_TYPES } from '../reporter/report-timeline.constants';
@@ -351,6 +352,10 @@ export class WorkoutCompletionsService {
     // uma execucao real, tenta vincular como "primeira observacao apos a lacuna" — ver
     // ContextEventsService.linkFirstObservationIfPending. Nunca bloqueia o salvamento do feedback.
     void this.notifyImpossiblePace(userId, dto.sessionId, session.modality, completion).catch(() => undefined);
+    // 14/12/2026: dor acima de 8 repetida avisa o treinador (editar um feedback que ja' era 9 ou 10 nao repete).
+    if ((painIntensityToSave ?? 0) > SEVERE_PAIN_ABOVE && (previous?.painIntensity ?? 0) <= SEVERE_PAIN_ABOVE && completion.completedAt) {
+      void severePainAlert(this.prisma, userId, completion.completedAt).then((text) => (text ? this.telegram.notifyCoach(text) : undefined)).catch(() => undefined);
+    }
     if (!previous && (dto.status === 'done' || dto.status === 'adjusted')) {
       void this.contextEvents.linkFirstObservationIfPending(userId, completion.id, completion.completedAt).catch(() => undefined);
     }

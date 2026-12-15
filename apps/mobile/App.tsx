@@ -2309,7 +2309,6 @@ function Onboarding({ onStart }: { onStart: () => void }) {
         <Ionicons name="arrow-forward" size={18} color={PRColors.mineral} />
       </Pressable>
 
-      <Text style={styles.safetyFootnote}>Treine com segurança. Em caso de dor ou sintomas, procure avaliação profissional.</Text>
     </View>
   );
 }
@@ -15118,12 +15117,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-  },
-  safetyFootnote: {
-    color: '#64748b',
-    fontSize: 12,
-    lineHeight: 18,
-    textAlign: 'center',
   },
   titleSmall: {
     color: '#06122B',

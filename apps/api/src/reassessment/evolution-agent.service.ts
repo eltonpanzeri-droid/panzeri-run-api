@@ -71,6 +71,7 @@ export interface ProfileCondensationInput {
   currentSummary: string;
   newEvents: Array<{ code: string; content: string; createdAt: string }>;
 }
+import { REFERRAL_INSTRUCTION } from '../training-plans/referral-instruction';
 
 @Injectable()
 export class EvolutionAgentService {
@@ -100,7 +101,7 @@ export class EvolutionAgentService {
             effort: 'medium',
             format: zodOutputFormat(EvolutionReportSchema),
           },
-          system: [{ type: 'text', text: this.buildSystemPrompt(), ...cacheControlFor('prontuario') }],
+          system: [{ type: 'text', text: `${this.buildSystemPrompt()}\n\n${REFERRAL_INSTRUCTION}`, ...cacheControlFor('prontuario') }],
           messages: [{ role: 'user', content: JSON.stringify(input, null, 2) }],
         }),
         { agent: 'prontuario', deviceData: true },

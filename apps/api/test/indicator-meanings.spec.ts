@@ -48,8 +48,8 @@ describe('textos "O que isso representa"', () => {
     expect(MEANING_FOOTER).toContain('não é diagnóstico');
   });
 
-  it('indicadores de dor reforcam que nao substitui profissional de saude; dados de relogio avisam que dependem do aparelho', () => {
-    expect(meaningOf('pain.reports')).toContain('profissional de saúde');
+  it('indicadores de dor mandam falar com a gente, nao com outro profissional (14/12/2026); dados de relogio avisam que dependem do aparelho', () => {
+    expect(meaningOf('pain.reports')).toContain('fale com a gente');
     for (const id of ['wearable.sleepDeepMin', 'wearable.sleepScore', 'wearable.hrvLastNightAvg']) {
       expect(meaningOf(id)).toMatch(/aparelho|fabricante|marca/i);
     }

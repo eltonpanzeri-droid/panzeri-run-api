@@ -96,7 +96,7 @@ export const PANZERI_PRESCRIPTION_PRINCIPLES = [
   'Tratar caminhada como ferramenta valida de intensidade, recuperacao e progressao.',
   'Respeitar a rotina real e reduzir forca quando ela conflitar com corrida intensa ou longa.',
   'Usar fortalecimento com volume compativel, boa execucao e intensidade progressiva.',
-  'Reduzir carga e recomendar avaliacao profissional diante de dor importante, limitacao, lesao recente ou doenca aguda.',
+  'Reduzir carga e orientar o aluno a falar com o treinador pelo Panzeri Run diante de dor importante, limitacao, lesao recente ou doenca aguda.',
   'Ajustar o pace prescrito pela evolucao real, aderencia e percepcao do aluno ao longo do tempo — usar a referencia fisiologica operacional (testes fisicos) como ponto de partida individual, sem trata-la como limite, e sem convidar nem cobrar teste nos textos do treino.',
   'Reavaliar semanalmente o que foi prescrito, realizado e registrado pelo aluno antes de manter, aumentar ou reduzir carga.',
 ] as const;

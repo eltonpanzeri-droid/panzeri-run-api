@@ -5,10 +5,12 @@ import { PainReportsService } from './pain-reports.service';
 import { ReporterModule } from '../reporter/reporter.module';
 import { TrainingIntelligenceModule } from '../training-intelligence/training-intelligence.module';
 
+import { TelegramService } from '../billing/telegram.service';
+
 @Module({
   imports: [StudentProfileModule, ReporterModule, TrainingIntelligenceModule],
   controllers: [PainReportsController],
-  providers: [PainReportsService],
+  providers: [PainReportsService, TelegramService],
   exports: [PainReportsService],
 })
 export class PainReportsModule {}

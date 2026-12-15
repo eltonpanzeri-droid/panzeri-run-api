@@ -67,6 +67,7 @@ const WEEKLY_KM_RANGE_LABELS: Record<string, string> = {
 // ritmo a mecanica da corrida tende a piorar e se aproximar de uma caminhada, mas a decisao final
 // de cada pace e sempre da IA — nenhuma resposta e rejeitada por causa deste numero.
 // Os treinos seguem automaticamente para os relogios (Apple Watch e Amazfit/Zepp), que nao aceitam pausa totalmente parada: a IA troca a pausa passiva por caminhada bem lenta e diz isso com honestidade.
+import { REFERRAL_INSTRUCTION } from './referral-instruction';
 export const WATCH_RECOVERY_INSTRUCTION = 'RECUPERACAO DE INTERVALADO E RELOGIOS: o treino e enviado automaticamente ao relogio do aluno (Apple Watch, Amazfit/Zepp) e esses relogios NAO aceitam pausa totalmente parada. Por isso, em partes intervaladas a recuperacao e sempre ATIVA e por DISTANCIA (trote ou caminhada). Quando a ideia pedagogica for uma pausa passiva, prescreva no lugar uma caminhada bem lenta (por exemplo, pace de 15:00 a 20:00 por km — o valor exato e decisao sua) em vez de parar. Quando optar por essa estrategia, diga com honestidade no texto da prescricao (campo notes), em uma frase curta, que escolheu esse ritmo de recuperacao tao lento para substituir uma pausa completamente parada, para que o relogio aceitasse o envio do treino. Nao invente outro motivo.';
 
 // Cada dia de corrida e uma SEQUENCIA ORDENADA de partes (nunca mais uma escolha unica entre
@@ -492,6 +493,7 @@ export class PrescriptionAgentService {
       WATCH_RECOVERY_INSTRUCTION,
       REASONING_INSTRUCTION,
       LINK_CORRECTION_INSTRUCTION,
+      REFERRAL_INSTRUCTION,
       PHYSIOLOGICAL_REFERENCE_DAY_INSTRUCTION,
       ANALYST_DAY_INSTRUCTION,
       NO_WARMUP_INSTRUCTION,
@@ -1107,6 +1109,7 @@ export class PrescriptionAgentService {
       'Responda em portugues nos campos de texto (notes, rationale, durationJustification).',
       REASONING_INSTRUCTION,
       LINK_CORRECTION_INSTRUCTION,
+      REFERRAL_INSTRUCTION,
       EXECUTION_REPORT_INSTRUCTION,
       ANALYST_EVIDENCE_INSTRUCTION,
       NO_WARMUP_INSTRUCTION,
@@ -1390,6 +1393,7 @@ export class PrescriptionAgentService {
       'Responda em portugues nos campos de texto (notes).',
       REASONING_INSTRUCTION,
       LINK_CORRECTION_INSTRUCTION,
+      REFERRAL_INSTRUCTION,
     ].join('\n\n');
   }
 
