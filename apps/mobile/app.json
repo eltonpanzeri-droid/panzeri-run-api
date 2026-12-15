@@ -79,6 +79,7 @@
         }
       ],
       "./plugins/withAppleHealthProof",
+      "./plugins/withWifiOptional",
       "expo-health-connect",
       [
         "expo-location",

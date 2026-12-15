@@ -45,29 +45,29 @@ export const EFFORT_OPTIONAL_TEMPLATES: RunCardTemplate[] = ['stats', 'grid', 's
 export const SPORT_ONLY_TEMPLATES: RunCardTemplate[] = ['cycling', 'bikeIndoor', 'mountainBike', 'swimming', 'crossfit', 'beachTennis', 'athleteOnly', 'sportSymbol', 'sportSymbolNumbers'];
 // Artes aprovadas por Elton (12/12/2026). Em 14/12: simbolo do cabecalho trocado pelo da logo oficial e versoes sem fundo criadas.
 const SPORT_ART = {
-  bikeIndoor: { solid: require('../../assets/share/bike-indoor.png'), clear: require('../../assets/share/bike-indoor-transparent.png') },
-  mountainBike: { solid: require('../../assets/share/mountain-bike.png'), clear: require('../../assets/share/mountain-bike-transparent.png') },
-  swimming: { solid: require('../../assets/share/swimming.png'), clear: require('../../assets/share/swimming-transparent.png') },
+  bikeIndoor: { solid: require('../../assets/share/bike-indoor.webp'), clear: require('../../assets/share/bike-indoor-transparent.webp') },
+  mountainBike: { solid: require('../../assets/share/mountain-bike.webp'), clear: require('../../assets/share/mountain-bike-transparent.webp') },
+  swimming: { solid: require('../../assets/share/swimming.webp'), clear: require('../../assets/share/swimming-transparent.webp') },
 };
-const TREADMILL_ART = { solid: require('../../assets/share/esteira.webp'), clear: require('../../assets/share/esteira-transparent.png') };
+const TREADMILL_ART = { solid: require('../../assets/share/esteira.webp'), clear: require('../../assets/share/esteira-transparent.webp') };
 // Ciclismo por sexo, com o fundo original ou recortado (12 e 13/12/2026, artes de Elton).
 const CYCLING_ART = {
-  male: { solid: require('../../assets/share/cycling.png'), clear: require('../../assets/share/cycling-transparent.png') },
-  female: { solid: require('../../assets/share/cycling-female.png'), clear: require('../../assets/share/cycling-female-transparent.png') },
+  male: { solid: require('../../assets/share/cycling.webp'), clear: require('../../assets/share/cycling-transparent.webp') },
+  female: { solid: require('../../assets/share/cycling-female.webp'), clear: require('../../assets/share/cycling-female-transparent.webp') },
 };
-const BIKE_SYMBOL = { source: require('../../assets/share/cycling-sticker-icon.png'), ratio: 715 / 613 };
-const CROSSFIT_SYMBOL = { source: require('../../assets/share/crossfit-sticker-icon.png'), ratio: 983 / 711 };
+const BIKE_SYMBOL = { source: require('../../assets/share/cycling-sticker-icon.webp'), ratio: 715 / 613 };
+const CROSSFIT_SYMBOL = { source: require('../../assets/share/crossfit-sticker-icon.webp'), ratio: 983 / 711 };
 // Atleta por sexo, com o fundo original ou recortado (transparente).
 const CROSSFIT_ART = {
-  male: { solid: require('../../assets/share/crossfit-male.png'), clear: require('../../assets/share/crossfit-male-transparent.png') },
-  female: { solid: require('../../assets/share/crossfit-female.png'), clear: require('../../assets/share/crossfit-female-transparent.png') },
+  male: { solid: require('../../assets/share/crossfit-male.webp'), clear: require('../../assets/share/crossfit-male-transparent.webp') },
+  female: { solid: require('../../assets/share/crossfit-female.webp'), clear: require('../../assets/share/crossfit-female-transparent.webp') },
 };
-const BEACH_SYMBOL = { source: require('../../assets/share/beach-tennis-sticker-icon.png'), ratio: 1090 / 925 };
+const BEACH_SYMBOL = { source: require('../../assets/share/beach-tennis-sticker-icon.webp'), ratio: 1090 / 925 };
 const BEACH_ART = {
-  male: { solid: require('../../assets/share/beach-tennis-male.png'), clear: require('../../assets/share/beach-tennis-male-transparent.png') },
-  female: { solid: require('../../assets/share/beach-tennis-female.png'), clear: require('../../assets/share/beach-tennis-female-transparent.png') },
+  male: { solid: require('../../assets/share/beach-tennis-male.webp'), clear: require('../../assets/share/beach-tennis-male-transparent.webp') },
+  female: { solid: require('../../assets/share/beach-tennis-female.webp'), clear: require('../../assets/share/beach-tennis-female-transparent.webp') },
 };
-const SWIM_SYMBOL = { source: require('../../assets/share/swimming-sticker-icon.png'), ratio: 774 / 448 };
+const SWIM_SYMBOL = { source: require('../../assets/share/swimming-sticker-icon.webp'), ratio: 774 / 448 };
 
 const EFFORT_UNIT = { kcal: 'kcal', avg: 'bpm', max: 'bpm' } as const;
 

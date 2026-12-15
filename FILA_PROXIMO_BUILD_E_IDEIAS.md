@@ -606,3 +606,8 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - 15/12/2026 — Caso Duane: tela de confirmação na exclusão de atividade (App.tsx, entra no próximo build, não está na 1.0.8). API/painel: exclusão só da cópia, restaurar feedbacks cancelados, reabrir exclusão (Deploy).
 
 - 15/12/2026 11:30 — Builds 1.0.8 terminados: Android versionCode 24 (`.aab` em `GitHub\arquivos .aab\panzeri-run-1.0.8-versionCode24.aab`; verificação de 16 KB aprovada: 0 bibliotecas de 64 bits abaixo de 16 KB), iPhone build 26. Elton fez Push + Deploy da API. Nada enviado às lojas ainda.
+
+## 15/12/2026 — Android 1.0.8 refeito (versionCode 25): Wi-Fi opcional e imagens em WebP
+- O Play Console avisou que o `.aab` versionCode 24 tirava **653 aparelhos** (393 celulares, 259 tablets): a biblioteca de mapa trouxe `ACCESS_WIFI_STATE` e o Android passou a exigir Wi-Fi. Correção: config plugin `apps/mobile/plugins/withWifiOptional.js` (uses-feature `android.hardware.wifi` required=false). Conferir o manifesto do 25 (a permissão pode continuar, o recurso não pode ser obrigatório).
+- O download de novas instalações subiu 40 MB (62,1 MB): 29 MB eram as figurinhas de esporte em PNG de 1254 px. Convertidas para WebP (32,3 MB → 4,4 MB, sem diferença visível). Referências em `ShareRunCards.tsx`.
+- O iPhone 26 não foi afetado (continua valendo).
