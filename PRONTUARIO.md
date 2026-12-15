@@ -5200,4 +5200,4 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - **Figurinha de bike:** treino de bike digitado à mão ganha o cartão de compartilhar (começa como ciclismo); em qualquer treino de bike há um seletor CICLISMO / BIKE INDOOR / MOUNTAIN BIKE na tela de compartilhar. Exige build.
 - **Regra de Elton (15/12):** quando o build estiver nas lojas, o aluno TEM de poder enviar o arquivo de histórico (cartão "Importar histórico" em Dispositivos e integrações). Conferido: tela, seletor de arquivo, rotas `/me/file-import/*` e dependências estão no código; conferir de novo antes de liberar.
 - **E-mail do relatório mensal** refeito na identidade oficial (azul-marinho, verde-limão, logo oficial em PNG de 480 px servida em `/landing-assets/panzeri-run-logo-oficial-480.png`). Vale no Deploy da API.
-
+- **E-mail semanal do programa** (`training-plans/weekly-email.ts`) também refeito na identidade oficial (15/12, ordem de Elton). Vale no Deploy da API.

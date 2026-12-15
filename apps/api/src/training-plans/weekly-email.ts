@@ -10,7 +10,13 @@ export interface WeeklyEmailLastWeek {
   unregistered: number;
   medals: string[];
 }
-export interface WeeklyEmailData { goal: string | null; weekLabel: string; lastWeek: WeeklyEmailLastWeek | null; days: WeeklyEmailDay[]; appUrl: string }
+export interface WeeklyEmailData { goal: string | null; weekLabel: string; lastWeek: WeeklyEmailLastWeek | null; days: WeeklyEmailDay[]; appUrl: string; logoUrl?: string }
+
+// Identidade visual oficial (15/12/2026): azul-marinho #06122B e verde-limao #B1F700 (unico verde); logo = arquivo oficial (PNG de 480 px servido pela API).
+const NAVY = '#06122B';
+const LIME = '#B1F700';
+const DEFAULT_LOGO = 'https://agenteselton-panzeri-run-api.hbljgk.easypanel.host/landing-assets/panzeri-run-logo-oficial-480.png';
+const sectionLabel = (text: string) => `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="width:6px;background:${LIME};border-radius:3px;">&nbsp;</td><td style="padding-left:10px;font-size:12px;letter-spacing:1px;color:${NAVY};font-weight:800;font-style:italic;">${text}</td></tr></table>`;
 
 const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = (value: number) => (Math.round(value * 10) / 10).toString().replace('.', ',');
@@ -40,7 +46,7 @@ export function kmComparison(last: WeeklyEmailLastWeek): string | null {
   return diff > 0 ? `${num(diff)} km a mais que na semana anterior.` : `${num(Math.abs(diff))} km a menos que na semana anterior.`;
 }
 
-function bar(percent: number, color = '#14b8a6'): string {
+function bar(percent: number, color = LIME): string {
   const p = Math.max(0, Math.min(100, Math.round(percent)));
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;"><tr><td style="background:#e2e8f0;border-radius:6px;height:10px;font-size:0;line-height:0;"><table role="presentation" width="${p}%" cellpadding="0" cellspacing="0"><tr><td style="background:${color};border-radius:6px;height:10px;font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr></table>`;
 }
@@ -51,7 +57,7 @@ function weekChart(kmByWeekday: number[]): string {
   const cells = kmByWeekday.map((km, index) => {
     const height = km > 0 ? Math.max(6, Math.round((km / max) * 70)) : 3;
     const label = km > 0 ? `<div style="font-size:11px;color:#475569;margin-bottom:3px;">${num(km)}</div>` : '<div style="font-size:11px;margin-bottom:3px;">&nbsp;</div>';
-    return `<td align="center" valign="bottom" style="padding:0 3px;height:100px;">${label}<div style="height:${height}px;background:${km > 0 ? '#14b8a6' : '#e2e8f0'};border-radius:4px 4px 0 0;font-size:0;line-height:0;">&nbsp;</div><div style="font-size:11px;color:#64748b;margin-top:4px;">${WEEKDAYS[index]}</div></td>`;
+    return `<td align="center" valign="bottom" style="padding:0 3px;height:100px;">${label}<div style="height:${height}px;background:${km > 0 ? LIME : '#e2e8f0'};border-radius:4px 4px 0 0;font-size:0;line-height:0;">&nbsp;</div><div style="font-size:11px;color:#64748b;margin-top:4px;">${WEEKDAYS[index]}</div></td>`;
   });
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;"><tr>${cells.join('')}</tr></table><div style="font-size:11px;color:#94a3b8;margin-top:2px;">km por dia</div>`;
 }
@@ -67,17 +73,17 @@ export function weeklyEmailHtml(input: { firstName: string; data: WeeklyEmailDat
   const lastCard = last && last.prescribed + last.km > 0 ? `
     <tr><td style="padding:0 20px 16px 20px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;"><tr><td style="padding:18px;">
-        <div style="font-size:12px;letter-spacing:1px;color:#0f766e;font-weight:700;">COMO FOI A SUA SEMANA</div>
-        <div style="font-size:30px;font-weight:800;color:#0f172a;margin-top:6px;">${last.done} <span style="font-size:16px;font-weight:600;color:#64748b;">de ${last.prescribed} treinos</span></div>
+        ${sectionLabel('COMO FOI A SUA SEMANA')}
+        <div style="font-size:30px;font-weight:800;color:${NAVY};margin-top:10px;font-style:italic;">${last.done} <span style="font-size:16px;font-weight:600;color:#64748b;">de ${last.prescribed} treinos</span></div>
         <div style="margin:10px 0 14px 0;">${bar(percent)}</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td width="33%" style="padding-right:6px;"><div style="font-size:20px;font-weight:700;color:#0f172a;">${last.km > 0 ? `${num(last.km)} km` : '—'}</div><div style="font-size:12px;color:#64748b;">distância</div></td>
-          <td width="33%" style="padding-right:6px;"><div style="font-size:20px;font-weight:700;color:#0f172a;">${last.minutes > 0 ? durationLabel(last.minutes) : '—'}</div><div style="font-size:12px;color:#64748b;">tempo</div></td>
-          <td width="33%"><div style="font-size:20px;font-weight:700;color:#0f172a;">${last.longestKm ? `${num(last.longestKm)} km` : '—'}</div><div style="font-size:12px;color:#64748b;">treino mais longo</div></td>
+          <td width="33%" style="padding-right:6px;"><div style="font-size:20px;font-weight:700;color:#06122B;">${last.km > 0 ? `${num(last.km)} km` : '—'}</div><div style="font-size:12px;color:#64748b;">distância</div></td>
+          <td width="33%" style="padding-right:6px;"><div style="font-size:20px;font-weight:700;color:#06122B;">${last.minutes > 0 ? durationLabel(last.minutes) : '—'}</div><div style="font-size:12px;color:#64748b;">tempo</div></td>
+          <td width="33%"><div style="font-size:20px;font-weight:700;color:#06122B;">${last.longestKm ? `${num(last.longestKm)} km` : '—'}</div><div style="font-size:12px;color:#64748b;">treino mais longo</div></td>
         </tr></table>
         ${weekChart(last.kmByWeekday)}
-        ${comparison ? `<div style="margin-top:12px;font-size:13px;color:#0f766e;font-weight:600;">${esc(comparison)}</div>` : ''}
-        ${last.medals.length > 0 ? `<div style="margin-top:12px;">${last.medals.map((m) => `<span style="display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;margin:0 6px 4px 0;">🏅 ${esc(m)}</span>`).join('')}</div>` : ''}
+        ${comparison ? `<div style="margin-top:12px;font-size:13px;color:${NAVY};font-weight:700;">${esc(comparison)}</div>` : ''}
+        ${last.medals.length > 0 ? `<div style="margin-top:12px;">${last.medals.map((m) => `<span style="display:inline-block;background:${NAVY};color:${LIME};border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;margin:0 6px 4px 0;">🏅 ${esc(m)}</span>`).join('')}</div>` : ''}
         <div style="margin-top:12px;font-size:14px;color:#334155;line-height:1.5;">${esc(recognitionLine(last))}</div>
         ${last.unregistered > 0 ? `<div style="margin-top:8px;font-size:12px;color:#92400e;line-height:1.5;">${esc(baseMessage)}</div>` : ''}
       </td></tr></table>
@@ -87,31 +93,31 @@ export function weeklyEmailHtml(input: { firstName: string; data: WeeklyEmailDat
   const dayCards = data.days.map((day) => `
         <tr><td style="padding:0 0 10px 0;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;border:1px solid #e2e8f0;"><tr>
-            <td width="64" align="center" valign="top" style="padding:14px 0 14px 12px;"><div style="background:#0f766e;color:#ffffff;border-radius:10px;padding:8px 0;"><div style="font-size:11px;letter-spacing:1px;font-weight:700;">${esc(day.weekdayLabel.toUpperCase())}</div><div style="font-size:15px;font-weight:800;">${esc(day.dateLabel)}</div></div></td>
+            <td width="64" align="center" valign="top" style="padding:14px 0 14px 12px;"><div style="background:${NAVY};color:#ffffff;border-radius:10px;padding:8px 0;border-bottom:3px solid ${LIME};"><div style="font-size:11px;letter-spacing:1px;font-weight:700;color:${LIME};">${esc(day.weekdayLabel.toUpperCase())}</div><div style="font-size:15px;font-weight:800;">${esc(day.dateLabel)}</div></div></td>
             <td valign="top" style="padding:14px 14px 10px 12px;">
-              <div style="font-size:16px;font-weight:700;color:#0f172a;">${esc(day.title)}</div>
+              <div style="font-size:16px;font-weight:700;color:${NAVY};">${esc(day.title)}</div>
               <div style="margin-top:6px;">${[day.durationMin ? chip(durationLabel(day.durationMin)) : '', day.distanceKm ? chip(`${num(day.distanceKm)} km`) : '', day.zone ? chip(day.zone) : ''].join('')}</div>
-              ${day.objective ? `<div style="margin-top:4px;font-size:13px;color:#475569;line-height:1.5;"><strong style="color:#0f766e;">Objetivo:</strong> ${esc(day.objective)}</div>` : ''}
+              ${day.objective ? `<div style="margin-top:4px;font-size:13px;color:#475569;line-height:1.5;"><strong style="color:${NAVY};">Objetivo:</strong> ${esc(day.objective)}</div>` : ''}
             </td>
           </tr></table>
         </td></tr>`).join('');
 
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Seu novo programa de treino chegou</title></head>
-<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;"><tr><td align="center" style="padding:16px 0;">
+<body style="margin:0;padding:0;background:${NAVY};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY};"><tr><td align="center" style="padding:16px 0;">
   <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;">
-    <tr><td style="padding:0 20px 16px 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f172a;border-radius:16px;"><tr><td style="padding:24px;">
-      <div style="font-size:12px;letter-spacing:2px;color:#5eead4;font-weight:800;">PANZERI RUN</div>
-      <div style="font-size:24px;font-weight:800;color:#ffffff;margin-top:8px;">Olá, ${esc(firstName)}! Seu programa da semana chegou.</div>
+    <tr><td style="padding:0 20px 16px 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0B1A38;border-radius:16px;border-bottom:4px solid ${LIME};"><tr><td style="padding:24px;">
+      <img src="${esc(data.logoUrl ?? DEFAULT_LOGO)}" width="96" alt="Panzeri Run" style="display:block;border:0;height:auto;margin:0 0 12px 0;">
+      <div style="font-size:24px;font-weight:800;font-style:italic;color:#ffffff;margin-top:8px;">Olá, ${esc(firstName)}! Seu programa da semana chegou.</div>
       <div style="font-size:14px;color:#cbd5e1;margin-top:6px;">${esc(data.weekLabel)}${data.goal ? ` · Objetivo: ${esc(data.goal)}` : ''}</div>
     </td></tr></table></td></tr>
     ${lastCard}
-    <tr><td style="padding:0 20px;"><div style="font-size:12px;letter-spacing:1px;color:#0f766e;font-weight:700;margin:4px 0 10px 0;">O QUE VEM NESTA SEMANA</div>
+    <tr><td style="padding:0 20px;"><div style="margin:4px 0 12px 0;">${sectionLabel('O QUE VEM NESTA SEMANA')}</div>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${dayCards}</table>
     </td></tr>
-    <tr><td align="center" style="padding:8px 20px 20px 20px;"><a href="${esc(data.appUrl)}" style="display:inline-block;background:#14b8a6;color:#052e2b;font-weight:800;font-size:16px;text-decoration:none;border-radius:12px;padding:14px 28px;">Abrir o Panzeri Run</a></td></tr>
-    ${appleWatchNote ? `<tr><td style="padding:0 20px 16px 20px;"><div style="background:#e0f2fe;color:#075985;border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.5;">${esc(appleWatchNote)}</div></td></tr>` : ''}
-    <tr><td align="center" style="padding:0 20px 8px 20px;font-size:12px;color:#94a3b8;">Panzeri Run · seu treinamento, sua evolução</td></tr>
+    <tr><td align="center" style="padding:8px 20px 20px 20px;"><a href="${esc(data.appUrl)}" style="display:inline-block;background:${LIME};color:${NAVY};font-weight:800;font-style:italic;font-size:16px;text-decoration:none;border-radius:12px;padding:14px 28px;">Abrir o Panzeri Run</a></td></tr>
+    ${appleWatchNote ? `<tr><td style="padding:0 20px 16px 20px;"><div style="background:#EEF1F6;color:${NAVY};border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.5;">${esc(appleWatchNote)}</div></td></tr>` : ''}
+    <tr><td align="center" style="padding:0 20px 8px 20px;font-size:12px;color:#AEB8CC;">Panzeri Run · seu treinamento, sua evolução</td></tr>
   </table>
 </td></tr></table></body></html>`;
 }
