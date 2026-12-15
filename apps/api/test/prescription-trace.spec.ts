@@ -35,7 +35,8 @@ describe('prompts e modelos CONGELADOS na 1.2a', () => {
     stable: '50c453131f1014e951bd5468518628b8a3f0cbdb40fd7e881fe9db6db40f7f91',
     safetyOff: '90845a73c34035ad1ae2cdd755ff5c3acd966196e01159ca6640f9257e70af58',
     safetyOn: '4d827cdb6a2977afa4cd38e6838bf968b48ff564fe4655b6aec818b5b089c09b',
-    safetyRemove: '8e865b48162c93abcc974f533fc525d97abaa53ac555cf5463762fec6907f987',
+    // 14/12/2026 (Elton): dor forte passa a pedir caminhada curta no lugar da corrida. Hash anterior: 8e865b48...f987
+    safetyRemove: '773bf0c3bb8bdb3af42532473ec57268d1c59dbd6ab1e529be54c6feb503e27e',
     run: '9715a8a3daff532e0d8ea1a2c90dce139d2dcd165826ceed0f6295ad929fdf89',
     strength: '6e5420267f5c077c787e635837942899674c20a6d4fe83846ef5035d2bc5eed9', // 27/10/2026: tirado o trecho do 8:30/km da metodologia (hash anterior: c895e9a1...3711) // 25/10/2026: mesma subordinacao da regua de dor (hash anterior: f1ed5573...7351)
   };

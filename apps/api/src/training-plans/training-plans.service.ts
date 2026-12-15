@@ -37,6 +37,7 @@ import {
   isCurrentlyRunning,
   requiredStrengthSlots,
 } from './training-methodology';
+import { isNotAWalk, PAIN_WALK_STUDENT_NOTE, PAIN_WALK_TITLE } from './pain-walk';
 import { PrescriptionAgentService, PaceEvidence, AiFailureInfo } from './prescription-agent.service';
 import { PainReportsService } from '../pain-reports/pain-reports.service';
 import { TargetRacesService } from '../target-races/target-races.service';
@@ -149,7 +150,7 @@ export interface RoutineAlignment {
   canRegenerate: boolean;
   weekStart: string | null;
 }
-const GENERATION_ATTEMPT_COOLDOWN_MS = 600_000;
+const GENERATION_ATTEMPT_COOLDOWN_MS = 601_000; // 10 min e 1 s depois da tentativa (Elton, 14/12/2026)
 
 // Shape bruto de WorkoutCompletion (tal como vem do Prisma, com include:{completion:true}) usado
 // tanto por `sessions[].completion` (prescricao normal) quanto, a partir do Feedback de Atividade
@@ -807,7 +808,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
   // corpo gigante da funcao.
   async generateWeek(
     userId: string,
-    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null; includeTest?: boolean; firstPlan?: boolean },
+    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null; includeTest?: boolean; firstPlan?: boolean; fromStudentButton?: boolean },
   ) {
     await this.acquireGenerationLock(userId);
     const startedAt = Date.now();
@@ -869,7 +870,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
 
   private async generateWeekLocked(
     userId: string,
-    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null; includeTest?: boolean; firstPlan?: boolean },
+    options?: { referenceDate?: Date; planStatus?: string; archiveCurrentActive?: boolean; allowToday?: boolean; generateFrom?: string | null; includeTest?: boolean; firstPlan?: boolean; fromStudentButton?: boolean },
   ) {
     // Rastreabilidade obrigatoria: antes de qualquer leitura, condensacao ou chamada de IA desta geracao.
     this.requireTrace();
@@ -901,7 +902,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     // repetidos por frustracao durante uma instabilidade. So a pre-geracao automatica de domingo
     // 19h (que passa options.referenceDate) ignora este disjuntor, por rodar so uma vez por semana.
     const lastFailureAt = this.recentAiFailures.get(userId);
-    if (lastFailureAt && Date.now() - lastFailureAt < AI_FAILURE_COOLDOWN_MS && !options?.referenceDate) {
+    if (lastFailureAt && Date.now() - lastFailureAt < AI_FAILURE_COOLDOWN_MS && !options?.referenceDate && !options?.fromStudentButton) {
       const minutesLeft = Math.ceil((AI_FAILURE_COOLDOWN_MS - (Date.now() - lastFailureAt)) / 60000);
       throw new InternalServerErrorException(
         `A ultima tentativa de gerar o treino deste aluno falhou ha pouco tempo. Para nao gastar chamadas de IA repetidas sem necessidade, aguarde cerca de ${minutesLeft} min antes de tentar de novo, ou peca para o treinador tentar manualmente pelo painel.`,
@@ -1036,7 +1037,9 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     // dias/modalidades que de fato serao gerados logo abaixo — nao faz sentido a IA decidir uma
     // corrida para um dia que sera descartado, nem deixar de decidir os exercicios de um dia que
     // so virou forca por causa dessa troca.
-    let availableDays = remapAvailabilityForPainSafety(rawAvailableDays, painSafety.tier === 'remove_running');
+    let availableDays = rawAvailableDays;
+    const painWalk = painSafety.tier === 'remove_running';
+    const heldForPain: number[] = []; // dias em que a IA escreveu algo que nao e' caminhada: retidos para o treinador
 
     const today = todayInSaoPaulo();
     // BUG REAL CORRIGIDO (09/08 — Roberta, "semana atual continua aparecendo a antiga mesmo apos
@@ -1339,17 +1342,19 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       // com regra fixa: preferimos deixar o plano atual intacto e alertar o treinador na hora,
       // para ele intervir manualmente, em vez de dar ao aluno um treino ruim silenciosamente.
       this.logger.error(`Falha ao gerar semana de treino com IA para o aluno ${userId} apos tentativas — nenhum plano de regra fixa sera usado no lugar. Motivo: ${failureReason}`);
-      this.recentAiFailures.set(userId, Date.now());
+      // Barrada antes de chamar a IA: nao ha gasto a evitar, entao sem pausa.
+      if (!aiFailure.noAiCall) this.recentAiFailures.set(userId, Date.now());
       // Persistido (nao so em memoria) pra dar visibilidade permanente no painel do treinador (ver
       // statusFromSummary em coach.service.ts) — antes disso a falha so aparecia no Telegram na
       // hora e sumia; se o treinador nao visse a mensagem naquele momento, nunca mais ficava
       // sabendo que aquela aluna ficou sem semana gerada por causa disso.
       await this.prisma.user.update({ where: { id: userId }, data: { lastPlanGenerationFailedAt: new Date() } }).catch(() => null);
       await this.telegram.notifyCoach(
-        `⚠️ Falha ao gerar treino com IA para um aluno.\nAluno: ${user.name} (Cod. ${formatStudentCode(user.studentCode)})\nO programa NAO foi atualizado.\nMotivo: ${failureReason}\nGere novamente pelo painel depois da pausa. Novas tentativas automaticas para este aluno ficam pausadas por alguns minutos para nao gastar chamadas de IA repetidas.`,
+        `⚠️ Falha ao gerar treino com IA para um aluno.\nAluno: ${user.name} (Cod. ${formatStudentCode(user.studentCode)})\nO programa NAO foi atualizado.\nMotivo: ${failureReason}\n${aiFailure.noAiCall ? 'A IA nao foi chamada e a tentativa do aluno nao foi descontada.' : 'Gere novamente pelo painel depois da pausa. Novas tentativas automaticas para este aluno ficam pausadas por alguns minutos para nao gastar chamadas de IA repetidas.'}`,
       );
       const aiFailureError = new InternalServerErrorException('Nao foi possivel gerar o treino com o agente de IA no momento. O treinador ja foi avisado.');
       this.alertedFailures.add(aiFailureError);
+      if (aiFailure.noAiCall) Object.assign(aiFailureError, { noAiCall: true });
       throw aiFailureError;
     }
     this.recentAiFailures.delete(userId);
@@ -1439,6 +1444,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
         // tentar montar um treino vazio e travar (bug real 02/08, encontrado pelo treinador
         // logo apos essa mudanca: "Distancia/pace ausentes ao montar a sessao").
         if (isRunningModality(modality) && !runDecision) return [];
+        if (painWalk && isRunningModality(modality) && isNotAWalk(runDecision?.parts)) { heldForPain.push(day.weekday); return []; }
         const strengthDecision = (modality === 'forca' || modality === 'fortalecimento_corredores')
           ? methodology.strengthSessions?.find((decision) => decision.weekday === day.weekday && decision.modality === modality)
           : undefined;
@@ -1447,7 +1453,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
           title: runDecision.title,
           sessionType: this.deriveSessionTypeLabel(runDecision),
           durationMin: runDecision.durationMin,
-          notes: `${runDecision.notes} ${STANDARD_WARMUP_TEXT}`,
+          notes: painWalk ? runDecision.notes : `${runDecision.notes} ${STANDARD_WARMUP_TEXT}`,
         } : baseTemplate;
         const modalityDurations = normalizeModalityDurations('modalityDurations' in day ? day.modalityDurations : undefined);
         const requestedDuration = modalityDurations?.[modality] ?? day.availableMin ?? template.durationMin;
@@ -1481,7 +1487,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
           scheduledDate,
           weekday: day.weekday,
           modality,
-          title: fixedModalityTitle(modality),
+          title: painWalk && isRunningModality(modality) ? PAIN_WALK_TITLE : fixedModalityTitle(modality),
           sessionType: template.sessionType,
           locationSuggestion: 'Livre',
           // Usa a duracao calculada pela propria prescricao (que agora reflete o tempo REAL da
@@ -1580,10 +1586,12 @@ export class TrainingPlansService implements OnApplicationBootstrap {
         return extraDraft;
       });
     });
-    sessions.push(...extraRunSessions);
+    // Com dor forte nao entra corrida a mais; em rotina sem corrida, so' se houver diretriz do treinador.
+    const routineHasRun = availableDays.some((day) => day.modalities.some((modality) => isRunningModality(modality)));
+    if (!painWalk && (routineHasRun || activeDirectives.length > 0)) sessions.push(...extraRunSessions);
 
     // 10/12/2026: o teste de 3 km aceito pelo aluno ocupa o lugar de UMA corrida futura (a que a IA marcou; sem marca, a primeira que ainda vai acontecer).
-    if (includeTest) {
+    if (includeTest && !painWalk) {
       const startFrom = todayInSaoPaulo().getTime() + (options?.allowToday ? 0 : 1);
       const future = runDrafts.filter((item) => item.draft.scheduledDate.getTime() >= startFrom);
       const chosen = future.find((item) => item.marked) ?? future[0];
@@ -1685,7 +1693,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
           startDate: weekStart,
           endDate: addDays(weekStart, 6),
           generatedBy: planEngineVersion,
-          aiRecommendation: composeRecommendation(paceSource, methodology.recommendation, painSafety.tier === 'remove_running'),
+          aiRecommendation: composeRecommendation(paceSource, methodology.recommendation, painWalk),
           inputSnapshot: toInputJson({
             user: {
               heightCm: user.heightCm,
@@ -1839,6 +1847,13 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       }
       return createdPlan;
     });
+
+    // Dor forte: a caminhada no lugar da corrida e' texto da IA, entao o treinador e' chamado para revisar (e sabe o que foi retido).
+    if (painWalk) {
+      await this.telegram.notifyCoach(
+        `⚠️ Programa gerado com dor forte relatada: caminhada curta no lugar da corrida. Revise pelo painel.\nAluno: ${user.name} (Cod. ${formatStudentCode(user.studentCode)})${heldForPain.length ? `\nRetido(s) por nao ser caminhada: ${heldForPain.map((day) => weekdayLabel(day)).join(', ')}.` : ''}`,
+      );
+    }
 
     // Prova alvo da semana: entra no calendario (substitui so' a corrida do dia) e nunca duplica em regeneracoes. Best-effort: falha aqui nao desfaz a semana gerada.
     await this.raceCalendar?.syncUser(userId);
@@ -2003,6 +2018,13 @@ export class TrainingPlansService implements OnApplicationBootstrap {
 
   // Leitura pura (nenhuma escrita, nenhuma IA): o programa ativo da semana-alvo foi gerado com uma rotina DIFERENTE da atual (revisao)? E a aluna pode refaze-lo sozinha?
   // So' pode quando NENHUM treino do programa teve execucao/registro/atividade vinculada e NENHUM dia dele ja' passou. Qualquer outra situacao: o programa fica como esta' (regra de 10/10).
+  // Quantos segundos faltam para o botao "Gerar treino da semana" voltar (0 = disponivel). Mesma conta que o servidor usa para recusar.
+  async generationRetry(userId: string, now: number = Date.now()): Promise<{ retryInSeconds: number }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { generationAttemptsUsed: true, lastGenerationAttemptAt: true } });
+    if (!user?.lastGenerationAttemptAt || user.generationAttemptsUsed < 1) return { retryInSeconds: 0 };
+    return { retryInSeconds: Math.max(0, Math.ceil((user.lastGenerationAttemptAt.getTime() + GENERATION_ATTEMPT_COOLDOWN_MS - now) / 1000)) };
+  }
+
   async routineAlignment(userId: string): Promise<RoutineAlignment> {
     const routine = await readRoutineState(this.prisma, userId);
     if (!routine.configured || routine.allRest) return { status: 'sem_rotina', stale: false, canRegenerate: false, weekStart: null };
@@ -2126,11 +2148,16 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       ? addDays(todayInSaoPaulo(), 1).toISOString().slice(0, 10)
       : null;
     try {
-      await this.generateWeek(userId, { allowToday, generateFrom, ...(includeTest ? { includeTest: true } : {}) });
+      // O botao do aluno ja' tem o proprio intervalo: a pausa apos falha (contada da falha) nao pode recusar o toque liberado e gastar a tentativa.
+      await this.generateWeek(userId, { allowToday, generateFrom, fromStudentButton: true, ...(includeTest ? { includeTest: true } : {}) });
     } catch (error) {
       // generateWeek() ja alerta o treinador por Telegram a CADA falha individual (ver o throw la
       // dentro) — aqui so cuidamos do alerta ADICIONAL "esgotou as tentativas", um sinal diferente
       // (o aluno agora esta travado, sem chance de tentar de novo sozinho, precisa de voce).
+      if ((error as { noAiCall?: boolean } | null)?.noAiCall) {
+        await this.prisma.user.update({ where: { id: userId }, data: { generationAttemptsUsed: attemptsUsed - 1, lastGenerationAttemptAt: null } });
+        return { generated: false, reason: 'falha_pode_tentar_de_novo' };
+      }
       const nowExhausted = attemptsUsed >= allowedAttempts;
       if (nowExhausted) await this.alertCoachAttemptsExhausted(userId, user);
       return { generated: false, reason: nowExhausted ? 'tentativas_esgotadas' : 'falha_pode_tentar_de_novo' };
@@ -2569,7 +2596,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     // explicito do treinador 03/08 — sem titulos "criativos").
     let strengthNotesUpdate: string | undefined;
     let dayDeclared: DeclaredReasoning | null | undefined;
-    let runUpdate: { durationMin: number; sessionType: string | null; notes: string } | null = null;
+    let runUpdate: { durationMin: number; sessionType: string | null; notes: string; title?: string } | null = null;
     let dayWeeklyInput: MethodologyInput | null = null;
     let dayTraceInputs: Awaited<ReturnType<TrainingPlansService['loadDayWeeklyContext']>>['traceInputs'] | null = null;
     const dayAgentTrace: AgentCallTrace[] = [];
@@ -2702,6 +2729,12 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         );
         throw new InternalServerErrorException('Nao foi possivel gerar o treino com o agente de IA no momento. O treinador ja foi avisado.');
       }
+      // Dor forte: no dia avulso tambem so' entra caminhada; se a IA escrever outra coisa, o treino fica como estava.
+      const dayPainWalk = painSafety.tier === 'remove_running';
+      if (dayPainWalk && isNotAWalk(runDecision.parts)) {
+        await this.telegram.notifyCoach(`⚠️ Treino avulso nao alterado.\nAluno: ${user.name} (Cod. ${formatStudentCode(user.studentCode)})\nHa dor forte relatada e a IA escreveu algo que nao e' caminhada. Revise pelo painel.`);
+        throw new BadRequestException('Há dor forte relatada e o treino gerado não era uma caminhada. O treino não foi alterado.');
+      }
       const decidedDurationMin = runDecision.decision?.durationMin ?? durationMin;
       prescription = this.runPrescription(decidedDurationMin, session.modality, runDecision);
       dayDeclared = runDecision.declared;
@@ -2710,7 +2743,8 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         runUpdate = {
           durationMin: prescription.durationMin ?? decidedDurationMin,
           sessionType: this.deriveSessionTypeLabel(runDecision.decision),
-          notes: `${runDecision.decision.notes} ${STANDARD_WARMUP_TEXT}`,
+          notes: dayPainWalk ? runDecision.decision.notes : `${runDecision.decision.notes} ${STANDARD_WARMUP_TEXT}`,
+          ...(dayPainWalk ? { title: PAIN_WALK_TITLE } : {}),
         };
       }
     }
@@ -3844,9 +3878,7 @@ function composeRecommendation(paceSource: 'test' | 'self_report_5k' | 'qualitat
   const note: string | null = null;
   void paceSource; // usado apenas internamente pelo chamador para logar a fonte de pace
 
-  const painNote = runningRemovedForPain
-    ? 'Por causa da dor que voce relatou, tiramos a corrida da sua semana por enquanto — isso nao e medo de voce se machucar, e o cuidado que um treinador de verdade tem nesse momento. O fortalecimento para corredores que preparamos agora e parte real do seu progresso: ele trabalha exatamente o que vai te ajudar a voltar a correr melhor e com mais seguranca. Continue nos contando como a dor evolui (pelo menu de relato de dor) assim que tiver novidade, para liberarmos a corrida assim que fizer sentido.'
-    : null;
+  const painNote = runningRemovedForPain ? PAIN_WALK_STUDENT_NOTE : null;
 
   return [painNote, note, recommendation].filter(Boolean).join('\n\n');
 }
@@ -4066,14 +4098,6 @@ interface AvailableDay {
   modalities: string[];
   availableMin?: number | null;
   modalityDurations?: unknown;
-}
-
-function remapAvailabilityForPainSafety(days: AvailableDay[], removeRunning: boolean): AvailableDay[] {
-  if (!removeRunning) return days;
-  return days.map((day) => ({
-    ...day,
-    modalities: [...new Set(day.modalities.map((modality) => (isRunningModality(modality) ? 'fortalecimento_corredores' : modality)))],
-  }));
 }
 
 function jsonObject(value: unknown): Record<string, unknown> {

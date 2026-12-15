@@ -14,13 +14,6 @@ describe('motivo da falha da geracao semanal', () => {
     expect(failure.reason).toContain('ANTHROPIC_API_KEY');
   });
 
-  it('rotina sem nenhum dia de corrida: devolve null com motivo explicito (nao chama a IA)', async () => {
-    const agent = new PrescriptionAgentService({ get: () => 'chave-falsa-de-teste' } as never, {} as never);
-    const failure: AiFailureInfo = {};
-    expect(await agent.proposeWeeklyDecision({ availability: [] } as never, evidence as never, undefined, failure)).toBeNull();
-    expect(failure.reason).toContain('nenhum dia de corrida');
-  });
-
   it('o 4o parametro e opcional: chamadas antigas (3 argumentos) continuam funcionando', async () => {
     const agent = new PrescriptionAgentService({ get: () => undefined } as never, {} as never);
     await expect(agent.proposeWeeklyDecision({ availability: [] } as never, evidence as never)).resolves.toBeNull();

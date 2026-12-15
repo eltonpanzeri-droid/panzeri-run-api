@@ -114,6 +114,14 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Atalho "Suas zonas de treino atuais" na tela inicial.
 - "Página inicial" no menu e toque no cartão do topo leva ao início.
 
+- Confirmação "é isso mesmo?" para rotina sem dia de corrida e botão de gerar o treino que volta 10 min e 1 s depois da primeira tentativa (14/12).
+
+### 1-B. OBRIGATÓRIO ANTES DE GERAR: o build NÃO sai sem os três (ordem de Elton, 14/12/2026)
+
+1. **Importação: ampliar o período automático** em cada integração, até onde a plataforma permitir (hoje: Apple Saúde 3 anos; Health Connect 1 ano; COROS e Zepp 30 dias; Wahoo 7 dias; Polar e Garmin só o que chega depois da conexão).
+2. **Importação: testar com arquivos reais** de Strava, Garmin, Polar e COROS (faltam os arquivos; Elton providencia).
+3. **Importação: revisão do advogado** do texto de autorização (versão 1.1) e do guardar o arquivo original.
+
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 
 - Imagens novas das fichas das lojas (capturas do aparelho, depois do build).
@@ -585,3 +593,5 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 ## 04/12/2026 — Arrastar treino para outro dia (entra no próximo build; no PWA vale com o Deploy)
 
 - Botão "Arrastar" no cartão, mudança para dia que já passou, "Reagendar" com as mesmas regras e "Data realizada" já preenchida com o dia do treino. A API precisa estar publicada antes.
+
+- 14/12: pergunta de confirmação ao salvar rotina sem nenhum dia de corrida (aplicativo das lojas só com build novo).

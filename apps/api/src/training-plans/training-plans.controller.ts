@@ -47,6 +47,11 @@ export class TrainingPlansController {
   }
 
   // Leitura pura: o programa desta semana-alvo bate com a rotina atual? A aluna pode refaze-lo? O app usa para mostrar (ou nao) o botao "Gerar de novo com a minha rotina nova".
+  @Get('generation-retry')
+  generationRetry(@CurrentUser() user: CurrentUserPayload) {
+    return this.trainingPlansService.generationRetry(user.sub);
+  }
+
   @Get('routine-alignment')
   routineAlignment(@CurrentUser() user: CurrentUserPayload) {
     return this.trainingPlansService.routineAlignment(user.sub);

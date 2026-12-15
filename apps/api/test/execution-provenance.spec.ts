@@ -151,7 +151,8 @@ describe('cobertura: todo campo do texto enviado a IA esta classificado', () => 
 
   it('prompt da semana, do dia de corrida e do dia de forca: nenhum campo novo escapa da classificacao (e nenhuma classificacao esta obsoleta)', () => {
     const weekly = Object.keys(JSON.parse(agent.buildUserPrompt(input, [], [], false, false, { testPace: null, selfReportedPace: null }, null)));
-    const run = Object.keys(JSON.parse(agent.buildRunSessionUserPrompt(runParams)));
+    // dor forte acrescenta a ordem de seguranca (caminhada curta) no prompt do dia de corrida
+    const run = [runParams, { ...runParams, painTier: 'remove_running' }].flatMap((params) => Object.keys(JSON.parse(agent.buildRunSessionUserPrompt(params))));
     const strength = Object.keys(JSON.parse(agent.buildSingleStrengthUserPrompt(input, { weekday: 1, modality: 'forca', durationMin: 40 })));
     const seen = new Set([...weekly, ...run, ...strength]);
     const unclassified = [...seen].filter((key) => !(key in PROMPT_FIELD_CLASSIFICATION));

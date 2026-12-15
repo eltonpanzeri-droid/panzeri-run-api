@@ -5165,3 +5165,11 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Conferido: typecheck das três frentes; 172 testes das suítes afetadas (`physiology-di` já falhava); telas do aluno vistas no navegador com dados de exemplo. Não visto: painel, aparelho, dados reais. Revisão independente feita no mesmo dia (reprovou a primeira versão).
 - **Corrigido após a revisão:** aplicativos instalados continuam recebendo Z1-Z2 (só quem pede `?zonas=6` recebe seis); 3 km antigo vira o primeiro período da linha do tempo, que lê todas as versões; versões gravadas com 3 zonas voltam a ser recalculadas; a IA recebe `emVigorDesde`; painel avisa quando usa a conta antiga; toque de início não envolve o botão do menu. 177 testes.
 - **Decidido por Elton (14/12):** com L2 a 5% ou menos do L1, a Z2 termina no meio entre os dois (velocidade e FC), para a Z3 não sumir.
+
+## 14/12/2026 — Rotina sem corrida e dor forte (caso Karla, ordem de Elton)
+
+- **Caso:** rotina só de musculação barrava a geração ("sem dia de corrida") e gastava as tentativas.
+- **Regra nova:** rotina sem corrida é válida e gera; o aluno confirma "é isso mesmo?" ao salvar. A IA é avisada para não prescrever corrida.
+- **Dor forte:** antes a corrida virava fortalecimento e a geração falhava. Agora entra caminhada curta, sem aquecimento de trote, com orientação (parar se piorar; se continuar forte, deixar só fortalecimento; voltar a corrida quando ficar moderada/leve). Intervalado é retido; o treinador recebe aviso para revisar. Ritmo de caminhada depende do texto da IA (não há trava numérica).
+- **Tentativas:** geração barrada antes da IA não é descontada. São 2 por semana; o botão do aluno some depois de uma tentativa e volta 10 min e 1 s depois (`GET /training-plans/generation-retry`); a pausa após falha não vale mais para esse botão.
+- Sem revisão independente nesta parte; nada testado em aparelho.

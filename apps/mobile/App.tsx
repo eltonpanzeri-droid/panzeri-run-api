@@ -4455,6 +4455,22 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
   // 07/09: true enquanto a geracao da semana esta em andamento — exibe um banner bem visivel
   // para que o aluno saiba que o treino esta sendo montado e vai demorar alguns minutos.
   const [isGeneratingWeek, setIsGeneratingWeek] = useState(false);
+  // 14/12/2026 (Elton): depois de uma tentativa, o botao de gerar so' volta 10 min e 1 s depois (quem conta e' o servidor).
+  const [retryAt, setRetryAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (isGeneratingWeek) return;
+    let alive = true;
+    void fetch(`${API_URL}/training-plans/generation-retry`, { headers: { Authorization: `Bearer ${accessToken}` } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { retryInSeconds?: number } | null) => { if (alive) setRetryAt(data?.retryInSeconds ? Date.now() + data.retryInSeconds * 1000 : null); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [accessToken, isGeneratingWeek]);
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = setTimeout(() => { setRetryAt(null); setStatus(''); }, Math.max(0, retryAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [retryAt]);
   // true quando o backend confirmou que hoje tem treino na rotina do aluno — guia o dialogo
   // "Incluir treino de hoje?" (so exibido de segunda a sabado; nunca no domingo).
   const [generationTodayHasRoutine, setGenerationTodayHasRoutine] = useState(false);
@@ -6192,9 +6208,13 @@ ${message}`)) void runCancelCompletion(session);
           <View style={styles.coachBox}>
             <Text style={styles.coachTitle}>Sua semana esta liberada</Text>
             <Text style={styles.coachText}>Toque pra montar seu treino com tudo que voce ja nos contou ate aqui: objetivo, condicionamento, saude e a rotina que voce mesmo definiu. Nao e um treino generico puxado de uma tabela pronta, e montado especificamente pra voce, nesse momento. Pra ver domingo (ou dias anteriores), use "Anterior".</Text>
-            <Pressable style={styles.primaryButton} onPress={generateCurrentWeekNow}>
-              <Text style={styles.primaryButtonText}>Gerar treino da semana</Text>
-            </Pressable>
+            {retryAt ? (
+              <Text style={[styles.statusMessage, { color: PRColors.limestone }]}>O botão de gerar o treino volta às {new Date(retryAt + 59_000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.</Text>
+            ) : (
+              <Pressable style={styles.primaryButton} onPress={generateCurrentWeekNow}>
+                <Text style={styles.primaryButtonText}>Gerar treino da semana</Text>
+              </Pressable>
+            )}
             {status ? <Text style={[styles.statusMessage, { color: PRColors.limestone }]}>{status}</Text> : null}
           </View>
         )}
@@ -7854,6 +7874,10 @@ function RoutineEditScreen({ accessToken, firstTime, onSaved, onBack, onGoToWeek
       return;
     }
     setStatus('');
+    // 14/12/2026 (Elton): sem nenhum dia de corrida, confirma se e' isso mesmo (pode ser esquecimento).
+    const hasTraining = days.some((day) => !day.modalities.includes('Sem treinos') && day.modalities.length > 0);
+    const hasRun = days.some((day) => !day.modalities.includes('Sem treinos') && day.modalities.some((modality) => normalizeModality(modality) === 'corrida'));
+    if (hasTraining && !hasRun && !(await askRoutineWithoutRun())) return;
     if (!(await saveSchedule())) return;
     const includeToday = firstTime ? await askFirstPlanIncludeToday(days) : undefined;
     setSaving(true);
@@ -14491,6 +14515,18 @@ function paceInputToSeconds(value: string) {
   }
 
   return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function askRoutineWithoutRun(): Promise<boolean> {
+  const title = 'Nenhum dia de corrida';
+  const message = 'Sua rotina não tem nenhum dia de corrida. É isso mesmo? O seu programa de treino terá só as outras modalidades marcadas.';
+  if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}\n\nOK → É isso mesmo\nCancelar → Voltar e marcar a corrida`));
+  return new Promise((resolve) => {
+    Alert.alert(title, message, [
+      { text: 'Voltar e marcar', style: 'cancel', onPress: () => resolve(false) },
+      { text: 'É isso mesmo', onPress: () => resolve(true) },
+    ], { cancelable: true, onDismiss: () => resolve(false) });
+  });
 }
 
 // Salva SOMENTE a rotina (PUT /me/availability). So' confirma depois que a API respondeu ok; o texto diz exatamente o que acontece: a rotina vale na proxima

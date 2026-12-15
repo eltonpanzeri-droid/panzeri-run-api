@@ -450,6 +450,7 @@ function derivationParts(derivation: ExecutionDerivation & { providers?: string[
 //  - device_narrative: texto escrito por IA a partir do estado/volume do atleta (relatorio de evolucao, resumo da reavaliacao, prontuario que o absorveu).
 export type PromptFieldClass = 'independent' | 'device_aggregate' | 'device_execution' | 'device_narrative';
 export const PROMPT_FIELD_CLASSIFICATION: Record<string, PromptFieldClass> = {
+  rotinaSemCorrida: 'independent', ordemDeSeguranca: 'independent', // textos fixos de instrucao, sem dado de aparelho
   objetivo: 'independent', experiencia: 'independent', classificadoComoIniciante: 'independent', evidenciasDePace: 'independent',
   // 30/10/2026 (Testes fisicos, Lote 4): vem de avaliacoes digitadas pelo aluno ou pelo treinador e de modelos do servidor, nao de dado de provedor de dispositivo.
   referenciaFisiologicaOperacional: 'independent',

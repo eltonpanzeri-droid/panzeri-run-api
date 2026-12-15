@@ -31,6 +31,8 @@ import { describeOutputSize, describePromptSize, measureOutputSize, measurePromp
 import { compactUserPrompt, compactUserPromptWithoutByModality, describeTokenComparison, tokenCompareLimit } from '../common/ai-token-compare';
 import { AgentCallTrace, BASIS_SOURCES, DECISION_VARIABLES, DeclaredReasoning, normalizeDeclaredReasoning, recordAgentCall } from './prescription-trace';
 import { gymExerciseLibrary } from './gym-exercise-library';
+import { PAIN_WALK_INSTRUCTION } from './pain-walk';
+const ROUTINE_WITHOUT_RUN_INSTRUCTION = 'A rotina desta pessoa NAO tem nenhum dia de corrida, por escolha dela. Nao prescreva corrida, caminhada de treino nem prova: entregue so os dias de musculacao e fortalecimento da rotina (sessions vazio) e nao escreva como se houvesse corrida nesta semana.';
 import { runnerStrengthExercises } from './runner-strength-library';
 
 // A entrevista pergunta o km semanal atual em faixas (opcao de marcar), nao em numero digitado.
@@ -392,17 +394,12 @@ export class PrescriptionAgentService {
   async proposeWeeklyDecision(input: MethodologyInput, evidence: PaceEvidence, trace?: AgentCallTrace[], failure?: AiFailureInfo): Promise<WeeklyMethodologyDecision | null> {
     if (!this.client) {
       this.logger.error('ANTHROPIC_API_KEY nao configurada — o agente de IA nao pode ser chamado. Nenhum treino sera gerado por regra fixa no lugar disso.');
-      if (failure) failure.reason = 'ANTHROPIC_API_KEY nao configurada no servidor';
+      if (failure) { failure.reason = 'ANTHROPIC_API_KEY nao configurada no servidor'; failure.noAiCall = true; }
       return null;
     }
 
     const runSlots = computeRunSlots(input.availability);
-    // 19/11/2026 (Elton): a prova NUNCA trava a geracao. Rotina sem dia de corrida mas com prova na semana (dia livre ou so outra modalidade): a prova entra no calendario como treino de corrida e a semana e gerada normalmente.
-    // 26/11/2026: regenerar um dia de OUTRA modalidade (musculacao/fortalecimento) usa este mesmo agente sem dia de corrida; so a geracao da semana exige corrida.
-    if (!runSlots.length && !input.availability.some((day) => day.raceDay === true) && !input.singleDayRegeneration) {
-      if (failure) failure.reason = 'a rotina salva nao tem nenhum dia de corrida';
-      return null;
-    }
+    // 14/12/2026 (Elton): rotina sem nenhum dia de corrida e' valida (so' musculacao/fortalecimento); o app confirma com a pessoa ao salvar.
 
     // UMA tentativa so (02/08, ordem explicita do treinador — incidente real de custo: com 2
     // tentativas por aluno multiplicadas por todos os alunos do cron de domingo, uma rejeicao
@@ -517,6 +514,7 @@ export class PrescriptionAgentService {
         observacoesRegistradasPeloProprioAluno: params.activeObservations,
         sinalDeSeguranca: params.painTier !== 'normal',
         motivoDoSinalDeSeguranca: params.painReason,
+        ...(params.painTier === 'remove_running' ? { ordemDeSeguranca: PAIN_WALK_INSTRUCTION } : {}),
         // Etapa 1.1 (09/10/2026): antes a regeneracao de um dia de corrida NAO recebia nada alem das linhas acima — nem o
         // prontuario, nem os relatos do aluno (equipamento, limite da esteira, dificuldades). Agora recebe o mesmo
         // contexto textual da geracao semanal.
@@ -1001,7 +999,7 @@ export class PrescriptionAgentService {
 
   private buildSafetyGuidance(safetyAdjustment: boolean, removeRunning: boolean) {
     return removeRunning
-      ? '- Este aluno relatou dor intensa recentemente (relato estruturado de dor, nao a entrevista de onboarding). A corrida ja foi removida desta semana pelo sistema antes de voce ser chamado — se ainda assim voce receber dias de corrida no contexto, use seu julgamento sobre o quanto isso pesa (normalmente algo bem leve/transicao).'
+      ? PAIN_WALK_INSTRUCTION
       : safetyAdjustment
         ? '- Este aluno tem um relato de dor RECENTE (moderada ou recorrente, calculado a partir dos ultimos relatos de dor, nao de uma resposta antiga e permanente da entrevista). Isso e informacao de contexto, nao uma trava automatica — use seu proprio julgamento sobre o quanto isso muda o volume/intensidade da semana, do mesmo jeito que um treinador real pesaria essa informacao junto com o resto.'
         : '- Sem sinal de dor recente relatado no momento.';
@@ -1281,6 +1279,7 @@ export class PrescriptionAgentService {
         gerarAPartirDe: input.generateFrom ?? null,
         dataDeCadaDiaDaSemanaSendoGerada: input.weekDates ?? null,
         diasDisponiveisParaCorrida: runSlots,
+        ...(runSlots.length || input.availability.some((day) => day.raceDay === true) ? {} : { rotinaSemCorrida: ROUTINE_WITHOUT_RUN_INSTRUCTION }),
         diasDisponiveisParaForca: strengthSlots,
         // Preferencia da PROPRIA aluna de grupos musculares por dia de musculacao (16/11/2026); null = sem preferencia, voce decide livremente. Ver instrucao PREFERENCIA DE DIVISAO no prompt de sistema.
         preferenciaDeDivisaoDaMusculacaoPorDia: input.strengthSplitPreference ?? null,
@@ -1432,7 +1431,7 @@ function formatSecondsPerKm(seconds: number) {
 
 // 19/10/2026: motivo da falha da geracao semanal, devolvido por referencia para o chamador (generateWeek) colocar no aviso do Telegram — o log do EasyPanel
 // nao e' confiavel para investigar (mostra janela antiga). Nunca contem chave, prompt nem texto de aluno: so' a causa tecnica, truncada.
-export type AiFailureInfo = { reason?: string };
+export type AiFailureInfo = { reason?: string; noAiCall?: boolean };
 function briefReason(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, 300);
 }

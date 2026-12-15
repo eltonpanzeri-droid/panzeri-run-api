@@ -61,9 +61,9 @@ describe('carimbo e alerta de dia de prova (mobile, funcoes puras)', () => {
 });
 
 describe('agente: prova nunca trava e segue preferencialmente o pace do aluno', () => {
-  it('semana sem corrida da rotina (so o dia da prova) nao e recusada: o esquema aceita zero sessoes de corrida e o codigo so recusa sem dia de prova', () => {
+  it('semana sem corrida da rotina nao e recusada: o esquema aceita zero sessoes de corrida e nao ha mais trava (14/12/2026)', () => {
     const source = readFileSync(join(__dirname, '..', 'src', 'training-plans', 'prescription-agent.service.ts'), 'utf8');
-    expect(source).toContain('if (!runSlots.length && !input.availability.some((day) => day.raceDay === true))');
+    expect(source).not.toContain('a rotina salva nao tem nenhum dia de corrida');
     expect(AiWeeklyDecisionSchema.shape.sessions.safeParse([]).success).toBe(true);
   });
 
