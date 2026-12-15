@@ -5193,3 +5193,11 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Ligada: Apple todo o histórico; COROS 3 meses; Zepp até 36 pedidos de 30 dias; Garmin 1 mês anterior (acesso pode ser recusado pela Garmin: fica no log); Wahoo tudo o que a listagem entregar; Polar nada a ampliar.
 - Health Connect: o que passa de 1 ano vem em blocos de 90 dias, 4 por sincronização; não depende da chave, só do build.
 - Sem a chave nada muda. Nada disso foi testado em aparelho nem contra as empresas.
+
+## 15/12/2026 — Wahoo na conexão, figurinha de bike e e-mail na identidade (ordens de Elton)
+
+- **Autorizações na mesma tela da conexão (decisão de 31/10, "faz logo"):** já estava feito em 10/11 para Zepp, COROS, Garmin e Health Connect, e a Polar tem cartão único. Faltava a **Wahoo**: agora Atlas e percurso GPS aparecem desmarcados na tela de conectar (`src/legacyConsent/ConnectionConsentChoices.tsx`, `WahooConnect`) e são registrados quando a conexão fica ativa. Exige build.
+- **Figurinha de bike:** treino de bike digitado à mão ganha o cartão de compartilhar (começa como ciclismo); em qualquer treino de bike há um seletor CICLISMO / BIKE INDOOR / MOUNTAIN BIKE na tela de compartilhar. Exige build.
+- **Regra de Elton (15/12):** quando o build estiver nas lojas, o aluno TEM de poder enviar o arquivo de histórico (cartão "Importar histórico" em Dispositivos e integrações). Conferido: tela, seletor de arquivo, rotas `/me/file-import/*` e dependências estão no código; conferir de novo antes de liberar.
+- **E-mail do relatório mensal** refeito na identidade oficial (azul-marinho, verde-limão, logo oficial em PNG de 480 px servida em `/landing-assets/panzeri-run-logo-oficial-480.png`). Vale no Deploy da API.
+

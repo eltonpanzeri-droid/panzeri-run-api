@@ -56,6 +56,8 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const [loading, setLoading] = useState(!source.route);
   const [variant, setVariant] = useState<Variant>('map');
   const [template, setTemplate] = useState<Template>('map');
+  // Tipo de bicicleta escolhido pela aluna (15/12/2026): vale quando o relogio so' diz "bike" ou quando o treino foi digitado a mao.
+  const [bikePick, setBikePick] = useState<'road' | 'indoor' | 'mountain' | null>(null);
   const [detail, setDetail] = useState<ActivityDetailLite | null>(null);
   const [detailLoading, setDetailLoading] = useState(Boolean(source.activityLogId));
   const [showEffort, setShowEffort] = useState(true);
@@ -165,7 +167,10 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const chartAvailable = Boolean(chart?.bands?.some((band) => band.yFast != null && band.ySlow != null) && chart.points.some((p) => p.y != null));
   const reportAvailable = Boolean(detail?.report?.lines?.length);
   // Sem percurso (esteira): o modelo "Esteira" e' o padrao; com percurso ele nao aparece.
-  const art = sportArt(route);
+  const detectedArt = sportArt(route);
+  const isBike = detectedArt === 'road' || detectedArt === 'indoor' || detectedArt === 'mountain';
+  const art: SportArt | null = isBike && bikePick ? bikePick : detectedArt;
+  const cardRoute = isBike && bikePick ? { ...route, bikeKind: bikePick } : route;
   const sportTemplates = art ? SPORT_TEMPLATES[art].filter((id) => hasPath || !NEEDS_PATH.has(id)) : null;
   const tpl: Template = sportTemplates ? (sportTemplates.includes(template) ? template : sportTemplates[0]) : !hasPath && NEEDS_PATH.has(template) ? 'treadmill' : template;
   // Calorias e FC (relogio; sem isso, FC dos pontos gravados). A aluna escolhe mostrar ou nao.
@@ -185,6 +190,13 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         <Pressable style={[styles.chip, variant === 'map' && styles.chipOn]} onPress={() => setVariant('map')}><Text style={[styles.chipText, variant === 'map' && styles.chipTextOn]}>COM FUNDO</Text></Pressable>
         <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
       </View>
+      {isBike ? (
+        <View style={[styles.row, styles.wrap]}>
+          {([['road', 'CICLISMO'], ['indoor', 'BIKE INDOOR'], ['mountain', 'MOUNTAIN BIKE']] as const).map(([id, label]) => (
+            <Pressable key={id} style={[styles.chip, art === id && styles.chipOn]} onPress={() => setBikePick(id)}><Text style={[styles.chipText, art === id && styles.chipTextOn]}>{label}</Text></Pressable>
+          ))}
+        </View>
+      ) : null}
       {/* Todos os modelos visiveis de uma vez, em linhas (10/12/2026, Elton: nada de rolar para o lado e perder cartao). */}
       <View style={[styles.row, styles.wrap]}>
         {hasPath && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'map' && styles.chipOn]} onPress={() => setTemplate('map')}><Text style={[styles.chipText, tpl === 'map' && styles.chipTextOn]}>MAPA</Text></Pressable> : null}
@@ -210,7 +222,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         {tpl === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} effort={shownEffort} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
         {tpl === 'chart' && chart && chartAvailable ? <ChartCard ref={cardRef} route={route} variant={variant} chart={chart} estimated={detail?.paceSource === 'gps_estimated'} /> : null}
         {tpl === 'report' && detail?.report ? <ReportCard ref={cardRef} route={route} variant={variant} lines={detail.report.lines} /> : null}
-        {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={route} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} effort={shownEffort} symbol={showSymbol} athlete={athlete} /> : null}
+        {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={cardRoute} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} effort={shownEffort} symbol={showSymbol} athlete={athlete} /> : null}
       </View>
       {tpl === 'cycling' || tpl === 'crossfit' || tpl === 'beachTennis' || tpl === 'athleteOnly' ? (
         <View style={styles.row}>

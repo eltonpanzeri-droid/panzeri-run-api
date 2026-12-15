@@ -15,6 +15,7 @@ import { TestOfferModal, TestSessionBanner, TEST_COLOR, type TestOffer } from '.
 import { PHYSICAL_TESTS_ENABLED } from './src/physicalTests/config';
 import { IntegrationsHub, IntegrationScreens } from './src/integrations/IntegrationsHub';
 import { FileImportCard } from './src/fileImport/FileImportCard';
+import { ConnectionConsentChoices, grantPendingLegacyChoices, saveWantedLegacyChoices, useLegacyDocument } from './src/legacyConsent/ConnectionConsentChoices';
 import { ZeppIntegration } from './src/zepp/ZeppIntegration';
 import { CorosIntegration } from './src/coros/CorosIntegration';
 import { GarminIntegration } from './src/garmin/GarminIntegration';
@@ -9788,11 +9789,18 @@ function WahooConnect({ accessToken, variant = 'screen' }: { accessToken: string
   const [disconnecting, setDisconnecting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // 15/12/2026: Atlas e percurso GPS pedidos na tela da conexao (desmarcados); a escolha e' registrada quando a conexao fica ativa.
+  const [wantedChoices, setWantedChoices] = useState<Record<string, boolean>>({});
+  const legacyDoc = useLegacyDocument('wahoo', API_URL, accessToken);
 
   async function loadStatus() {
     try {
       const response = await fetch(`${API_URL}/wahoo/status`, { headers: { Authorization: `Bearer ${accessToken}` } });
-      if (response.ok) setConnection((await response.json()) as WahooConnectionStatus);
+      if (response.ok) {
+        const status = (await response.json()) as WahooConnectionStatus;
+        setConnection(status);
+        if (status.connected && variant === 'screen' && (await grantPendingLegacyChoices('wahoo', API_URL, accessToken)) > 0) setMessage({ ok: true, text: 'Conta conectada e autorização registrada. Você pode mudar em Dispositivos e integrações.' });
+      }
     } catch {
       setMessage({ ok: false, text: 'Não consegui consultar a conexão agora.' });
     } finally {
@@ -9831,6 +9839,7 @@ function WahooConnect({ accessToken, variant = 'screen' }: { accessToken: string
         return;
       }
       const data = (await response.json()) as { url: string };
+      await saveWantedLegacyChoices('wahoo', wantedChoices);
       navigateTopLevel(data.url);
     } catch {
       setMessage({ ok: false, text: 'Não consegui abrir a autorização da Wahoo.' });
@@ -9976,6 +9985,7 @@ function WahooConnect({ accessToken, variant = 'screen' }: { accessToken: string
       {connection?.connected && connection.needsReauthorization ? (
         <Text style={[styles.statusMessage, { color: '#b45309' }]}>Sua conexão foi feita antes da importação de atividades. Desconecte e conecte a Wahoo de novo para autorizar a leitura.</Text>
       ) : null}
+      {!connection?.connected ? <ConnectionConsentChoices doc={legacyDoc} wanted={wantedChoices} onChange={setWantedChoices} /> : null}
       {!connection?.connected ? (
         <Pressable style={[styles.primaryButton, connecting && styles.disabledButton]} disabled={connecting} onPress={connectWahoo}>
           <Text style={styles.primaryButtonText}>{connecting ? 'Abrindo autorizacao...' : 'Conectar Wahoo'}</Text>
@@ -12277,8 +12287,8 @@ function sessionShareFor(session: WeekPlanSession): SessionShare | null {
   if (session.isAlternative && session.alternativeActivityLogId) return { kind: 'run' };
   // Corrida registrada a mao (extra ou nao) tambem compartilha, com os numeros informados.
   const done = session.completion && session.completion.status !== 'missed' ? session.completion : null;
-  if (done && isRunSession(session)) {
-    const route = manualRunRoute({ isoDate: session.isoDate ?? null, completedAt: done.completedAt, distanceKm: done.distanceKm, durationMin: done.durationMin, avgPaceSecondsKm: done.avgPaceSecondsKm });
+  if (done && (isRunSession(session) || session.modality === 'bike')) {
+    const route = manualRunRoute({ isoDate: session.isoDate ?? null, completedAt: done.completedAt, distanceKm: done.distanceKm, durationMin: done.durationMin, avgPaceSecondsKm: done.avgPaceSecondsKm, sport: session.modality === 'bike' ? 'bike' : 'corrida' });
     if (route) return { kind: 'run', route };
   }
   return null;

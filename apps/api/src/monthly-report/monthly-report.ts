@@ -106,7 +106,7 @@ export function deltaText(current: number, previous: number, format: (value: num
 
 const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export interface ReportLinks { appUrl: string; unsubscribeUrl: string }
+export interface ReportLinks { appUrl: string; unsubscribeUrl: string; logoUrl?: string }
 
 export function reportSubject(data: MonthlyReportData): string {
   return `Seu mês no Panzeri Run: ${data.monthLabel}`;
@@ -158,36 +158,38 @@ export function renderMonthlyReportText(data: MonthlyReportData, links: ReportLi
 
 export function renderMonthlyReportHtml(data: MonthlyReportData, links: ReportLinks): string {
   const rows = statRows(data);
-  const NAVY = '#123B67';
-  const BLUE = '#1769AA';
+  // Identidade visual oficial (15/12/2026): azul-marinho #06122B, verde-limao #B1F700 (unico verde), PANZERI em branco; logo = arquivo oficial. Cabecalho e rodape escuros e miolo claro: legivel mesmo se o app de e-mail inverter as cores.
+  const NAVY = '#06122B';
+  const LIME = '#B1F700';
   const card = (title: string, list: Array<{ label: string; value: string; delta: string }>) => (list.length === 0 ? '' : `
-    <tr><td style="padding:20px 24px 4px 24px;font:700 13px Arial,sans-serif;letter-spacing:.6px;color:${BLUE};text-transform:uppercase">${esc(title)}</td></tr>
+    <tr><td style="padding:24px 24px 4px 24px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="width:6px;background:${LIME};border-radius:3px">&nbsp;</td><td style="padding-left:10px;font:italic 800 13px Arial,sans-serif;letter-spacing:1px;color:${NAVY};text-transform:uppercase">${esc(title)}</td></tr></table></td></tr>
     <tr><td style="padding:0 24px 8px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${list.map((row) => `
-      <tr><td style="padding:10px 0;border-bottom:1px solid #E5EAF0">
-        <div style="font:400 13px Arial,sans-serif;color:#5F6B7A">${esc(row.label)}</div>
-        <div style="font:700 26px Arial,sans-serif;color:${NAVY}">${esc(row.value)}</div>
-        <div style="font:400 12px Arial,sans-serif;color:#8B96A5">${esc(row.delta)}</div>
+      <tr><td style="padding:12px 0;border-bottom:1px solid #E3E7EE">
+        <div style="font:400 13px Arial,sans-serif;color:#5B6678">${esc(row.label)}</div>
+        <div style="font:italic 800 28px Arial,sans-serif;color:${NAVY}">${esc(row.value)}</div>
+        <div style="font:400 12px Arial,sans-serif;color:#7A8597">${esc(row.delta)}</div>
       </td></tr>`).join('')}</table></td></tr>`);
   const marks = data.newMarks.length === 0 ? '' : `
-    <tr><td style="padding:20px 24px 4px 24px;font:700 13px Arial,sans-serif;letter-spacing:.6px;color:${BLUE};text-transform:uppercase">Novas melhores marcas</td></tr>
+    <tr><td style="padding:24px 24px 4px 24px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="width:6px;background:${LIME};border-radius:3px">&nbsp;</td><td style="padding-left:10px;font:italic 800 13px Arial,sans-serif;letter-spacing:1px;color:${NAVY};text-transform:uppercase">Novas melhores marcas</td></tr></table></td></tr>
     <tr><td style="padding:0 24px 8px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${data.newMarks.map((mark) => `
-      <tr><td style="padding:10px 0;border-bottom:1px solid #E5EAF0;font:400 15px Arial,sans-serif;color:#152033"><strong>${esc(mark.label)}</strong> &middot; ${esc(fmtMarkTime(mark.seconds))} <span style="color:#8B96A5">&middot; ${esc(dayBr(mark.localDate))}</span></td></tr>`).join('')}</table></td></tr>`;
+      <tr><td style="padding:12px 0;border-bottom:1px solid #E3E7EE;font:400 15px Arial,sans-serif;color:${NAVY}"><strong>${esc(mark.label)}</strong> &middot; ${esc(fmtMarkTime(mark.seconds))} <span style="color:#7A8597">&middot; ${esc(dayBr(mark.localDate))}</span></td></tr>`).join('')}</table></td></tr>`;
+  const logo = links.logoUrl ? `<img src="${esc(links.logoUrl)}" width="96" alt="Panzeri Run" style="display:block;border:0;height:auto;margin:0 0 14px 0">` : `<div style="font:italic 800 14px Arial,sans-serif;letter-spacing:1px;color:${LIME};margin-bottom:12px">PANZERI RUN</div>`;
   return `<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(reportSubject(data))}</title></head>
-<body style="margin:0;padding:0;background:#F5F7FA">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F7FA"><tr><td align="center" style="padding:16px">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(reportSubject(data))}</title></head>
+<body style="margin:0;padding:0;background:${NAVY}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY}"><tr><td align="center" style="padding:16px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border-radius:16px;overflow:hidden">
-    <tr><td style="background:${NAVY};padding:28px 24px">
-      <div style="font:700 12px Arial,sans-serif;letter-spacing:1px;color:#9FC3E6">PANZERI RUN</div>
-      <div style="font:700 26px Arial,sans-serif;color:#FFFFFF;margin-top:6px">Seu mês de ${esc(data.monthLabel)}</div>
+    <tr><td style="background:${NAVY};padding:28px 24px;border-bottom:4px solid ${LIME}">
+      ${logo}
+      <div style="font:italic 800 26px Arial,sans-serif;color:#FFFFFF;margin-top:6px;text-transform:uppercase">Seu mês de ${esc(data.monthLabel)}</div>
     </td></tr>
-    <tr><td style="padding:24px 24px 0 24px;font:400 16px/1.5 Arial,sans-serif;color:#152033">Oi, ${esc(data.firstName)}! Este é o seu relatório do Panzeri Run, comparado com ${esc(data.previousMonthLabel)}. Dados até o momento do envio.</td></tr>
+    <tr><td style="padding:24px 24px 0 24px;font:400 16px/1.5 Arial,sans-serif;color:${NAVY}">Oi, ${esc(data.firstName)}! Este é o seu relatório do Panzeri Run, comparado com ${esc(data.previousMonthLabel)}. Dados até o momento do envio.</td></tr>
     ${card('Resumo do mês', rows.overall)}
     ${card('Corrida', rows.running)}
     ${card('Outras modalidades', rows.other)}
     ${marks}
-    <tr><td align="center" style="padding:28px 24px"><a href="${esc(links.appUrl)}" style="display:inline-block;background:${BLUE};color:#FFFFFF;font:700 15px Arial,sans-serif;text-decoration:none;padding:14px 28px;border-radius:12px">Abrir o Panzeri Run</a></td></tr>
-    <tr><td style="padding:0 24px 24px 24px;font:400 12px/1.5 Arial,sans-serif;color:#8B96A5;text-align:center">Você recebe este e-mail todo mês porque treinou com o Panzeri Run. <a href="${esc(links.unsubscribeUrl)}" style="color:#8B96A5">Não quero mais receber</a>.</td></tr>
+    <tr><td align="center" style="padding:28px 24px"><a href="${esc(links.appUrl)}" style="display:inline-block;background:${LIME};color:${NAVY};font:italic 800 15px Arial,sans-serif;text-decoration:none;padding:14px 28px;border-radius:12px;text-transform:uppercase">Abrir o Panzeri Run</a></td></tr>
+    <tr><td style="background:${NAVY};padding:18px 24px;font:400 12px/1.5 Arial,sans-serif;color:#AEB8CC;text-align:center">Você recebe este e-mail todo mês porque treinou com o Panzeri Run. <a href="${esc(links.unsubscribeUrl)}" style="color:#FFFFFF">Não quero mais receber</a>.</td></tr>
   </table>
 </td></tr></table>
 </body></html>`;

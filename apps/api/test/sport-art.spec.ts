@@ -33,4 +33,10 @@ describe('beach tennis', () => {
     expect(sportArt({ sport: 'outro', beachTennis: true })).toBe('beach');
     expect(SPORT_LABEL.beach).toBe('Beach Tennis');
   });
+
+  it('bike digitada a mao comeca como ciclismo (a aluna escolhe o tipo na tela)', () => {
+    expect(sportArt({ sport: 'bike' })).toBe('road');
+    expect(sportArt({ sport: 'bike', bikeKind: 'indoor' })).toBe('indoor');
+    expect(sportArt({ sport: 'corrida' })).toBeNull();
+  });
 });

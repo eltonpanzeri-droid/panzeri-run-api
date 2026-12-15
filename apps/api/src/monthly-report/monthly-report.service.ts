@@ -59,7 +59,7 @@ export class MonthlyReportService {
 
   linksFor(userId: string, preview: boolean): ReportLinks {
     const unsubscribeUrl = preview ? `${this.apiUrl()}/monthly-report/unsubscribe?preview=1` : `${this.apiUrl()}/monthly-report/unsubscribe?u=${encodeURIComponent(userId)}&t=${optOutToken(this.secret(), userId)}`;
-    return { appUrl: this.appUrl(), unsubscribeUrl };
+    return { appUrl: this.appUrl(), unsubscribeUrl, logoUrl: `${this.apiUrl()}/landing-assets/panzeri-run-logo-oficial-480.png` };
   }
 
   // Monta o relatorio de UMA aluna para o mes (atividades do mes e do anterior, uma observacao por evento, sem excluidas) — sem enviar nada.

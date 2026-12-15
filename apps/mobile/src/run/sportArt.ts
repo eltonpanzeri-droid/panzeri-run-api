@@ -4,6 +4,8 @@ export type SportArt = 'road' | 'indoor' | 'mountain' | 'swim' | 'crossfit' | 'b
 // CrossFit: quando o relogio diz o nome, ou no treino "funcional" (a maioria dos relogios nao tem a opcao CrossFit).
 export function sportArt(route: { bikeKind?: 'road' | 'indoor' | 'mountain' | null; sport?: string | null; crossfit?: boolean; beachTennis?: boolean }): SportArt | null {
   if (route.bikeKind) return route.bikeKind;
+  // Bike digitada a mao (15/12/2026): sem relogio nao ha como saber o tipo; comeca como ciclismo e a aluna escolhe na tela de compartilhar.
+  if (route.sport === 'bike') return 'road';
   if (route.beachTennis) return 'beach';
   if (route.crossfit || route.sport === 'funcional') return 'crossfit';
   return /nata|swim/i.test(route.sport ?? '') ? 'swim' : null;
