@@ -19,6 +19,7 @@ const HOW_TO_ASK = [
   { company: 'Garmin', steps: 'No site da sua conta Garmin: Gerenciamento de dados → Exportar seus dados. A Garmin envia um ZIP por e-mail. Se for muito grande, envie pelo navegador de um computador.' },
   { company: 'COROS', steps: 'No computador, no COROS Training Hub: Lista de atividades → Exportar dados → FIT ou TCX. O arquivo chega por e-mail.' },
   { company: 'Polar', steps: 'No site Polar Flow, abra cada treino e use Exportar (FIT, TCX ou GPX).' },
+  { company: 'Suunto', steps: 'No aplicativo Suunto, abra o treino, toque nos três pontos e exporte em FIT (o mais completo).' },
   { company: 'Outros', steps: 'Procure no aplicativo ou no site a opção de exportar os treinos em FIT, TCX ou GPX.' },
 ];
 
@@ -134,7 +135,7 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
     <View style={styles.card}>
       <Text style={styles.title}>Importar histórico de treinos</Text>
       <Text style={styles.text}>Traga seus treinos antigos para o Panzeri Run por arquivo (FIT, GPX, TCX, o ZIP exportado pelo aplicativo do seu relógio ou o ZIP do Strava, com a planilha).</Text>
-      <Text style={styles.text}>A sincronização do relógio traz o período que cada empresa permite. O que for mais antigo, peça o arquivo à empresa e envie aqui.</Text>
+      <Text style={styles.text}>A sincronização do relógio traz o período que cada empresa permite. O que for mais antigo, peça o arquivo à empresa e envie aqui. Vale arquivo de qualquer empresa, mesmo sem ligação com o Panzeri Run.</Text>
       <Pressable onPress={() => setHelp((v) => !v)} accessibilityRole="button"><Text style={styles.link}>{help ? 'Fechar o passo a passo' : 'Como pedir o arquivo'}</Text></Pressable>
       {help ? HOW_TO_ASK.map((item) => (
         <Text key={item.company} style={styles.hint}>{item.company}: {item.steps}</Text>

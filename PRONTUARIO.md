@@ -5170,7 +5170,7 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 
 - **Caso:** rotina só de musculação barrava a geração ("sem dia de corrida") e gastava as tentativas.
 - **Regra nova:** rotina sem corrida é válida e gera; o aluno confirma "é isso mesmo?" ao salvar. A IA é avisada para não prescrever corrida.
-- **Dor forte:** antes a corrida virava fortalecimento e a geração falhava. Agora entra caminhada curta, sem aquecimento de trote, com orientação (parar se piorar; se continuar forte, deixar só fortalecimento; voltar a corrida quando ficar moderada/leve). Intervalado é retido; o treinador recebe aviso para revisar. Ritmo de caminhada depende do texto da IA (não há trava numérica).
+- **Dor forte:** antes a corrida virava fortalecimento e a geração falhava. Agora entra caminhada curta, sem aquecimento de trote, com orientação (se continuar forte, deixar só fortalecimento; voltar a corrida quando ficar moderada/leve). Intervalado é retido; o treinador recebe aviso para revisar. Ritmo de caminhada depende do texto da IA (não há trava numérica).
 - **Tentativas:** geração barrada antes da IA não é descontada. São 2 por semana; o botão do aluno some depois de uma tentativa e volta 10 min e 1 s depois (`GET /training-plans/generation-retry`); a pausa após falha não vale mais para esse botão.
 - Sem revisão independente nesta parte; nada testado em aparelho.
 
