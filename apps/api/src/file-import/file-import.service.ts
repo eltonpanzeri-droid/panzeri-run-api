@@ -30,7 +30,8 @@ export type ImportResult =
   | { status: 'rejected'; code: ImportRejectCode; message: string };
 
 export type StravaSummaryResult =
-  | { status: 'done'; rows: number; completed: number; created: number; unmatched: number; dates: string[] }
+  // returned: datas dos treinos que a aluna tinha excluido e voltaram porque ela enviou a planilha (15/12/2026).
+  | { status: 'done'; rows: number; completed: number; created: number; unmatched: number; dates: string[]; returned: string[] }
   | { status: 'rejected'; message: string };
 
 // Sem autorizacao de percurso, nenhuma coordenada nem altitude fica guardada nos detalhes.
@@ -160,7 +161,7 @@ export class FileImportService {
   async importStravaSummary(userId: string, csv: string): Promise<StravaSummaryResult> {
     const rows = readStravaSummary(csv);
     if (!rows) return { status: 'rejected', message: 'Não reconheci as colunas desta planilha. Envie o arquivo activities.csv que vem na exportação do Strava.' };
-    const result = { rows: rows.length, completed: 0, created: 0, unmatched: 0, dates: [] as string[] };
+    const result = { rows: rows.length, completed: 0, created: 0, unmatched: 0, dates: [] as string[], returned: [] as string[] };
     const createdIds: string[] = [];
     for (let start = 0; start < rows.length; start += 200) {
       const chunk = rows.slice(start, start + 200);
@@ -170,21 +171,26 @@ export class FileImportService {
         const times = chunk.map((row) => row.startedAt.getTime());
         const logs = await includeExcludedActivities(() => tx.activityLog.findMany({
           where: { userId, startedAt: { gte: new Date(Math.min(...times) - WINDOW_MS), lte: new Date(Math.max(...times) + WINDOW_MS) } },
-          select: { id: true, startedAt: true, durationSec: true, sport: true, provider: true, externalId: true, providerMetrics: true },
+          select: { id: true, startedAt: true, durationSec: true, sport: true, provider: true, externalId: true, providerMetrics: true, exclusionMode: true },
         }));
         for (const row of chunk) {
           const externalKey = row.stravaId ?? row.startedAt.toISOString();
           const span = { startedAt: row.startedAt, durationSec: row.movingSec ?? row.elapsedSec, sport: row.modality === 'outra' ? null : row.modality };
-          let matchId: string | null = (logs.find((log) => Math.abs(log.startedAt.getTime() - row.startedAt.getTime()) <= 180_000)
-            ?? logs.find((log) => alreadyRecorded(span, { ...log, sport: identitySport(log.provider, log.sport, log.providerMetrics) })))?.id ?? null;
+          // 15/12/2026: enviar a planilha e' deliberado, como enviar um arquivo; so' registro ATIVO conta como "ja' esta aqui". Excluido nao barra (o treino sem arquivo volta e a aluna e' avisada).
+          const sameTraining = (log: (typeof logs)[number]) => Math.abs(log.startedAt.getTime() - row.startedAt.getTime()) <= 180_000
+            || alreadyRecorded(span, { ...log, sport: identitySport(log.provider, log.sport, log.providerMetrics) });
+          let matchId: string | null = logs.find((log) => log.exclusionMode == null && sameTraining(log))?.id ?? null;
           if (matchId) result.completed += 1;
           else if (!row.fileName && (span.durationSec || row.distanceMeters)) {
-            const created = await this.createManual(tx, userId, row, access.allowed.has('activity_route'));
+            const excludedHere = logs.filter((log) => log.exclusionMode != null && sameTraining(log));
+            const reuse = excludedHere.find((log) => log.provider === FILE_IMPORT_PROVIDER_ID && log.externalId === `start:${row.startedAt.toISOString().slice(0, 19)}`)?.id ?? null;
+            const created = await this.createManual(tx, userId, row, access.allowed.has('activity_route'), reuse);
             logs.push(created);
             matchId = created.id;
             createdIds.push(created.id);
             result.created += 1;
             result.dates.push(localCalendarDate(row.startedAt, null));
+            if (excludedHere.length > 0) result.returned.push(localCalendarDate(row.startedAt, null));
           } else result.unmatched += 1;
           const data = (access.allowed.has('activity_route') ? row.columns : withoutPositions(row.columns)) as Prisma.InputJsonValue;
           await tx.importedActivityDetail.upsert({
@@ -209,7 +215,8 @@ export class FileImportService {
     return { status: 'done', ...result };
   }
 
-  private async createManual(tx: Prisma.TransactionClient, userId: string, row: StravaRow, route: boolean) {
+  // reuseId: o mesmo treino sem arquivo ja' foi importado e depois excluido; reativa aquele registro (rawActivityId e' unico) em vez de criar outro.
+  private async createManual(tx: Prisma.TransactionClient, userId: string, row: StravaRow, route: boolean, reuseId: string | null = null) {
     const externalId = `start:${row.startedAt.toISOString().slice(0, 19)}`;
     const durationSec = row.movingSec ?? row.elapsedSec;
     const payload = { format: 'strava_csv', startedAt: row.startedAt.toISOString(), durationSec, distanceMeters: row.distanceMeters, modality: row.modality, manual: true };
@@ -218,13 +225,15 @@ export class FileImportService {
       create: { userId, provider: FILE_IMPORT_PROVIDER_ID, externalId, payload, payloadSchemaVersion: FILE_IMPORT_PAYLOAD_SCHEMA, ingestionMeta: { source: 'strava_csv' } },
       update: { payload },
     });
-    return tx.activityLog.create({
-      data: {
-        userId, provider: FILE_IMPORT_PROVIDER_ID, externalId, rawActivityId: raw.id, startedAt: row.startedAt, durationSec, distanceMeters: row.distanceMeters, sport: row.modality,
-        caloriesKcal: row.calories, avgHeartRateBpm: row.avgHeartRate, maxHeartRateBpm: row.maxHeartRate, elevationGainMeters: route ? row.elevationGain : null, hasRoute: false,
-        providerMetrics: { file: { format: 'strava_csv', modalityPresumed: row.modality === 'outra' } },
-      },
-    });
+    const data = {
+      userId, provider: FILE_IMPORT_PROVIDER_ID, externalId, rawActivityId: raw.id, startedAt: row.startedAt, durationSec, distanceMeters: row.distanceMeters, sport: row.modality,
+      caloriesKcal: row.calories, avgHeartRateBpm: row.avgHeartRate, maxHeartRateBpm: row.maxHeartRate, elevationGainMeters: route ? row.elevationGain : null, hasRoute: false,
+      providerMetrics: { file: { format: 'strava_csv', modalityPresumed: row.modality === 'outra' } },
+    };
+    if (reuseId) {
+      return tx.activityLog.update({ where: { id: reuseId }, data: { ...data, exclusionMode: null, excludedAt: null, excludedBy: null, excludedById: null, exclusionReason: null, physicalIdentityStatus: null, physicalEventId: null, physicalCanonicalActivityLogId: null } });
+    }
+    return tx.activityLog.create({ data });
   }
 
   // Uma vez no fim do envio: relatorios das semanas tocadas e medalhas.

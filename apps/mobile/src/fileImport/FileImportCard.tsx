@@ -91,10 +91,11 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
         if (cancel.current || state.stopped) break;
         try {
           const response = await fetch(`${apiUrl}/me/file-import/strava-summary`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/octet-stream' }, body: (await sheet.read()) as BodyInit });
-          const result = (await response.json().catch(() => null)) as { status?: string; completed?: number; created?: number; unmatched?: number; dates?: string[]; message?: string } | null;
+          const result = (await response.json().catch(() => null)) as { status?: string; completed?: number; created?: number; unmatched?: number; dates?: string[]; returned?: string[]; message?: string } | null;
           if (response.ok && result?.status === 'done') {
             state.sheet = `Planilha do Strava: ${result.completed} treinos completados, ${result.created} registrados à mão adicionados, ${result.unmatched} sem treino correspondente.`;
             dates.push(...(result.dates ?? []));
+            state.returned.push(...(result.returned ?? []));
           } else state.sheet = `Planilha do Strava não entrou: ${result?.message ?? 'não foi possível enviar.'}`;
         } catch {
           state.sheet = 'Planilha do Strava não entrou: a conexão caiu. Envie de novo.';

@@ -148,3 +148,44 @@ describe('serviço de importação', () => {
     expect(externalAiUnlockedFor('file_import', { get: () => 'true' as never })).toBe(true);
   });
 });
+
+// 15/12/2026: a planilha do Strava segue a mesma regra do arquivo (excluido nao barra; so' registro ativo).
+describe('planilha do Strava com treino excluido', () => {
+  const csv = 'Activity ID,Activity Date,Activity Name,Activity Type,Elapsed Time,Distance,Filename\r\n111,"Mar 10, 2025, 1:00:00 PM",Corrida,Run,3600,10,\r\n';
+  const build = (existing: unknown[]) => {
+    const created: any[] = [];
+    const tx = {
+      $executeRaw: jest.fn(),
+      activityLog: { findMany: jest.fn(async () => existing), create: jest.fn(async ({ data }: any) => { const row = { id: 'novo', exclusionMode: null, ...data }; created.push(row); return row; }), update: jest.fn(async ({ where }: any) => ({ id: where.id, exclusionMode: null })) },
+      rawExternalActivity: { upsert: jest.fn(async () => ({ id: 'raw1' })) },
+      importedActivityDetail: { upsert: jest.fn() },
+    };
+    const consent = { writeWhileAuthorized: jest.fn(async (_u: string, write: any) => write(tx, { allowed: new Set(['activity', 'activity_sensors']), ai: true })) };
+    const link = { classify: jest.fn(async () => null), reconcileAffectedByIdentity: jest.fn() };
+    return { service: new FileImportService({} as never, consent as never, link as never, {} as never), tx, created };
+  };
+  const old = { id: 'ex1', startedAt: new Date('2025-03-10T13:00:00Z'), durationSec: null, sport: 'corrida', provider: 'zepp', externalId: 'z1', exclusionMode: 'deleted' };
+
+  it('linha sem arquivo cujo treino foi excluido: o treino volta e a data e avisada', async () => {
+    const { service, created } = build([old]);
+    const out: any = await service.importStravaSummary('u1', csv);
+    if (out.status === 'rejected') throw new Error(out.message);
+    expect(out.created).toBe(1);
+    expect(out.completed).toBe(0);
+    expect(out.returned).toHaveLength(1);
+    expect(created).toHaveLength(1);
+  });
+  it('com registro ativo do mesmo treino continua apenas completando', async () => {
+    const { service, created } = build([old, { ...old, id: 'ativo', exclusionMode: null, provider: 'polar', externalId: 'p1', durationSec: 3600 }]);
+    const out: any = await service.importStravaSummary('u1', csv);
+    expect(out).toMatchObject({ completed: 1, created: 0, returned: [] });
+    expect(created).toHaveLength(0);
+  });
+  it('mesmo treino da planilha importado antes e excluido: reativa o registro em vez de criar outro', async () => {
+    const { service, created, tx } = build([{ ...old, provider: 'file_import', externalId: 'start:2025-03-10T13:00:00' }]);
+    const out: any = await service.importStravaSummary('u1', csv);
+    expect(out).toMatchObject({ created: 1, returned: [expect.any(String)] });
+    expect(created).toHaveLength(0);
+    expect(tx.activityLog.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'ex1' }, data: expect.objectContaining({ exclusionMode: null, physicalEventId: null }) }));
+  });
+});
