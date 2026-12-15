@@ -94,9 +94,9 @@ describe('serviço de importação', () => {
     const created: any[] = [];
     const tx = {
       $executeRaw: jest.fn(),
-      activityLog: { findMany: jest.fn(async () => existing), create: jest.fn(async ({ data }: any) => { created.push(data); return { id: 'log1' }; }) },
+      activityLog: { findMany: jest.fn(async () => existing), create: jest.fn(async ({ data }: any) => { created.push(data); return { id: 'log1' }; }), update: jest.fn(async ({ where }: any) => ({ id: where.id })) },
       rawExternalActivity: { upsert: jest.fn(async () => ({ id: 'raw1' })) },
-      activityTimeSeriesPoint: { createMany: jest.fn() },
+      activityTimeSeriesPoint: { createMany: jest.fn(), deleteMany: jest.fn() },
     };
     const consent = { writeWhileAuthorized: jest.fn(async (_u: string, write: any) => write(tx, { allowed: new Set(allowed), ai: true })) };
     const link = { classify: jest.fn(async () => null), reconcileAffectedByIdentity: jest.fn() };
@@ -116,6 +116,29 @@ describe('serviço de importação', () => {
     const { service, created } = build([{ startedAt: new Date(at(30)), durationSec: 900, sport: 'corrida', provider: 'polar', externalId: 'x' }], ['activity', 'activity_route']);
     await expect(send(service)).resolves.toMatchObject({ status: 'already_there' });
     expect(created).toHaveLength(0);
+  });
+  // 15/12/2026 (caso Duane): enviar o arquivo e' deliberado; registro EXCLUIDO nao o barra, registro ATIVO do mesmo treino sim.
+  const excluded = (over: Record<string, unknown> = {}) => ({ id: 'old1', startedAt: new Date(at(0)), durationSec: null, sport: 'corrida', provider: 'zepp', externalId: 'z1', exclusionMode: 'deleted', ...over });
+  it('treino que a aluna excluiu volta quando ela envia o arquivo, avisando que voltou', async () => {
+    const { service, created } = build([excluded(), excluded({ id: 'old2', provider: 'panzeri_run', externalId: 'p1' })], ['activity']);
+    await expect(send(service)).resolves.toMatchObject({ status: 'imported', date: '2025-03-10', returnedAfterExclusion: true });
+    expect(created).toHaveLength(1);
+  });
+  it('com um registro ATIVO do mesmo treino, o arquivo continua sendo repetido mesmo havendo excluidos', async () => {
+    const { service, created } = build([excluded(), { ...excluded({ id: 'ativo', provider: 'polar', externalId: 'p9' }), exclusionMode: null, durationSec: 900 }], ['activity']);
+    await expect(send(service)).resolves.toMatchObject({ status: 'already_there' });
+    expect(created).toHaveLength(0);
+  });
+  it('arquivo importado antes e excluido depois: reativa aquele registro em vez de criar outro', async () => {
+    const { service, created, tx } = build([excluded({ id: 'mesmo', provider: 'file_import', externalId: 'start:2025-03-10T10:00:00' })], ['activity']);
+    await expect(send(service)).resolves.toMatchObject({ status: 'imported', returnedAfterExclusion: true });
+    expect(created).toHaveLength(0);
+    expect(tx.activityLog.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'mesmo' }, data: expect.objectContaining({ exclusionMode: null, excludedBy: null, durationSec: expect.any(Number), physicalEventId: null }) }));
+    expect(tx.activityTimeSeriesPoint.deleteMany).toHaveBeenCalledWith({ where: { activityLogId: 'mesmo' } });
+  });
+  it('treino novo comum nao e marcado como "voltou"', async () => {
+    const { service } = build([], ['activity']);
+    expect(await send(service)).not.toHaveProperty('returnedAfterExclusion');
   });
   it('sem autorização nada é gravado', async () => {
     await expect(send(build([], []).service)).rejects.toMatchObject({ status: 403 });

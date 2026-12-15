@@ -24,7 +24,8 @@ const WINDOW_MS = 24 * 3600_000;
 
 export interface ImportOptions { timezoneOffsetMinutes: number | null; fallbackModality: string }
 export type ImportResult =
-  | { status: 'imported'; date: string; modality: string }
+  // returnedAfterExclusion: o treino tinha sido excluido pela propria aluna e voltou porque ela enviou o arquivo (15/12/2026).
+  | { status: 'imported'; date: string; modality: string; returnedAfterExclusion?: true }
   | { status: 'already_there'; date: string }
   | { status: 'rejected'; code: ImportRejectCode; message: string };
 
@@ -71,10 +72,15 @@ export class FileImportService {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${FILE_IMPORT_PROVIDER_ID}:${userId}`}))`;
       const nearby = await includeExcludedActivities(() => tx.activityLog.findMany({
         where: { userId, startedAt: { gte: new Date(activity.startedAt.getTime() - WINDOW_MS), lte: new Date(activity.startedAt.getTime() + WINDOW_MS) } },
-        select: { id: true, startedAt: true, durationSec: true, sport: true, provider: true, externalId: true, providerMetrics: true },
+        select: { id: true, startedAt: true, durationSec: true, sport: true, provider: true, externalId: true, providerMetrics: true, exclusionMode: true },
       }));
       const span = { startedAt: activity.startedAt, durationSec: activity.durationSec, sport: activity.modalityPresumed ? null : activity.modality };
-      const existing = nearby.find((row) => (row.provider === FILE_IMPORT_PROVIDER_ID && row.externalId === externalId) || alreadyRecorded(span, { ...row, sport: identitySport(row.provider, row.sport, row.providerMetrics) }));
+      const sameTraining = (row: (typeof nearby)[number]) => (row.provider === FILE_IMPORT_PROVIDER_ID && row.externalId === externalId) || alreadyRecorded(span, { ...row, sport: identitySport(row.provider, row.sport, row.providerMetrics) });
+      // 15/12/2026 (caso Duane): enviar o arquivo e' um ato deliberado. Registro EXCLUIDO nao barra: so' um registro ATIVO do mesmo treino faz o arquivo valer como repetido.
+      // As observacoes excluidas continuam excluidas; o treino volta pelo arquivo (e a app lista as datas que voltaram para a aluna revisar).
+      const existing = nearby.find((row) => row.exclusionMode == null && sameTraining(row));
+      const excludedSame = existing ? undefined : nearby.find((row) => row.exclusionMode != null && row.provider === FILE_IMPORT_PROVIDER_ID && row.externalId === externalId);
+      const returnedAfterExclusion = !existing && nearby.some((row) => row.exclusionMode != null && sameTraining(row));
       if (existing) {
         await this.keepExtras(tx, userId, access.allowed, buffer, details, activity.format, externalId, existing.id ?? null);
         return { duplicate: true as const };
@@ -90,8 +96,7 @@ export class FileImportService {
         create: { userId, provider: FILE_IMPORT_PROVIDER_ID, externalId, payload: payload as Prisma.InputJsonValue, payloadSchemaVersion: FILE_IMPORT_PAYLOAD_SCHEMA, ingestionMeta: ingestionMeta as Prisma.InputJsonValue },
         update: { payload: payload as Prisma.InputJsonValue, ingestionMeta: ingestionMeta as Prisma.InputJsonValue },
       });
-      const log = await tx.activityLog.create({
-        data: {
+      const fields = {
           userId, provider: FILE_IMPORT_PROVIDER_ID, externalId, rawActivityId: raw.id,
           startedAt: activity.startedAt, utcOffsetMinutes: activity.utcOffsetMinutes, durationSec: activity.durationSec, distanceMeters: activity.distanceMeters, sport: activity.modality,
           caloriesKcal: activity.caloriesKcal === null ? null : Math.round(activity.caloriesKcal),
@@ -101,8 +106,12 @@ export class FileImportService {
           powerAvgWatts: activity.powerAvgWatts === null ? null : Math.round(activity.powerAvgWatts),
           elevationGainMeters: route ? activity.elevationGainMeters : null, hasRoute, detailFetchedAt: now,
           providerMetrics: { file: { format: activity.format, modalityPresumed: activity.modalityPresumed } } as Prisma.InputJsonValue,
-        },
-      });
+      };
+      // O mesmo arquivo (mesmo inicio) ja' foi importado e depois excluido: reativa aquele registro com os dados do arquivo, em vez de criar um segundo.
+      const log = excludedSame
+        ? await tx.activityLog.update({ where: { id: excludedSame.id }, data: { ...fields, exclusionMode: null, excludedAt: null, excludedBy: null, excludedById: null, exclusionReason: null, physicalIdentityStatus: null, physicalEventId: null, physicalCanonicalActivityLogId: null } })
+        : await tx.activityLog.create({ data: fields });
+      if (excludedSame) await tx.activityTimeSeriesPoint.deleteMany({ where: { activityLogId: log.id } });
       if (points.length > 0) {
         await tx.activityTimeSeriesPoint.createMany({
           data: points.map((p) => ({
@@ -114,7 +123,7 @@ export class FileImportService {
         });
       }
       await this.keepExtras(tx, userId, access.allowed, buffer, details, activity.format, externalId, log.id);
-      return { duplicate: false as const, activityLogId: log.id };
+      return { duplicate: false as const, activityLogId: log.id, returnedAfterExclusion };
     });
     if (!written) throw new ForbiddenException({ code: 'file_import_consent_required', message: 'Autorize a importação para enviar arquivos de treino.' });
     if (written.duplicate) return { status: 'already_there', date };
@@ -127,7 +136,7 @@ export class FileImportService {
     } catch (error) {
       this.logger.warn(`Falha ao classificar treino importado ${written.activityLogId}: ${error instanceof Error ? error.message : String(error)}`);
     }
-    return { status: 'imported', date, modality: activity.modality };
+    return { status: 'imported', date, modality: activity.modality, ...(written.returnedAfterExclusion ? { returnedAfterExclusion: true as const } : {}) };
   }
 
   // Detalhes ('activity_sensors') e arquivo original ('profile', que exige o percurso): cada um so' com a sua autorizacao.

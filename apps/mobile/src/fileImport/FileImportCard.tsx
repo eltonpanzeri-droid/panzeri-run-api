@@ -23,7 +23,7 @@ const HOW_TO_ASK = [
   { company: 'Outros', steps: 'Procure no aplicativo ou no site a opção de exportar os treinos em FIT, TCX ou GPX.' },
 ];
 
-interface Summary { total: number; done: number; imported: number; already: number; notWorkout: number; failed: string[]; finished: boolean; stopped: string | null; sheet?: string }
+interface Summary { total: number; done: number; imported: number; already: number; notWorkout: number; failed: string[]; finished: boolean; stopped: string | null; sheet?: string; returned: string[] }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -41,7 +41,7 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
   const send = async (files: InputFile[]) => {
     cancel.current = false;
     setBusy(true);
-    const state: Summary = { total: 0, done: 0, imported: 0, already: 0, notWorkout: 0, failed: [], finished: false, stopped: null };
+    const state: Summary = { total: 0, done: 0, imported: 0, already: 0, notWorkout: 0, failed: [], finished: false, stopped: null, returned: [] };
     const dates: string[] = [];
     const publish = () => setSummary({ ...state, failed: [...state.failed] });
     try {
@@ -75,8 +75,8 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
           if (!response) { state.stopped = 'A conexão caiu. Envie os mesmos arquivos de novo: o que já entrou não se repete.'; break; }
           if (response.status === 401) { state.stopped = 'Sua sessão expirou. Entre de novo e envie os mesmos arquivos: o que já entrou não se repete.'; break; }
           if (response.status === 403) { state.stopped = 'A importação não está autorizada.'; break; }
-          const result = response.ok ? ((await response.json()) as { status: string; date?: string; code?: string; message?: string }) : null;
-          if (result?.status === 'imported') { state.imported += 1; if (result.date) dates.push(result.date); }
+          const result = response.ok ? ((await response.json()) as { status: string; date?: string; code?: string; message?: string; returnedAfterExclusion?: boolean }) : null;
+          if (result?.status === 'imported') { state.imported += 1; if (result.date) dates.push(result.date); if (result.returnedAfterExclusion && result.date) state.returned.push(result.date); }
           else if (result?.status === 'already_there') state.already += 1;
           // exportacoes trazem muitos arquivos que nao sao treinos (monitoramento diario): so' contamos
           else if (result?.code === 'no_activity') state.notWorkout += 1;
@@ -117,7 +117,7 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
       const files = await pickFiles();
       if (files.length > 0) await send(files);
     } catch {
-      setSummary({ total: 0, done: 0, imported: 0, already: 0, notWorkout: 0, failed: [], finished: true, stopped: 'Não foi possível abrir os arquivos. Tente de novo.' });
+      setSummary({ total: 0, done: 0, imported: 0, already: 0, notWorkout: 0, failed: [], returned: [], finished: true, stopped: 'Não foi possível abrir os arquivos. Tente de novo.' });
     }
   };
 
@@ -168,6 +168,11 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
             <View style={styles.body}>
               <Text style={styles.text}>{summary.finished ? 'Concluído. ' : 'Mantenha esta tela aberta. '}{summary.done} de {summary.total} arquivos: {summary.imported} treinos novos, {summary.already} já estavam no Panzeri Run, {summary.notWorkout} não eram treinos, {summary.failed.length} não entraram.</Text>
               {summary.sheet ? <Text style={styles.text}>{summary.sheet}</Text> : null}
+              {summary.returned.length > 0 ? (
+                <Text style={styles.warn}>
+                  {summary.returned.length === 1 ? 'Um treino que você tinha excluído voltou porque você enviou o arquivo dele' : `${summary.returned.length} treinos que você tinha excluído voltaram porque você enviou os arquivos deles`}: {[...summary.returned].sort().slice(0, 15).map((d) => d.split('-').reverse().join('/')).join(', ')}{summary.returned.length > 15 ? ` e mais ${summary.returned.length - 15}` : ''}. Se algum não era para voltar, exclua-o de novo.
+                </Text>
+              ) : null}
               {summary.stopped ? <Text style={styles.warn}>{summary.stopped}</Text> : null}
               {summary.failed.slice(0, 8).map((line, index) => <Text key={index} style={styles.hint}>{line}</Text>)}
               {summary.failed.length > 8 ? <Text style={styles.hint}>E mais {summary.failed.length - 8}.</Text> : null}
