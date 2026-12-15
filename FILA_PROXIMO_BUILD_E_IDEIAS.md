@@ -616,3 +616,13 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - 15/12/2026 12:35 — iPhone 1.0.8 (build 26) enviado ao App Store Connect via EAS Submit (envio `525a7af1-f2db-4b2f-a72c-92ea4f269cc8`). Falta: Elton escolher a compilação, preencher "O que há de novo" e enviar para revisão. Android 1.0.8 usa o versionCode 25 (o 24 foi descartado).
 
 - 15/12/2026 16:12 — iPhone 1.0.8 (compilação 26) em "Aguardando revisão" na Apple, com cabeçalho (5244x2950) e arte de resultado de busca (3072x2048) novos, em `identidade-visual-panzeri-run/09-app-store`. Falta: Android 1.0.8 (versionCode 25) subir e enviar na Play Console; depois da aprovação das lojas, ligar `EXTENDED_HISTORY_ENABLED=true`. Próximo build (não está na 26): confirmação ao excluir atividade e lista de treinos que voltaram (só no Android 25).
+
+## PENDÊNCIAS ABERTAS (15/12/2026, fim do dia) — detalhe no PRONTUARIO, "Lojas 1.0.8"
+1. iPhone 27 igual ao Android 25 (confirmação ao excluir + lista de treinos que voltaram) — aguardando ordem de Elton; retirar a 26 da revisão antes.
+2. Android 25: subir na Play Console e enviar (sem o 24).
+3. Push dos commits locais.
+4. `EXTENDED_HISTORY_ENABLED=true` só após as duas aprovações.
+5. Duane importa o `.fit` após as lojas; testar "Reabrir para o relógio".
+6. Declarações de privacidade das lojas (arquivo de treino).
+7. Classificação etária Apple (localização/encontros) e "Conformidade do app".
+8. Arte: formato largo 3840x1646 e acabamento do celular (opcionais).
