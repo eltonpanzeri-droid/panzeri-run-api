@@ -2,6 +2,8 @@
 // para gerar conexao e vontade de evoluir. Funcoes PURAS: recebem numeros e textos ja prontos (contas simples de soma/comparacao, nada que escolha treino) e devolvem HTML e texto.
 // E-mail nao executa script: o "interativo" fica no botao que abre o Panzeri Run. Layout em tabelas e estilos inline (funciona em Gmail/Outlook/Apple Mail).
 
+import { emailIcon, type EmailIcon } from '../common/email-icons';
+
 export interface WeeklyEmailDay { weekdayLabel: string; dateLabel: string; title: string; durationMin: number | null; distanceKm: number | null; zone: string | null; objective: string | null }
 export interface WeeklyEmailLastWeek {
   prescribed: number; done: number; km: number; minutes: number; longestKm: number | null;
@@ -16,7 +18,7 @@ export interface WeeklyEmailData { goal: string | null; weekLabel: string; lastW
 const NAVY = '#06122B';
 const LIME = '#B1F700';
 const DEFAULT_LOGO = 'https://agenteselton-panzeri-run-api.hbljgk.easypanel.host/landing-assets/panzeri-run-logo-oficial-480.png';
-const sectionLabel = (text: string) => `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="width:6px;background:${LIME};border-radius:3px;">&nbsp;</td><td style="padding-left:10px;font-size:12px;letter-spacing:1px;color:${NAVY};font-weight:800;font-style:italic;">${text}</td></tr></table>`;
+const sectionLabel = (text: string, icon?: EmailIcon) => `<table role="presentation" cellpadding="0" cellspacing="0"><tr>${icon ? `<td style="padding-right:10px">${emailIcon(icon, 28)}</td>` : ''}<td style="width:6px;background:${LIME};border-radius:3px;">&nbsp;</td><td style="padding-left:10px;font-size:12px;letter-spacing:1px;color:${NAVY};font-weight:800;font-style:italic;">${text}</td></tr></table>`;
 
 const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = (value: number) => (Math.round(value * 10) / 10).toString().replace('.', ',');
@@ -73,17 +75,17 @@ export function weeklyEmailHtml(input: { firstName: string; data: WeeklyEmailDat
   const lastCard = last && last.prescribed + last.km > 0 ? `
     <tr><td style="padding:0 20px 16px 20px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;"><tr><td style="padding:18px;">
-        ${sectionLabel('COMO FOI A SUA SEMANA')}
-        <div style="font-size:30px;font-weight:800;color:${NAVY};margin-top:10px;font-style:italic;">${last.done} <span style="font-size:16px;font-weight:600;color:#64748b;">de ${last.prescribed} treinos</span></div>
+        ${sectionLabel('COMO FOI A SUA SEMANA', 'calendar')}
+        <div style="font-size:30px;font-weight:800;color:${NAVY};margin-top:10px;font-style:italic;"><span style="display:inline-block;vertical-align:middle;margin-right:8px;">${emailIcon('check', 32)}</span>${last.done} <span style="font-size:16px;font-weight:600;color:#64748b;">de ${last.prescribed} treinos</span></div>
         <div style="margin:10px 0 14px 0;">${bar(percent)}</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td width="33%" style="padding-right:6px;"><div style="font-size:20px;font-weight:700;color:#06122B;">${last.km > 0 ? `${num(last.km)} km` : '—'}</div><div style="font-size:12px;color:#64748b;">distância</div></td>
-          <td width="33%" style="padding-right:6px;"><div style="font-size:20px;font-weight:700;color:#06122B;">${last.minutes > 0 ? durationLabel(last.minutes) : '—'}</div><div style="font-size:12px;color:#64748b;">tempo</div></td>
-          <td width="33%"><div style="font-size:20px;font-weight:700;color:#06122B;">${last.longestKm ? `${num(last.longestKm)} km` : '—'}</div><div style="font-size:12px;color:#64748b;">treino mais longo</div></td>
+          <td width="33%" style="padding-right:6px;"><div style="padding-bottom:6px;">${emailIcon('run', 28)}</div><div style="font-size:20px;font-weight:700;color:#06122B;">${last.km > 0 ? `${num(last.km)} km` : '—'}</div><div style="font-size:12px;color:#64748b;">distância</div></td>
+          <td width="33%" style="padding-right:6px;"><div style="padding-bottom:6px;">${emailIcon('clock', 28)}</div><div style="font-size:20px;font-weight:700;color:#06122B;">${last.minutes > 0 ? durationLabel(last.minutes) : '—'}</div><div style="font-size:12px;color:#64748b;">tempo</div></td>
+          <td width="33%"><div style="padding-bottom:6px;">${emailIcon('flag', 28)}</div><div style="font-size:20px;font-weight:700;color:#06122B;">${last.longestKm ? `${num(last.longestKm)} km` : '—'}</div><div style="font-size:12px;color:#64748b;">treino mais longo</div></td>
         </tr></table>
         ${weekChart(last.kmByWeekday)}
         ${comparison ? `<div style="margin-top:12px;font-size:13px;color:${NAVY};font-weight:700;">${esc(comparison)}</div>` : ''}
-        ${last.medals.length > 0 ? `<div style="margin-top:12px;">${last.medals.map((m) => `<span style="display:inline-block;background:${NAVY};color:${LIME};border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;margin:0 6px 4px 0;">🏅 ${esc(m)}</span>`).join('')}</div>` : ''}
+        ${last.medals.length > 0 ? `<div style="margin-top:12px;">${last.medals.map((m) => `<span style="display:inline-block;background:${NAVY};color:${LIME};border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;margin:0 6px 4px 0;">${esc(m)}</span>`).join('')}</div>` : ''}
         <div style="margin-top:12px;font-size:14px;color:#334155;line-height:1.5;">${esc(recognitionLine(last))}</div>
         ${last.unregistered > 0 ? `<div style="margin-top:8px;font-size:12px;color:#92400e;line-height:1.5;">${esc(baseMessage)}</div>` : ''}
       </td></tr></table>
@@ -112,7 +114,7 @@ export function weeklyEmailHtml(input: { firstName: string; data: WeeklyEmailDat
       <div style="font-size:14px;color:#cbd5e1;margin-top:6px;">${esc(data.weekLabel)}${data.goal ? ` · Objetivo: ${esc(data.goal)}` : ''}</div>
     </td></tr></table></td></tr>
     ${lastCard}
-    <tr><td style="padding:0 20px;"><div style="margin:4px 0 12px 0;">${sectionLabel('O QUE VEM NESTA SEMANA')}</div>
+    <tr><td style="padding:0 20px;"><div style="margin:4px 0 12px 0;">${sectionLabel('O QUE VEM NESTA SEMANA', 'flag')}</div>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${dayCards}</table>
     </td></tr>
     <tr><td align="center" style="padding:8px 20px 20px 20px;"><a href="${esc(data.appUrl)}" style="display:inline-block;background:${LIME};color:${NAVY};font-weight:800;font-style:italic;font-size:16px;text-decoration:none;border-radius:12px;padding:14px 28px;">Abrir o Panzeri Run</a></td></tr>
