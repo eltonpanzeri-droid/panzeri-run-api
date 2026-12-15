@@ -14,6 +14,19 @@ def fonte(path, texto, largura):
     while ImageFont.truetype(path, s).getlength(texto) < largura: s += 2
     return ImageFont.truetype(path, s)
 
+def coefs(saida, entrada):
+    """Coeficientes do PIL: mapeia pontos da imagem de saida para a de entrada (resolve 8 equacoes)."""
+    A, B = [], []
+    for (x, y), (u, v) in zip(saida, entrada):
+        A += [[x, y, 1, 0, 0, 0, -u*x, -u*y], [0, 0, 0, x, y, 1, -v*x, -v*y]]; B += [u, v]
+    n = 8
+    for i in range(n):
+        piv = max(range(i, n), key=lambda r: abs(A[r][i])); A[i], A[piv] = A[piv], A[i]; B[i], B[piv] = B[piv], B[i]
+        for r in range(n):
+            if r != i:
+                f = A[r][i] / A[i][i]; A[r] = [A[r][c] - f*A[i][c] for c in range(n)]; B[r] -= f*B[i]
+    return [B[i] / A[i][i] for i in range(n)]
+
 def fundo():
     bg = Image.new('RGB', (W, H), NAVY); g = Image.new('RGB', (W, H), NAVY); d = ImageDraw.Draw(g)
     d.ellipse((-400, 900, 800, 2500), fill=(10, 52, 110)); d.ellipse((2300, -700, 3600, 600), fill=(10, 52, 110))
@@ -21,7 +34,9 @@ def fundo():
     bg = Image.blend(bg, g.filter(ImageFilter.GaussianBlur(300)), 0.9).convert('RGBA')
     ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
     d.polygon([(0, 0), (300, 0), (0, 620)], fill=LIME + (255,))
-    d.polygon([(W, 1000), (W, 2048), (2760, 2048)], fill=LIME + (255,))
+    d.polygon([(W, 780), (W, 2048), (2620, 2048)], fill=LIME + (255,))
+    d.line([(3040, 260), (3010, 520), (2900, 1500), (2700, 2048)], fill=LIME + (150,), width=6, joint='curve')
+    d.line([(1900, 2048), (2250, 1960), (2330, 1990)], fill=LIME + (0,), width=1)
     return Image.alpha_composite(bg, ov)
 
 def relogio(d, x, y, s):
@@ -42,7 +57,7 @@ def gerar(saida):
     bg = fundo(); d = ImageDraw.Draw(bg)
     logo = Image.open(LOGO).convert('RGBA'); logo = logo.crop(logo.getbbox())
     lw = 560; lh = int(logo.height * lw / logo.width); bg.alpha_composite(logo.resize((lw, lh), Image.LANCZOS), (240, 70))
-    f = fonte(BI, 'Sua melhor preparação', 1480)
+    f = fonte(BI, 'Sua melhor preparação', 1450)
     d.text((240, 590), 'Sua melhor preparação', font=f, fill=BRANCO)
     d.text((240, 765), 'acontece ', font=f, fill=BRANCO)
     d.text((240 + d.textlength('acontece ', font=f), 765), 'aqui.', font=f, fill=LIME)
@@ -55,18 +70,29 @@ def gerar(saida):
     corredor(d, 250, 1580, 150, NAVY); d.line([(450, 1570), (450, 1750)], fill=NAVY, width=3)
     fb = fonte(BI, 'e feitos para a sua evolução.', 1060)
     d.text((520, 1555), 'Treinos personalizados', font=fb, fill=NAVY); d.text((520, 1655), 'e feitos para a sua evolução.', font=fb, fill=NAVY)
-    # celular com a tela real
-    tela = Image.open(TELA).convert('RGB'); pad = 96; bez = 34; sw = 1072
+    # celular inclinado, com espessura, seguindo as faixas (referencia enviada por Elton)
+    tela = Image.open(TELA).convert('RGB'); pad = 90; bez = 32; sw = 1000
     sh = int(tela.height * sw / tela.width) + pad
-    cor_topo = tela.getpixel((5, 2)); screen = Image.new('RGB', (sw, sh), cor_topo)
+    screen = Image.new('RGB', (sw, sh), tela.getpixel((5, 2)))
     screen.paste(tela.resize((sw, sh - pad), Image.LANCZOS), (0, pad))
-    pw, ph = sw + 2*bez, sh + 2*bez; px, py = 1770, (H - ph)//2
-    sombra = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sombra).rounded_rectangle((px+10, py+40, px+pw+10, py+ph+40), radius=170, fill=(0, 0, 0, 200))
-    bg = Image.alpha_composite(bg, sombra.filter(ImageFilter.GaussianBlur(40))); d = ImageDraw.Draw(bg)
-    d.rounded_rectangle((px, py, px+pw, py+ph), radius=170, fill=(24, 26, 32), outline=(175, 180, 190), width=6)
-    m = Image.new('L', (sw, sh), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, sw, sh), radius=136, fill=255)
-    bg.paste(screen, (px + bez, py + bez), m)
-    d.rounded_rectangle((px + pw//2 - 130, py + bez + 22, px + pw//2 + 130, py + bez + 76), radius=27, fill=(8, 8, 10))
+    pw, ph = sw + 2*bez, sh + 2*bez; M = 60; R = 160
+    lado = Image.new('RGBA', (pw + 2*M, ph + 2*M), (0, 0, 0, 0))
+    for k in range(26, 0, -1):  # espessura lateral (metal) para a direita e para baixo
+        t = 90 + int(70 * (26 - k) / 26)
+        ImageDraw.Draw(lado).rounded_rectangle((M + k*0.9, M + k*0.5, M + pw + k*0.9, M + ph + k*0.5), radius=R, fill=(t, t + 4, t + 12, 255))
+    dl = ImageDraw.Draw(lado)
+    dl.rounded_rectangle((M, M, M + pw, M + ph), radius=R, fill=(22, 24, 30, 255), outline=(190, 195, 205, 255), width=7)
+    m = Image.new('L', (sw, sh), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, sw, sh), radius=R - bez, fill=255)
+    lado.paste(screen, (M + bez, M + bez), m)
+    dl.rounded_rectangle((M + pw//2 - 120, M + bez + 20, M + pw//2 + 120, M + bez + 70), radius=25, fill=(8, 8, 10, 255))
+    # perspectiva: lado direito mais perto, como na referencia (texto sobe para a direita, bordas inclinadas)
+    src = [(M, M), (M + pw, M), (M + pw, M + ph), (M, M + ph)]
+    dst = [(1990, 210), (2900, 90), (2610, 1990), (1790, 1830)]
+    lado = lado.transform((W, H), Image.PERSPECTIVE, coefs(dst, src), Image.BICUBIC)
+    sombra = Image.new('RGBA', (W, H), (0, 0, 0, 0)); al = lado.split()[3].point(lambda v: 190 if v else 0)
+    sombra.paste((0, 0, 0, 255), (25, 45), al)
+    bg = Image.alpha_composite(bg, sombra.filter(ImageFilter.GaussianBlur(45)))
+    bg.alpha_composite(lado)
     bg.convert('RGB').save(saida, optimize=True)
 
 if __name__ == '__main__':
