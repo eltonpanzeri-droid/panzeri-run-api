@@ -1,0 +1,79 @@
+<!doctype html><html><body style="margin:0;background:#06122B">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+const OUT_W = 1500, OUT_H = 2300, PR = 1.5;
+const W = 71.5, H = 147.6, T = 8.25, R = 10.5;
+const params = new URLSearchParams(location.search);
+const RY = parseFloat(params.get('ry') ?? -0.46), RX = parseFloat(params.get('rx') ?? -0.14), RZ = parseFloat(params.get('rz') ?? -0.17);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(PR); renderer.setSize(OUT_W, OUT_H); renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+const camera = new THREE.PerspectiveCamera(24, OUT_W / OUT_H, 10, 2000); camera.position.set(0, 0, 430);
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(120, 160, 200); scene.add(key);
+const rim1 = new THREE.DirectionalLight(0xffffff, 2.6); rim1.position.set(220, 40, -120); scene.add(rim1);
+const rim2 = new THREE.DirectionalLight(0x9fc4ff, 2.0); rim2.position.set(-200, 80, -100); scene.add(rim2);
+
+function rr(w, h, r) { const s = new THREE.Shape(), x = -w/2, y = -h/2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI/2, 0, false);
+  s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI/2, false);
+  s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI/2, Math.PI, false);
+  s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI*1.5, false); return s; }
+
+const phone = new THREE.Group();
+const titanium = new THREE.MeshPhysicalMaterial({ color: 0xa8a9ae, metalness: 1, roughness: 0.26, clearcoat: 0.25, clearcoatRoughness: 0.35, envMapIntensity: 1.35 });
+const bev = 1.5;
+const frameGeo = new THREE.ExtrudeGeometry(rr(W - 2*bev, H - 2*bev, R - bev), { depth: T - 2*bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 10, curveSegments: 64 });
+frameGeo.translate(0, 0, -(T - 2*bev)/2); phone.add(new THREE.Mesh(frameGeo, titanium));
+
+// vidro frontal preto com leve brilho
+const front = T/2 + 0.03;
+const glass = new THREE.Mesh(new THREE.ShapeGeometry(rr(W - 1.8, H - 1.8, R - 0.9), 64), new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.8 }));
+glass.position.z = front; phone.add(glass);
+
+// tela com a CAPTURA REAL (textura), sem alterar a interface
+const SW = W - 4.2, SH = H - 4.2;
+const img = new Image(); img.src = '/tela.png';
+await img.decode();
+const cw = 1039, ch = Math.round(cw * SH / SW), c = document.createElement('canvas'); c.width = cw; c.height = ch;
+const g = c.getContext('2d'); const topPad = 340, botPad = ch - img.height - topPad;
+g.fillStyle = '#FAFBFC'; g.fillRect(0, 0, cw, topPad + 4); g.fillStyle = '#FFFFFF'; g.fillRect(0, ch - botPad - 4, cw, botPad + 4);
+g.drawImage(img, 0, topPad);
+g.fillStyle = '#050506'; g.beginPath(); g.roundRect(cw/2 - 130, 36, 260, 76, 38); g.fill();           // ilha dinamica
+g.fillStyle = '#0B1428'; g.beginPath(); g.roundRect(cw/2 - 190, ch - 38, 380, 14, 7); g.fill();       // indicador de inicio
+const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16;
+const sg = new THREE.ShapeGeometry(rr(SW, SH, R - 2.1), 64);
+const pos = sg.attributes.position, uv = sg.attributes.uv;
+for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + SW/2) / SW, (pos.getY(i) + SH/2) / SH);
+const screen = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); screen.position.z = front + 0.03; phone.add(screen);
+// reflexo discreto do vidro
+const gc = document.createElement('canvas'); gc.width = 256; gc.height = 256; const gg = gc.getContext('2d');
+const lg = gg.createLinearGradient(0, 0, 256, 256); lg.addColorStop(0, 'rgba(255,255,255,0.16)'); lg.addColorStop(0.38, 'rgba(255,255,255,0.03)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+gg.fillStyle = lg; gg.fillRect(0, 0, 256, 256);
+const sheen = new THREE.Mesh(new THREE.ShapeGeometry(rr(SW, SH, R - 2.1), 64), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, depthWrite: false }));
+const sp = sheen.geometry.attributes.position, su = sheen.geometry.attributes.uv;
+for (let i = 0; i < sp.count; i++) su.setXY(i, (sp.getX(i) + SW/2) / SW, (sp.getY(i) + SH/2) / SH);
+sheen.position.z = front + 0.06; phone.add(sheen);
+
+// botoes laterais, linhas de antena, USB-C e alto-falantes
+const btn = (x, y, h) => { const m = new THREE.Mesh(new RoundedBoxGeometry(1.7, h, 2.6, 4, 0.7), titanium); m.position.set(x, y, 0.2); phone.add(m); };
+btn(-W/2 - 0.35, H/2 - 24, 6.5); btn(-W/2 - 0.35, H/2 - 40, 11); btn(-W/2 - 0.35, H/2 - 55, 11); btn(W/2 + 0.35, H/2 - 46, 17);
+const dark = new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.7, metalness: 0.2 });
+for (const sx of [-1, 1]) for (const y of [H/2 - 16, -H/2 + 16]) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, T - 1.2), dark); a.position.set(sx * (W/2 - 0.05), y, 0); phone.add(a); }
+for (const sy of [-1, 1]) for (const x of [-W/2 + 16, W/2 - 16]) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, T - 1.2), dark); a.position.set(x, sy * (H/2 - 0.05), 0); phone.add(a); }
+const usb = new THREE.Mesh(new RoundedBoxGeometry(8.8, 0.8, 2.8, 4, 0.9), new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.9 })); usb.position.set(0, -H/2 + 0.02, 0); phone.add(usb);
+const hole = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.9 });
+for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.6, 16), hole); h.position.set(sx * (9.5 + i * 1.7), -H/2 + 0.02, 0); phone.add(h); }
+for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.6, 16), hole); h.position.set(sx * (3.5 + i * 1.7), -H/2 + 0.02, -2.6); } // (reserva)
+
+phone.rotation.order = 'ZXY'; phone.rotation.set(RX, RY, RZ);
+scene.add(phone); renderer.render(scene, camera);
+renderer.domElement.toBlob(async b => { await fetch('/save?name=phone.png', { method: 'POST', body: b }); document.title = 'ok'; }, 'image/png');
+</script></body></html>

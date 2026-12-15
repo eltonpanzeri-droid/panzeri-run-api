@@ -11,3 +11,8 @@
 - Tela do celular = CAPTURA REAL do Panzeri Run (`tela-treinos-recortada.png`), recortada abaixo do cabeçalho do app: foto, nome e e-mail do aluno ficam de fora. A captura original era da conta pessoal de Elton; não guardar o original no repositório.
 - Para trocar por uma tela da conta de revisão da Apple (dados sintéticos), basta substituir `tela-treinos-recortada.png` e rodar o script.
 - Medida exigida pela Apple para o resultado de busca: conferir na aba "Resultados da busca" da versão no App Store Connect.
+
+## Celular 3D (15/12/2026)
+- O celular da arte de resultado de busca agora é renderizado em 3D (`mockup3d/`, three.js): estrutura em titânio, botões laterais, linhas de antena, USB-C e alto-falantes, perspectiva 3/4 e inclinação diagonal, conforme a diretriz de Elton.
+- A tela é a CAPTURA REAL como textura (sem redesenhar a interface); o topo/rodapé do aparelho (ilha dinâmica e indicador de início) são do hardware, não do app.
+- Resultado intermediário: `celular-3d.png` (fundo transparente). Passo a passo em `mockup3d/LEIA-ME.md`.

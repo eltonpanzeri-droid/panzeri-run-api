@@ -70,29 +70,14 @@ def gerar(saida):
     corredor(d, 250, 1580, 150, NAVY); d.line([(450, 1570), (450, 1750)], fill=NAVY, width=3)
     fb = fonte(BI, 'e feitos para a sua evolução.', 1060)
     d.text((520, 1555), 'Treinos personalizados', font=fb, fill=NAVY); d.text((520, 1655), 'e feitos para a sua evolução.', font=fb, fill=NAVY)
-    # celular inclinado, com espessura, seguindo as faixas (referencia enviada por Elton)
-    tela = Image.open(TELA).convert('RGB'); pad = 90; bez = 32; sw = 1000
-    sh = int(tela.height * sw / tela.width) + pad
-    screen = Image.new('RGB', (sw, sh), tela.getpixel((5, 2)))
-    screen.paste(tela.resize((sw, sh - pad), Image.LANCZOS), (0, pad))
-    pw, ph = sw + 2*bez, sh + 2*bez; M = 60; R = 160
-    lado = Image.new('RGBA', (pw + 2*M, ph + 2*M), (0, 0, 0, 0))
-    for k in range(26, 0, -1):  # espessura lateral (metal) para a direita e para baixo
-        t = 90 + int(70 * (26 - k) / 26)
-        ImageDraw.Draw(lado).rounded_rectangle((M + k*0.9, M + k*0.5, M + pw + k*0.9, M + ph + k*0.5), radius=R, fill=(t, t + 4, t + 12, 255))
-    dl = ImageDraw.Draw(lado)
-    dl.rounded_rectangle((M, M, M + pw, M + ph), radius=R, fill=(22, 24, 30, 255), outline=(190, 195, 205, 255), width=7)
-    m = Image.new('L', (sw, sh), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, sw, sh), radius=R - bez, fill=255)
-    lado.paste(screen, (M + bez, M + bez), m)
-    dl.rounded_rectangle((M + pw//2 - 120, M + bez + 20, M + pw//2 + 120, M + bez + 70), radius=25, fill=(8, 8, 10, 255))
-    # perspectiva: lado direito mais perto, como na referencia (texto sobe para a direita, bordas inclinadas)
-    src = [(M, M), (M + pw, M), (M + pw, M + ph), (M, M + ph)]
-    dst = [(1990, 210), (2900, 90), (2610, 1990), (1790, 1830)]
-    lado = lado.transform((W, H), Image.PERSPECTIVE, coefs(dst, src), Image.BICUBIC)
-    sombra = Image.new('RGBA', (W, H), (0, 0, 0, 0)); al = lado.split()[3].point(lambda v: 190 if v else 0)
-    sombra.paste((0, 0, 0, 255), (25, 45), al)
-    bg = Image.alpha_composite(bg, sombra.filter(ImageFilter.GaussianBlur(45)))
-    bg.alpha_composite(lado)
+    # celular 3D (renderizado em mockup3d/ com a captura real como textura da tela)
+    ph = Image.open(os.path.join(AQUI, 'celular-3d.png')).convert('RGBA'); ph = ph.crop(ph.getbbox())
+    alt = 1900; ph = ph.resize((int(ph.width * alt / ph.height), alt), Image.LANCZOS)
+    pos = (2390 - ph.width//2, 1040 - ph.height//2)
+    al = ph.split()[3].point(lambda v: 170 if v else 0); sombra = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    sombra.paste((0, 0, 0, 255), (pos[0] + 30, pos[1] + 50), al)
+    bg = Image.alpha_composite(bg, sombra.filter(ImageFilter.GaussianBlur(50)))
+    bg.alpha_composite(ph, pos)
     bg.convert('RGB').save(saida, optimize=True)
 
 if __name__ == '__main__':
