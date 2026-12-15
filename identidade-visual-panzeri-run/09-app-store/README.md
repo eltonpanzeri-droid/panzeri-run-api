@@ -5,3 +5,9 @@
 - Frase: "Sua melhor preparação é aqui." (não promete evolução linear).
 - A primeira versão enviada por Elton usava um verde mais amarelado (`#DEFD08`) e a logo parecia redesenhada; foi refeita.
 - Medidas exigidas pela Apple para o cabeçalho: conferir no link "Veja as práticas recomendadas" da tela da versão no App Store Connect e ajustar `gerar(W, H, ...)` se não for 16:9.
+
+## Resultado de busca (15/12/2026)
+- `resultado-busca-3072x2048.png` (3:2), gerado por `gerar_resultado_busca.py`.
+- Tela do celular = CAPTURA REAL do Panzeri Run (`tela-treinos-recortada.png`), recortada abaixo do cabeçalho do app: foto, nome e e-mail do aluno ficam de fora. A captura original era da conta pessoal de Elton; não guardar o original no repositório.
+- Para trocar por uma tela da conta de revisão da Apple (dados sintéticos), basta substituir `tela-treinos-recortada.png` e rodar o script.
+- Medida exigida pela Apple para o resultado de busca: conferir na aba "Resultados da busca" da versão no App Store Connect.
