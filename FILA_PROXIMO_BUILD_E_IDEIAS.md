@@ -604,3 +604,5 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Perfil `production`, sem envio automático às lojas, commit `b940612`. Android `608dab55-867c-4f7f-b767-4285247abef5`; iPhone `2ce7f30f-ce9e-4b77-ac6a-8dede9970a4f`. Depois do Android: script de 16 KB no `.aab`. Falta: Push + Deploy da API, envio às lojas, validação em aparelho; `EXTENDED_HISTORY_ENABLED=true` só após aprovação das lojas.
 
 - 15/12/2026 — Caso Duane: tela de confirmação na exclusão de atividade (App.tsx, entra no próximo build, não está na 1.0.8). API/painel: exclusão só da cópia, restaurar feedbacks cancelados, reabrir exclusão (Deploy).
+
+- 15/12/2026 11:30 — Builds 1.0.8 terminados: Android versionCode 24 (`.aab` em `GitHub\arquivos .aab\panzeri-run-1.0.8-versionCode24.aab`; verificação de 16 KB aprovada: 0 bibliotecas de 64 bits abaixo de 16 KB), iPhone build 26. Elton fez Push + Deploy da API. Nada enviado às lojas ainda.
