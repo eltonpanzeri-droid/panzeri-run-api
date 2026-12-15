@@ -118,7 +118,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 
 ### 1-B. OBRIGATÓRIO ANTES DE GERAR: o build NÃO sai sem os três (ordem de Elton, 14/12/2026)
 
-1. **Importação: ampliar o período automático** em cada integração, até onde a plataforma permitir (hoje: Apple Saúde 3 anos; Health Connect 1 ano; COROS e Zepp 30 dias; Wahoo 7 dias; Polar e Garmin só o que chega depois da conexão).
+1. **Importação: ampliar o período automático.** Decisão de Elton (14/12): no automático usar o MÁXIMO que cada empresa permite; o período mais antigo o aluno pede à empresa e envia pelo Panzeri Run ("Importar histórico"), com instruções de como pedir. O que importa na importação é o formato do arquivo, não a empresa.
 2. **Importação: testar com arquivos reais** de Strava, Garmin, Polar e COROS (faltam os arquivos; Elton providencia).
 3. **Importação: revisão do advogado** do texto de autorização (versão 1.1) e do guardar o arquivo original.
 
