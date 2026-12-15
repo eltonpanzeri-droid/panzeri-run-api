@@ -6000,6 +6000,53 @@ function ExtMetric({ label, value }: { label: string; value: React.ReactNode }) 
   );
 }
 
+type CancelledFeedbackRow = { versionId: string; cancelledAt: string; sessionId: string; scheduledDate: string; title: string; modality: string; status: string | null; durationMin: number | null; distanceKm: number | null; perceivedEffort: number | null; hasNotes: boolean; hadShoe: boolean };
+
+// Feedbacks que a aluna cancelou (15/12/2026): a copia guardada de cada um e o botao para restaurar. So' aparece o que ainda pode voltar (o treino existe e nao tem outro feedback).
+function CancelledFeedbacksPanel({ studentId, accessToken }: { studentId: string; accessToken: string }) {
+  const [rows, setRows] = React.useState<CancelledFeedbackRow[] | null>(null);
+  const [busy, setBusy] = React.useState('');
+  const [message, setMessage] = React.useState<string | null>(null);
+  const load = React.useCallback(async () => {
+    try {
+      const response = await fetch(`${API_URL}/coach/students/${studentId}/cancelled-feedbacks`, { headers: { Authorization: `Bearer ${accessToken}` } });
+      setRows(response.ok ? ((await response.json()) as CancelledFeedbackRow[]) : []);
+    } catch { setRows([]); }
+  }, [studentId, accessToken]);
+  React.useEffect(() => { void load(); }, [load]);
+  async function restore(row: CancelledFeedbackRow) {
+    if (!window.confirm(`Restaurar o feedback cancelado do treino "${row.title}" de ${row.scheduledDate.split('-').reverse().join('/')}? Ele volta como a aluna tinha preenchido.`)) return;
+    setBusy(row.versionId);
+    setMessage(null);
+    try {
+      const response = await fetch(`${API_URL}/coach/students/${studentId}/cancelled-feedbacks/${row.versionId}/restore`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { message?: string } | null;
+        setMessage(body?.message ?? 'Não foi possível restaurar agora.');
+      } else {
+        setMessage('Feedback restaurado.');
+        await load();
+      }
+    } catch { setMessage('Não foi possível restaurar agora.'); }
+    setBusy('');
+  }
+  if (!rows || rows.length === 0) return message ? <p className="extHint">{message}</p> : null;
+  return (
+    <div className="extDetails" style={{ padding: 10 }}>
+      <strong>Feedbacks cancelados pela aluna ({rows.length})</strong>
+      <p className="extHint" style={{ margin: '4px 0' }}>A cópia do que ela tinha preenchido está guardada. Restaurar recria o feedback e refaz a análise do treino, o relatório semanal e as medalhas.</p>
+      {rows.map((row) => (
+        <div key={row.versionId} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '4px 0' }}>
+          <span>{row.scheduledDate.split('-').reverse().join('/')} · {row.title}</span>
+          <span className="extHint">cancelado em {new Date(row.cancelledAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}{row.durationMin != null ? ` · ${row.durationMin} min` : ''}{row.distanceKm != null ? ` · ${row.distanceKm} km` : ''}{row.perceivedEffort != null ? ` · esforço ${row.perceivedEffort}` : ''}{row.hasNotes ? ' · com texto' : ''}{row.hadShoe ? ' · com tênis' : ''}</span>
+          <button type="button" className="secondaryOutlineButton" disabled={busy !== ''} onClick={() => void restore(row)}>{busy === row.versionId ? 'Restaurando...' : 'Restaurar'}</button>
+        </div>
+      ))}
+      {message ? <span className="extHint">{message}</span> : null}
+    </div>
+  );
+}
+
 function AtividadesExternasTab({ studentId, accessToken }: { studentId: string; accessToken: string }) {
   const [rows, setRows] = React.useState<ExternalActivityRow[] | null>(null);
   const [openRawId, setOpenRawId] = React.useState<string>('');
@@ -6032,6 +6079,24 @@ function AtividadesExternasTab({ studentId, accessToken }: { studentId: string; 
       await load();
     } catch {
       setExclusionError('Não foi possível concluir agora.');
+    }
+    setExclusionBusy(false);
+  }
+  async function reopenDeleted(activityLogId: string) {
+    if (!window.confirm('Reabrir esta atividade EXCLUÍDA para o relógio reenviar? Só voltam os registros que vêm do relógio/serviço (os dados chegam na próxima sincronização, e não há garantia de que o relógio reenvie). O registro feito no Panzeri Run, uma vez apagado, não volta.')) return;
+    setExclusionBusy(true);
+    setExclusionError(null);
+    try {
+      const response = await fetch(`${API_URL}/coach/students/${studentId}/external-activities/${activityLogId}/reopen-deleted`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { message?: string } | null;
+        setExclusionError(body?.message ?? 'Não foi possível reabrir agora.');
+        setExclusionBusy(false);
+        return;
+      }
+      await load();
+    } catch {
+      setExclusionError('Não foi possível reabrir agora.');
     }
     setExclusionBusy(false);
   }
@@ -6330,6 +6395,9 @@ function AtividadesExternasTab({ studentId, accessToken }: { studentId: string; 
           {row.exclusionMode === 'ignored' ? (
             <button type="button" className="secondaryOutlineButton" disabled={exclusionBusy} onClick={() => restoreIgnored(row.id)} title="Faz a atividade voltar a contar nas análises">Desfazer ignorar</button>
           ) : null}
+          {row.exclusionMode === 'deleted' && row.provider !== 'panzeri_run' ? (
+            <button type="button" className="secondaryOutlineButton" disabled={exclusionBusy} onClick={() => void reopenDeleted(row.id)} title="Tira a marca de excluída para o relógio poder reenviar os dados">Reabrir para o relógio</button>
+          ) : null}
           {!row.exclusionMode ? (
             <>
               <button type="button" className="secondaryOutlineButton" disabled={exclusionBusy} onClick={() => { setExclusionError(null); setExclusionDraft({ id: row.id, mode: 'ignored', reason: 'same_workout_registered' }); }} title="Tira esta atividade de toda análise; os dados ficam guardados e dá para desfazer">Ignorar</button>
@@ -6416,6 +6484,8 @@ function AtividadesExternasTab({ studentId, accessToken }: { studentId: string; 
           Leitura direta de ActivityLog/RawExternalActivity — sem vínculo com os treinos prescritos, sem recálculo. Observações do mesmo evento físico ficam agrupadas.
         </p>
       </div>
+
+      <CancelledFeedbacksPanel studentId={studentId} accessToken={accessToken} />
 
       <div className="extToolbar">
         <div className="extToolbarGroup">

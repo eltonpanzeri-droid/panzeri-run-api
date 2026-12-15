@@ -12,7 +12,7 @@ function build(found: Record<string, unknown> | null) {
     shoeUsage: { deleteMany: jest.fn(async () => { calls.push('shoe'); }) },
     workoutCompletion: { delete: jest.fn(async () => { calls.push('delete'); }) },
   };
-  const prisma = { trainingSession: { findFirst: jest.fn(async () => found) }, $transaction: jest.fn(async (fn: (t: typeof tx) => Promise<void>) => fn(tx)) };
+  const prisma = { trainingSession: { findFirst: jest.fn(async () => found) }, shoeUsage: { findUnique: jest.fn(async () => ({ shoeId: 'shoe1' })) }, $transaction: jest.fn(async (fn: (t: typeof tx) => Promise<void>) => fn(tx)) };
   const link = { recomputeAfterCorrection: jest.fn(async () => { calls.push('recompute'); }) };
   const service = new WorkoutCompletionsService(prisma as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never, link as never);
   return { service, prisma, tx, link, calls };
@@ -24,6 +24,8 @@ describe('cancelar feedback do treino', () => {
     const result = await h.service.cancel('u1', 's1');
     expect(result).toEqual({ cancelled: true, sessionId: 's1', preservedAsVersion: true });
     expect(h.calls).toEqual(['version', 'shoe', 'delete', 'recompute']);
+    // 15/12/2026: o tenis usado vai na copia para a restauracao poder devolve-lo
+    expect(h.tx.workoutFeedbackVersion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ reason: 'cancelled_by_student', payload: expect.objectContaining({ _shoeId: 'shoe1', notes: 'foi bem' }) }) });
     expect(h.tx.workoutFeedbackVersion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ userId: 'u1', sessionId: 's1', reason: 'cancelled_by_student' }) });
     expect(h.link.recomputeAfterCorrection).toHaveBeenCalledWith('u1', expect.any(Date), expect.objectContaining({ sessionIds: ['s1'], completionsChanged: true, affectedDates: ['2026-11-21'] }));
   });

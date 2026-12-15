@@ -128,10 +128,75 @@ describe('excludeActivity', () => {
     const b = makeActivity({ id: 'a2', provider: 'health_connect', externalId: 'h1', rawActivityId: 'r2', physicalIdentityStatus: 'matched', physicalEventId: 'ev1', physicalCanonicalActivityLogId: 'a1' });
     const { state, prisma, service } = makeFake([a, b]);
     prisma.activityLog.findMany.mockImplementation(async ({ where }: Row) => [...state.activities.values()].filter((x) => x.physicalEventId === where.physicalEventId));
-    const out = await call(service);
+    // outros motivos retiram o evento inteiro (a tela do aplicativo pede confirmacao clara antes)
+    const out = await call(service, { reason: 'not_mine_or_error' });
     expect([...out.affectedActivityIds].sort()).toEqual(['a1', 'a2']);
     expect(state.activities.get('a2')).toMatchObject({ exclusionMode: 'ignored', excludedBy: 'student' });
     expect(state.notes[0].content).toContain('2 registros da mesma corrida');
+  });
+
+  // 15/12/2026 (caso Duane): "e' o mesmo treino que ja' esta registrado" retirava o relogio E o registro do Panzeri Run, com os detalhes apagados.
+  const twoObservations = () => {
+    const a = makeActivity({ id: 'pr', provider: 'panzeri_run', externalId: 'p1', rawActivityId: 'rp', physicalIdentityStatus: 'matched', physicalEventId: 'ev1', physicalCanonicalActivityLogId: 'pr' });
+    const b = makeActivity({ id: 'zp', provider: 'zepp', externalId: 'z1', rawActivityId: 'rz', physicalIdentityStatus: 'matched', physicalEventId: 'ev1', physicalCanonicalActivityLogId: 'pr' });
+    const fake = makeFake([a, b]);
+    fake.prisma.activityLog.findMany.mockImplementation(async ({ where }: Row) => [...fake.state.activities.values()].filter((x) => x.physicalEventId === where.physicalEventId));
+    return fake;
+  };
+
+  it('"mesmo treino ja registrado": so a copia nao canonica sai e a canonica fica intacta', async () => {
+    const { state, service } = twoObservations();
+    const out = await call(service, { activityLogId: 'pr', mode: 'deleted' });
+    expect(out.affectedActivityIds).toEqual(['zp']);
+    expect(out.keptCanonicalActivityId).toBe('pr');
+    expect(state.activities.get('zp')).toMatchObject({ exclusionMode: 'deleted', distanceMeters: null });
+    expect(state.activities.get('pr')).toMatchObject({ exclusionMode: null, distanceMeters: 12000, durationSec: 4860 });
+    expect(state.wiped.series).toEqual(['zp']);
+  });
+
+  it('"mesmo treino ja registrado" tocando a copia: o resultado e o mesmo e repetir nao faz nada', async () => {
+    const { state, service } = twoObservations();
+    const first = await call(service, { activityLogId: 'zp' });
+    expect(first.affectedActivityIds).toEqual(['zp']);
+    expect(state.activities.get('pr')!.exclusionMode).toBeNull();
+    const again = await call(service, { activityLogId: 'pr' });
+    expect(again).toMatchObject({ alreadyApplied: true });
+    expect(state.activities.get('pr')!.exclusionMode).toBeNull();
+  });
+
+  it('observacao unica com "mesmo treino ja registrado" segue sendo retirada (nao ha outra para preservar)', async () => {
+    const { state, service } = makeFake([makeActivity()]);
+    const out = await call(service);
+    expect(out.affectedActivityIds).toEqual(['a1']);
+    expect(state.activities.get('a1')!.exclusionMode).toBe('ignored');
+  });
+});
+
+describe('reopenDeletedActivityAsCoach', () => {
+  const pair = () => {
+    const a = makeActivity({ id: 'pr', provider: 'panzeri_run', exclusionMode: 'deleted', excludedBy: 'student', physicalIdentityStatus: 'matched', physicalEventId: 'ev1', physicalCanonicalActivityLogId: 'pr', distanceMeters: null });
+    const b = makeActivity({ id: 'zp', provider: 'zepp', exclusionMode: 'deleted', excludedBy: 'student', physicalIdentityStatus: 'matched', physicalEventId: 'ev1', physicalCanonicalActivityLogId: 'pr', distanceMeters: null });
+    const fake = makeFake([a, b]);
+    fake.prisma.activityLog.findMany.mockImplementation(async ({ where }: Row) => [...fake.state.activities.values()].filter((x) => x.physicalEventId === where.physicalEventId));
+    return fake;
+  };
+
+  it('tira a marca so do que vem do relogio; o registro do Panzeri Run continua excluido', async () => {
+    const { state, service, recompute } = pair();
+    const out = await service.reopenDeletedActivityAsCoach({ userId: 'u1', activityLogId: 'zp', actorId: 'coach-1' });
+    expect(out).toMatchObject({ reopenedActivityIds: ['zp'], notRecoverableCount: 1 });
+    expect(state.activities.get('zp')).toMatchObject({ exclusionMode: null, excludedAt: null, excludedBy: null, exclusionReason: null });
+    expect(state.activities.get('pr')!.exclusionMode).toBe('deleted');
+    expect(recompute).toHaveBeenCalledWith('u1', expect.any(Date), expect.objectContaining({ origin: 'coach', actorId: 'coach-1', affectedDates: ['2026-11-01'] }));
+    expect(state.notes[0].content).toContain('reaberta pelo treinador');
+  });
+
+  it('recusa atividade que nao esta excluida, so de Panzeri Run, ou de outra aluna', async () => {
+    const ignored = makeFake([makeActivity({ exclusionMode: 'ignored', excludedBy: 'student' })]);
+    await expect(ignored.service.reopenDeletedActivityAsCoach({ userId: 'u1', activityLogId: 'a1', actorId: 'c' })).rejects.toThrow('nao esta excluida');
+    const only = makeFake([makeActivity({ provider: 'panzeri_run', exclusionMode: 'deleted' })]);
+    await expect(only.service.reopenDeletedActivityAsCoach({ userId: 'u1', activityLogId: 'a1', actorId: 'c' })).rejects.toThrow('nao tem de onde voltar');
+    await expect(only.service.reopenDeletedActivityAsCoach({ userId: 'outra', activityLogId: 'a1', actorId: 'c' })).rejects.toThrow('nao encontrada');
   });
 });
 

@@ -521,6 +521,23 @@ export class CoachController {
     return this.coachService.excludeExternalActivity(studentId, activityLogId, actor.sub, body);
   }
 
+  // Reabre uma atividade EXCLUIDA para o relogio reenviar os dados (15/12/2026).
+  @Post('students/:studentId/external-activities/:activityLogId/reopen-deleted')
+  reopenDeletedExternalActivity(@CurrentUser() actor: CurrentUserPayload, @Param('studentId') studentId: string, @Param('activityLogId') activityLogId: string) {
+    return this.coachService.reopenDeletedExternalActivity(studentId, activityLogId, actor.sub);
+  }
+
+  // Feedbacks que a aluna cancelou e a copia guardada deles (15/12/2026).
+  @Get('students/:studentId/cancelled-feedbacks')
+  listCancelledFeedbacks(@Param('studentId') studentId: string) {
+    return this.coachService.listCancelledFeedbacks(studentId);
+  }
+
+  @Post('students/:studentId/cancelled-feedbacks/:versionId/restore')
+  restoreCancelledFeedback(@CurrentUser() actor: CurrentUserPayload, @Param('studentId') studentId: string, @Param('versionId') versionId: string) {
+    return this.coachService.restoreCancelledFeedback(studentId, versionId, actor.sub);
+  }
+
   @Post('students/:studentId/external-activities/:activityLogId/restore')
   restoreExternalActivity(@CurrentUser() actor: CurrentUserPayload, @Param('studentId') studentId: string, @Param('activityLogId') activityLogId: string) {
     return this.coachService.restoreExternalActivity(studentId, activityLogId, actor.sub);

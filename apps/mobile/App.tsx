@@ -12014,6 +12014,15 @@ function ActivityLinkControls({ activityLogId, linked, accessToken, onChanged }:
 
   async function submitRemoval() {
     if (!removal) return;
+    // 15/12/2026 (caso Duane): a aluna apagou sem querer o registro do Panzeri Run junto com o do relógio. Só a cópia sai quando o motivo é "já está registrado"; qualquer outro motivo
+    // retira o treino inteiro, e isso precisa de uma confirmação que diga isso com todas as letras.
+    if (removal.reason !== 'same_workout_registered') {
+      const ok = await ask('Apagar o treino inteiro?', `Isto tira TODOS os registros deste treino, inclusive o que você fez no Panzeri Run e o do relógio.${removal.mode === 'deleted' ? '\n\nComo você escolheu Excluir, os detalhes são apagados e NÃO voltam.' : '\n\nComo você escolheu Ignorar, dá para desfazer depois.'}\n\nSe o treino aparece duas vezes, volte e escolha "É o mesmo treino que já está registrado".`);
+      if (!ok) return;
+    } else if (removal.mode === 'deleted') {
+      const ok = await ask('Excluir a cópia?', 'Só a cópia repetida será excluída, e os detalhes dela não voltam. O registro principal do treino continua.');
+      if (!ok) return;
+    }
     setBusy(true);
     setMessage('');
     try {
@@ -12071,7 +12080,7 @@ function ActivityLinkControls({ activityLogId, linked, accessToken, onChanged }:
     return (
       <View style={{ gap: 8, marginTop: 6 }}>
         <Text style={{ fontSize: 14, fontWeight: '700' }}>Tirar esta atividade da análise</Text>
-        <Text style={{ fontSize: 13, color: '#475569' }}>Ela deixa de contar no volume, na carga, na sua evolução e no programa de treino. Vale para todos os registros deste mesmo treino (relógio e Health Connect, por exemplo). O feedback que você escreveu é mantido.</Text>
+        <Text style={{ fontSize: 13, color: '#475569' }}>Ela deixa de contar no volume, na carga, na sua evolução e no programa de treino. Se o motivo for "é o mesmo treino que já está registrado", só a cópia repetida sai e o registro principal continua. Com qualquer outro motivo, saem todos os registros deste treino (relógio e Panzeri Run, por exemplo). O feedback que você escreveu é mantido.</Text>
         <Pressable style={choiceStyle(removal.mode === 'ignored')} disabled={busy} onPress={() => setRemoval({ ...removal, mode: 'ignored' })} accessibilityRole="radio" accessibilityState={{ selected: removal.mode === 'ignored' }}>
           <Text style={styles.secondaryOutlineButtonText}>Ignorar</Text>
         </Pressable>

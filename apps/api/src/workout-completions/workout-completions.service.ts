@@ -648,7 +648,9 @@ export class WorkoutCompletionsService {
     const completion = session.completion;
     if (!completion) throw new NotFoundException('Este treino nao tem feedback para cancelar.');
     const since = new Date();
-    const payload = JSON.parse(JSON.stringify(completion)) as Prisma.InputJsonValue;
+    // 15/12/2026: o tenis usado (ShoeUsage) sai junto com o feedback; vai na copia para a restauracao poder devolve-lo.
+    const shoeUsage = await this.prisma.shoeUsage.findUnique({ where: { workoutCompletionId: completion.id }, select: { shoeId: true } });
+    const payload = { ...JSON.parse(JSON.stringify(completion)), ...(shoeUsage ? { _shoeId: shoeUsage.shoeId } : {}) } as Prisma.InputJsonValue;
     const keep = completionHasStudentContent(completion as unknown as Record<string, unknown>);
     await this.prisma.$transaction(async (tx) => {
       if (keep) await tx.workoutFeedbackVersion.create({ data: { userId, sessionId: session.id, payload, reason: 'cancelled_by_student' } });

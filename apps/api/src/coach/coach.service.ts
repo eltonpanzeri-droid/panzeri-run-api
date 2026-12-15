@@ -53,6 +53,7 @@ import { IdentityConfirmationService } from '../activity-execution/identity-conf
 import { includeExcludedActivities } from '../prisma/activity-exclusion-scope';
 import type { ExclusionMode, ExclusionReason } from '../activity-execution/activity-exclusion';
 import { validateDefinition } from '../billing/coupon-rules';
+import { CANCELLED_REASON, completionDataFromPayload, shoeIdFromPayload, summarizePayload } from './cancelled-feedback';
 
 @Injectable()
 export class CoachService {
@@ -323,6 +324,55 @@ export class CoachService {
   // Excluir/ignorar e desfazer pelo TREINADOR (01/11/2026): mesma regra da aluna (SessionExecutionLinkService), com origem 'coach' no registro e no Prontuario.
   async excludeExternalActivity(studentId: string, activityLogId: string, actorId: string, body: { mode?: unknown; reason?: unknown }) {
     return this.sessionExecutionLink.excludeActivity({ userId: studentId, activityLogId, mode: body?.mode as ExclusionMode, reason: body?.reason as ExclusionReason, actor: { role: 'coach', id: actorId } });
+  }
+
+  // Treinador reabre uma atividade EXCLUIDA para o relogio reenviar (15/12/2026).
+  async reopenDeletedExternalActivity(studentId: string, activityLogId: string, actorId: string) {
+    return this.sessionExecutionLink.reopenDeletedActivityAsCoach({ userId: studentId, activityLogId, actorId });
+  }
+
+  /**
+   * Feedbacks que a aluna cancelou (15/12/2026): a copia guardada de cada um, para o treinador restaurar. So' aparece o que ainda pode voltar: o treino existe e nao tem outro feedback.
+   * Nao ha coluna de "restaurado": depois de restaurar, o treino passa a ter feedback e a linha sai da lista.
+   */
+  async listCancelledFeedbacks(studentId: string) {
+    const versions = await this.prisma.workoutFeedbackVersion.findMany({ where: { userId: studentId, reason: CANCELLED_REASON }, orderBy: { createdAt: 'desc' }, take: 50 });
+    if (versions.length === 0) return [];
+    const sessions = await this.prisma.trainingSession.findMany({ where: { userId: studentId, id: { in: versions.map((v) => v.sessionId) } }, select: { id: true, scheduledDate: true, title: true, modality: true, completion: { select: { id: true } } } });
+    const byId = new Map(sessions.map((s) => [s.id, s]));
+    return versions.flatMap((version) => {
+      const session = byId.get(version.sessionId);
+      if (!session || session.completion) return [];
+      return [{ versionId: version.id, cancelledAt: version.createdAt, sessionId: session.id, scheduledDate: session.scheduledDate.toISOString().slice(0, 10), title: session.title, modality: session.modality, ...summarizePayload(version.payload), hadShoe: shoeIdFromPayload(version.payload) != null }];
+    });
+  }
+
+  async restoreCancelledFeedback(studentId: string, versionId: string, actorId: string) {
+    const version = await this.prisma.workoutFeedbackVersion.findFirst({ where: { id: versionId, userId: studentId, reason: CANCELLED_REASON } });
+    if (!version) throw new NotFoundException('Feedback cancelado nao encontrado para este aluno.');
+    const session = await this.prisma.trainingSession.findFirst({ where: { id: version.sessionId, userId: studentId }, include: { completion: { select: { id: true } } } });
+    if (!session) throw new BadRequestException('O treino deste feedback nao existe mais; nao ha onde restaurar.');
+    if (session.completion) throw new BadRequestException('Este treino ja tem feedback (talvez ja restaurado ou refeito pela aluna).');
+    const payload = version.payload as Record<string, unknown>;
+    const exists = async (model: 'nightlySleepLog' | 'stressCheckin' | 'contextEvent', id: unknown) => typeof id === 'string' && (await (this.prisma[model] as unknown as { count: (a: unknown) => Promise<number> }).count({ where: { id } })) > 0;
+    const refs = { nightlySleepLog: await exists('nightlySleepLog', payload.nightlySleepLogId), stressCheckin: await exists('stressCheckin', payload.stressCheckinId), contextEvent: await exists('contextEvent', payload.firstObservationAfterGapEventId) };
+    const data = completionDataFromPayload(version.payload, studentId, session.id, refs);
+    const shoeId = shoeIdFromPayload(version.payload);
+    const since = new Date();
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const created = await tx.workoutCompletion.create({ data });
+        if (shoeId && (await tx.shoe.count({ where: { id: shoeId, userId: studentId } })) > 0) await tx.shoeUsage.create({ data: { shoeId, workoutCompletionId: created.id, userId: studentId } });
+        await tx.studentProfileEvent.create({ data: { userId: studentId, code: 'EXECUTION_LINK_CORRECTED', content: `Feedback restaurado pelo treinador em ${new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.\nA aluna havia cancelado o feedback do treino de ${session.scheduledDate.toISOString().slice(0, 10).split('-').reverse().join('/')}; a cópia guardada voltou como estava.` } });
+      });
+    } catch (error) {
+      // Clique duplo / corrida com a aluna refazendo o feedback: a restricao unica de sessionId impede o segundo registro.
+      if ((error as { code?: string })?.code === 'P2002') throw new BadRequestException('Este treino ja tem feedback (talvez ja restaurado ou refeito pela aluna).');
+      throw error;
+    }
+    // mesmas consequencias de qualquer correcao: analise do treino, relatorio semanal e medalhas refeitos com o feedback de volta
+    await this.sessionExecutionLink.recomputeAfterCorrection(studentId, since, { sessionIds: [session.id], forceSessionIds: [session.id], kind: 'link_correction', origin: 'coach', actorId, completionsChanged: true, affectedDates: [session.scheduledDate.toISOString().slice(0, 10)] });
+    return { restored: true, sessionId: session.id, shoeRestored: shoeId != null };
   }
 
   async restoreExternalActivity(studentId: string, activityLogId: string, actorId: string) {

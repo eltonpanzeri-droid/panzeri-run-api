@@ -1567,7 +1567,13 @@ export class SessionExecutionLinkService {
       if (!fresh || fresh.userId !== userId) throw new NotFoundException('Atividade nao encontrada.');
       if (fresh.exclusionMode === 'deleted') throw new BadRequestException('Esta atividade ja foi excluida.');
       if (fresh.exclusionMode === mode) return { skipped: true as const, members: [fresh] };
-      const { members } = await service.eventOf(fresh);
+      const { canonical, members: eventMembers } = await service.eventOf(fresh);
+      // 15/12/2026 (caso Duane): "e' o mesmo treino que ja' esta registrado" significa que EXISTE outro registro valido; so' a copia sai e a canonica fica. Antes o evento inteiro
+      // (relogio + registro do Panzeri Run) era apagado e os detalhes nao voltavam. Os demais motivos continuam retirando o evento todo (a tela avisa).
+      const keepsCanonical = reason === 'same_workout_registered' && eventMembers.length > 1;
+      const copies = keepsCanonical ? eventMembers.filter((m) => m.id !== canonical.id && m.exclusionMode == null) : [];
+      if (keepsCanonical && copies.length === 0) return { skipped: true as const, members: eventMembers };
+      const members = keepsCanonical ? copies : eventMembers;
       const memberIds = members.map((m) => m.id);
       const linked = await service.prisma.sessionExecutionLink.findMany({ where: { activityLogId: { in: memberIds }, status: { in: ['active', 'candidate'] } }, select: { trainingSessionId: true } });
       // 1) vinculos revogados e classificacao 'extra' por decisao humana (markExtra), ANTES da marca.
@@ -1600,7 +1606,7 @@ export class SessionExecutionLinkService {
           await service.prisma.rawExternalActivity.update({ where: { id: member.rawActivityId }, data: { payload: {}, ingestionMeta: Prisma.JsonNull } });
         }
       }
-      return { skipped: false as const, members, sessionIds: [...new Set(linked.map((l) => l.trainingSessionId))], syntheticRemoved };
+      return { skipped: false as const, members, sessionIds: [...new Set(linked.map((l) => l.trainingSessionId))], syntheticRemoved, keptCanonicalId: keepsCanonical ? canonical.id : null };
     }));
     if (outcome.skipped) return { activityLogId, mode, alreadyApplied: true as const, affectedActivityIds: outcome.members.map((m) => m.id) };
     // Aviso ao Prontuario (sem repetir os numeros da atividade) — falha aqui nunca desfaz a exclusao.
@@ -1614,7 +1620,37 @@ export class SessionExecutionLinkService {
     // absenceOfData: conquista ja' concedida nao e' desfeita automaticamente por esta retirada.
     const affectedDates = [...new Set(outcome.members.map((m) => localCalendarDate(m.startedAt, m.utcOffsetMinutes)))];
     await this.recomputeAfterCorrection(userId, since, { kind: 'activity_excluded', origin: actor.role, actorId: actor.id, sessionIds: outcome.sessionIds, affectedDates, completionsChanged: outcome.syntheticRemoved, absenceOfData: true, force: true });
-    return { activityLogId, mode, alreadyApplied: false as const, affectedActivityIds: outcome.members.map((m) => m.id) };
+    return { activityLogId, mode, alreadyApplied: false as const, affectedActivityIds: outcome.members.map((m) => m.id), keptCanonicalActivityId: outcome.keptCanonicalId };
+  }
+
+  /**
+   * Treinador reabre uma atividade EXCLUIDA (15/12/2026): tira a marca das observacoes que vem de um relogio/servico (a proxima sincronizacao ou o webhook grava os dados de novo).
+   * Nao devolve nada que nao tenha origem externa: o registro feito no proprio Panzeri Run, uma vez apagado, nao tem de onde voltar.
+   */
+  async reopenDeletedActivityAsCoach(params: { userId: string; activityLogId: string; actorId: string }) {
+    const { userId, activityLogId, actorId } = params;
+    const activity = await includeExcludedActivities(() => this.prisma.activityLog.findUnique({ where: { id: activityLogId } }));
+    if (!activity || activity.userId !== userId) throw new NotFoundException('Atividade nao encontrada.');
+    const since = new Date();
+    const outcome = await this.withUserLock(userId, (service) => includeExcludedActivities(async () => {
+      const fresh = await service.prisma.activityLog.findUnique({ where: { id: activityLogId } });
+      if (!fresh || fresh.userId !== userId) throw new NotFoundException('Atividade nao encontrada.');
+      if (fresh.exclusionMode !== 'deleted') throw new BadRequestException('Esta atividade nao esta excluida.');
+      const { members } = await service.eventOf(fresh);
+      const deleted = members.filter((m) => m.exclusionMode === 'deleted');
+      const reopen = deleted.filter((m) => m.provider !== 'panzeri_run');
+      if (reopen.length === 0) throw new BadRequestException('So ha registro feito no proprio Panzeri Run, que nao tem de onde voltar. Peca a aluna para registrar de novo.');
+      for (const member of reopen) await service.prisma.activityLog.update({ where: { id: member.id }, data: { exclusionMode: null, excludedAt: null, excludedBy: null, excludedById: null, exclusionReason: null } });
+      return { reopened: reopen, notRecoverable: deleted.length - reopen.length };
+    }));
+    try {
+      await this.prisma.studentProfileEvent.create({ data: { userId, code: 'EXECUTION_LINK_CORRECTED', content: `Atividade reaberta pelo treinador em ${new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.\nA exclusão de ${outcome.reopened.length} registro(s) do relógio foi desfeita; os dados voltam na próxima sincronização.` } });
+    } catch (error) {
+      this.logger.error(`Aviso de atividade reaberta nao gravado no prontuario (aluno ${userId}): ${error instanceof Error ? error.message : String(error)}`);
+    }
+    const affectedDates = [...new Set(outcome.reopened.map((m) => localCalendarDate(m.startedAt, m.utcOffsetMinutes)))];
+    await this.recomputeAfterCorrection(userId, since, { kind: 'activity_excluded', origin: 'coach', actorId, activityLogIds: outcome.reopened.map((m) => m.id), affectedDates, absenceOfData: true });
+    return { activityLogId, reopenedActivityIds: outcome.reopened.map((m) => m.id), notRecoverableCount: outcome.notRecoverable };
   }
 
   // Lista das atividades 'ignoradas' da aluna (para desfazer). Nunca inclui as 'excluidas' (sem como recuperar) e nunca as de outra conta.
