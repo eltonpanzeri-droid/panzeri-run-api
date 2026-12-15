@@ -5185,3 +5185,11 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Nenhum texto ao aluno manda procurar outro profissional por dor ou lesão (rodapé removido; regra `REFERRAL_INSTRUCTION` nos agentes; aviso de dor, texto da Evolução e metodologia ajustados). Não acrescentar frases desse tipo sem ordem dele.
 - Mantidos por serem de emergência ou jurídicos: Termos e autorizações ("não substitui avaliação médica"), declaração de procurar SAMU/pronto-socorro, teste de 3 km (dor no peito ou tontura: médico).
 - Telegram: dor 9 ou 10 em 3 dias de 7, ou em 4 dias de 14 (um dia conta uma vez). Só registros novos disparam. Sem uso real ainda.
+
+## 14/12/2026 — Períodos máximos de histórico (ordem de Elton)
+
+- Elton autorizou mudar os textos de autorização e mandou seguir **sem** teste com arquivo real e **sem** revisão do advogado (decisão dele; risco registrado em REVISAO_ADVOGADO_IMPORTACAO_20261214.md).
+- Chave `EXTENDED_HISTORY_ENABLED=true` (EasyPanel, API): ligar **só depois que as lojas aprovarem o build**. Liga juntos textos novos, períodos e o aviso "Revise a autorização do seu relógio" (quem tem texto antigo para de sincronizar até confirmar).
+- Ligada: Apple todo o histórico; COROS 3 meses; Zepp até 36 pedidos de 30 dias; Garmin 1 mês anterior (acesso pode ser recusado pela Garmin: fica no log); Wahoo tudo o que a listagem entregar; Polar nada a ampliar.
+- Health Connect: o que passa de 1 ano vem em blocos de 90 dias, 4 por sincronização; não depende da chave, só do build.
+- Sem a chave nada muda. Nada disso foi testado em aparelho nem contra as empresas.

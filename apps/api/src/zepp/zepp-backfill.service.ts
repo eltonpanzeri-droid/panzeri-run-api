@@ -1,3 +1,4 @@
+import { ZEPP_HISTORY_WINDOWS, extendedHistory, hubHistoryDays } from '../common/extended-history';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -86,15 +87,23 @@ export class ZeppBackfillService implements SyncCapability {
       const snapshot = await this.consent.snapshot(ZEPP_PROVIDER_ID, userId);
       if (!snapshot) return { status: 'not_connected' };
       if (!snapshot.purposes.includes('history_backfill') || !snapshot.categories.includes('activity')) return { status: 'not_authorized' };
-      if (await this.connections.hasEvent(ZEPP_PROVIDER_ID, userId, BACKFILL_EVENT)) return { status: 'already_requested' };
+      // periodo ampliado (14/12/2026): um pedido de 30 dias por vez, cada vez mais antigo, ate' a Zepp recusar ou completar 36 janelas
+      let window = 0;
+      if (extendedHistory()) {
+        if (await this.connections.hasEvent(ZEPP_PROVIDER_ID, userId, 'backfill_history_end')) return { status: 'already_requested' };
+        if (await this.connections.hasEvent(ZEPP_PROVIDER_ID, userId, BACKFILL_EVENT)) window = 1;
+        while (window < ZEPP_HISTORY_WINDOWS && await this.connections.hasEvent(ZEPP_PROVIDER_ID, userId, `backfill_window:${window}`)) window += 1;
+        if (window >= ZEPP_HISTORY_WINDOWS) return { status: 'already_requested' };
+        await this.connections.widenCollectFrom(ZEPP_PROVIDER_ID, userId, new Date(now.getTime() - hubHistoryDays(ZEPP_PROVIDER_ID) * 86_400_000));
+      } else if (await this.connections.hasEvent(ZEPP_PROVIDER_ID, userId, BACKFILL_EVENT)) return { status: 'already_requested' };
 
       const hourAgo = now.getTime() - 3_600_000;
       while (this.sent.length > 0 && this.sent[0] < hourAgo) this.sent.shift();
       if (this.sent.length >= HOURLY_BUDGET) return { status: 'rate_limited' };
 
-      const endSec = Math.floor(now.getTime() / 1000);
+      const endSec = Math.floor(now.getTime() / 1000) - window * MAX_RANGE_SEC;
       // 30 dias no maximo, e nunca antes do que o aluno autorizou coletar (collectFrom)
-      const floor = Math.max(endSec - MAX_RANGE_SEC + 60, snapshot.collectFrom ? Math.floor(snapshot.collectFrom.getTime() / 1000) : 0);
+      const floor = extendedHistory() ? endSec - MAX_RANGE_SEC + 60 : Math.max(endSec - MAX_RANGE_SEC + 60, snapshot.collectFrom ? Math.floor(snapshot.collectFrom.getTime() / 1000) : 0);
       const startSec = Math.min(floor, endSec - 1);
 
       let token: string;
@@ -105,11 +114,13 @@ export class ZeppBackfillService implements SyncCapability {
       const result = await this.client.request(token, startSec, endSec);
       if (!result.ok) {
         if (result.kind === 'rate_limited') return { status: 'rate_limited' };
+        // janela antiga recusada: a Zepp nao guarda (ou nao libera) mais que isso
+        if (window > 0 && (result.kind === 'bad_request' || result.kind === 'forbidden')) await this.connections.recordEvent(ZEPP_PROVIDER_ID, userId, 'backfill_history_end', { window });
         this.logger.warn(`Pedido de historico Zepp falhou (${result.kind}).`);
         return { status: 'failed', kind: result.kind, httpStatus: result.httpStatus };
       }
       // Registrado SO' apos a Zepp aceitar (202): garante um unico pedido por conexao e guarda o requestId para suporte.
-      await this.connections.recordEvent(ZEPP_PROVIDER_ID, userId, BACKFILL_EVENT, { requestId: result.requestId, startSec, endSec });
+      await this.connections.recordEvent(ZEPP_PROVIDER_ID, userId, extendedHistory() ? `backfill_window:${window}` : BACKFILL_EVENT, { requestId: result.requestId, startSec, endSec });
       return { status: 'requested', requestId: result.requestId };
     } finally {
       this.inFlight.delete(userId);

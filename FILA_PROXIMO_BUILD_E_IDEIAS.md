@@ -116,13 +116,11 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 
 - Confirmação "é isso mesmo?" para rotina sem dia de corrida e botão de gerar o treino que volta 10 min e 1 s depois da primeira tentativa (14/12).
 
-### 1-B. OBRIGATÓRIO ANTES DE GERAR: o build NÃO sai sem os três (ordem de Elton, 14/12/2026)
+### 1-B. Importação e períodos (atualizado 14/12/2026)
 
-1. **Importação: ampliar o período automático.** Decisão de Elton (14/12): no automático usar o MÁXIMO que cada empresa permite; o período mais antigo o aluno pede à empresa e envia pelo Panzeri Run ("Importar histórico"), com instruções de como pedir. O que importa na importação é o formato do arquivo, não a empresa.
-   - Situação em 14/12 (nenhum período mudado ainda): Health Connect (1 ano; precisa ler em blocos, senão pode travar; EXIGE BUILD); Wahoo (7 dias; sem limite documentado; tirar o teto de páginas); COROS (30 dias; fontes de terceiros dizem 3 meses; texto de autorização muda); Garmin (documentação permite 1 mês; falta programar; o texto atual diz que não envia histórico); Zepp (30 dias por pedido; limite total não documentado); Polar (só 30 dias e só após a conexão: nada a ampliar); Apple (3 anos hoje; a Apple não limita; mudar exige nova autorização).
-   - Passo a passo de como pedir o arquivo na tela de importação: feito (14/12; build). Polar em massa (account.polar.com) sem formato confirmado: pedir a exportação do Elton.
-2. **Importação: testar com arquivos reais** de Strava, Garmin, Polar e COROS (faltam os arquivos; Elton providencia).
-3. **Importação: revisão do advogado** do texto de autorização (versão 1.1) e do guardar o arquivo original.
+- Períodos máximos: código pronto (atrás da chave `EXTENDED_HISTORY_ENABLED`; Apple e Health Connect precisam deste build).
+- **DEPOIS que as lojas aprovarem o build:** ligar `EXTENDED_HISTORY_ENABLED=true` na API (EasyPanel). Isso publica os textos novos e envia o aviso para revisar a autorização.
+- Teste com arquivos reais e revisão do advogado: deixaram de travar o build (ordem de Elton, 14/12).
 
 ### 2. Anotado para este build e AINDA SEM CÓDIGO (só começa com ordem de Elton)
 

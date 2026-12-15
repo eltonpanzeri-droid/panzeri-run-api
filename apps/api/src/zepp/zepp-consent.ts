@@ -1,3 +1,4 @@
+import { extendedHistory } from '../common/extended-history';
 import { ConsentCapability } from '../provider-hub/provider-connector';
 
 // Textos de autorizacao Zepp/Amazfit — versao 2.0 (20/10/2026). Redacao-base de produto indicada por Elton em 20/10/2026, ajustada apenas para coerencia tecnica e juridica.
@@ -19,8 +20,8 @@ import { ConsentCapability } from '../provider-hub/provider-connector';
 // atividades deixou de ser obrigatorio na conexao (o aluno escolhe); o historico passou a poder ser concedido tambem depois de conectar; `watch_delivery` e `ai_external`
 // ganharam tela propria e nao podem mais ser marcadas na conexao.
 export const ZEPP_CONSENT: ConsentCapability = {
-  version: '2.1',
-  dateLabel: '21/10/2026',
+  version: extendedHistory() ? '2.2' : '2.1',
+  dateLabel: extendedHistory() ? '14/12/2026' : '21/10/2026',
   title: 'Conecte seu Amazfit ao Panzeri Run',
   intro: 'Conecte sua conta Zepp ao Panzeri Run para acompanhar seus treinos em um só lugar.',
   sections: [
@@ -110,8 +111,8 @@ export const ZEPP_CONSENT: ConsentCapability = {
   optionalPurposes: [
     {
       id: 'history_backfill',
-      label: 'Autorizo a importação das minhas atividades anteriores, limitada aos últimos 30 dias e ao período permitido pela Zepp.',
-      description: 'Importa até 30 dias de atividades anteriores à conexão, dentro do que a Zepp permitir. Pode ser concedida na conexão ou depois, e retirada quando você quiser.',
+      label: extendedHistory() ? 'Autorizo a importação das minhas atividades anteriores, em todo o período que a Zepp permitir.' : 'Autorizo a importação das minhas atividades anteriores, limitada aos últimos 30 dias e ao período permitido pela Zepp.',
+      description: (extendedHistory() ? 'Importa as atividades anteriores à conexão que a Zepp disponibilizar (até cerca de 3 anos),' : 'Importa até 30 dias de atividades anteriores à conexão,') + ' dentro do que a Zepp permitir. Pode ser concedida na conexão ou depois, e retirada quando você quiser.',
       external: false,
       changeableAfterConnect: true,
     },

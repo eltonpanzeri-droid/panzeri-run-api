@@ -1,3 +1,4 @@
+import { extendedHistory } from '../common/extended-history';
 import { ConsentCapability } from '../provider-hub/provider-connector';
 
 // Textos de autorizacao Garmin — versao 1.2 (19/11/2026: grupo de ciclo menstrual, Women's Health API; a 1.1 de 09/11/2026 acrescentou o percurso GPS e a temperatura; a 1.0 de 08/11/2026 nao tinha nenhum dos dois). Mesmo desenho da COROS/Zepp: TRES autorizacoes INDEPENDENTES (nenhuma caixa vem marcada; nenhuma e' presumida a partir da outra):
@@ -9,8 +10,8 @@ import { ConsentCapability } from '../provider-hub/provider-connector';
 // O texto do envio de treinos foi conferido com a Training API V2 (08/11/2026): a Garmin permite criar, atualizar e APAGAR treino e agendamento. Ajustar ANTES de qualquer aluna conectar nao exige nova
 // versao; depois disso, qualquer mudanca muda o hash e EXIGE nova versao.
 export const GARMIN_CONSENT: ConsentCapability = {
-  version: '1.2',
-  dateLabel: '19/11/2026',
+  version: extendedHistory() ? '1.3' : '1.2',
+  dateLabel: extendedHistory() ? '14/12/2026' : '19/11/2026',
   title: 'Conecte sua Garmin ao Panzeri Run',
   intro: 'Conecte sua conta Garmin ao Panzeri Run para acompanhar seus treinos e sua recuperação em um só lugar.',
   sections: [
@@ -25,7 +26,7 @@ export const GARMIN_CONSENT: ConsentCapability = {
       heading: 'Você escolhe quais dados compartilhar',
       paragraphs: [
         'Marque abaixo apenas os grupos de dados que você quer compartilhar. O que você não marcar não será guardado nem utilizado. Na página da Garmin você também controla o que ela compartilha conosco. Nem todos os dados estarão sempre disponíveis: isso depende do seu relógio e do que a Garmin disponibilizar.',
-        'Os dados chegam a partir da conexão: a Garmin não envia o histórico de atividades anteriores a ela. O percurso GPS (trajeto e localização da atividade) só é guardado se você marcar o grupo “Percurso GPS”. O ciclo menstrual (a agenda do ciclo na Garmin: início, duração e fase) só é guardado se você marcar o grupo “Ciclo menstrual”. Os sintomas que você registra na Garmin e qualquer informação de gestação não são recebidos nem guardados.',
+        (extendedHistory() ? 'Chegam os dados a partir da conexão e os do último mês antes dela, que é o que a Garmin permite pedir; o que for mais antigo você pode enviar por arquivo, em “Importar histórico de treinos”.' : 'Os dados chegam a partir da conexão: a Garmin não envia o histórico de atividades anteriores a ela.') + ' O percurso GPS (trajeto e localização da atividade) só é guardado se você marcar o grupo “Percurso GPS”. O ciclo menstrual (a agenda do ciclo na Garmin: início, duração e fase) só é guardado se você marcar o grupo “Ciclo menstrual”. Os sintomas que você registra na Garmin e qualquer informação de gestação não são recebidos nem guardados.',
         'O identificador da sua conta Garmin é necessário apenas para vincular a conexão.',
       ],
     },

@@ -1,3 +1,4 @@
+import { extendedHistory } from '../common/extended-history';
 import { ConsentCapability } from '../provider-hub/provider-connector';
 
 // Textos de autorizacao COROS — versao 1.0 (30/10/2026). Mesmo desenho da Zepp 2.x: TRES autorizacoes INDEPENDENTES (nenhuma caixa vem marcada; nenhuma e' presumida a partir da outra):
@@ -9,8 +10,8 @@ import { ConsentCapability } from '../provider-hub/provider-connector';
 // sono, HRV e saude diaria (com FC de repouso). Esses tres grupos leem texto do COROS MCP e NAO foram validados com dados reais (ver coros-health-records.ts).
 // ATENCAO: o texto completo (Politica de Privacidade e Termos) precisa de revisao por advogado. Qualquer alteracao de texto, grupos ou finalidades muda o hash e EXIGE nova versao.
 export const COROS_CONSENT: ConsentCapability = {
-  version: '1.0',
-  dateLabel: '30/10/2026',
+  version: extendedHistory() ? '1.1' : '1.0',
+  dateLabel: extendedHistory() ? '14/12/2026' : '30/10/2026',
   title: 'Conecte sua COROS ao Panzeri Run',
   intro: 'Conecte sua conta COROS ao Panzeri Run para acompanhar seus treinos em um só lugar.',
   sections: [
@@ -57,8 +58,8 @@ export const COROS_CONSENT: ConsentCapability = {
   optionalPurposes: [
     {
       id: 'history_backfill',
-      label: 'Autorizo a importação das minhas atividades anteriores, limitada aos últimos 30 dias.',
-      description: 'Importa até 30 dias de atividades anteriores à conexão, respeitando o limite diário de arquivos da COROS. Pode ser concedida na conexão ou depois, e retirada quando você quiser.',
+      label: `Autorizo a importação das minhas atividades anteriores, limitada aos últimos ${extendedHistory() ? '3 meses' : '30 dias'}.`,
+      description: `Importa até ${extendedHistory() ? '3 meses' : '30 dias'} de atividades anteriores à conexão, respeitando o limite diário de arquivos da COROS. Pode ser concedida na conexão ou depois, e retirada quando você quiser.`,
       external: false,
       changeableAfterConnect: true,
     },

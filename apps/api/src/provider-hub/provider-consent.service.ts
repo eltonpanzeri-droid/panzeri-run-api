@@ -112,6 +112,11 @@ export class ProviderConsentService {
   }
 
   // Alunos com conexao ATIVA que concederam uma finalidade (ex.: rotina de envio de treinos ao relogio). So' ids internos; nenhum token sai daqui.
+  // Conexoes ativas (sem token): usado pelo pedido de historico e pelo aviso de revisao de autorizacao.
+  async activeConnections(providers: string[]): Promise<Array<{ userId: string; provider: string; consentVersion: string | null }>> {
+    return this.prisma.providerConnection.findMany({ where: { provider: { in: providers }, disconnectedAt: null }, select: { userId: true, provider: true, consentVersion: true } });
+  }
+
   async userIdsWithPurpose(provider: string, purpose: string): Promise<string[]> {
     const rows = await this.prisma.providerConnection.findMany({ where: { provider, disconnectedAt: null, grantedPurposes: { array_contains: purpose } }, select: { userId: true } });
     return rows.map((row) => row.userId);

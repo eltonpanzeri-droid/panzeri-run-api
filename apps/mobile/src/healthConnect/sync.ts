@@ -90,6 +90,10 @@ export interface ConnectionView {
 
 const EMPTY: Omit<SyncResult, 'status' | 'lastSyncAt'> = { sent: 0, created: 0, updated: 0, alreadyImported: 0, rejected: 0, missingOptional: [], healthSent: 0, healthStored: 0, failedCategories: [] };
 const HISTORY_LOOKBACK_DAYS = 365;
+// 14/12/2026 (Elton): o que passa de 1 ano e' lido em blocos, alguns por sincronizacao (ler anos de uma vez trava o aparelho e estoura o limite de consultas do Health Connect).
+export const HISTORY_BLOCK_DAYS = 90;
+export const HISTORY_BLOCKS_PER_SYNC = 4;
+export const HISTORY_FLOOR = new Date('2014-01-01T00:00:00Z');
 const ROUTES_DONE_MAX = 300; // lembra os exercicios cujo percurso ja' foi enviado (evita pedir confirmacao de novo)
 const INTERACTIVE_ROUTE_PROMPTS_MAX = 5; // numa sincronizacao manual, no maximo 5 janelas de confirmacao do Android
 const HEALTH_BATCH = 100;
@@ -165,6 +169,7 @@ export function createHealthConnectSync(deps: SyncDeps) {
   async function disconnect(): Promise<{ revoked: boolean }> {
     await store.remove(key('connected'));
     await store.remove(key('cursor'));
+    await store.remove(key('historyBackTo'));
     try {
       await hc.revokeAllPermissions();
       return { revoked: true };
@@ -364,6 +369,43 @@ export function createHealthConnectSync(deps: SyncDeps) {
           health = { sent: health.sent + batch.length, stored: health.stored + (response.stored ?? 0) };
           if (response.items?.some((item) => item.reason === 'falha_ao_gravar')) serverRetry = true;
         }
+      }
+
+      // Historico anterior a 1 ano (so' com a permissao de historico e com a parte recente sem falhas). Uma falha aqui nao derruba a sincronizacao: o bloco e' relido na proxima.
+      if (historyDays === HISTORY_LOOKBACK_DAYS && auth && failedCategories.length === 0 && !serverRetry && !routeFailed) {
+        try {
+          const saved = new Date((await store.get(key('historyBackTo'))) ?? '');
+          let end = Number.isNaN(saved.getTime()) ? lookbackStart : saved;
+          for (let block = 0; block < HISTORY_BLOCKS_PER_SYNC && end > HISTORY_FLOOR; block += 1) {
+            const range = { start: new Date(Math.max(HISTORY_FLOOR.getTime(), end.getTime() - HISTORY_BLOCK_DAYS * 86_400_000)), end };
+            let ok = true;
+            if (exercisesAllowed) {
+              const sessions = await hc.readSessions(range);
+              const old = await exercisePayloads(sessions, granted, auth);
+              for (let i = 0; i < old.length; i += BATCH_SIZE) {
+                const response = await deps.postExercises(old.slice(i, i + BATCH_SIZE));
+                if (response.items?.some((item) => item.reason === 'falha_ao_gravar')) ok = false;
+                totals.created += response.created ?? 0;
+                totals.updated += response.updated ?? 0;
+                totals.alreadyImported += response.alreadyImported ?? 0;
+                totals.rejected += response.rejected ?? 0;
+              }
+              if (auth.categories.has('activity_route')) await syncRoutes(sessions, false);
+            }
+            if (deps.postHealthRecords && hc.readAny) {
+              const collected = await collectHealth(auth, granted, range, null);
+              if (collected.failed.length > 0) ok = false;
+              for (const batch of chunkBySize(collected.records, HEALTH_BATCH_MAX_BYTES, HEALTH_BATCH)) {
+                const response = await deps.postHealthRecords(batch);
+                health = { sent: health.sent + batch.length, stored: health.stored + (response.stored ?? 0) };
+                if (response.items?.some((item) => item.reason === 'falha_ao_gravar')) ok = false;
+              }
+            }
+            if (!ok) break;
+            end = range.start;
+            await store.set(key('historyBackTo'), end.toISOString());
+          }
+        } catch { /* fica para a proxima sincronizacao */ }
       }
 
       // So' agora o marcador avanca (todos os lotes foram aceitos). Categorias que FALHARAM na leitura mantem o marcador onde estava: a proxima rodada as relê.

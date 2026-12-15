@@ -1,3 +1,4 @@
+import { extendedHistory } from '../common/extended-history';
 import { ConsentCapability } from '../provider-hub/provider-connector';
 
 // Autorizacoes do Apple Saude (iPhone) — versao 2.1 (29/10/2026; a 2.0 ainda nao tinha chegado a nenhum aluno em aplicativo publicado). A 2.1 passou a NOMEAR o fornecedor externo de IA e a transferencia
@@ -17,15 +18,15 @@ import { ConsentCapability } from '../provider-hub/provider-connector';
 export const APPLE_HEALTH_PROVIDER_ID = 'apple_health';
 
 export const APPLE_HEALTH_CONSENT: ConsentCapability = {
-  version: '2.3',
-  dateLabel: '19/11/2026',
+  version: extendedHistory() ? '2.4' : '2.3',
+  dateLabel: extendedHistory() ? '14/12/2026' : '19/11/2026',
   title: 'Compartilhe seus dados do app Saúde (iPhone)',
   intro: 'O app Saúde do iPhone guarda os treinos e as medições do Apple Watch, do iPhone e de outros aplicativos. Escolha o que você quer compartilhar com o Panzeri Run.',
   sections: [
     {
       heading: null,
       paragraphs: [
-        'Com sua autorização, o Panzeri Run poderá receber do app Saúde, dos últimos 3 anos e depois a cada sincronização: os seus treinos (tipo, data e horário, duração, distância, velocidade, calorias, ambiente e o aplicativo e o aparelho que registraram), as medidas guardadas junto do treino e o percurso GPS, e a sua saúde do dia a dia — atividade (passos, distância, escadas, calorias, minutos de exercício e de pé), sono, frequência cardíaca, variabilidade da frequência cardíaca (HRV), VO₂ máximo, peso e composição corporal, oxigenação, temperatura, respiração, mobilidade, hábitos (luz do dia, atenção plena, ruído), nutrição e hidratação, pressão arterial, glicemia e ciclo menstrual.',
+        'Com sua autorização, o Panzeri Run poderá receber do app Saúde, ' + (extendedHistory() ? 'de todo o histórico que ele guardar' : 'dos últimos 3 anos') + ' e depois a cada sincronização: os seus treinos (tipo, data e horário, duração, distância, velocidade, calorias, ambiente e o aplicativo e o aparelho que registraram), as medidas guardadas junto do treino e o percurso GPS, e a sua saúde do dia a dia — atividade (passos, distância, escadas, calorias, minutos de exercício e de pé), sono, frequência cardíaca, variabilidade da frequência cardíaca (HRV), VO₂ máximo, peso e composição corporal, oxigenação, temperatura, respiração, mobilidade, hábitos (luz do dia, atenção plena, ruído), nutrição e hidratação, pressão arterial, glicemia e ciclo menstrual.',
         'Essas informações serão utilizadas para mostrar sua evolução, comparar os treinos planejados com os realizados, entender como você se recupera e personalizar seu treinamento. Seu treinador também verá esses dados. Com sua autorização, o Panzeri Run poderá usar os dados de atividade física, saúde e recuperação que você escolher compartilhar para acompanhar sua evolução, analisar seus treinos e oferecer orientações personalizadas com auxílio de inteligência artificial. Seus dados individuais não serão vendidos nem divulgados publicamente, e não são usados para publicidade. Nada disso substitui avaliação médica.',
         'Sobre a inteligência artificial: para gerar essas análises, os dados necessários dos grupos que você autorizar são enviados à Anthropic, empresa fornecedora da tecnologia de inteligência artificial usada pelo Panzeri Run, o que pode envolver transferência internacional de dados, conforme a Política de Privacidade. O percurso GPS, se você marcar esse grupo, também pode ser usado pela inteligência artificial nas análises do seu treinamento (por exemplo, para entender onde você corre e a altimetria dos treinos). A pressão arterial, a glicemia e o ciclo menstrual são dados sensíveis e só são usados pela inteligência artificial se você marcar esses grupos. Se você retirar um grupo, os dados dele deixam de ser usados nas análises seguintes. As análises automáticas podem apresentar limitações.',
       ],

@@ -1,3 +1,6 @@
+import { ConsentReviewNoticeService } from './consent-review-notice.service';
+import { ConnectorRegistryModule } from '../provider-hub/connector-registry.module';
+import { ProviderConsentService } from '../provider-hub/provider-consent.service';
 import { Module } from '@nestjs/common';
 import { NotificationsController } from './notifications.controller';
 import { NotificationPreferencesController } from './notification-preferences.controller';
@@ -11,8 +14,9 @@ import { NotificationsService } from './notifications.service';
 import { PushNotificationService } from './push-notification.service';
 
 @Module({
+  imports: [ConnectorRegistryModule],
   controllers: [NotificationsController, NotificationPreferencesController, NotificationLogController],
-  providers: [NotificationsService, PushNotificationService, NotificationOrchestratorService, ProactiveNotificationsService, CommunityAnalysisReminderService, MarketplaceReminderService, TelegramService],
+  providers: [NotificationsService, PushNotificationService, NotificationOrchestratorService, ProactiveNotificationsService, CommunityAnalysisReminderService, MarketplaceReminderService, ConsentReviewNoticeService, ProviderConsentService, TelegramService],
   exports: [NotificationsService, NotificationOrchestratorService],
 })
 export class NotificationsModule {}

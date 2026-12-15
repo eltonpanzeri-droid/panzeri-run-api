@@ -65,7 +65,7 @@ type ConsentDocument = {
   groups: Array<{ id: string; label: string; description: string; requires?: string[] }>;
   acknowledgementText: string; confirmButtonLabel: string;
 };
-type Permissions = { connected: boolean; consent: { needsReview: boolean }; groups: Array<{ id: string; granted: boolean }>; legacyImport: boolean; syncKey?: string };
+type Permissions = { connected: boolean; consent: { needsReview: boolean }; groups: Array<{ id: string; granted: boolean }>; legacyImport: boolean; syncKey?: string; historyDays?: number };
 type HealthRecordsResponse = { stored: number; rejected: number };
 type ImportResponse = { created: number; enriched?: number; alreadyImported: number; rejected: number };
 type PendingResponse = { pending: string[]; limits?: { maxRoutesPerRequest: number; maxPointsPerRoute: number; maxRequestBytes: number } };
@@ -354,7 +354,7 @@ export function AppleHealthSyncCard({ accessToken, apiUrl }: { accessToken: stri
       const readCoverage = async () => { try { return parseCoverage(await AsyncStorage.getItem(storageKey)); } catch { return parseCoverage(null); } };
       const saveCoverage = async (value: unknown) => { try { await AsyncStorage.setItem(storageKey, JSON.stringify(value)); } catch { /* sem armazenamento: a proxima sincronizacao apenas relê (idempotente) */ } };
       let coverage = dropRevoked(await readCoverage(), groups);
-      const windows = planSyncWindows(new Date(), groups, coverage);
+      const windows = planSyncWindows(new Date(), groups, coverage, { horizonDays: permissions?.historyDays });
       const workouts: AppleRunningWorkout[] = [];
       const unreadable = new Set<string>();
       let failure: SyncOutcome | null = null;
@@ -411,7 +411,7 @@ export function AppleHealthSyncCard({ accessToken, apiUrl }: { accessToken: stri
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Apple Saúde</Text>
-      <Text style={styles.hint}>Traz seus treinos e seus dados de saúde do app Saúde (sono, passos, frequência cardíaca, HRV, peso e outros) para o Panzeri Run, dos últimos 3 anos e depois só o que é novo.</Text>
+      <Text style={styles.hint}>Traz seus treinos e seus dados de saúde do app Saúde (sono, passos, frequência cardíaca, HRV, peso e outros) para o Panzeri Run, {(permissions?.historyDays ?? 1095) > 1095 ? 'de todo o histórico' : 'dos últimos 3 anos'} e depois só o que é novo.</Text>
       <InfoTip label="Por que existem duas permissões?">{'A permissão do iPhone deixa o aplicativo ler os dados no aparelho. A permissão do Panzeri Run, logo abaixo, registra o que podemos guardar e usar para acompanhar sua evolução. O iPhone não informa ao aplicativo o que foi negado, então um dado ausente pode não existir ou não ter sido permitido.'}</InfoTip>
 
       {loadFailed ? (

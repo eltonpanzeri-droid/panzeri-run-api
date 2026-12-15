@@ -1,3 +1,4 @@
+import { extendedHistory } from '../common/extended-history';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -32,6 +33,8 @@ export class ActivityNotificationService {
       where: { id: activityLogId },
       select: { id: true, startedAt: true, utcOffsetMinutes: true, physicalIdentityStatus: true, physicalEventId: true, physicalCanonicalActivityLogId: true },
     });
+    // periodo ampliado (14/12/2026): treino antigo trazido do historico nao vira aviso
+    if (extendedHistory() && activity?.startedAt && Date.now() - activity.startedAt.getTime() > 14 * 86_400_000) return false;
     if (options.currentWeekOnly && activity?.startedAt && weekStartOf(activityLocalDate(activity.startedAt, activity.utcOffsetMinutes)) !== weekStartOf(activityLocalDate(new Date()))) return false;
     const isEvent = activity?.physicalIdentityStatus === 'matched' && Boolean(activity.physicalEventId);
     // Observacao nao-canonica de um evento: quem origina a notificacao e' a canonica.

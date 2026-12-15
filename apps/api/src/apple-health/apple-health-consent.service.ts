@@ -1,3 +1,4 @@
+import { appleHistoryDays } from '../common/extended-history';
 import { createHash } from 'crypto';
 import { BadRequestException, ConflictException, Injectable, Logger, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -75,6 +76,8 @@ export class AppleHealthConsentService {
     const current = connected && isConnectionConsentCurrent(APPLE_HEALTH_CONSENT, row);
     return {
       connected,
+      // quantos dias para tras o aplicativo le na primeira sincronizacao
+      historyDays: appleHistoryDays(),
       consent: { version: APPLE_HEALTH_CONSENT.version, textHash: consentTextHash(APPLE_HEALTH_CONSENT), grantedVersion: connected ? row.consentVersion : null, grantedAt: connected ? row.consentedAt : null, needsReview: connected && !current },
       groups: APPLE_HEALTH_CONSENT.groups.map((g) => ({ id: g.id, label: g.label, required: g.required, requires: g.requires ?? [], granted: current && g.categories.every((c) => categories.has(c)) })),
       // Chave estavel e nao reversivel desta aluna para o estado de cobertura do historico guardado NO APARELHO (duas contas no mesmo iPhone nao compartilham cobertura).

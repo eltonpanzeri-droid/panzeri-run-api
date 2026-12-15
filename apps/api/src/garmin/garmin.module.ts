@@ -1,3 +1,4 @@
+import { GarminBackfillService } from './garmin-backfill.service';
 import { Module, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ConnectorRegistry } from '../provider-hub/connector-registry';
@@ -22,7 +23,7 @@ import { GarminCoachController, GarminMeasuresController, GarminMeasuresService 
 @Module({
   imports: [ProviderHubModule, PrismaModule, ActivityExecutionModule, DeviceRegistryModule, WorkoutDeliveryModule],
   controllers: [GarminController, GarminMeasuresController, GarminCoachController],
-  providers: [GarminActivityIngestionService, GarminFitService, GarminHealthEventService, GarminActivityEventService, GarminTrainingClient, GarminWorkoutPublisherService, GarminWorkoutSchedulerService, GarminDataDeletionService, GarminMeasuresService],
+  providers: [GarminActivityIngestionService, GarminFitService, GarminHealthEventService, GarminActivityEventService, GarminTrainingClient, GarminWorkoutPublisherService, GarminWorkoutSchedulerService, GarminDataDeletionService, GarminMeasuresService, GarminBackfillService],
   exports: [GarminWorkoutPublisherService],
 })
 export class GarminModule implements OnModuleInit {

@@ -1,3 +1,4 @@
+import { extendedHistory } from '../common/extended-history';
 import { Optional } from '@nestjs/common';
 import { DeviceRegistryService } from '../equipment/device-registry.service';
 import { BadGatewayException, ConflictException, HttpException, Injectable, InternalServerErrorException, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
@@ -89,8 +90,9 @@ export class WahooActivityIngestionService {
     // Conexao feita antes da leitura existir (so' user_read): precisa reautorizar; nenhuma chamada e' feita.
     if (!connection.grantedScopes.split(' ').includes('workouts_read')) throw new ScopeMissingError();
 
-    const collectFrom = connection.collectFrom ?? new Date(Date.now() - LOOKBACK_DAYS * 86_400_000);
-    if (!connection.collectFrom) await this.updateConnectionIfActive(userId, { collectFrom });
+    // periodo ampliado (14/12/2026): a Wahoo nao documenta limite; vem tudo o que a listagem entregar, ate' 25 novos por rodada
+    const collectFrom = extendedHistory() ? new Date(Date.UTC(2000, 0, 1)) : connection.collectFrom ?? new Date(Date.now() - LOOKBACK_DAYS * 86_400_000);
+    if (!connection.collectFrom || connection.collectFrom > collectFrom) await this.updateConnectionIfActive(userId, { collectFrom });
 
     const accessToken = await this.wahoo.getAccessToken(userId);
     let imported = 0;
@@ -99,7 +101,10 @@ export class WahooActivityIngestionService {
     const failures: string[] = [];
     let reachedOlder = false;
 
-    for (let page = 1; page <= MAX_PAGES && !reachedOlder; page++) {
+    // historico inteiro ja' trazido uma vez: volta a olhar so' as paginas recentes (senao cada sincronizacao percorreria anos e estouraria o limite da Wahoo)
+    const fillingHistory = extendedHistory() && !(await this.prisma.providerConnectionEvent.findFirst({ where: { userId, provider: 'wahoo', type: 'history_extended' }, select: { id: true } }));
+    let cappedRun = false;
+    for (let page = 1; page <= (fillingHistory ? 200 : MAX_PAGES) && !reachedOlder; page++) {
       const workouts = await this.listWorkouts(accessToken, page);
       if (workouts.length === 0) break;
       for (const workout of workouts) {
@@ -117,7 +122,7 @@ export class WahooActivityIngestionService {
         const listedUpdatedAt = typeof workout.updated_at === 'string' ? new Date(workout.updated_at) : null;
         if (existing && (!listedUpdatedAt || Number.isNaN(listedUpdatedAt.getTime()) || (existing.sourceUpdatedAt && existing.sourceUpdatedAt >= listedUpdatedAt))) continue;
 
-        if (newSummaries >= MAX_NEW_SUMMARIES_PER_SYNC) { reachedOlder = true; break; } // o resto fica para a proxima rodada
+        if (newSummaries >= MAX_NEW_SUMMARIES_PER_SYNC) { reachedOlder = true; cappedRun = true; break; } // o resto fica para a proxima rodada
         newSummaries++;
         try {
           const summary = await this.fetchSummary(accessToken, externalId);
@@ -136,6 +141,7 @@ export class WahooActivityIngestionService {
     if (failures.length > 0) {
       throw new InternalServerErrorException(`Sincronizacao Wahoo parcial: ${imported} importado(s), ${failures.length} falha(s). Sera retomada automaticamente.`);
     }
+    if (fillingHistory && !cappedRun) await this.audit(userId, 'history_extended', { imported });
     await this.updateConnectionIfActive(userId, { lastSyncCompletedAt: new Date() });
     return { status: imported > 0 ? 'synced' : 'no_new_data', imported };
   }

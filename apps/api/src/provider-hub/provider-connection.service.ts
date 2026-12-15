@@ -1,3 +1,4 @@
+import { hubHistoryDays } from '../common/extended-history';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderDataDeletionService } from '../activity-execution/provider-data-deletion.service';
@@ -222,7 +223,7 @@ export class ProviderConnectionService {
       refreshLockUntil: null,
       // Minimizacao: a coleta comeca na conexao, nunca no historico anterior — SALVO se o aluno autorizou, separadamente, importar ate 30 dias anteriores
       // (finalidade opcional history_backfill). A importacao em si e' de outro lote; aqui so' fica registrada a janela autorizada.
-      collectFrom: consent.purposes.includes('history_backfill') ? new Date(now.getTime() - 30 * 86_400_000) : now,
+      collectFrom: consent.purposes.includes('history_backfill') ? new Date(now.getTime() - hubHistoryDays(provider) * 86_400_000) : now,
       lastSyncCompletedAt: null,
       disconnectedAt: null,
     };
@@ -284,7 +285,7 @@ export class ProviderConnectionService {
     purposes = purposes.filter((id) => !revoked.includes(id));
     for (const id of revoked) delete records[id];
     // Historico autorizado depois de conectar: a janela de coleta passa a incluir ate 30 dias anteriores (nunca mais que isso, nunca reduz uma janela ja existente).
-    const backfillFrom = granted.includes('history_backfill') ? new Date(now.getTime() - 30 * 86_400_000) : null;
+    const backfillFrom = granted.includes('history_backfill') ? new Date(now.getTime() - hubHistoryDays(provider) * 86_400_000) : null;
     const collectFrom = backfillFrom && (!c.collectFrom || c.collectFrom > backfillFrom) ? backfillFrom : undefined;
     const updated = await this.prisma.providerConnection.updateMany({
       where: { provider, userId, disconnectedAt: null },
@@ -499,6 +500,11 @@ export class ProviderConnectionService {
   }
 
   // Registro/consulta de eventos de auditoria por conexao (ex.: pedido de historico ja' feito). Nunca guarda token.
+  // Periodo ampliado (14/12/2026): a janela autorizada so' recua, nunca avanca. Quem chama ja' conferiu a autorizacao vigente.
+  async widenCollectFrom(provider: string, userId: string, from: Date): Promise<void> {
+    await this.prisma.providerConnection.updateMany({ where: { provider, userId, disconnectedAt: null, collectFrom: { gt: from } }, data: { collectFrom: from } });
+  }
+
   async recordEvent(provider: string, userId: string, type: string, details: Record<string, unknown>): Promise<void> {
     // Propaga a falha (diferente de audit()): quem usa isto como marca de "ja' feito" precisa saber se a marca nao foi gravada.
     await this.prisma.providerConnectionEvent.create({ data: { userId, provider, type, details: details as never } });

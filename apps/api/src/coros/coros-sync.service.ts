@@ -1,3 +1,4 @@
+import { extendedHistory, hubHistoryDays } from '../common/extended-history';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -73,9 +74,12 @@ export class CorosSyncService implements SyncCapability {
       // janela: do ultimo ciclo completo (com folga de 2 dias para atividade que sobe tarde do relogio) ou, na primeira vez, o periodo que a aluna autorizou
       const backfill = snapshot.purposes.includes('history_backfill');
       const authorizedFrom = snapshot.collectFrom ?? new Date(now.getTime() - DEFAULT_LOOKBACK_DAYS * DAY_MS);
-      const floor = backfill ? new Date(now.getTime() - BACKFILL_DAYS * DAY_MS) : authorizedFrom;
+      const floor = backfill ? new Date(now.getTime() - (extendedHistory() ? hubHistoryDays(COROS_PROVIDER_ID) : BACKFILL_DAYS) * DAY_MS) : authorizedFrom;
+      // periodo ampliado: ate' trazer tudo uma vez, a janela volta ao inicio mesmo que ja' tenha havido ciclo completo
+      const widen = backfill && extendedHistory() && !(await this.connections.hasEvent(COROS_PROVIDER_ID, userId, 'history_extended'));
+      if (widen) await this.connections.widenCollectFrom(COROS_PROVIDER_ID, userId, floor);
       const firstFrom = backfill ? floor : authorizedFrom;
-      const from = connection.lastSyncCompletedAt ? new Date(connection.lastSyncCompletedAt.getTime() - 2 * DAY_MS) : firstFrom;
+      const from = widen ? floor : connection.lastSyncCompletedAt ? new Date(connection.lastSyncCompletedAt.getTime() - 2 * DAY_MS) : firstFrom;
       const start = new Date(Math.max(from.getTime(), floor.getTime()));
 
       let token: string;
@@ -124,6 +128,7 @@ export class CorosSyncService implements SyncCapability {
       // So' avanca a janela quando nada ficou para tras (limite, falha ou excedente da rodada): assim a proxima rodada retoma do mesmo ponto.
       if (!rateLimited && failed === 0 && todo.length <= MAX_PER_RUN) {
         await this.connections.markSyncCompleted(COROS_PROVIDER_ID, userId, now).catch(() => undefined);
+        if (widen) await this.connections.recordEvent(COROS_PROVIDER_ID, userId, 'history_extended', { from: floor.toISOString() });
       }
       return { status: rateLimited ? 'rate_limited' : 'ok', imported, pending, failed };
     } finally {
