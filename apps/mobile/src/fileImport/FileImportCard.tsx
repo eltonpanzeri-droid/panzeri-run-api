@@ -13,12 +13,22 @@ const FALLBACKS = [
   { id: 'outra', label: 'Outra atividade' },
 ];
 
+// 14/12/2026 (Elton): a sincronizacao traz o que a empresa permite; o periodo anterior o aluno pede a empresa e envia aqui. So' o formato importa (FIT, GPX, TCX, ZIP).
+const HOW_TO_ASK = [
+  { company: 'Strava', steps: 'No site strava.com: Configurações → Minha conta → Baixar sua conta → Solicitar. O Strava envia um ZIP por e-mail. Envie o ZIP inteiro.' },
+  { company: 'Garmin', steps: 'No site da sua conta Garmin: Gerenciamento de dados → Exportar seus dados. A Garmin envia um ZIP por e-mail. Se for muito grande, envie pelo navegador de um computador.' },
+  { company: 'COROS', steps: 'No computador, no COROS Training Hub: Lista de atividades → Exportar dados → FIT ou TCX. O arquivo chega por e-mail.' },
+  { company: 'Polar', steps: 'No site Polar Flow, abra cada treino e use Exportar (FIT, TCX ou GPX).' },
+  { company: 'Outros', steps: 'Procure no aplicativo ou no site a opção de exportar os treinos em FIT, TCX ou GPX.' },
+];
+
 interface Summary { total: number; done: number; imported: number; already: number; notWorkout: number; failed: string[]; finished: boolean; stopped: string | null; sheet?: string }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; apiUrl: string }) {
   const [open, setOpen] = useState(false);
+  const [help, setHelp] = useState(false);
   const [allowed, setAllowed] = useState(false);
   const [fallback, setFallback] = useState('corrida');
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -124,7 +134,12 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
     <View style={styles.card}>
       <Text style={styles.title}>Importar histórico de treinos</Text>
       <Text style={styles.text}>Traga seus treinos antigos para o Panzeri Run por arquivo (FIT, GPX, TCX, o ZIP exportado pelo aplicativo do seu relógio ou o ZIP do Strava, com a planilha).</Text>
-      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button"><Text style={styles.link}>{open ? 'Fechar' : 'Abrir'}</Text></Pressable>
+      <Text style={styles.text}>A sincronização do relógio traz o período que cada empresa permite. O que for mais antigo, peça o arquivo à empresa e envie aqui.</Text>
+      <Pressable onPress={() => setHelp((v) => !v)} accessibilityRole="button"><Text style={styles.link}>{help ? 'Fechar o passo a passo' : 'Como pedir o arquivo'}</Text></Pressable>
+      {help ? HOW_TO_ASK.map((item) => (
+        <Text key={item.company} style={styles.hint}>{item.company}: {item.steps}</Text>
+      )) : null}
+      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button"><Text style={styles.link}>{open ? 'Fechar' : 'Enviar arquivos'}</Text></Pressable>
       {open ? (
         <View style={styles.body}>
           <RunConsentCard accessToken={accessToken} apiUrl={apiUrl} consentPath="/me/file-import" withdrawnMessage="Autorização retirada. Os arquivos originais guardados foram apagados; os treinos já importados continuam até você excluir." onChange={(granted) => setAllowed(granted.activity && !granted.needsReview)} />
