@@ -626,3 +626,7 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 6. Declarações de privacidade das lojas (arquivo de treino).
 7. Classificação etária Apple (localização/encontros) e "Conformidade do app".
 8. Arte: formato largo 3840x1646 e acabamento do celular (opcionais).
+
+## Importação de histórico — próximo build + armazenamento (15/12/2026)
+- Texto/telas: indicar SEMPRE o computador (navegador); passo a passo ABERTO; "não descompacte, escolha o .zip"; tela de conferência ("encontrei N treinos, enviar?") antes de enviar. (Itens de app: só no próximo build.)
+- Armazenamento (API, sem build): decidir entre A monitorar / B limite por aluno / C pontos só dos últimos 24 meses / D reduzir resolução (não recomendado). Detalhes, números medidos e consumidores no PRONTUARIO ("Importação de histórico: custo de armazenamento"). Nada implementado; aguarda decisão de Elton.
