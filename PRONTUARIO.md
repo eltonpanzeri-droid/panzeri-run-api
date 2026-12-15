@@ -5173,3 +5173,9 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - **Dor forte:** antes a corrida virava fortalecimento e a geração falhava. Agora entra caminhada curta, sem aquecimento de trote, com orientação (parar se piorar; se continuar forte, deixar só fortalecimento; voltar a corrida quando ficar moderada/leve). Intervalado é retido; o treinador recebe aviso para revisar. Ritmo de caminhada depende do texto da IA (não há trava numérica).
 - **Tentativas:** geração barrada antes da IA não é descontada. São 2 por semana; o botão do aluno some depois de uma tentativa e volta 10 min e 1 s depois (`GET /training-plans/generation-retry`); a pausa após falha não vale mais para esse botão.
 - Sem revisão independente nesta parte; nada testado em aparelho.
+
+## 14/12/2026 — Importação: período automático e arquivo (decisão de Elton)
+
+- Sincronização do relógio: usar o máximo que cada empresa permite. O que for mais antigo, o aluno pede à empresa e envia pelo Panzeri Run. Na importação importa o formato do arquivo, não a empresa.
+- Feito: testes por formato (FIT, GPX, TCX, .gz, ZIP e ZIP dentro de ZIP, com arquivos gerados nos testes, não reais); passo a passo de como pedir o arquivo na tela de importação (não visto em aparelho).
+- Falta: ampliar os períodos (situação por empresa na FILA), confirmar o formato da exportação em massa da Polar e revisão do advogado.
