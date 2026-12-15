@@ -16,3 +16,7 @@
 - O celular da arte de resultado de busca agora é renderizado em 3D (`mockup3d/`, three.js): estrutura em titânio, botões laterais, linhas de antena, USB-C e alto-falantes, perspectiva 3/4 e inclinação diagonal, conforme a diretriz de Elton.
 - A tela é a CAPTURA REAL como textura (sem redesenhar a interface); o topo/rodapé do aparelho (ilha dinâmica e indicador de início) são do hardware, não do app.
 - Resultado intermediário: `celular-3d.png` (fundo transparente). Passo a passo em `mockup3d/LEIA-ME.md`.
+
+## Tela completa (15/12/2026)
+- Por decisão de Elton, o celular 3D usa a captura COMPLETA (com o cabeçalho do app: logo, nome, e-mail e foto da conta pessoal dele), guardada em `mockup3d/tela.png`.
+- Atenção: a imagem publicada na App Store mostra esses dados pessoais. Para uma versão sem dados pessoais, trocar `mockup3d/tela.png` por uma captura da conta de revisão da Apple (`revisao-apple-ativa`).

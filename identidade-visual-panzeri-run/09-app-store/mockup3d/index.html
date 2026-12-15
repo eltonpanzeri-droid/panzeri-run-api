@@ -43,8 +43,8 @@ const SW = W - 4.2, SH = H - 4.2;
 const img = new Image(); img.src = '/tela.png';
 await img.decode();
 const cw = 1039, ch = Math.round(cw * SH / SW), c = document.createElement('canvas'); c.width = cw; c.height = ch;
-const g = c.getContext('2d'); const topPad = 340, botPad = ch - img.height - topPad;
-g.fillStyle = '#FAFBFC'; g.fillRect(0, 0, cw, topPad + 4); g.fillStyle = '#FFFFFF'; g.fillRect(0, ch - botPad - 4, cw, botPad + 4);
+const g = c.getContext('2d'); const topPad = 130, botPad = ch - img.height - topPad;
+g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, cw, topPad + 4); g.fillStyle = '#FFFFFF'; g.fillRect(0, ch - botPad - 4, cw, botPad + 4);
 g.drawImage(img, 0, topPad);
 g.fillStyle = '#050506'; g.beginPath(); g.roundRect(cw/2 - 130, 36, 260, 76, 38); g.fill();           // ilha dinamica
 g.fillStyle = '#0B1428'; g.beginPath(); g.roundRect(cw/2 - 190, ch - 38, 380, 14, 7); g.fill();       // indicador de inicio
