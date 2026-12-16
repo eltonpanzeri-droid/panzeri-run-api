@@ -5279,3 +5279,9 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Print (web, conta aluno): "Semanas desde que entrou" = 214 e "Treinos feitos" = 157, ambos com "desde o início". 214 semanas conta o histórico importado; 157 não conta os treinos importados.
 - Pedido de Elton: separar os dois recortes: (a) desde que entrou no Panzeri Run, para ver a evolução depois que começou conosco; (b) todos os registros, incluindo os importados. Os rótulos precisam dizer qual é qual.
 - Pista para a investigação (questões 1 e 4): os 157 são os mesmos de antes do Deploy, então a correção 24cb079 não apareceu na tela (Deploy sem efeito ou correção errada; a confirmar).
+
+### 16/12/2026 — Questão 5: números do resumo não batem; milhar sem ponto (status: aberto)
+- Print: 5828,2 km; média 30 km (194 semanas com km); semana com mais km 86,8 (16/03); recorde de 55 semanas seguidas com treino. Tudo rotulado "desde o início".
+- Incoerência: 194 semanas com km e 55 seguidas não cabem em 157 treinos feitos. Km, semanas e recorde contam os importados; "treinos feitos" não (ver questão 4). Cada número deve dizer o seu recorte.
+- "Semana de 16/03" não diz o ano.
+- Pedido de Elton: separador de milhar ("5.828,2 km"), em todos os números do tipo.
