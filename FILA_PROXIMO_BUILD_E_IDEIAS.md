@@ -118,6 +118,8 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 
 **Acrescentado em 15/12 (nas lojas só com o build):** Wahoo com Atlas e percurso GPS na tela da conexão; seletor de tipo de bicicleta (ciclismo, indoor, mountain bike) e cartão de compartilhar para bike digitada à mão.
 
+**IMPORTANTE (Elton, 16/12): quem ainda não fez teste** (nas lojas só com o build; no PWA vale com o Deploy do web): o atalho da tela inicial vira "Descubra suas zonas de treino" e a tela de zonas explica e traz os botões "Fazer o teste de 3 km" e "Informar outro teste". Conferir no aparelho com uma conta SEM teste e com uma conta COM teste.
+
 ### 1-B. Importação e períodos (atualizado 14/12/2026)
 
 - Períodos máximos: código pronto (atrás da chave `EXTENDED_HISTORY_ENABLED`; Apple e Health Connect precisam deste build).

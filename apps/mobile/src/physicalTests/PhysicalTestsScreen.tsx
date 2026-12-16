@@ -158,7 +158,7 @@ export function PhysicalTestsScreen({ accessToken, apiUrl, onBack, initialView }
   if (view === 'threeKm') return <ThreeKmForm apiUrl={apiUrl} token={accessToken} onBack={() => setView('aerobic')} onSaved={afterSave} />;
   if (view === 'external') return <ExternalForm apiUrl={apiUrl} token={accessToken} onBack={() => setView('aerobic')} onSaved={afterSave} />;
   if (view === 'choose' && pending) return <ChooseReference profile={profile} tables={tables} unit={unit} setUnit={setUnit} pending={pending} error={actionError} onChoose={(id) => void chooseReference(id)} />;
-  if (view === 'results') return <Results onChoose={(id) => void chooseReference(id)} error={actionError} profile={profile} tables={tables} loading={loading} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} onEvolution={() => setView('evolution')} onHow={() => setView('how')} />;
+  if (view === 'results') return <Results onChoose={(id) => void chooseReference(id)} error={actionError} profile={profile} tables={tables} loading={loading} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} onEvolution={() => setView('evolution')} onHow={() => setView('how')} loadError={loadError} onRetry={() => void load()} onThreeKm={() => setView('threeKm')} onExternal={() => setView('external')} />;
   if (view === 'evolution') return <Evolution rows={history} tables={tables} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} />;
   return <HowWeUse onBack={() => setView('aerobic')} />;
 }
@@ -393,7 +393,7 @@ function ChooseReference({ profile, tables, unit, setUnit, pending, error, onCho
   );
 }
 
-function Results({ onChoose, error, profile, tables, loading, unit, setUnit, onBack, onEvolution, onHow }: { onChoose: (id: string) => void; error: string; profile: Profile | null; tables: ReferenceTables | null; loading: boolean; unit: SpeedUnit; setUnit: (u: SpeedUnit) => void; onBack: () => void; onEvolution: () => void; onHow: () => void }) {
+function Results({ onChoose, error, profile, tables, loading, unit, setUnit, onBack, onEvolution, onHow, loadError, onRetry, onThreeKm, onExternal }: { loadError: boolean; onRetry: () => void; onThreeKm: () => void; onExternal: () => void; onChoose: (id: string) => void; error: string; profile: Profile | null; tables: ReferenceTables | null; loading: boolean; unit: SpeedUnit; setUnit: (u: SpeedUnit) => void; onBack: () => void; onEvolution: () => void; onHow: () => void }) {
   const today = brToIso(todayBrDate()) ?? '';
   const [showOthers, setShowOthers] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -407,7 +407,15 @@ function Results({ onChoose, error, profile, tables, loading, unit, setUnit, onB
       <Pressable onPress={onBack} accessibilityRole="button"><Text style={styles.back}>← Voltar</Text></Pressable>
       <Text style={styles.title}>Seus indicadores</Text>
       {loading ? <ActivityIndicator style={{ marginTop: 12 }} /> : null}
-      {!loading && !profile?.reference ? <Text style={styles.hint}>Você ainda não registrou nenhuma avaliação.</Text> : null}
+      {!loading && loadError ? <ErrorBox onRetry={onRetry} /> : null}
+      {!loading && !loadError && !profile?.reference ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Descubra suas zonas de treino</Text>
+          <Text style={styles.hint}>Você ainda não registrou nenhuma avaliação. Com o teste de 3 km, ou o resultado de outro teste, mostramos aqui os ritmos de cada zona.</Text>
+          <Pressable style={styles.button} onPress={onThreeKm} accessibilityRole="button"><Text style={styles.buttonText}>Fazer o teste de 3 km</Text></Pressable>
+          <Pressable style={styles.button} onPress={onExternal} accessibilityRole="button"><Text style={styles.buttonText}>Informar outro teste</Text></Pressable>
+        </View>
+      ) : null}
       {profile?.reference && current ? (
         <>
           <View style={styles.card}>

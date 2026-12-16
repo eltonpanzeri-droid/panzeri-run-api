@@ -5354,3 +5354,8 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Correção: a mudança dos agentes para 3/7 tinha alterado também a fotografia por domínio, cuja legenda diz 7 x 28. Ela voltou a receber 7 x 28 antes de qualquer Deploy.
 - Decisão de Elton (16/12, active): sem limite de tempo nas melhores marcas; nada é excluído por parecer rápido demais. O resumo do histórico segue só como prévia até ele mandar entregar aos agentes.
 - 16/12 (active): com o sim de Elton, o resumo do histórico passa a ser entregue ao agente que monta o programa de treino (semana e dia refeito), no escopo de dados da IA, com as fontes registradas para exclusão. O botão do painel continua para todos os alunos (ordem: manter para sempre). Sem comparação antes e sem chave, por decisão dele. Gates: tsc ok; suíte 4967 ok / 6 falhas que já existiam. Rollback: reverter o commit.
+
+### 16/12/2026 — Zonas de treino para quem não fez teste (ordem de Elton, importante; active)
+- Antes: o atalho da tela inicial prometia os ritmos de cada zona a qualquer aluno e a tela só dizia "Você ainda não registrou nenhuma avaliação", sem botão para registrar.
+- Agora: sem avaliação, o atalho convida a fazer o teste e a tela traz os dois botões (3 km e outro teste). Falha ao carregar mostra "Tentar de novo" em vez de afirmar que não há avaliação. Nenhuma zona é estimada sem teste.
+- Só `apps/mobile`; está na FILA do próximo build. Typecheck verde; ainda não visto em tela.
