@@ -152,6 +152,13 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 
 - (14/12) Segurar e arrastar o treino, confirmar, cancelar e voltar; rolar a tela com o dedo sobre o botão não pode mover.
 
+## 16/12/2026 — Correções das Questões 1 a 9 que só chegam ao app das lojas com build
+- Resumo com "Todo o histórico" x "No Panzeri Run" e ponto de milhar.
+- Nome "Muito intenso (VO2máx)" na zona 5.
+- Continuar na semana aberta depois de identificar ou registrar uma atividade.
+- Cartão da atividade extra com distância, tempo, ritmo, FC, cadência e calorias.
+- Figurinhas com foto opcional e figurinha de força "só o símbolo".
+
 ## A. Histórico da parte "esperando build" (itens até 01/12/2026 já foram nos builds 1.0.3 a 1.0.7)
 
 | Data | O que mudou | Onde (arquivo) | PWA |
