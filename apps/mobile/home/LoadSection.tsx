@@ -21,6 +21,8 @@ const HEART_RATE: DomainVariable = { id: 'activity.avgHeartRateBpm', label: 'Fre
 const WEEK_DEMAND: DomainVariable = { id: 'checkin.weekDemandVsNormal', label: 'Exigência da semana comparada ao seu normal', scaleHint: '1 = muito menos exigente · 3 = dentro do normal · 5 = muito mais exigente' };
 
 const ratio2 = (v: number) => v.toFixed(2).replace('.', ',');
+const MONOTONY_ID = 'workout.weeklyMonotony';
+const STRAIN_ID = 'workout.weeklyStrain';
 const uaText = (v: number) => `${String(Math.round(v * 10) / 10).replace('.', ',')} UA`;
 const ACWR: WeeklyDescriptor = {
   fmt: ratio2,
@@ -30,6 +32,9 @@ const WEEKLY_LOAD: WeeklyDescriptor = {
   fmt: uaText,
   lastLine: (v, c) => `a carga foi de ${uaText(v)}${c?.numerator != null ? `, em ${c.numerator} ${c.numerator === 1 ? 'treino' : 'treinos'}` : ''}`,
 };
+
+const MONOTONY: WeeklyDescriptor = { fmt: ratio2, lastLine: (v) => `a monotonia foi de ${ratio2(v)}` };
+const STRAIN: WeeklyDescriptor = { fmt: (v) => `${Math.round(v)} UA`, lastLine: (v) => `o strain foi de ${Math.round(v)} UA` };
 
 function Sentences({ items }: { items: string[] }) {
   return <View style={{ gap: 4 }}>{items.map((s) => <Text key={s} style={styles.sentence}>• {s}</Text>)}</View>;
@@ -42,7 +47,7 @@ export function LoadSection({ accessToken }: { accessToken: string }) {
   useEffect(() => {
     let alive = true;
     fetchJsonAuth<TrainingLoadLite>('/me/training-load', accessToken).then((d) => { if (alive) setLoad(d); });
-    fetchSnapshots([SESSION_LOAD.id, WEEKLY_LOAD_ID, 'training.acwr', HEART_RATE.id, WEEK_DEMAND.id], accessToken, { reference: true }).then((m) => { if (alive) setSnapshots(m); });
+    fetchSnapshots([SESSION_LOAD.id, WEEKLY_LOAD_ID, MONOTONY_ID, STRAIN_ID, 'training.acwr', HEART_RATE.id, WEEK_DEMAND.id], accessToken, { reference: true }).then((m) => { if (alive) setSnapshots(m); });
     return () => { alive = false; };
   }, [accessToken]);
 
@@ -67,6 +72,26 @@ export function LoadSection({ accessToken }: { accessToken: string }) {
         formatY={(v) => String(Math.round(v))}
         emptyText="Ainda não há semanas completas com carga registrada (esforço percebido e duração)."
         caution={'Soma das cargas dos treinos da semana. Semana sem nenhum treino com esforço e duração registrados fica sem ponto (não é contada como zero). Em "Todas", somam-se esforços de modalidades diferentes; use os botões para comparar cada uma.'}
+      />
+
+      <WeeklyCard
+        title="Monotonia do treinamento"
+        meaningId={MONOTONY_ID}
+        snapshot={snapshots[MONOTONY_ID]}
+        descriptor={MONOTONY}
+        unit="média ÷ variação da carga diária"
+        formatY={ratio2}
+        emptyText="Ainda não há semanas completas com carga registrada (esforço percebido e duração)."
+      />
+
+      <WeeklyCard
+        title="Strain semanal"
+        meaningId={STRAIN_ID}
+        snapshot={snapshots[STRAIN_ID]}
+        descriptor={STRAIN}
+        unit="UA (carga da semana × monotonia)"
+        formatY={(v) => String(Math.round(v))}
+        emptyText="Ainda não há semanas completas com carga registrada (esforço percebido e duração)."
       />
 
       {window ? (

@@ -22,6 +22,7 @@ import { getVariableDefinition, VariableDefinition } from './variable-registry';
 import { AcuteChronic, buildAcuteChronic } from './acute-chronic';
 import { buildReferenceSeries, ReferenceSeries } from './reference-series';
 import { buildRecordTerms, buildWeeklyTerms, WeeklyTermPoint } from './weekly-terms';
+import { MONOTONY_VARIABLE_ID } from './monotony-strain';
 import { isSourceSegmentationEnabled, rankSources, type SourceActivity } from './wearable-source';
 
 export interface VariableSnapshotResponse {
@@ -294,7 +295,7 @@ export class TrainingIntelligenceQueryService {
       reference: options.withReference ? buildReferenceSeries(series, definition, this.mathLayer, this.longitudinalDynamics) : undefined,
       // Padrão dos gráficos (16/12/2026): tendências e faixa ponto a ponto. Semanais em 3/7/28 semanas; as demais pela regra de registros.
       terms: !options.withReference ? undefined
-        : definition.expectedFrequency === 'per_week' ? buildWeeklyTerms(completedSeries, this.mathLayer, this.longitudinalDynamics)
+        : definition.expectedFrequency === 'per_week' ? buildWeeklyTerms(completedSeries, this.mathLayer, this.longitudinalDynamics, definition.variableId === MONOTONY_VARIABLE_ID ? 2 : 1)
         : buildRecordTerms(series, this.mathLayer, this.longitudinalDynamics),
       acuteChronic: options.withReference || options.withAcuteChronic ? buildAcuteChronic(this.mathLayer, completedSeries, definition, habitualRangeResult, { recordRule: options.recordRule }) : undefined,
       // A fotografia por dominio dos agentes segue 7 x 28 (a legenda dela diz isso): vai separada quando a tendencia usa a regra de registros.

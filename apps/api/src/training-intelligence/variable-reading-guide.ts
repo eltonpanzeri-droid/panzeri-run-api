@@ -47,6 +47,8 @@ export const READING_GUIDE: Record<string, ReadingGuideEntry> = {
   'workout.perceivedEffort': { above: 'treinos percebidos como mais difíceis que o habitual (intensidade maior, fadiga ou recuperação menor são possibilidades)', below: 'treinos percebidos como mais leves que o habitual' },
   'workout.sessionInternalLoad': { above: 'carga de cada treino acima do habitual', below: 'carga de cada treino abaixo do habitual' },
   'workout.weeklyInternalLoad': { above: 'semanas com carga acima do habitual', below: 'semanas com carga abaixo do habitual' },
+  'workout.weeklyMonotony': { above: 'semanas com dias mais parecidos entre si que o habitual', below: 'semanas com dias mais variados que o habitual' },
+  'workout.weeklyStrain': { above: 'semanas com strain acima do habitual', below: 'semanas com strain abaixo do habitual' },
   'checkin.weekDemandVsNormal': { above: 'semanas sentidas como mais exigentes que o normal', below: 'semanas sentidas como menos exigentes que o normal' },
   // Volume e aderência
   'training.volumeCompletedTotalKm': { above: 'volume semanal recente acima do habitual (aumento de carga)', below: 'volume semanal recente abaixo do habitual (folga, interrupção ou redução)' },

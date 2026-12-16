@@ -19,13 +19,14 @@ export interface WeeklyTermPoint {
   bandUpper: number | null;
 }
 
-const round1 = (v: number | null) => (v == null ? null : Math.round(v * 10) / 10);
+const rounder = (decimals: number) => (v: number | null) => (v == null ? null : Math.round(v * 10 ** decimals) / 10 ** decimals);
+const round1 = rounder(1);
 
 /** Faixa habitual: P10-P90 das 28 observações anteriores ao ponto (mesma função do resto do servidor). */
-function priorBand(series: SeriesPoint[], i: number, dynamics: LongitudinalDynamicsService) {
+function priorBand(series: SeriesPoint[], i: number, dynamics: LongitudinalDynamicsService, round = round1) {
   const prior = series.slice(Math.max(0, i - WEEKLY_BAND_SIZE), i);
   const range = prior.length >= BAND_LIMITED_MIN ? dynamics.habitualRange(prior, { kind: 'observation_count', size: WEEKLY_BAND_SIZE }) : null;
-  return { bandLower: round1(range?.lower ?? null), bandUpper: round1(range?.upper ?? null) };
+  return { bandLower: round(range?.lower ?? null), bandUpper: round(range?.upper ?? null) };
 }
 
 /**
@@ -46,11 +47,13 @@ export function buildRecordTerms(observed: SeriesPoint[], math: MathLayerService
   });
 }
 
-export function buildWeeklyTerms(completed: SeriesPoint[], math: MathLayerService, dynamics: LongitudinalDynamicsService): WeeklyTermPoint[] {
+/** `decimals`: valores pequenos (monotonia) precisam de duas casas. */
+export function buildWeeklyTerms(completed: SeriesPoint[], math: MathLayerService, dynamics: LongitudinalDynamicsService, decimals = 1): WeeklyTermPoint[] {
+  const round = rounder(decimals);
   const series = [...completed].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
   return series.map((point, i) => {
     const upto = series.slice(0, i + 1);
-    const mean = (size: number | undefined) => (size && upto.length >= size ? round1(math.periodMean(upto.slice(-size)).value) : null);
+    const mean = (size: number | undefined) => (size && upto.length >= size ? round(math.periodMean(upto.slice(-size)).value) : null);
     const longSize = WEEKLY_TERM_SIZES.long.find((n) => upto.length >= n) ?? null;
     return {
       timestamp: point.timestamp.toISOString(),
@@ -58,7 +61,7 @@ export function buildWeeklyTerms(completed: SeriesPoint[], math: MathLayerServic
       medium: mean(WEEKLY_TERM_SIZES.medium),
       long: mean(longSize ?? undefined),
       longSize,
-      ...priorBand(series, i, dynamics),
+      ...priorBand(series, i, dynamics, round),
     };
   });
 }

@@ -40,6 +40,7 @@ import { EXECUTION_ANALYSIS_VERSION, intensityBasisOf, RunExecutionAnalysis } fr
 import { loadInputRows } from '../coach/training-load-rows';
 import { classifySessions, loadModalityKey, modalityGroup, weekStartOf } from '../coach/training-load';
 import { SESSION_DURATION_VARIABLE_ID, WEEKLY_INTERNAL_LOAD_VARIABLE_ID } from './internal-load';
+import { MONOTONY_VARIABLE_ID, STRAIN_VARIABLE_ID, weeklyMonotony } from './monotony-strain';
 import { HR_DECOUPLING_CATEGORIES, HR_DECOUPLING_REASON_TEXT, HrDecouplingCategory, HrDecouplingExclusionReason, hrDecouplingVariableId } from './hr-decoupling';
 import { ensureHrDecouplings } from './hr-decoupling-store';
 
@@ -250,6 +251,9 @@ export class ObservationReaderService {
     }
     if (definition.source === 'internal_load_weekly' && definition.variableId === WEEKLY_INTERNAL_LOAD_VARIABLE_ID) {
       return this.readWeeklyInternalLoad(athleteId, definition);
+    }
+    if (definition.source === 'internal_load_weekly' && (definition.variableId === MONOTONY_VARIABLE_ID || definition.variableId === STRAIN_VARIABLE_ID)) {
+      return this.readWeeklyMonotony(athleteId, definition);
     }
     if (definition.source === 'session_execution_analysis') {
       return this.readExecutionAnalysisVariable(athleteId, definition);
@@ -793,6 +797,23 @@ export class ObservationReaderService {
         context: { modality: t.scope, isPartialWeek: isCurrentPartialWeek(t.weekStart), numerator: t.count },
       }))
       .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime() || String(a.context.modality).localeCompare(String(b.context.modality)));
+  }
+
+  // Monotonia e strain (16/12/2026): todas as modalidades juntas, so' semanas completas (a semana em andamento teria dias futuros contados como descanso).
+  private async readWeeklyMonotony(athleteId: string, definition: VariableDefinition): Promise<Observation[]> {
+    const cutoff = TRAINING_INTELLIGENCE_DATA_CUTOFF.toISOString().slice(0, 10);
+    const { sessions } = classifySessions(await loadInputRows(this.prisma, athleteId));
+    return weeklyMonotony(sessions.filter((s) => s.date >= cutoff), weekStartOf)
+      .filter((w) => !isCurrentPartialWeek(w.weekStart))
+      .map((w): Observation => ({
+        athleteId,
+        variableId: definition.variableId,
+        value: definition.variableId === MONOTONY_VARIABLE_ID ? w.monotony : w.strain,
+        timestamp: new Date(`${w.weekStart}T12:00:00.000Z`),
+        source: 'internal_load_weekly',
+        instrumentVersion: 1,
+        context: { modality: TRAINING_LOAD_GLOBAL_TAG, isPartialWeek: false, numerator: w.daysTrained },
+      }));
   }
 
   private async readTrainingLoadVariable(athleteId: string, definition: VariableDefinition): Promise<Observation[]> {

@@ -5365,5 +5365,5 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Servidor: `GET /me/observations/:id?reference=1` passa a devolver `terms` (`weekly-terms.ts`). Semanais: 3, 7 e 28 semanas (longo cresce 14, 21, 28). Demais: regra de registros (3 em 7 dias, 7 em 21, 28 em 90).
 - Faixa habitual DO GRÁFICO: P10-P90 das 28 observações anteriores a cada ponto, para acompanhar a mudança. Os textos da Evolução e o painel do treinador continuam com a faixa de até 200 observações: podem divergir. Gatilho de revisão: Elton pedir uma faixa só.
 - Fora do padrão: melhores marcas, testes físicos, dor, comparação de aumento de volume, gráficos segundo a segundo de um treino, figurinhas e painel do treinador.
-- Monotonia e strain (aparecem nos desenhos) não existem no sistema; não foram criados. Aguardam ordem.
+- Monotonia e strain criados no mesmo dia, com ordem de Elton (`monotony-strain.ts`, `workout.weeklyMonotony` / `workout.weeklyStrain`): Foster, 7 dias, desvio amostral; **dia sem treino registrado = descanso (carga zero)**, decisão de Elton. Só semanas completas com carga e variação. Aparecem na Evolução (carga) e no Explorar; NÃO entram na leitura da IA. Sem faixa de risco.
 - Visto só em prévia com dados de exemplo; falta ver com dados reais após o Deploy.

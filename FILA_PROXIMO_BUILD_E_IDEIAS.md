@@ -120,7 +120,7 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 
 **IMPORTANTE (Elton, 16/12): quem ainda não fez teste** (nas lojas só com o build; no PWA vale com o Deploy do web): o atalho da tela inicial vira "Descubra suas zonas de treino" e a tela de zonas explica e traz os botões "Fazer o teste de 3 km" e "Informar outro teste". Conferir no aparelho com uma conta SEM teste e com uma conta COM teste.
 
-**IMPORTANTE (Elton, 16/12): padrão novo dos gráficos** (nas lojas só com o build; no PWA vale com o Deploy da API e do web): "Volume semanal de treino" na tela inicial, logo depois das zonas, e o mesmo gráfico na Evolução (indicadores semanais, por treino e sensações): barras, curto/médio/longo prazo (3, 7, 28), faixa habitual, períodos, "Escolher datas" e legenda com valores. Conferir no aparelho.
+**IMPORTANTE (Elton, 16/12): padrão novo dos gráficos** (nas lojas só com o build; no PWA vale com o Deploy da API e do web): "Volume semanal de treino" na tela inicial, logo depois das zonas, e o mesmo gráfico na Evolução (indicadores semanais, por treino e sensações): barras, curto/médio/longo prazo (3, 7, 28), mais os indicadores novos Monotonia e Strain semanal (Evolução, parte de carga), faixa habitual, períodos, "Escolher datas" e legenda com valores. Conferir no aparelho.
 
 ### 1-B. Importação e períodos (atualizado 14/12/2026)
 

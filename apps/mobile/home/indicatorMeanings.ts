@@ -84,6 +84,10 @@ export const INDICATOR_MEANINGS: Record<string, string> = {
     'A carga de cada treino é o esforço percebido (1 a 10) multiplicado pelos minutos de treino, em UA (unidade arbitrária). Ela junta a intensidade sentida e o tempo em um só número e permite comparar treinos de durações diferentes. Descreve a exigência percebida, e não o risco; o significado vem da comparação com o seu próprio histórico.',
   'load.weekly':
     'A carga da semana soma as cargas (esforço × minutos) de todos os treinos registrados na semana. Mostra o quanto de esforço você acumulou, semana a semana. Semana sem nenhum treino com esforço e duração registrados fica sem ponto, porque pode ser falta de registro, e não falta de treino. Cada pessoa tem a sua faixa habitual; o que importa é a mudança em relação ao seu hábito.',
+  'workout.weeklyMonotony':
+    'A monotonia mostra o quanto os seus dias de treino se parecem dentro da semana. É a média da carga diária (esforço × minutos) dividida pelo quanto essa carga varia de um dia para o outro; dia sem treino registrado conta como descanso. Quanto maior, mais parecidos foram os dias; quanto menor, mais alternância entre dias fortes, leves e de descanso. Se um treino não for registrado, o número muda. O valor, sozinho, não prevê lesão nem diz o que fazer.',
+  'workout.weeklyStrain':
+    'O strain junta a carga da semana e a monotonia: carga total multiplicada pela monotonia. Ele sobe quando você treina muito e, além disso, com dias muito parecidos. Dia sem treino registrado conta como descanso. Compare com o seu próprio histórico; o valor, sozinho, não prevê lesão nem diz o que fazer.',
   'load.acuteChronic':
     'Compara a carga dos últimos 7 dias (aguda) com a média semanal dos últimos 28 dias (crônica). Perto de 1,0, a semana é parecida com o seu hábito recente; acima, é mais carregada; abaixo, mais leve. Algumas pesquisas associam aumentos bruscos de carga, em relação ao que o corpo está acostumado, a maior chance de lesão; o tema ainda é debatido. A razão, sozinha, não prevê lesão nem diz o que fazer.',
   'training.acwr':

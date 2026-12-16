@@ -244,7 +244,7 @@ export function TermChart({ points, terms, unitWord, valueLabel, format, axisFor
           })}
           {position ? <Text style={styles.position}>{position}</Text> : null}
           {point.note ? <Text style={styles.hint}>{point.note}</Text> : null}
-          <Text style={styles.hint}>Toque numa barra para ver outro ponto, ou num item da legenda para ocultar a linha.{has((t) => t.bandLower) ? ` A faixa mostra o seu habitual nos 28 ${unitWord === 'semanas' ? 'períodos semanais' : 'registros'} anteriores a cada ponto.` : ''}</Text>
+          <Text style={styles.hint}>Toque numa barra para ver outro ponto, ou num item da legenda para ocultar a linha.{has((t) => t.bandLower) ? ` A faixa mostra o seu habitual ${unitWord === 'semanas' ? 'nas 28 semanas anteriores' : 'nos 28 registros anteriores'} a cada ponto.` : ''}</Text>
         </View>
       ) : null}
     </View>
