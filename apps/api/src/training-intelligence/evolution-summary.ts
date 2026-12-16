@@ -229,7 +229,7 @@ function limitationsText(entry: IndicatorReading, n: number, extra: { weekly: bo
     out.push('O ritmo médio depende do tipo de treino do dia (leve, longo ou intenso). Ritmo estimado pelo GPS não entra nesta média, e treinos com ritmo impossível ficam de fora.');
     if (extra.provenanceNote) out.push(extra.provenanceNote);
   }
-  if (entry.variableId === 'training.volumeRatioCompletedPrescribed') out.push('O realizado inclui os treinos extras; semana sem volume prescrito não entra.');
+  if (entry.variableId === 'training.volumeRatioCompletedPrescribed') out.push('O realizado inclui os treinos extras; semana sem volume prescrito não entra, nem a primeira semana do programa (incompleta).');
   if (entry.variableId === 'activity.avgPaceSecondsKm' || entry.variableId.startsWith('training.volume')) out.push('Só corrida entra nos quilômetros.');
   return out;
 }

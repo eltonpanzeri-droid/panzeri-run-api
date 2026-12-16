@@ -56,6 +56,7 @@ describe('ObservationReaderService — training.* (EvolutionMetricService, sem s
 
   it('volumeDiffAbsoluteKm e volumeRatioCompletedPrescribed: só existem quando AMBOS prescrito e realizado existem', async () => {
     const weeks = [
+      week({ weekStart: '2026-07-27', kmPrescritos: 5, kmPercorridos: 15 }), // primeira semana do programa: incompleta, fica fora (16/12/2026)
       week({ weekStart: '2026-08-03', kmPrescritos: 20, kmPercorridos: 25 }),
       week({ weekStart: '2026-08-10', kmPrescritos: null, kmPercorridos: 10 }), // sem prescricao — nunca vira diferenca/razao inventada
     ];

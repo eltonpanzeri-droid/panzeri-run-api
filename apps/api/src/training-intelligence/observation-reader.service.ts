@@ -810,6 +810,9 @@ export class ObservationReaderService {
 
     const observations: Observation[] = [];
     for (const { modality, series } of variants) {
+      // 16/12/2026 (relato de Elton): a primeira semana do programa e' incompleta (o aluno entra no meio dela e o realizado conta a semana toda),
+      // por isso ficava em 300%. Ela nao entra na comparacao realizado x prescrito.
+      const firstProgramWeek = series.weeks.filter((w) => w.kmPrescritos != null && w.kmPrescritos > 0).map((w) => w.weekStart).sort()[0];
       for (const w of series.weeks) {
         const timestamp = new Date(w.weekStart + 'T12:00:00Z');
         const isPartialWeek = isCurrentPartialWeek(w.weekStart);
@@ -822,9 +825,9 @@ export class ObservationReaderService {
           observations.push(makeTrainingLoadObs(athleteId, id, w.kmExtras, timestamp, { modality, isPartialWeek }));
         } else if (id === 'training.volumeCompletedPrescribedOnlyKm' && w.kmPercorridos != null) {
           observations.push(makeTrainingLoadObs(athleteId, id, w.kmPercorridos - (w.kmExtras ?? 0), timestamp, { modality, isPartialWeek }));
-        } else if (id === 'training.volumeDiffAbsoluteKm' && w.kmPercorridos != null && w.kmPrescritos != null) {
+        } else if (id === 'training.volumeDiffAbsoluteKm' && w.kmPercorridos != null && w.kmPrescritos != null && w.weekStart !== firstProgramWeek) {
           observations.push(makeTrainingLoadObs(athleteId, id, w.kmPercorridos - w.kmPrescritos, timestamp, { modality, isPartialWeek }));
-        } else if (id === 'training.volumeRatioCompletedPrescribed' && w.kmPercorridos != null && w.kmPrescritos != null && w.kmPrescritos > 0) {
+        } else if (id === 'training.volumeRatioCompletedPrescribed' && w.kmPercorridos != null && w.kmPrescritos != null && w.kmPrescritos > 0 && w.weekStart !== firstProgramWeek) {
           observations.push(makeTrainingLoadObs(athleteId, id, w.kmPercorridos / w.kmPrescritos, timestamp, { modality, isPartialWeek }));
         } else if (id === 'training.adherencePercent' && w.adherencePercent != null) {
           observations.push(makeTrainingLoadObs(athleteId, id, w.adherencePercent, timestamp, {
