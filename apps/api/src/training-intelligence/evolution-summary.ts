@@ -16,7 +16,27 @@ export const MIN_BEFORE_FOR_LONG_TREND = 14;
 // Séries SEMANAIS (volume, razão, extras): as janelas de 7 e 28 registros virariam 28 semanas, que ainda não existem desde 01/08. Usa as MESMAS janelas que o gráfico já mostra: média das últimas 3 semanas
 // (aguda) contra a média das últimas 8 semanas completas (crônica), e o longo prazo = crônica contra as semanas anteriores (>= 4).
 export const WEEKLY_ACUTE_SIZE = 3;
-export const WEEKLY_CHRONIC_SIZE = 8;
+// 16/12/2026 (desenho de Elton): curto 3 semanas, medio 7 (fixo) e longo que cresce com o historico (14, 21 e 28 semanas). Curto x medio = mudanca no padrao;
+// medio x longo = mudanca grande no padrao; a inversao de curto contra medio, mantida por duas semanas, = mudanca de tendencia.
+export const WEEKLY_CHRONIC_SIZE = 7;
+export const WEEKLY_LONG_STEPS = [14, 21, 28] as const;
+export function weeklyLongSize(weeks: number): number | null {
+  return [...WEEKLY_LONG_STEPS].reverse().find((size) => weeks >= size) ?? null;
+}
+
+/** Inversao das medias curta e media: os dois ultimos pontos do mesmo lado, o anterior do outro, com diferenca que vale (10%). */
+export function weeklyReversal(values: number[]): 'up' | 'down' | null {
+  if (values.length < WEEKLY_CHRONIC_SIZE + 2) return null;
+  const gap = (end: number) => {
+    const avg = (size: number) => mean(values.slice(end - size, end));
+    return { diff: avg(WEEKLY_ACUTE_SIZE) - avg(WEEKLY_CHRONIC_SIZE), reference: Math.abs(avg(WEEKLY_CHRONIC_SIZE)) };
+  };
+  const [now, previous, before] = [gap(values.length), gap(values.length - 1), gap(values.length - 2)];
+  if (now.reference === 0 || Math.abs(now.diff) < now.reference * CHANGE_FRACTION) return null;
+  const side = Math.sign(now.diff);
+  if (Math.sign(previous.diff) !== side || Math.sign(before.diff) === side || before.diff === 0) return null;
+  return side > 0 ? 'up' : 'down';
+}
 export const MIN_BEFORE_FOR_LONG_TREND_WEEKLY = 4;
 export const CHANGE_FRACTION = 0.1;
 export const GOOD_FRACTION = 0.75;
@@ -112,6 +132,14 @@ export function verdictOf(delta: number, reference: number, scale: { min: number
 const VERDICT_PHRASE: Record<Verdict, string> = {
   improved: 'melhora', worsened: 'piora', stable: 'estabilidade', above: 'valores acima do habitual', below: 'valores abaixo do habitual',
 };
+
+/** "Estavel" so' diz que nao mudou: se e' bom ou nao depende da faixa em que esta' (16/12/2026, pedido de Elton). */
+export function stableSentence(level: Level | null): string {
+  if (level === 'good') return 'Estável aqui é bom sinal porque o seu número está numa faixa boa.';
+  if (level === 'poor') return 'Estável não quer dizer bom: o seu número está parado numa faixa que pede atenção.';
+  if (level === 'middle') return 'Estável não quer dizer bom nem ruim: o seu número está numa faixa intermediária.';
+  return 'Estável quer dizer apenas que não mudou; por si só, não é bom nem ruim.';
+}
 
 export function trendSentence(short: TrendReading | null, long: TrendReading | null, phrases?: { above: string; below: string }): string | null {
   if (!short && !long) return null;
@@ -315,10 +343,18 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
     short = { delta: ac.difference, verdict: verdictOf(ac.difference, ac.chronic.value, scale, entry.trendGoodWhen, entry.relativeChange) };
   }
   let long: TrendReading | null = null;
-  if (ac.chronic.complete && ac.chronic.value != null && ac.chronic.windowStart) {
+  const longSize = entry.weekly ? weeklyLongSize(recent.length) : null;
+  const longValue = longSize ? mean(recent.slice(-longSize).map((p) => p.value)) : null;
+  // Semana em que a janela longa troca de tamanho: o numero muda sem o aluno ter mudado nada, entao nao se le mudanca.
+  const windowChanged = longSize != null && recent.length === longSize;
+  if (entry.weekly) {
+    if (longValue != null && !windowChanged && ac.chronic.complete && ac.chronic.value != null) {
+      long = { delta: ac.chronic.value - longValue, verdict: verdictOf(ac.chronic.value - longValue, longValue, scale, entry.trendGoodWhen, entry.relativeChange) };
+    }
+  } else if (ac.chronic.complete && ac.chronic.value != null && ac.chronic.windowStart) {
     const start = new Date(ac.chronic.windowStart).getTime();
     const before = recent.filter((p) => p.timestamp.getTime() < start).map((p) => p.value);
-    if (before.length >= (entry.weekly ? MIN_BEFORE_FOR_LONG_TREND_WEEKLY : MIN_BEFORE_FOR_LONG_TREND)) {
+    if (before.length >= MIN_BEFORE_FOR_LONG_TREND) {
       const baseline = mean(before);
       long = { delta: ac.chronic.value - baseline, verdict: verdictOf(ac.chronic.value - baseline, baseline, scale, entry.trendGoodWhen, entry.relativeChange) };
     }
@@ -358,7 +394,12 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
   const unitWord = entry.weekly ? 'semanas' : 'registros';
   const numbers: GuideRow[] = [
     { label: 'Sua média', value: meanText, note: `média aritmética de ${recent.length} ${entry.weekly ? 'semanas completas' : 'registros'}` },
-    { label: 'Tendência de longo prazo', value: chronicOk ? fmt(ac.chronic.value as number) : '—', note: `média móvel longa: média dos ${chronicSize} ${unitWord} mais recentes${chronicOk ? '' : ' (ainda sem registros suficientes)'}` },
+    ...(entry.weekly
+      ? [
+        { label: 'Tendência de longo prazo', value: longValue != null ? fmt(longValue) : '—', note: longValue != null ? `média móvel longa: média das ${longSize} semanas mais recentes${windowChanged ? ' (a partir desta semana o longo prazo usa esse tamanho)' : ''}` : `média móvel longa: aparece a partir de ${WEEKLY_LONG_STEPS[0]} semanas` },
+        { label: 'Tendência de médio prazo', value: chronicOk ? fmt(ac.chronic.value as number) : '—', note: `média móvel média: média das ${chronicSize} semanas mais recentes${chronicOk ? '' : ' (ainda sem registros suficientes)'}` },
+      ]
+      : [{ label: 'Tendência de longo prazo', value: chronicOk ? fmt(ac.chronic.value as number) : '—', note: `média móvel longa: média dos ${chronicSize} ${unitWord} mais recentes${chronicOk ? '' : ' (ainda sem registros suficientes)'}` }]),
     { label: 'Tendência de curto prazo', value: acuteOk ? fmt(ac.acute.value as number) : '—', note: `média móvel curta: média dos ${acuteSize} ${unitWord} mais recentes${acuteOk ? '' : ' (ainda sem registros suficientes)'}` },
     { label: 'Seu último registro', value: fmt(lastPoint.value), note: entry.weekly ? `semana de ${dateBr(lastPoint.timestamp)}` : dateBr(lastPoint.timestamp) },
   ];
@@ -380,8 +421,14 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
     ? `Para onde você está indo: a média dos ${acuteSize} ${unitWord} mais recentes é ${fmt(ac.acute.value as number)}, contra ${fmt(ac.chronic.value as number)} na média dos ${chronicSize} mais recentes. A recente está ${withArticle(compareWord(ac.acute.value as number, ac.chronic.value as number))} de longo prazo.${trendText ? ` ${trendText}` : ''}`
     : `Para onde você está indo: ainda não há registros suficientes para comparar o curto e o longo prazo.${trendText ? ` ${trendText}` : ''}`;
   const lastVsMean = compareWord(lastPoint.value, overall);
+  const weeklyNotes: string[] = [];
+  if (entry.weekly && windowChanged) weeklyNotes.push(`A partir desta semana o seu longo prazo passa a usar ${longSize} semanas. O número pode mudar por isso, e não porque o seu treino mudou.`);
+  if (entry.weekly && longValue != null && !windowChanged && ac.chronic.complete && ac.chronic.value != null) weeklyNotes.push(`Médio contra longo prazo: ${fmt(ac.chronic.value as number)} nas últimas ${chronicSize} semanas e ${fmt(longValue)} nas últimas ${longSize}. ${long && long.verdict !== 'stable' ? 'Há uma mudança grande no seu padrão.' : 'O seu padrão segue parecido.'}`);
+  const reversal = entry.weekly ? weeklyReversal(recent.map((p) => p.value)) : null;
+  if (reversal) weeklyNotes.push(`A média das últimas ${WEEKLY_ACUTE_SIZE} semanas cruzou a das últimas ${WEEKLY_CHRONIC_SIZE} para ${reversal === 'up' ? 'cima' : 'baixo'} e se manteve: é um sinal de mudança de tendência.`);
+  if (short?.verdict === 'stable') weeklyNotes.push(stableSentence(level));
   const lastLine = `O seu último registro foi ${fmt(lastPoint.value)} (${dateBr(lastPoint.timestamp)}), ${lastVsMean === 'praticamente igual' ? 'em linha com a sua média' : `${lastVsMean} da sua média`}.`;
-  const howYouAreDefault = [`Em resumo: ${headline}`, where, going, ...(meaning ? [meaning] : []), lastLine, 'Esse é um dos dados que cruzamos com os demais para ajustar os seus treinos.'];
+  const howYouAreDefault = [`Em resumo: ${headline}`, where, going, ...weeklyNotes, ...(meaning ? [meaning] : []), lastLine, 'Esse é um dos dados que cruzamos com os demais para ajustar os seus treinos.'];
   const howYouAre = !override ? howYouAreDefault
     : override.howYouAre === 'prescribed'
       ? [prescribedHowYouAre({ meanText, chronic: chronicOk ? (ac.chronic.value as number) : null, acute: acuteOk ? (ac.acute.value as number) : null, fmt, verdict: trendVerdict })]
@@ -554,7 +601,7 @@ export function areaHowYouAre(id: AreaId, indicators: IndicatorResult[], compari
     return [countSentence(directions, indicators.length, 'size', {
       up: complete ? 'mais suporte à carga e boa adesão aos treinos' : 'mais suporte à carga, embora parte do volume do programa venha ficando por fazer',
       down: lighterProgram ? 'um momento de treino mais leve, acompanhando o programa' : 'que a sua capacidade de treinar está diminuindo neste momento',
-      stable: complete ? 'regularidade nos treinos e boa capacidade de suportar o volume' : 'regularidade, mas com parte do volume do programa ficando por fazer',
+      stable: complete ? 'um volume que vem se mantendo, acompanhando o programa (manter não é bom nem ruim por si: depende do volume em que você se mantém e do seu objetivo)' : 'um volume que vem se mantendo, mas com parte do volume do programa ficando por fazer',
       mixed: 'um momento de ajuste nos treinos',
     })];
   }
@@ -569,7 +616,7 @@ export function areaHowYouAre(id: AreaId, indicators: IndicatorResult[], compari
     return [countSentence(directions, indicators.length, 'burden', {
       up: 'que o corpo está sendo mais exigido, o que pode gerar mais fadiga e pede atenção à recuperação',
       down: 'menos exigência sobre o corpo neste momento',
-      stable: 'que o corpo vem acompanhando os treinos',
+      stable: withTrend.some((indicator) => indicator.level === 'poor') ? 'um esforço que não mudou, mas com algum ponto numa faixa que pede atenção' : 'um esforço que não mudou',
       mixed: 'uma carga em ajuste',
     }), ...signals];
   }
@@ -595,6 +642,18 @@ export function areaHowYouAre(id: AreaId, indicators: IndicatorResult[], compari
   return [opening, ...signals];
 }
 
+// "Como voce esta'?" com profundidade (16/12/2026, pedido de Elton): um paragrafo por indicador, com os numeros, a direcao e a faixa.
+function areaDetailLines(indicators: IndicatorResult[]): string[] {
+  return indicators.filter((indicator) => indicator.status === 'ok').map((indicator) => {
+    const value = (label: string) => indicator.guide.numbers.find((row) => row.label === label)?.value;
+    const medium = value('Tendência de médio prazo');
+    const parts = [`curto prazo ${value('Tendência de curto prazo') ?? '—'}`, ...(medium ? [`médio prazo ${medium}`] : []), `longo prazo ${value('Tendência de longo prazo') ?? '—'}`];
+    const verdict = indicator.short?.verdict;
+    const direction = verdict ? (verdict === 'stable' ? `Sem mudança recente. ${stableSentence(indicator.level)}` : `No curto prazo há ${VERDICT_PHRASE[verdict]}.`) : 'Ainda sem registros suficientes para falar em mudança recente.';
+    return `${cap(indicator.name)}: média de todo o histórico ${value('Sua média') ?? '—'}; ${parts.join(', ')}. ${direction}`;
+  });
+}
+
 // Card da ÁREA (14/11/2026, desenho de Elton): "O que é?", "Como interpretar?", "Quais são os seus números?", "Como você está?" e "Limitações".
 function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[], comparison: string | null = null): AreaGuide {
   const info = AREA_INFO[id];
@@ -606,11 +665,13 @@ function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[], comparison
   const numbers: GuideRow[] = indicators.map((indicator) => {
     const byLabel = (label: string) => indicator.guide.numbers.find((row) => row.label === label)?.value ?? '—';
     if (indicator.status !== 'ok') return { label: cap(indicator.name), value: 'poucos registros', note: 'ainda não há registros suficientes' };
-    return { label: cap(indicator.name), value: `média ${byLabel('Sua média')}`, note: `curto prazo ${byLabel('Tendência de curto prazo')} · longo prazo ${byLabel('Tendência de longo prazo')} · último ${byLabel('Seu último registro')}` };
+    const medium = byLabel('Tendência de médio prazo');
+    const weekly = indicator.guide.numbers.some((row) => row.label === 'Tendência de médio prazo');
+    return { label: cap(indicator.name), value: `média ${byLabel('Sua média')}`, note: `curto prazo${weekly ? ' (3 sem.)' : ''} ${byLabel('Tendência de curto prazo')}${weekly ? ` · médio (7 sem.) ${medium}` : ''} · longo prazo ${byLabel('Tendência de longo prazo')} · último ${byLabel('Seu último registro')}` };
   });
 
   const missing = indicators.filter((indicator) => indicator.status !== 'ok').map((indicator) => indicator.name);
-  const howYouAre = areaHowYouAre(id, indicators, comparison);
+  const howYouAre = [...areaHowYouAre(id, indicators, comparison), ...areaDetailLines(indicators)];
 
   const limitations = [
     'Estes não são os únicos dados que olhamos: aqui analisamos tendências, sempre junto com os demais dados.',

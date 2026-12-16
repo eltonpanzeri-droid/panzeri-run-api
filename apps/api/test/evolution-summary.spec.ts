@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { MathLayerService } from '../src/training-intelligence/math-layer.service';
 import { getVariableDefinition } from '../src/training-intelligence/variable-registry';
 import { AREA_READING, READING_CATALOG } from '../src/training-intelligence/evolution-reading-catalog';
-import { MIN_OBSERVATIONS, buildAreaSummary, buildIndicatorResult, levelOf, verdictOf } from '../src/training-intelligence/evolution-summary';
+import { MIN_OBSERVATIONS, buildAreaSummary, buildIndicatorResult, levelOf, verdictOf, weeklyLongSize, weeklyReversal, stableSentence } from '../src/training-intelligence/evolution-summary';
 import { EvolutionSummaryService, mainSourceOnly } from '../src/training-intelligence/evolution-summary.service';
 
 // Evolução por REGRA (13/11/2026): textos que refletem a escala de cada indicador, nível, tendência e síntese por área. Séries sintéticas (uma observação por noite).
@@ -309,12 +309,13 @@ describe('blocos do desenho de Elton: indicador e área (14/11/2026)', () => {
     expect(reading.texts.habitual).not.toContain('diagnóstico');
   });
 
-  it('semanal: números por semanas (3 contra 8) e a semana em curso fica fora', () => {
+  it('semanal: longo que cresce (14 semanas), médio 7, curto 3, e a semana em curso fica fora (16/12/2026)', () => {
     const T0 = Date.UTC(2026, 8, 10, 12);
     const weekly = Array.from({ length: 14 }, (_, i) => ({ value: 30 + i, timestamp: new Date(T0 + i * 7 * 86_400_000) }));
     const r = buildIndicatorResult(READING_CATALOG.find((x) => x.variableId === 'training.volumeCompletedTotalKm')!, getVariableDefinition('training.volumeCompletedTotalKm')!, weekly, new MathLayerService(), new Date(T0 + 14 * 7 * 86_400_000 + 2 * 86_400_000));
-    expect(r.guide.numbers[1].note).toContain('8 semanas');
-    expect(r.guide.numbers[2].note).toContain('3 semanas');
+    expect(r.guide.numbers[1].note).toContain('14 semanas');
+    expect(r.guide.numbers[2].note).toContain('7 semanas');
+    expect(r.guide.numbers[3].note).toContain('3 semanas');
     expect(r.guide.limitations.join(' ')).toContain('a semana em curso fica fora');
   });
 
@@ -417,11 +418,11 @@ describe('textos de Elton (15/11/2026)', () => {
     const down = { verdict: 'below' as const, delta: -1 };
     expect(areaHowYouAre('training', [ind(up), ind(up), ind(down, 'activity.avgPaceSecondsKm'), ind(flat), ind(flat), ind(down)])).toEqual(['Como 3 dos 6 indicadores apresentaram aumento, eles sinalizam mais suporte à carga e boa adesão aos treinos. Dos outros 3, 1 apresentou redução e 2 ficaram estáveis.']);
     expect(areaHowYouAre('training', [ind(down), ind(down), ind(flat)])).toEqual(['Como 2 dos 3 indicadores apresentaram redução, eles sinalizam que a sua capacidade de treinar está diminuindo neste momento. Do outro, 1 ficou estável.']);
-    expect(areaHowYouAre('training', [ind(flat), ind(flat), ind(up)])).toEqual(['Como 2 dos 3 indicadores ficaram estáveis, eles sinalizam regularidade nos treinos e boa capacidade de suportar o volume. Do outro, 1 apresentou aumento.']);
+    expect(areaHowYouAre('training', [ind(flat), ind(flat), ind(up)])).toEqual(['Como 2 dos 3 indicadores ficaram estáveis, eles sinalizam um volume que vem se mantendo, acompanhando o programa (manter não é bom nem ruim por si: depende do volume em que você se mantém e do seu objetivo). Do outro, 1 apresentou aumento.']);
     expect(areaHowYouAre('wellbeing', [ind({ verdict: 'worsened', delta: 1 })])).toEqual(['Como o único indicador desta área apresentou piora, ele sinaliza que a sua capacidade de treinar está reduzindo.']);
     expect(areaHowYouAre('training', [ind(null, 'x', 'insufficient')])[0]).toContain('Ainda não há registros suficientes');
     // a soma sempre fecha com o total, inclusive quem ainda não tem registros
-    expect(areaHowYouAre('load', [ind(flat), ind(flat), ind(up), ind(null, 'x', 'insufficient')])[0]).toBe('Como 2 dos 4 indicadores ficaram estáveis, eles sinalizam que o corpo vem acompanhando os treinos. Dos outros 2, 1 apontou mais exigência e 1 ainda não tem registros suficientes.');
+    expect(areaHowYouAre('load', [ind(flat), ind(flat), ind(up), ind(null, 'x', 'insufficient')])[0]).toBe('Como 2 dos 4 indicadores ficaram estáveis, eles sinalizam um esforço que não mudou. Dos outros 2, 1 apontou mais exigência e 1 ainda não tem registros suficientes.');
   });
   it('textos próprios cobrem os seis indicadores e a nota da semana atual da área', () => {
     for (const id of ['training.volumeCompletedTotalKm', 'training.volumePrescribedKm', 'training.volumeRatioCompletedPrescribed', 'activity.cadenceAvg', 'activity.avgPaceSecondsKm', 'execution.timeInBandPct']) {
@@ -457,5 +458,19 @@ describe('aumento semanal do volume realizado', () => {
     const { points, bars } = volumeIncreaseFromWeeks([week('2026-10-12', 0), week('2026-10-05', 20), week('2026-10-19', 22), week('2026-10-26', 33)]);
     expect(bars.map((b) => (b.pct == null ? null : Math.round(b.pct)))).toEqual([null, -100, null, 50]);
     expect(points.map((p) => Math.round(p.value))).toEqual([-100, 50]);
+  });
+});
+
+describe('janelas em degraus e estavel que nao e bom (16/12/2026)', () => {
+  it('longo prazo cresce: nada antes de 14, depois 14, 21 e 28 semanas', () => {
+    expect([7, 13, 14, 20, 21, 27, 28, 200].map((n) => weeklyLongSize(n))).toEqual([null, null, 14, 14, 21, 21, 28, 28]);
+  });
+  it('inversao das medias so conta quando se mantem por duas semanas', () => {
+    expect(weeklyReversal([40, 40, 40, 40, 40, 40, 40, 30, 30, 70, 90])).toBe('up');
+    expect(weeklyReversal(Array(12).fill(40))).toBeNull();
+  });
+  it('estavel depende da faixa', () => {
+    expect(stableSentence('poor')).toContain('não quer dizer bom');
+    expect(stableSentence('good')).toContain('faixa boa');
   });
 });
