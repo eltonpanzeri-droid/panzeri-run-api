@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../src/PtText';
-import { DetailChart } from '../src/activityDetail';
+import { TermChart } from './TermChart';
 import { fetchSnapshot, fetchSnapshots } from './homeApi';
 import {
   SnapshotLite,
@@ -16,7 +16,7 @@ import {
   volumeSentences,
   weeklySentences,
 } from './insights';
-import { dayFromIso, formatDayLabel, modalityName, movingAveragePoints, observationPoints, referenceChannelPoints } from './chartData';
+import { dayFromIso, modalityName, observationPoints } from './chartData';
 import { IndicatorMeaning } from './IndicatorMeaning';
 import { ModalityPicker } from './ModalityPicker';
 import { useIndicatorReading } from './evolutionReading';
@@ -104,31 +104,20 @@ function MetricCard({
   higherIsUp: boolean;
 }) {
   const points = useMemo(() => (snapshot ? observationPoints(snapshot) : []), [snapshot]);
-  const mm = useMemo(() => (snapshot ? movingAveragePoints(snapshot, 'short_21d') : []), [snapshot]);
   const hasReading = useIndicatorReading(meaningId) != null;
   if (!snapshot || snapshot.evidence.n === 0) {
     return <Card title={title}><Text style={styles.muted}>{emptyText}</Text></Card>;
   }
-  // 02/11/2026: faixa habitual vinda do servidor (mesma matematica do painel e do texto), no lugar do canal calculado no celular.
-  const channelPoints = referenceChannelPoints(snapshot);
   const lead = subject ? sessionMeanSentences(snapshot, { subject, fmt: descriptor.fmt }) : recentVsLastSentences(snapshot, { noun, fmt: descriptor.fmt, masculine });
   const sentences = [...lead, ...describeVariable(snapshot, descriptor)];
   return (
     <Card title={title}>
       <Text style={styles.tag}>Modalidade: corrida</Text>
       {points.length >= 2 ? (
-        <DetailChart
-          title=""
-          unit={unit}
-          points={points}
-          xLabel="data"
-          formatX={formatDayLabel}
-          formatY={formatY}
-          higherIsUp={higherIsUp}
-          secondary={mm.length > 1 ? { label: 'média das últimas 3 semanas', points: mm } : undefined}
-          channel={channelPoints.length > 1 ? { points: channelPoints, label: 'sua faixa habitual (onde seus treinos costumam ficar)', showMean: false } : undefined}
-          seriesLabel="cada treino"
-        />
+        <>
+          <Text style={styles.tag}>{unit}</Text>
+          <TermChart points={points.map((p) => ({ x: p.x, value: p.y }))} terms={snapshot.terms ?? []} unitWord="registros" valueLabel="Cada treino" format={descriptor.fmt} axisFormat={formatY} zeroBase={false} invert={!higherIsUp} />
+        </>
       ) : (
         <Text style={styles.muted}>É preciso ao menos 2 treinos com este dado para desenhar a evolução.</Text>
       )}
@@ -187,14 +176,6 @@ export function WeeklyCard({
     <ModalityPicker modalities={modalities} selected={modality} onSelect={setModality} />
   ) : null;
   const points = useMemo(() => completeWeekPoints(snapshot).map((p) => ({ x: dayFromIso(p.timestamp), y: p.value })), [snapshot]);
-  const mm = useMemo(() => {
-    const xs = new Set(points.map((p) => p.x));
-    return snapshot ? movingAveragePoints(snapshot, 'short_21d').filter((p) => xs.has(p.x)) : [];
-  }, [snapshot, points]);
-  const channelPoints = useMemo(() => {
-    const xs = new Set(points.map((p) => p.x));
-    return referenceChannelPoints(snapshot).filter((p) => xs.has(p.x));
-  }, [snapshot, points]);
 
   if (modality && snapshot === undefined) {
     return <Card title={title}>{chips}<ActivityIndicator size="small" /></Card>;
@@ -205,20 +186,12 @@ export function WeeklyCard({
   return (
     <Card title={title}>
       {chips}
-      <Text style={styles.tag}>Uma bolinha por semana completa</Text>
+      <Text style={styles.tag}>Uma barra por semana completa</Text>
       {points.length >= 2 ? (
-        <DetailChart
-          title=""
-          unit={unit}
-          points={points}
-          xLabel="semana"
-          formatX={formatDayLabel}
-          formatY={formatY}
-          higherIsUp={higherIsUp}
-          secondary={mm.length > 1 ? { label: 'média das últimas 3 semanas', points: mm } : undefined}
-          channel={channelPoints.length > 1 ? { points: channelPoints, label: 'sua faixa habitual (onde suas semanas costumam ficar)', showMean: false } : undefined}
-          seriesLabel="cada semana"
-        />
+        <>
+          <Text style={styles.tag}>{unit}</Text>
+          <TermChart points={points.map((p) => ({ x: p.x, value: p.y }))} terms={snapshot.terms ?? []} unitWord="semanas" valueLabel="Cada semana" format={descriptor.fmt} axisFormat={formatY} zeroBase={higherIsUp} invert={!higherIsUp} />
+        </>
       ) : (
         <Text style={styles.muted}>É preciso ao menos 2 semanas completas com este dado para desenhar a evolução.</Text>
       )}

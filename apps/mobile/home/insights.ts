@@ -28,6 +28,8 @@ export interface AcuteChronicLite {
 }
 
 export interface SnapshotLite {
+  /** Curto, medio e longo prazo + faixa, ponto a ponto (GET /me/observations com reference=1). */
+  terms?: import('./progressLogic').TermPoint[];
   variable: { id?: string; dataType?: string; constructLabel?: string; scale?: { min: number; max: number; unit?: string } };
   mathApplicable: boolean;
   current: number | null;

@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/PtText';
-import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { saoPauloDateString } from '../src/weekWindow';
 import { SummaryPanel } from './SummaryPanel';
+import { ProgressCard } from './ProgressCard';
 import { ThisWeekCard } from './ThisWeekCard';
 import { KnowledgeCarousel } from './KnowledgeCarousel';
 import { ZonesShortcut } from './ZonesShortcut';
@@ -13,9 +14,6 @@ import { PendingIdentityNotice } from './PendingIdentity';
 import { EvolutionAreaGrid, EvolutionAreaId } from './EvolutionAreaGrid';
 import { FeelingDomain, FEELING_DOMAINS, SnapshotLite, rangeChip, trendChip } from './insights';
 import { HOW_YOU_ARE_VARIABLES, IndicatorReadingLite, howYouAreSentence } from './weekHowYouAre';
-import { isWeekInProgress } from './trendChannel';
-import { fetchSnapshot } from './homeApi';
-import { dayFromIso, referenceChannelPoints } from './chartData';
 import {
   HomeBorder,
   HomeColors,
@@ -151,8 +149,8 @@ export function HomeScreen({
   const [planError, setPlanError] = useState(false);
 
   const [evolution, setEvolution] = useState<EvolutionOverviewLite | null>(null);
-  const [evolutionLoading, setEvolutionLoading] = useState(true);
-  const [evolutionError, setEvolutionError] = useState(false);
+  const [, setEvolutionLoading] = useState(true);
+  const [, setEvolutionError] = useState(false);
 
   const [feelings, setFeelings] = useState<Record<string, VariableSnapshotLite | null>>({});
   const [feelingsLoading, setFeelingsLoading] = useState(true);
@@ -303,19 +301,15 @@ export function HomeScreen({
 
       {onOpenZones ? <ZonesShortcut accessToken={accessToken} onPress={onOpenZones} /> : null}
 
+      {/* Volume semanal de treino (16/12/2026, desenho de Elton): logo depois das zonas. */}
+      <ProgressCard accessToken={accessToken} todayIso={todayIso} />
+
       {/* Melhores marcas na tela inicial (01/12/2026, pedido de Elton): marcas feitas depois de comecar no Panzeri Run. */}
       <BestMarksHome accessToken={accessToken} onOpenAll={onOpenBestMarks} />
 
       {/* Conhecimento para evoluir (01/12/2026, pedido de Elton): conteúdos do treinador logo abaixo do treino do dia e da semana; some se não houver conteúdo cadastrado. */}
       <KnowledgeCarousel accessToken={accessToken} />
 
-      {/* Bloco 3 — Seu progresso */}
-      <ProgressSection
-        loading={evolutionLoading}
-        error={evolutionError && !evolution}
-        weeks={evolution?.recentWeeks ?? []}
-        accessToken={accessToken}
-      />
 
       {/* Seu resumo (14/11/2026, pedido de Elton): os números gerais ficam SÓ aqui, com período escolhido pela aluna (padrão: desde o início). */}
       <SummaryPanel accessToken={accessToken} todayIso={todayIso} />
@@ -524,195 +518,6 @@ function WeekSection({
           <Ionicons name="chevron-forward" size={14} color={HomeColors.panzeriInteraction} />
         </Pressable>
       </View>
-    </View>
-  );
-}
-
-// -----------------------------------------------------------------------------------------
-// Bloco 3 — Seu progresso (barra + linha)
-// -----------------------------------------------------------------------------------------
-
-function ProgressSection({
-  loading,
-  error,
-  weeks,
-  accessToken,
-}: {
-  loading: boolean;
-  error: boolean;
-  weeks: WeeklyVolumeLite[];
-  accessToken: string;
-}) {
-  const [selected, setSelected] = useState<number | null>(null);
-  // 15/10/2026 (pedido de Elton): o que aparece no grafico pode ser ligado/desligado pela aluna.
-  const [show, setShow] = useState({ prescrito: true, media: true, faixa: true });
-  // 02/11/2026: media de 3 semanas e faixa habitual vem do SERVIDOR (mesma serie do painel, do texto e da Evolucao); antes eram calculadas aqui (media de 3 semanas e media de 8 semanas ± 2 desvios).
-  const [volumeSnapshot, setVolumeSnapshot] = useState<SnapshotLite | null>(null);
-  useEffect(() => {
-    let alive = true;
-    fetchSnapshot('training.volumeCompletedTotalKm', accessToken, { reference: true }).then((s) => { if (alive) setVolumeSnapshot(s); });
-    return () => { alive = false; };
-  }, [accessToken]);
-  const serverWeekly = useMemo(() => {
-    const band = new Map(referenceChannelPoints(volumeSnapshot).map((p) => [p.x, p] as const));
-    const mean = new Map((volumeSnapshot?.movingAverageSeries?.short_21d ?? []).map((p) => [dayFromIso(p.timestamp), p.value] as const));
-    return { band, mean };
-  }, [volumeSnapshot]);
-  if (loading) return <SkeletonBlock height={260} />;
-  if (error || weeks.length === 0) {
-    return (
-      <View style={[styles.card, HomeBorder.card]}>
-        <Text style={styles.sectionTitle}>Seu progresso</Text>
-        <Text style={styles.emptyStateText}>
-          Seu progresso começa aqui. Conforme você realiza seus treinos e responde aos feedbacks, sua evolução começa a aparecer neste espaço.
-        </Text>
-      </View>
-    );
-  }
-
-  // Grafico compacto (Bloco 3, 04/10/2026): barras = realizado, linha = prescrito, na MESMA unidade (km),
-  // eixo Y comecando em zero (escala real, nunca esticada), grade discreta, datas no eixo X e legenda.
-  // Toque em qualquer ponto da coluna da semana abre o tooltip (periodo, variavel, valor, unidade).
-  const width = 320;
-  const height = 190;
-  const padding = { top: 14, right: 8, bottom: 26, left: 34 };
-  const plotWidth = width - padding.left - padding.right;
-  const plotHeight = height - padding.top - padding.bottom;
-  // Media das ultimas 3 semanas (21 dias) e "faixa habitual" (media das ultimas 8 semanas ± 2 desvios): so com semanas COMPLETAS; a semana
-  // em andamento nunca entra. Nada disso e' alerta nem meta: descreve o ritmo da propria aluna.
-  const todayIso = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
-  // Semana em andamento nunca entra; semana sem dado de km nao tem media nem faixa. Chave = meio-dia de segunda (mesmo carimbo das observacoes do servidor).
-  const weekKey = (w: WeeklyVolumeLite) => dayFromIso(`${w.weekStart.slice(0, 10)}T12:00:00.000Z`);
-  const eligible = (w: WeeklyVolumeLite) => w.kmPercorridos != null && !isWeekInProgress(w.weekStart, todayIso);
-  const mean3: Array<number | null> = weeks.map((w) => (eligible(w) ? serverWeekly.mean.get(weekKey(w)) ?? null : null));
-  const channel: Array<{ index: number; lower: number; upper: number; mean: number } | null> = weeks.map((w, index) => {
-    const band = eligible(w) ? serverWeekly.band.get(weekKey(w)) : undefined;
-    return band ? { index, lower: band.lower, upper: band.upper, mean: band.mean } : null;
-  });
-  const hasMean = mean3.some((v) => v != null);
-  const hasChannel = channel.some((c) => c != null);
-  const maxRaw = Math.max(...weeks.map((w) => Math.max(w.kmPercorridos ?? 0, w.kmPrescritos ?? 0)), ...channel.map((c) => c?.upper ?? 0), 1);
-  const yStep = maxRaw <= 10 ? 2 : maxRaw <= 30 ? 5 : maxRaw <= 60 ? 10 : 20;
-  const maxValue = Math.ceil((maxRaw * 1.05) / yStep) * yStep;
-  const yTicks = Array.from({ length: Math.floor(maxValue / yStep) + 1 }, (_, i) => i * yStep);
-  // Sempre ha espaco para pelo menos 12 semanas: com poucas semanas as colunas ficam finas e o resto do eixo fica livre para o que vem.
-  const slots = Math.max(weeks.length, 12);
-  const step = plotWidth / slots;
-  const barWidth = Math.min(step * 0.42, 12);
-  const yOf = (km: number) => padding.top + plotHeight - (km / maxValue) * plotHeight;
-
-  const linePoints = weeks.map((w, i) => ({ x: padding.left + step * i + step / 2, y: yOf(w.kmPrescritos ?? 0), has: w.kmPrescritos != null }));
-  // Semana sem km prescrito = sem ponto (ausencia nunca vira zero na linha).
-  let linePath = '';
-  let lineOpen = false;
-  for (const p of linePoints) {
-    if (!p.has) { lineOpen = false; continue; }
-    linePath += `${lineOpen ? 'L' : 'M'} ${p.x} ${p.y} `;
-    lineOpen = true;
-  }
-  const selectedWeek = selected != null ? weeks[selected] : null;
-  const showEvery = weeks.length > 8 ? 2 : 1;
-
-  return (
-    <View style={[styles.card, HomeBorder.card]}>
-      <View style={styles.sectionHeaderRow}>
-        <View>
-          <Text style={styles.sectionTitle}>Seu progresso</Text>
-          <Text style={styles.sectionSubtitle}>Veja como seu treinamento vem se construindo.</Text>
-        </View>
-      </View>
-      <View style={styles.plotAreaWrap}>
-        <Svg width={width} height={height}>
-          <Rect x={0} y={0} width={width} height={height} rx={HomeRadius.plotArea} fill={HomeColors.plotArea} />
-          {yTicks.map((t) => (
-            <React.Fragment key={`y-${t}`}>
-              <Line x1={padding.left} x2={width - padding.right} y1={yOf(t)} y2={yOf(t)} stroke={HomeColors.divider} strokeWidth={1} />
-              <SvgText x={padding.left - 4} y={yOf(t) + 3} fontSize={9} fill={HomeColors.textTertiary} textAnchor="end">{t}</SvgText>
-            </React.Fragment>
-          ))}
-          <SvgText x={4} y={10} fontSize={9} fill={HomeColors.textTertiary}>km</SvgText>
-          {weeks.map((w, i) => {
-            const cx = padding.left + step * i + step / 2;
-            return (
-              <React.Fragment key={`x-${w.weekStart}`}>
-                <Line x1={cx} x2={cx} y1={padding.top} y2={padding.top + plotHeight} stroke={HomeColors.divider} strokeWidth={0.5} strokeDasharray="2,3" />
-                {i % showEvery === 0 ? (
-                  <SvgText x={cx} y={height - 9} fontSize={8.5} fill={HomeColors.textTertiary} textAnchor="middle">{formatShortDate(w.weekStart)}</SvgText>
-                ) : null}
-              </React.Fragment>
-            );
-          })}
-          {show.faixa && channel.filter((c) => c != null).length > 1 ? (() => {
-            const pts = channel.filter((c): c is NonNullable<typeof c> => c != null);
-            const cx = (index: number) => padding.left + step * index + step / 2;
-            const d = `M ${pts.map((c) => `${cx(c.index)} ${yOf(c.upper)}`).join(' L ')} L ${[...pts].reverse().map((c) => `${cx(c.index)} ${yOf(c.lower)}`).join(' L ')} Z`;
-            return <Path d={d} fill={HomeColors.panzeriInteraction} fillOpacity={0.1} stroke={HomeColors.panzeriInteraction} strokeOpacity={0.3} strokeWidth={1} />;
-          })() : null}
-          {weeks.map((w, i) => {
-            if (w.kmPercorridos == null) return null; // sem dado de km: ausencia, nunca barra de zero
-            const km = w.kmPercorridos;
-            const barHeight = (km / maxValue) * plotHeight;
-            const x = padding.left + step * i + (step - barWidth) / 2;
-            const isSelected = selected === i;
-            return (
-              <Rect
-                key={w.weekStart}
-                x={x}
-                y={padding.top + plotHeight - barHeight}
-                width={barWidth}
-                height={Math.max(barHeight, 1)}
-                rx={4}
-                fill={isSelected ? HomeColors.panzeriInteraction : HomeColors.panzeriAccent}
-                opacity={isSelected ? 1 : 0.85}
-              />
-            );
-          })}
-          {show.media && hasMean ? (() => {
-            let d = '';
-            let open = false;
-            mean3.forEach((v, i) => {
-              if (v == null) { open = false; return; }
-              d += `${open ? 'L' : 'M'} ${padding.left + step * i + step / 2} ${yOf(v)} `;
-              open = true;
-            });
-            return d ? <Path d={d} stroke="#d97706" strokeWidth={2} strokeDasharray="5,3" fill="none" /> : null;
-          })() : null}
-          {show.prescrito && linePath ? <Path d={linePath} stroke={HomeColors.panzeriPrimary} strokeWidth={2} fill="none" /> : null}
-          {show.prescrito ? linePoints.map((p, i) => (p.has ? <Circle key={i} cx={p.x} cy={p.y} r={3} fill={HomeColors.panzeriPrimary} /> : null)) : null}
-          {/* Alvo de toque: coluna inteira de cada semana (nao so a barra, que pode ser minuscula). */}
-          {weeks.map((w, i) => (
-            <Rect
-              key={`hit-${w.weekStart}`}
-              x={padding.left + step * i}
-              y={padding.top}
-              width={step}
-              height={plotHeight}
-              fill="transparent"
-              onPress={() => setSelected(i)}
-            />
-          ))}
-        </Svg>
-      </View>
-      <View style={styles.legendRow}>
-        <View style={styles.legendItem}><View style={[styles.legendSwatch, { backgroundColor: HomeColors.panzeriAccent }]} /><Text style={styles.legendText}>Realizado (km)</Text></View>
-        <Pressable onPress={() => setShow((c) => ({ ...c, prescrito: !c.prescrito }))} style={[styles.legendItem, { opacity: show.prescrito ? 1 : 0.4 }]}><View style={[styles.legendLine, { backgroundColor: HomeColors.panzeriPrimary }]} /><Text style={styles.legendText}>Prescrito (km)</Text></Pressable>
-        <Pressable onPress={() => hasMean && setShow((c) => ({ ...c, media: !c.media }))} style={[styles.legendItem, { opacity: show.media && hasMean ? 1 : 0.4 }]}><View style={[styles.legendLine, { backgroundColor: '#d97706' }]} /><Text style={styles.legendText}>{hasMean ? 'Média das últimas 3 semanas' : 'Média de 3 semanas (precisa de 3 semanas)'}</Text></Pressable>
-        <Pressable onPress={() => hasChannel && setShow((c) => ({ ...c, faixa: !c.faixa }))} style={[styles.legendItem, { opacity: show.faixa && hasChannel ? 1 : 0.4 }]}><View style={[styles.legendSwatch, { backgroundColor: HomeColors.panzeriInteraction, opacity: 0.2 }]} /><Text style={styles.legendText}>{hasChannel ? 'Sua faixa habitual' : 'Sua faixa habitual (precisa de mais semanas de histórico)'}</Text></Pressable>
-      </View>
-      {selectedWeek ? (
-        <View style={styles.tooltipPanel}>
-          <Text style={styles.tooltipTitle}>Semana de {formatShortDate(selectedWeek.weekStart)}</Text>
-          <Text style={styles.tooltipLine}>Prescrito: {formatMetric(selectedWeek.kmPrescritos)} km</Text>
-          <Text style={styles.tooltipLine}>Realizado: {formatMetric(selectedWeek.kmPercorridos)} km</Text>
-          {selectedWeek.kmExtras != null && selectedWeek.kmExtras > 0 ? <Text style={styles.tooltipLine}>Extra (incluído no realizado): {formatMetric(selectedWeek.kmExtras)} km</Text> : null}
-          {selected != null && mean3[selected] != null ? <Text style={styles.tooltipLine}>Média das últimas 3 semanas: {formatMetric(Math.round((mean3[selected] as number) * 10) / 10)} km</Text> : null}
-          {selected != null && channel[selected] ? <Text style={styles.tooltipLine}>Sua faixa habitual: {formatMetric(Math.round(channel[selected]!.lower * 10) / 10)} a {formatMetric(Math.round(channel[selected]!.upper * 10) / 10)} km</Text> : null}
-          {selectedWeek.adherencePercent != null && <Text style={styles.tooltipLine}>Aderência: {selectedWeek.adherencePercent}%</Text>}
-          <Text style={styles.tooltipLine}>Treinos: {selectedWeek.sessoesFeitas}/{selectedWeek.sessoesPrescritas}</Text>
-        </View>
-      ) : (
-        <Text style={styles.chartHint}>Toque numa semana para ver os detalhes.</Text>
-      )}
     </View>
   );
 }

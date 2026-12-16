@@ -5359,3 +5359,11 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Antes: o atalho da tela inicial prometia os ritmos de cada zona a qualquer aluno e a tela só dizia "Você ainda não registrou nenhuma avaliação", sem botão para registrar.
 - Agora: sem avaliação, o atalho convida a fazer o teste e a tela traz os dois botões (3 km e outro teste). Falha ao carregar mostra "Tentar de novo" em vez de afirmar que não há avaliação. Nenhuma zona é estimada sem teste.
 - Só `apps/mobile`; está na FILA do próximo build. Typecheck verde; ainda não visto em tela.
+
+### 16/12/2026 — Padrão único dos gráficos de acompanhamento (desenho de Elton; active)
+- `apps/mobile/home/TermChart.tsx` é o gráfico único: card "Volume semanal de treino" (tela inicial) e os três cartões da Evolução (semanal, por treino, sensações). Nomes: "Curto/Médio/Longo prazo" (nunca "média móvel").
+- Servidor: `GET /me/observations/:id?reference=1` passa a devolver `terms` (`weekly-terms.ts`). Semanais: 3, 7 e 28 semanas (longo cresce 14, 21, 28). Demais: regra de registros (3 em 7 dias, 7 em 21, 28 em 90).
+- Faixa habitual DO GRÁFICO: P10-P90 das 28 observações anteriores a cada ponto, para acompanhar a mudança. Os textos da Evolução e o painel do treinador continuam com a faixa de até 200 observações: podem divergir. Gatilho de revisão: Elton pedir uma faixa só.
+- Fora do padrão: melhores marcas, testes físicos, dor, comparação de aumento de volume, gráficos segundo a segundo de um treino, figurinhas e painel do treinador.
+- Monotonia e strain (aparecem nos desenhos) não existem no sistema; não foram criados. Aguardam ordem.
+- Visto só em prévia com dados de exemplo; falta ver com dados reais após o Deploy.

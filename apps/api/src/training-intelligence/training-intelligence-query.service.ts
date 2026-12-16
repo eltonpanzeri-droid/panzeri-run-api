@@ -21,6 +21,7 @@ import {
 import { getVariableDefinition, VariableDefinition } from './variable-registry';
 import { AcuteChronic, buildAcuteChronic } from './acute-chronic';
 import { buildReferenceSeries, ReferenceSeries } from './reference-series';
+import { buildRecordTerms, buildWeeklyTerms, WeeklyTermPoint } from './weekly-terms';
 import { isSourceSegmentationEnabled, rankSources, type SourceActivity } from './wearable-source';
 
 export interface VariableSnapshotResponse {
@@ -110,6 +111,7 @@ export interface VariableSnapshotResponse {
    * 22/10/2026 — presentes SO' quando a variavel e' 'not_comparable' entre fontes (crossSourceComparability) E ha mais de uma fonte com dado. Todas as estatisticas desta resposta
    * usam apenas `selectedSource`; as demais fontes tem a sua propria resposta (ver bySource no Athlete State Snapshot). Fontes nunca sao misturadas numa serie.
    */
+  terms?: WeeklyTermPoint[];
   availableSources?: Array<{ key: string; n: number; lastObservationAt: string | null }>;
   mainSource?: string | null;
   selectedSource?: string | null;
@@ -290,6 +292,10 @@ export class TrainingIntelligenceQueryService {
       movingAverages,
       movingAverageSeries,
       reference: options.withReference ? buildReferenceSeries(series, definition, this.mathLayer, this.longitudinalDynamics) : undefined,
+      // Padrão dos gráficos (16/12/2026): tendências e faixa ponto a ponto. Semanais em 3/7/28 semanas; as demais pela regra de registros.
+      terms: !options.withReference ? undefined
+        : definition.expectedFrequency === 'per_week' ? buildWeeklyTerms(completedSeries, this.mathLayer, this.longitudinalDynamics)
+        : buildRecordTerms(series, this.mathLayer, this.longitudinalDynamics),
       acuteChronic: options.withReference || options.withAcuteChronic ? buildAcuteChronic(this.mathLayer, completedSeries, definition, habitualRangeResult, { recordRule: options.recordRule }) : undefined,
       // A fotografia por dominio dos agentes segue 7 x 28 (a legenda dela diz isso): vai separada quando a tendencia usa a regra de registros.
       overviewAcuteChronic: options.recordRule && options.withAcuteChronic ? buildAcuteChronic(this.mathLayer, completedSeries, definition, habitualRangeResult) : undefined,

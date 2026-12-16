@@ -2,13 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../src/PtText';
 import { Ionicons } from '@expo/vector-icons';
-import { DetailChart } from '../src/activityDetail';
+import { TermChart } from './TermChart';
 import { HomeBorder, HomeColors, HomeRadius, HomeSpace, HomeTypography } from './homeTheme';
 import { fetchSnapshot, fetchSnapshots } from './homeApi';
 import { FEELING_DOMAINS, FeelingDomain, SnapshotLite, DomainVariable, acuteChronicSentence, domainSentences, shiftLabel } from './insights';
 import { IndicatorMeaning } from './IndicatorMeaning';
 import { ModalityPicker } from './ModalityPicker';
-import { formatDayLabel, formatDayLong, modalityName, movingAveragePoints, observationPoints, referenceChannelPoints } from './chartData';
+import { formatDayLong, modalityName, observationPoints } from './chartData';
 
 // Telas de detalhe de "Como voce esta" (04/10/2026): Sono, Prontidao pre-treino, Percepcao de
 // esforco e Resposta pos-treino. Consumo PURO de GET /me/observations/:variableId (mesmo motor
@@ -44,8 +44,6 @@ export function VariableBlock({ variable, snapshot: allSnapshot, accessToken, al
   const sources = allSnapshot?.availableSources ?? [];
   const snapshot = filterActive ? filtered : allSnapshot;
   const points = useMemo(() => (snapshot && !variable.categorical ? observationPoints(snapshot) : []), [snapshot, variable]);
-  const mm = useMemo(() => (snapshot && !variable.categorical ? movingAveragePoints(snapshot, 'short_21d') : []), [snapshot, variable]);
-  const channelPoints = useMemo(() => referenceChannelPoints(snapshot), [snapshot]);
 
   // Os botoes ficam em todos os estados (carregando/sem registro na modalidade) para a aluna sempre poder voltar a "Todas".
   const chips = (modalities.length >= 2 && !variable.categorical) || sources.length >= 2 ? (
@@ -107,7 +105,6 @@ export function VariableBlock({ variable, snapshot: allSnapshot, accessToken, al
 
   const scale = snapshot.variable.scale;
   const fixedDomain = snapshot.variable.dataType === 'ordinal_scale' && scale ? { min: scale.min, max: scale.max } : undefined;
-  // 02/11/2026: a faixa cinza vem do servidor (referencias anteriores, P10-P90): mesma matematica do painel e do texto. Substitui o canal calculado no celular (15/10).
 
   return (
     <View style={[styles.block, HomeBorder.card]}>
@@ -119,19 +116,20 @@ export function VariableBlock({ variable, snapshot: allSnapshot, accessToken, al
         <Text style={styles.blockN}>  ·  {snapshot.evidence.n} registro{snapshot.evidence.n === 1 ? '' : 's'}</Text>
       </Text>
       {points.length >= 2 ? (
-        <DetailChart
-          title=""
-          unit={variable.axisLabel ?? variable.unit ?? (scale?.unit ?? 'pontos da escala')}
-          points={points}
-          xLabel="data"
-          formatX={formatDayLabel}
-          formatY={(v) => (variable.format ? variable.format(v) : String(Math.round(v * 10) / 10).replace('.', ','))}
-          higherIsUp
-          yDomain={fixedDomain}
-          secondary={mm.length > 1 ? { label: 'média das últimas 3 semanas', points: mm } : undefined}
-          channel={channelPoints.length > 1 ? { points: channelPoints, label: 'sua faixa habitual (onde seus registros costumam ficar)', showMean: false } : undefined}
-          seriesLabel="seus registros"
-        />
+        <>
+          <Text style={styles.hint}>{variable.axisLabel ?? variable.unit ?? (scale?.unit ?? 'pontos da escala')}</Text>
+          <TermChart
+            points={points.map((p) => ({ x: p.x, value: p.y }))}
+            terms={snapshot.terms ?? []}
+            unitWord="registros"
+            valueLabel="Seus registros"
+            format={(v) => fmtValue(v, variable)}
+            axisFormat={(v) => (variable.format ? variable.format(v) : String(Math.round(v * 10) / 10).replace('.', ','))}
+            barFormat={(v) => (variable.format ? '' : String(Math.round(v * 10) / 10).replace('.', ','))}
+            domain={fixedDomain}
+            zeroBase={!['activity.avgHeartRateBpm', 'wearable.hrvLastNightAvg'].includes(variable.id)}
+          />
+        </>
       ) : (
         <Text style={styles.empty}>É preciso ao menos 2 registros para desenhar a evolução.</Text>
       )}
