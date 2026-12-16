@@ -5285,3 +5285,10 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Incoerência: 194 semanas com km e 55 seguidas não cabem em 157 treinos feitos. Km, semanas e recorde contam os importados; "treinos feitos" não (ver questão 4). Cada número deve dizer o seu recorte.
 - "Semana de 16/03" não diz o ano.
 - Pedido de Elton: separador de milhar ("5.828,2 km"), em todos os números do tipo.
+
+### 16/12/2026 — Questão 6: médias móveis na Evolução (status: proposed)
+- Conferido no código (evolution-summary.ts): semanal = curto 3 semanas, longo 8 semanas; por registro = curto 7, longo 28. Sem corte de data (EVOLUTION_SINCE = 2000-01-01).
+- "Longo prazo 47 km" é a média das últimas 8 semanas completas, não "só o histórico do Panzeri Run". "Média 30 km" é a média de todas as semanas completas.
+- Pedido de Elton: longo prazo 28 semanas, curto 3 semanas; usar a referência da média geral (30 km/semana); mostrar na tela quantas semanas cada média usa. Com o histórico maior, as janelas podem ser ajustadas.
+- Também conferir: "Realizado em relação ao prescrito 121%" ao lado de médias 30 e 39,6 km usa recortes diferentes; rotular.
+- A mudança de janela afeta os indicadores semanais e os textos de tendência; conferir se algum alimenta a IA antes de editar.
