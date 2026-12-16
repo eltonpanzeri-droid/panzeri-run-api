@@ -5292,3 +5292,9 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Pedido de Elton: longo prazo 28 semanas, curto 3 semanas; usar a referência da média geral (30 km/semana); mostrar na tela quantas semanas cada média usa. Com o histórico maior, as janelas podem ser ajustadas.
 - Também conferir: "Realizado em relação ao prescrito 121%" ao lado de médias 30 e 39,6 km usa recortes diferentes; rotular.
 - A mudança de janela afeta os indicadores semanais e os textos de tendência; conferir se algum alimenta a IA antes de editar.
+
+### 16/12/2026 — Questão 7: textos da Evolução e janelas em degraus (status: proposed)
+- "Como você está?" (topo da Evolução) está pobre; Elton quer explicação mais profunda.
+- "Estável" não é "bom": o texto precisa combinar o nível (faixa boa, intermediária ou ruim) com a direção. Revisar todos os locais. Achado: evolution-summary.ts ~557 ("estável" vira "regularidade ... boa capacidade de suportar o volume").
+- Proposta de Elton (substitui a janela fixa da questão 6): curto 3 semanas; médio 7 fixo; longo 7, depois 14, 21 e 28 conforme o histórico, sempre avisando o aluno. Curto x médio = mudança no padrão; médio x longo = quebra; cruzamento das médias = mudança de tendência.
+- Pontos a resolver: com longo = 7 não há comparação médio x longo (só a partir de 14 semanas); a troca de janela muda o valor sozinha e não pode ser lida como quebra; cruzamento precisa de margem (hoje 10%).
