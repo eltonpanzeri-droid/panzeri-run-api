@@ -4184,8 +4184,8 @@ function StudentPanel({
         return (
           <div className="detailFull">
             <div className="evoGrid">
-                  <EvoSection wide defaultOpen icon="📅" title="Calendário de treinos" badge="8 sem"
-                    desc="Últimas 8 semanas. Cor = status do treino (feito / perdido / extra / sem registro / futuro). Anel colorido = nível de esforço percebido. Ponto ciano no canto = dia com sessão extra. Clique em qualquer bolinha para ver o treino completo na aba Semanas anteriores.">
+                  <EvoSection wide defaultOpen icon="📅" title="Calendário de treinos"
+                    desc="Últimas semanas do programa (para o histórico completo, use o calendário mensal). Cor = status do treino (feito / perdido / extra / sem registro / futuro). Anel colorido = nível de esforço percebido. Ponto ciano no canto = dia com sessão extra. Clique em qualquer bolinha para ver o treino completo na aba Semanas anteriores.">
                     <TrainingCalendarDots history={hist} onDayClick={handleCalendarDayClick} />
                   </EvoSection>
 
@@ -10245,16 +10245,22 @@ function TrainingCalendarDots({ history, onDayClick }: {
 
   const today = new Date();
   const todayStr = today.toISOString().slice(0, 10);
-  // Calcula o início: 7 semanas atrás + semana atual = 8 semanas visíveis. Começa na
-  // segunda-feira da semana 7 semanas atrás para que a semana atual esteja sempre incluída.
+  // Por padrão 8 semanas (a atual incluída); o treinador pode ampliar até a semana mais antiga carregada (16/12/2026).
+  const [allWeeksShown, setAllWeeksShown] = useState(false);
+  const thisMonday = new Date(today);
+  thisMonday.setHours(0, 0, 0, 0);
+  thisMonday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  const oldestDay = [...dayMap.keys()].sort()[0];
+  const loadedWeeks = oldestDay ? Math.max(8, Math.ceil((thisMonday.getTime() - new Date(`${oldestDay}T00:00:00`).getTime()) / (7 * 86400000)) + 1) : 8;
+  const shownWeeks = allWeeksShown ? loadedWeeks : 8;
   const startDate = new Date(today);
-  startDate.setDate(today.getDate() - 7 * 7 - ((today.getDay() + 6) % 7)); // começa na segunda
+  startDate.setDate(today.getDate() - 7 * (shownWeeks - 1) - ((today.getDay() + 6) % 7)); // começa na segunda
   startDate.setHours(0, 0, 0, 0);
 
   const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab', 'Dom'];
   const weeks: Date[][] = [];
   const cur = new Date(startDate);
-  for (let w = 0; w < 8; w++) {
+  for (let w = 0; w < shownWeeks; w++) {
     const week: Date[] = [];
     for (let d = 0; d < 7; d++) {
       week.push(new Date(cur));
@@ -10275,6 +10281,7 @@ function TrainingCalendarDots({ history, onDayClick }: {
 
   return (
     <div style={{ overflowX: 'auto' }}>
+      {loadedWeeks > 8 ? <button type="button" className="secondaryButton" onClick={() => setAllWeeksShown((v) => !v)}>{allWeeksShown ? 'Mostrar só 8 semanas' : `Mostrar ${loadedWeeks} semanas`}</button> : null}
       <div style={{ minWidth: 380 }}>
         {/* Header dos dias da semana */}
         <div style={{ display: 'grid', gridTemplateColumns: `52px repeat(7, 1fr)`, gap: 0, marginBottom: 0, paddingBottom: 4 }}>

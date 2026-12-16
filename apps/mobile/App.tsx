@@ -4660,6 +4660,11 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
     }
   }
 
+  // 16/12/2026 (relato de Elton): depois de identificar ou registrar uma atividade, fica na MESMA semana (antes pulava para a atual).
+  async function reloadOpenWeek() {
+    if (weekOffset === 0) await loadPlan(); else await loadWeekForOffset(weekOffset);
+  }
+
   async function loadPlan() {
     setIsLoading(true);
     setStatus('');
@@ -5729,10 +5734,10 @@ ${message}`)) void runCancelCompletion(session);
                         ) : null}
                         {session.realized || sessionShareFor(session) ? <ActivityDetailButton activityLogId={session.realized?.activityLogId ?? session.alternativeActivityLogId ?? null} accessToken={accessToken} share={sessionShareFor(session)} /> : null}
                         {session.realized && plan?.recordingChoices?.[session.realized.activityLogId] ? (
-                          <RecordingChoiceCard apiUrl={API_URL} accessToken={accessToken} activityLogId={session.realized.activityLogId} choice={plan.recordingChoices[session.realized.activityLogId]} onChanged={loadPlan} />
+                          <RecordingChoiceCard apiUrl={API_URL} accessToken={accessToken} activityLogId={session.realized.activityLogId} choice={plan.recordingChoices[session.realized.activityLogId]} onChanged={reloadOpenWeek} />
                         ) : null}
-                        {session.realized ? <ActivityLinkControls activityLogId={session.realized.activityLogId} linked accessToken={accessToken} onChanged={loadPlan} /> : null}
-                        {session.isAlternative && session.alternativeActivityLogId ? <ActivityLinkControls activityLogId={session.alternativeActivityLogId} linked={false} accessToken={accessToken} onChanged={loadPlan} /> : null}
+                        {session.realized ? <ActivityLinkControls activityLogId={session.realized.activityLogId} linked accessToken={accessToken} onChanged={reloadOpenWeek} /> : null}
+                        {session.isAlternative && session.alternativeActivityLogId ? <ActivityLinkControls activityLogId={session.alternativeActivityLogId} linked={false} accessToken={accessToken} onChanged={reloadOpenWeek} /> : null}
                         <SessionPrescription
                           session={session}
                           sessionNotes={'notes' in session && session.notes ? session.notes : undefined}
@@ -5774,10 +5779,10 @@ ${message}`)) void runCancelCompletion(session);
                 );
               })}
               {group.alternatives.map((activity) => (
-                <AlternativeActivityCard activity={activity} accessToken={accessToken} onMaterialized={loadPlan} highlighted={highlightActivityId === activity.activityLogId} key={activity.activityLogId ?? activity.startedAt} />
+                <AlternativeActivityCard activity={activity} accessToken={accessToken} onMaterialized={reloadOpenWeek} highlighted={highlightActivityId === activity.activityLogId} key={activity.activityLogId ?? activity.startedAt} />
               ))}
               {group.pending.map((activity) => (
-                <PendingActivityCard activity={activity} accessToken={accessToken} onConfirmed={loadPlan} highlighted={highlightActivityId === activity.activityLogId} key={activity.activityLogId} />
+                <PendingActivityCard activity={activity} accessToken={accessToken} onConfirmed={reloadOpenWeek} highlighted={highlightActivityId === activity.activityLogId} key={activity.activityLogId} />
               ))}
               {group.sessions.length === 0 && group.alternatives.length === 0 && group.pending.length === 0 ? <Text style={styles.metaText}>Dia livre</Text> : null}
               {canAddExtra && group.isoDate !== '' && group.isoDate <= todayIsoBR ? (
@@ -6328,7 +6333,7 @@ ${message}`)) void runCancelCompletion(session);
   return (
     <View style={styles.section}>
       <Text style={styles.sectionLabel}>Treino da semana</Text>
-      <IgnoredActivitiesSection accessToken={accessToken} refreshKey={plan} onChanged={loadPlan} />
+      <IgnoredActivitiesSection accessToken={accessToken} refreshKey={plan} onChanged={reloadOpenWeek} />
       <AppleWatchPendingBanner accessToken={accessToken} apiUrl={API_URL} refreshKey={plan} />
       {routineAlignment?.canRegenerate && weekOffset === 0 ? (
         <View style={styles.coachBox}>

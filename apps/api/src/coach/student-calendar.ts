@@ -2,6 +2,8 @@ import { BadRequestException } from '@nestjs/common';
 import { canonicalModality } from '../activity-execution/canonical-modality';
 import { activityLocalDate } from '../common/local-date';
 import { TRAINING_INTELLIGENCE_DATA_CUTOFF } from '../common/training-history-policy';
+import { pairPendingWithFeedback } from '../activity-execution/session-validity';
+import { isRunModality } from '../activity-execution/canonical-modality';
 import { HistoryPlanLike, selectHistoryWeeks } from '../training-plans/student-information-context';
 import { mapHistorySession } from './history-session';
 
@@ -68,6 +70,13 @@ export interface CalendarActivity {
   avgHeartRateBpm: number | null;
   // 'alternative' = atividade fora do programa; 'ambiguous'/null = ainda sem decisao (o painel avisa "a confirmar").
   classification: 'alternative' | 'ambiguous' | null;
+}
+
+/** Corridas e outros treinos da semana que nao estao em nenhum treino do programa (inclui o historico de antes do Panzeri Run). */
+export interface CalendarOutsideWeek {
+  weekStart: string;
+  activities: number;
+  runKm: number;
 }
 
 export interface CalendarWeek<Summary> {
@@ -142,7 +151,7 @@ export function buildStudentCalendar<Summary>(input: {
   canonicalById: Map<string, CalendarLinkedActivity>;
   activities: CalendarActivityRow[];
   summarize: (sessions: SessionLike[]) => Summary;
-}): { sessions: CalendarSession[]; activities: CalendarActivity[]; weeks: Array<CalendarWeek<Summary>> } {
+}): { sessions: CalendarSession[]; activities: CalendarActivity[]; weeks: Array<CalendarWeek<Summary>>; outside: CalendarOutsideWeek[] } {
   const { from, to, today, canonicalById } = input;
   const firstWeek = mondayOf(from);
   const weeks = selectHistoryWeeks(input.plans, Number.MAX_SAFE_INTEGER)
@@ -196,9 +205,26 @@ export function buildStudentCalendar<Summary>(input: {
     .filter((activity) => activity.dateIso >= from && activity.dateIso <= to)
     .sort((a, b) => (a.dateIso < b.dateIso ? -1 : a.dateIso > b.dateIso ? 1 : 0));
 
+  // 16/12/2026: total por semana do que esta' fora do programa, sem somar de novo o que ja' esta' no registro de um treino.
+  const paired = new Set(pairPendingWithFeedback(
+    sessions.filter((s) => s.hasFeedback && !s.executedByDevice && (s.completionStatus === 'done' || s.completionStatus === 'adjusted'))
+      .map((s) => ({ id: s.id, isoDate: s.dateIso, modality: s.modality, distanceKm: s.completedDistanceKm ?? null })),
+    activities.filter((a) => a.classification === 'ambiguous').map((a) => ({ id: a.id, isoDate: a.dateIso, sport: a.modality, distanceKm: a.distanceKm })),
+  ).values());
+  const outsideByWeek = new Map<string, CalendarOutsideWeek>();
+  for (const activity of activities) {
+    if (paired.has(activity.id)) continue;
+    const weekStart = mondayOf(activity.dateIso);
+    const bucket = outsideByWeek.get(weekStart) ?? { weekStart, activities: 0, runKm: 0 };
+    bucket.activities += 1;
+    if (isRunModality(activity.modality)) bucket.runKm += activity.distanceKm ?? 0;
+    outsideByWeek.set(weekStart, bucket);
+  }
+
   return {
     sessions,
     activities,
+    outside: [...outsideByWeek.values()].map((w) => ({ ...w, runKm: Math.round(w.runKm * 10) / 10 })),
     weeks: weeks.map((week) => ({ weekStart: isoDay(week.startDate), planId: week.planId, summary: input.summarize(week.sessions) })),
   };
 }

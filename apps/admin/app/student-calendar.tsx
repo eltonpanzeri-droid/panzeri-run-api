@@ -101,6 +101,7 @@ interface CalendarResponse {
   sessions: CalendarSession[];
   activities: CalendarActivity[];
   weeks: Array<{ weekStart: string; planId: string; summary: CalendarWeekSummary }>;
+  outside?: Array<{ weekStart: string; activities: number; runKm: number }>;
 }
 
 type Mode = 'mes' | 'semana' | 'lista';
@@ -140,7 +141,7 @@ function monthGrid(month: string): { start: string; end: string; weeks: string[]
 const shiftMonth = (month: string, delta: number) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + delta, 1)).toISOString().slice(0, 7);
 const dayNumber = (iso: string) => String(Number(iso.slice(8, 10)));
 const dateBr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-const km = (value: number | null | undefined) => (value == null ? null : `${Number.isInteger(value) ? value : value.toFixed(1).replace('.', ',')} km`);
+const km = (value: number | null | undefined) => (value == null ? null : `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`);
 const minutes = (value: number | null | undefined) => (value == null ? null : `${Math.round(value)} min`);
 
 function chipText(session: CalendarSession): string {
@@ -304,12 +305,18 @@ export default function StudentCalendar({ apiUrl, token, studentId, focusDate, f
 
   const summaryText = (start: string) => {
     const summary = weekSummary(start);
-    if (!summary) return null;
+    const outside = data?.outside?.find((week) => week.weekStart === start) ?? null;
+    if (!summary && !outside) return null;
     return (
       <div className="calWeekSummary">
-        <span><strong>{summary.completedSessions}/{summary.eligibleSessions}</strong> treinos</span>
-        <span>{km(summary.completedKm) ?? '0 km'} / {km(summary.prescribedKm) ?? '0 km'}</span>
-        <span>{summary.adherencePercent != null ? `${summary.adherencePercent}% aderência` : 'sem dado de aderência'}</span>
+        {summary ? (
+          <>
+            <span><strong>{summary.completedSessions}/{summary.eligibleSessions}</strong> treinos do programa</span>
+            <span>{km(summary.completedKm) ?? '0 km'} / {km(summary.prescribedKm) ?? '0 km'}</span>
+            <span>{summary.adherencePercent != null ? `${summary.adherencePercent}% aderência` : 'sem dado de aderência'}</span>
+          </>
+        ) : null}
+        {outside ? <span>{summary ? '+ fora do programa: ' : ''}{outside.activities} {outside.activities === 1 ? 'atividade' : 'atividades'} · {km(outside.runKm) ?? '0 km'} de corrida</span> : null}
       </div>
     );
   };
