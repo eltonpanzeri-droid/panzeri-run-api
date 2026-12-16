@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { formatNumberBr } from './src/formatBr';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearCompletionDraft, persistCompletionDraft, restoreCompletionDrafts } from './src/completionDraftsStorage';
 import { StatusBar } from 'expo-status-bar';
@@ -6638,7 +6639,7 @@ function KmLineChart({ weeks, series, serverBand, yearly = false }: { weeks: Evo
                     <Circle cx={p.x} cy={p.y} r={3} fill="#fff" stroke={serie.color} strokeWidth={2} />
                     {p.km != null && p.km > 0 && (
                       <SvgText x={p.x} y={p.y - labelOffsetY} textAnchor="middle" fontSize={7.5} fontWeight="600" fill={serie.color}>
-                        {p.km >= 10 ? `${Math.round(p.km)}` : `${p.km.toFixed(1)}`}
+                        {formatNumberBr(p.km, p.km >= 10 ? 0 : 1)}
                       </SvgText>
                     )}
                   </G>
@@ -6668,7 +6669,7 @@ function KmLineChart({ weeks, series, serverBand, yearly = false }: { weeks: Evo
       const fmt = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
       const end = new Date(`${w.weekStart.slice(0, 10)}T12:00:00Z`); end.setUTCDate(end.getUTCDate() + 6);
       const label = yearly ? w.weekStart.slice(0, 4) : `${fmt(w.weekStart)} a ${fmt(end.toISOString())}`;
-      const km = (v: number | null) => (v != null && v > 0 ? `${v >= 10 ? Math.round(v) : v.toFixed(1)} km` : '—');
+      const km = (v: number | null) => (v != null && v > 0 ? `${formatNumberBr(v, v >= 10 ? 0 : 1)} km` : '—');
       return (
         <View style={{ marginTop: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: '#EEF6FD', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <Text style={{ flex: 1, fontSize: 12, color: '#0f172a' }}>
@@ -6867,7 +6868,7 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
               <Text style={{ fontSize: 13, fontWeight: '700', color: '#1e293b' }}>{chartPeriod === 'tudo' ? 'Volume por ano' : 'Volume por semana'}</Text>
               <Text style={{ fontSize: 13, fontWeight: '800', color: '#0369a1' }}>
                 {data.totalKmPercorridos > 0
-                  ? `${Number.isInteger(data.totalKmPercorridos) ? data.totalKmPercorridos : data.totalKmPercorridos.toFixed(1)} km total`
+                  ? `${formatNumberBr(data.totalKmPercorridos)} km total`
                   : '—'}
               </Text>
             </View>
@@ -11368,7 +11369,7 @@ function HistoryCalendar({ accessToken, onNavigateToWeek }: { accessToken: strin
               }}>
                 <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569', flex: 1 }}>{week.weekLabel}</Text>
                 {week.totalKmDone > 0 ? (
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#0ea5e9' }}>{week.totalKmDone} km</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#0ea5e9' }}>{formatNumberBr(week.totalKmDone)} km</Text>
                 ) : (
                   <Text style={{ fontSize: 11, color: '#cbd5e1' }}>—</Text>
                 )}

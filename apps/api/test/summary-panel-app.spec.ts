@@ -50,7 +50,10 @@ describe('onde o painel aparece', () => {
     for (const item of ['SEMANAS DESDE QUE ENTROU', 'TREINOS FEITOS', 'TREINOS POR MODALIDADE', 'KM PERCORRIDOS', 'SEMANA COM MAIS KM', 'RECORDE DE SEMANAS ATIVAS', 'MÉDIA DE KM POR SEMANA']) expect(panel).toContain(item);
     expect(panel).toContain("useState<PanelPreset>('all')");
     expect(panel).toContain('Período livre');
-    expect((panel.match(/desde o início/g) ?? []).length).toBeGreaterThanOrEqual(4);
+    // 16/12/2026: dois recortes com rotulo proprio, para os numeros nao se misturarem.
+    expect(panel).toContain('todo o histórico');
+    expect(panel).toContain('No Panzeri Run');
+    expect(panel).toContain('scope=panzeri');
   });
 });
 

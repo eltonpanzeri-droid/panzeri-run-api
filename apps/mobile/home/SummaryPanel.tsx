@@ -4,6 +4,7 @@ import { Text } from '../src/PtText';
 import { HomeBorder, HomeColors, HomeRadius, HomeSpace, HomeTypography } from './homeTheme';
 import { fetchJsonAuth } from './homeApi';
 import { modalityName } from './chartData';
+import { formatNumberBr } from '../src/formatBr';
 import { PanelPreset, PanelRange, maskBrDate, periodLabel, presetRange, queryFor, validateCustomRange } from './summaryPanelLogic';
 
 // Painel de resumo da TELA INICIAL (14/11/2026, lista de Elton; saiu da tela "Evolução do treinamento"). Todos os números vêm do servidor (GET /me/evolution/panel); aqui só se apresenta.
@@ -17,6 +18,8 @@ interface PanelDto {
   mediaKmPorSemana: number | null;
   semanasComKm: number;
   semanasDesdeQueEntrou: number;
+  semanasDeHistorico?: number;
+  entrouEm?: string | null;
   semanaComMaisKm: { km: number; weekStart: string } | null;
   recordeSemanasAtivas: number;
 }
@@ -28,8 +31,8 @@ const PRESETS: Array<{ id: PanelPreset; label: string }> = [
   { id: 'custom', label: 'Período livre' },
 ];
 
-const km = (value: number) => `${String(value).replace('.', ',')} km`;
-const weekLabel = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const km = (value: number) => `${formatNumberBr(value)} km`;
+const weekLabel = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 function Tile({ label, value, sub, wide, children }: { label: string; value: string; sub?: string; wide?: boolean; children?: React.ReactNode }) {
   return (
@@ -50,13 +53,16 @@ export function SummaryPanel({ accessToken, todayIso }: { accessToken: string; t
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<PanelDto | null | undefined>(undefined);
   const [modality, setModality] = useState<string | null>(null);
+  // Dois recortes (16/12/2026): todo o historico (com o importado) ou so' desde que entrou no Panzeri Run.
+  const [sinceJoined, setSinceJoined] = useState(false);
 
   useEffect(() => {
     let alive = true;
     setPanel(undefined);
-    fetchJsonAuth<PanelDto>(`/me/evolution/panel${queryFor(range)}`, accessToken).then((data) => { if (alive) setPanel(data); });
+    const query = queryFor(range);
+    fetchJsonAuth<PanelDto>(`/me/evolution/panel${query}${sinceJoined ? `${query ? '&' : '?'}scope=panzeri` : ''}`, accessToken).then((data) => { if (alive) setPanel(data); });
     return () => { alive = false; };
-  }, [accessToken, range.from, range.to]);
+  }, [accessToken, range.from, range.to, sinceJoined]);
 
   function choose(next: PanelPreset) {
     setPreset(next);
@@ -72,7 +78,8 @@ export function SummaryPanel({ accessToken, todayIso }: { accessToken: string; t
     setRange(result.range);
   }
 
-  const label = periodLabel(range);
+  const scopeLabel = sinceJoined ? 'desde que entrou' : 'todo o histórico';
+  const label = preset === 'all' ? scopeLabel : periodLabel(range);
   const selected = modality ? panel?.porModalidade.find((m) => m.modality === modality) : null;
   const modalityCount = panel ? (modality ? (selected?.count ?? 0) : panel.treinosFeitos) : 0;
 
@@ -80,7 +87,14 @@ export function SummaryPanel({ accessToken, todayIso }: { accessToken: string; t
     <View style={{ gap: HomeSpace.related }}>
       <View style={{ gap: 4 }}>
         <Text style={styles.title}>Seu resumo</Text>
-        <Text style={styles.subtitle}>Os seus números desde que você começou, só com semanas completas. A semana em curso está em "Esta semana". Você pode escolher um período.</Text>
+        <Text style={styles.subtitle}>Só semanas completas; a semana em curso está em "Esta semana". Veja todo o seu histórico (com o que você importou) ou só o período no Panzeri Run.</Text>
+      </View>
+      <View style={styles.chips}>
+        {[{ value: false, label: 'Todo o histórico' }, { value: true, label: 'No Panzeri Run' }].map((option) => (
+          <Pressable key={option.label} onPress={() => { setSinceJoined(option.value); setModality(null); }} style={[styles.chip, sinceJoined === option.value && styles.chipActive]} accessibilityRole="button" accessibilityLabel={`Recorte: ${option.label}`}>
+            <Text style={[styles.chipText, sinceJoined === option.value && styles.chipTextActive]}>{option.label}</Text>
+          </Pressable>
+        ))}
       </View>
       <View style={styles.chips}>
         {PRESETS.map((p) => (
@@ -112,8 +126,9 @@ export function SummaryPanel({ accessToken, todayIso }: { accessToken: string; t
         <Text style={styles.subtitle}>Não foi possível carregar o seu resumo agora.</Text>
       ) : (
         <View style={styles.grid}>
-          <Tile label="SEMANAS DESDE QUE ENTROU" value={String(panel.semanasDesdeQueEntrou)} sub="desde o início" />
-          <Tile label="TREINOS FEITOS" value={String(panel.treinosFeitos)} sub={label} />
+          <Tile label="SEMANAS DESDE QUE ENTROU" value={String(panel.semanasDesdeQueEntrou)} sub={panel.entrouEm ? `no Panzeri Run desde ${weekLabel(panel.entrouEm)}` : 'no Panzeri Run'} />
+          {!sinceJoined && panel.semanasDeHistorico != null ? <Tile label="SEMANAS DE HISTÓRICO" value={formatNumberBr(panel.semanasDeHistorico)} sub="desde o seu primeiro treino registrado" /> : null}
+          <Tile label="TREINOS FEITOS" value={formatNumberBr(panel.treinosFeitos)} sub={label} />
           <Tile label="TREINOS POR MODALIDADE" value={String(modalityCount)} sub={`${modality ? modalityName(modality) : 'todas as modalidades'} · ${label}`} wide>
             <View style={styles.chips}>
               {[null, ...panel.porModalidade.map((m) => m.modality)].map((m) => (
@@ -125,8 +140,8 @@ export function SummaryPanel({ accessToken, todayIso }: { accessToken: string; t
           </Tile>
           <Tile label="KM PERCORRIDOS" value={panel.kmPercorridos > 0 ? km(panel.kmPercorridos) : '—'} sub={label} />
           <Tile label="MÉDIA DE KM POR SEMANA" value={panel.mediaKmPorSemana != null ? km(panel.mediaKmPorSemana) : '—'} sub={panel.semanasComKm > 0 ? `${panel.semanasComKm} ${panel.semanasComKm === 1 ? 'semana' : 'semanas'} com km · ${label}` : label} />
-          <Tile label="SEMANA COM MAIS KM" value={panel.semanaComMaisKm ? km(panel.semanaComMaisKm.km) : '—'} sub={panel.semanaComMaisKm ? `semana de ${weekLabel(panel.semanaComMaisKm.weekStart)} · desde o início` : 'desde o início'} />
-          <Tile label="RECORDE DE SEMANAS ATIVAS" value={String(panel.recordeSemanasAtivas)} sub="semanas seguidas com treino · desde o início" />
+          <Tile label="SEMANA COM MAIS KM" value={panel.semanaComMaisKm ? km(panel.semanaComMaisKm.km) : '—'} sub={panel.semanaComMaisKm ? `semana de ${weekLabel(panel.semanaComMaisKm.weekStart)} · ${scopeLabel}` : scopeLabel} />
+          <Tile label="RECORDE DE SEMANAS ATIVAS" value={String(panel.recordeSemanasAtivas)} sub={`semanas seguidas com treino · ${scopeLabel}`} />
         </View>
       )}
     </View>

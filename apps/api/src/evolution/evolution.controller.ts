@@ -30,11 +30,11 @@ export class EvolutionController {
    * Painel de resumo da tela inicial. Sem datas = desde o início. Os itens "sem período" (semanas desde que entrou, semana com mais km, recorde de semanas ativas) ignoram as datas.
    */
   @Get('panel')
-  getPanel(@CurrentUser() user: CurrentUserPayload, @Query('from') from?: string, @Query('to') to?: string) {
+  getPanel(@CurrentUser() user: CurrentUserPayload, @Query('from') from?: string, @Query('to') to?: string, @Query('scope') scope?: string) {
     const valid = (value?: string) => !value || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + 'T12:00:00Z')));
     if (!valid(from) || !valid(to)) throw new BadRequestException('Datas devem estar no formato AAAA-MM-DD.');
     if (from && to && from > to) throw new BadRequestException('A data inicial não pode ser depois da final.');
-    return this.evolutionMetric.getPanel(user.sub, { from: from || null, to: to || null });
+    return this.evolutionMetric.getPanel(user.sub, { from: from || null, to: to || null }, scope === 'panzeri');
   }
 
   // Figurinhas do resumo da semana: só os dados do próprio aluno (o id vem do token).

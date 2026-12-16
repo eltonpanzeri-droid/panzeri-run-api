@@ -42,6 +42,10 @@ export interface SummaryPanel {
   semanasComKm: number;
   /** Sem período (sempre desde o início, só semanas fechadas). */
   semanasDesdeQueEntrou: number;
+  /** 16/12/2026: semanas desde o primeiro treino registrado (inclui o historico importado) e o dia em que entrou no Panzeri Run. */
+  semanasDeHistorico: number;
+  entrouEm: ISODate | null;
+  desdeAEntrada: boolean;
   semanaComMaisKm: { km: number; weekStart: ISODate } | null;
   recordeSemanasAtivas: number;
   /** A semana em curso, separada dos números gerais. */
@@ -122,7 +126,13 @@ export function buildCurrentWeek(sessions: RawSessionData[], activities: RawReal
 /** Treino realizado que ainda nao tem sessao (atividade importada/do relogio de qualquer modalidade, sem vinculo e sem sessao sintetica). Conta como treino feito. */
 export interface UnlinkedWorkout { isoDate: ISODate; modality: string }
 
-export function buildSummaryPanel(sessions: RawSessionData[], activities: RawRealizedActivity[], todayBR: ISODate, period: PanelPeriod, statusOf: (s: RawSessionData) => SessionStatus, unlinked: UnlinkedWorkout[] = []): SummaryPanel {
+export function buildSummaryPanel(allSessions: RawSessionData[], allActivities: RawRealizedActivity[], todayBR: ISODate, period: PanelPeriod, statusOf: (s: RawSessionData) => SessionStatus, allUnlinked: UnlinkedWorkout[] = [], scope: { joinedOn?: ISODate | null; sinceJoined?: boolean } = {}): SummaryPanel {
+  // Dois recortes (16/12/2026, pedido de Elton): todo o historico, ou so' a partir da semana em que entrou no Panzeri Run.
+  const joinedOn = scope.joinedOn ?? null;
+  const cut = scope.sinceJoined && joinedOn ? weekStartOf(joinedOn) : null;
+  const sessions = cut ? allSessions.filter((s) => s.scheduledDate >= cut) : allSessions;
+  const activities = cut ? allActivities.filter((a) => a.isoDate >= cut) : allActivities;
+  const unlinked = cut ? allUnlinked.filter((u) => u.isoDate >= cut) : allUnlinked;
   // Só semanas FECHADAS: o corte é o domingo antes da semana em curso.
   const lastClosed = addDays(weekStartOf(todayBR), -1);
   const effective: PanelPeriod = { from: period.from, to: period.to && period.to < lastClosed ? period.to : lastClosed };
@@ -153,12 +163,14 @@ export function buildSummaryPanel(sessions: RawSessionData[], activities: RawRea
   for (const [date, value] of km) if (value > 0 && date <= lastClosed) activeWeeks.add(weekStartOf(date));
 
   const allDates = [...sessions.map((s) => s.scheduledDate), ...activities.map((a) => a.isoDate), ...unlinked.map((u) => u.isoDate)].filter((d) => d <= lastClosed).sort();
-  let weeksSince = 0;
-  if (allDates.length > 0) {
-    const first = new Date(weekStartOf(allDates[0]) + 'T12:00:00Z').getTime();
+  const weeksFrom = (date: ISODate | undefined) => {
+    if (!date) return 0;
+    const first = new Date(weekStartOf(date) + 'T12:00:00Z').getTime();
     const last = new Date(weekStartOf(lastClosed) + 'T12:00:00Z').getTime();
-    weeksSince = Math.round((last - first) / (7 * 86_400_000)) + 1;
-  }
+    return Math.max(0, Math.round((last - first) / (7 * 86_400_000)) + 1);
+  };
+  const historyWeeks = weeksFrom(allDates[0]);
+  const weeksSince = joinedOn ? weeksFrom(joinedOn) : historyWeeks;
 
   return {
     period: { from: effective.from, to: effective.to, isAll: !period.from && !period.to },
@@ -168,6 +180,9 @@ export function buildSummaryPanel(sessions: RawSessionData[], activities: RawRea
     mediaKmPorSemana: weeksWithKm.size > 0 ? round1(kmTotal / weeksWithKm.size) : null,
     semanasComKm: weeksWithKm.size,
     semanasDesdeQueEntrou: weeksSince,
+    semanasDeHistorico: historyWeeks,
+    entrouEm: joinedOn,
+    desdeAEntrada: Boolean(cut),
     semanaComMaisKm: best,
     recordeSemanasAtivas: longestActiveWeekStreak(activeWeeks),
     semanaAtual: buildCurrentWeek(sessions, activities, todayBR, statusOf),

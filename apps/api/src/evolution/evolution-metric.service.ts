@@ -154,13 +154,21 @@ export class EvolutionMetricService {
   private async fetchUnlinkedWorkouts(userId: string): Promise<Array<{ isoDate: ISODate; modality: string }>> {
     const select = { id: true, startedAt: true, utcOffsetMinutes: true, sport: true, executionClassification: true, physicalIdentityStatus: true, physicalEventId: true, physicalCanonicalActivityLogId: true } as const;
     const [rows, materialized] = await Promise.all([
-      this.prisma.activityLog.findMany({ where: { userId, executionClassification: 'alternative', startedAt: { gte: TRAINING_INTELLIGENCE_DATA_CUTOFF }, ...aiActivityWhere() }, select }),
+      this.prisma.activityLog.findMany({ where: { userId, executionClassification: { in: ['alternative', 'ambiguous'] }, startedAt: { gte: TRAINING_INTELLIGENCE_DATA_CUTOFF }, ...aiActivityWhere() }, select }),
       this.prisma.trainingSession.findMany({ where: { userId, origin: 'device_extra' }, select: { structure: true } }),
     ]);
     const materializedIds = new Set(materialized.map((s) => (s.structure as { activityLogId?: string } | null)?.activityLogId).filter((id): id is string => Boolean(id)));
     const picks = await pickCanonicalPerEvent(rows, (ids) => this.prisma.activityLog.findMany({ where: { userId, id: { in: ids }, ...aiActivityWhere() }, select }));
+    // 16/12/2026: atividade "a confirmar" tambem aconteceu; fica de fora so' a que ja' e' o registro de um treino.
+    const pending = picks.filter(({ row }) => row.executionClassification === 'ambiguous');
+    const paired = new Set<string>(pending.length === 0 ? [] : pairPendingWithFeedback(
+      (await this.fetchRawSessions(userId))
+        .filter((s) => !s.hasActiveLink && s.origin !== 'device_extra' && (s.completionStatus === 'done' || s.completionStatus === 'adjusted'))
+        .map((s) => ({ id: s.sessionId, isoDate: s.scheduledDate, modality: s.modality, distanceKm: s.distanceKm })),
+      pending.map(({ row }) => ({ id: row.id, isoDate: localIsoDate(row.startedAt, row.utcOffsetMinutes), sport: row.sport, distanceKm: null })),
+    ).values());
     return picks
-      .filter(({ row, members }) => !materializedIds.has(row.id) && !members.some((m) => materializedIds.has(m.id)))
+      .filter(({ row, members }) => !paired.has(row.id) && !materializedIds.has(row.id) && !members.some((m) => materializedIds.has(m.id)))
       .map(({ row }) => ({ isoDate: localIsoDate(row.startedAt, row.utcOffsetMinutes), modality: canonicalModality(row.sport) ?? row.sport ?? 'outra' }));
   }
 
@@ -549,13 +557,16 @@ export class EvolutionMetricService {
   // -------------------------------------------------------------------------
 
   /** Painel de resumo da tela inicial (lista de Elton, 14/11/2026). Período opcional (`from`/`to`, 'YYYY-MM-DD'); sem período = desde o início. Endpoint: GET /me/evolution/panel */
-  async getPanel(userId: string, period: PanelPeriod = { from: null, to: null }): Promise<SummaryPanel & { historiaDaSemana: string[] }> {
+  async getPanel(userId: string, period: PanelPeriod = { from: null, to: null }, sinceJoined = false): Promise<SummaryPanel & { historiaDaSemana: string[] }> {
     const todayBR = getTodayBR();
     const sessions = await this.fetchRawSessions(userId);
     const activities = await this.fetchRealizedActivities(userId);
     const statusOf = (s: RawSessionData) => this.classifySession(s, todayBR);
     const unlinked = await this.fetchUnlinkedWorkouts(userId);
-    const panel = buildSummaryPanel(sessions, activities, todayBR, period, statusOf, unlinked);
+    const firstPlan = await (this.prisma as { trainingPlan?: { findFirst?: (args: unknown) => Promise<{ startDate: Date } | null> } }).trainingPlan
+      ?.findFirst?.({ where: { userId }, orderBy: { startDate: 'asc' }, select: { startDate: true } });
+    const joinedOn = firstPlan?.startDate ? firstPlan.startDate.toISOString().slice(0, 10) : null;
+    const panel = buildSummaryPanel(sessions, activities, todayBR, period, statusOf, unlinked, { joinedOn, sinceJoined });
     return { ...panel, historiaDaSemana: await this.weekStory(userId, sessions, activities, todayBR, statusOf) };
   }
 
