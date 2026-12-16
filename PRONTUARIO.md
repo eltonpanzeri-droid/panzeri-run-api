@@ -5270,3 +5270,7 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - HIPÓTESE, não confirmada: ao pedir feedback, a atividade vira um treino anexado ao programa ativo (nenhum programa cobre 07/06), e a tela da semana atual lista todos os treinos desse programa. Se for isso, é o mesmo registro exibido duas vezes, não dois treinos.
 - Observação dos prints: a navegação "Anterior" chega à semana 01/06 a 07/06, antes do primeiro programa. Já a lista do calendário para em 6–12/07 (questão 1).
 - Não excluir nenhuma das duas exibições até a correção.
+
+### 16/12/2026 — Questão 3: nomes das zonas de ritmo (status: aberto)
+- Pedido de Elton: distinguir Z4 de Z5. Z4 = "Intenso"; Z5 = "Muito intenso (VO₂máx)" (hoje: "Intenso (VO₂máx)").
+- Ao implementar: procurar todos os lugares que usam o nome da zona (aplicativo, painel, e-mails, figurinhas, textos da IA).
