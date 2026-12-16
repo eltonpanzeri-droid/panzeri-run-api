@@ -5306,3 +5306,11 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Painel do treinador: revisar o painel inteiro. Calendário de treinos só mostra 8 semanas. Calendário mensal sem coluna "Resumo" antes do primeiro programa: mostrar o resumo também nesse período, conferindo volume e dados.
 - Revisar TODOS os indicadores: quais só fazem sentido depois do Panzeri Run (ex.: realizado x prescrito) e quais devem usar o histórico inteiro (ex.: cadência).
 - Realizado ÷ prescrito começa em 3,0: conferir a primeira semana (provavelmente incompleta).
+
+### 16/12/2026 — Questão 9: semana de 27/07 com km em dobro (status: aberto, PRIORIDADE)
+- Gráfico: 73 km. Painel: 35,7 km. Soma do painel + atividades "a confirmar" (35,7 + 7,6 + 14,0 + 16,1 = 73,4) reproduz o gráfico.
+- 7,6 e 14,0 já estão no feedback do treino: o gráfico conta de novo a atividade importada. 16,1 (01/08) é de um treino "sem registro": o painel deixa de fora. Valor provável da semana: 51,8 km (aritmética sobre os prints; não conferido no banco).
+- No código: evolution-metric.service.ts buildWeeklyVolumes soma a distância do feedback de treino sem vínculo E a atividade "ambiguous" (a confirmar) do mesmo treino.
+- Falta medir: quantas semanas foram afetadas e se o que a IA recebe usa a mesma conta.
+- Maratonas reais de Elton: 17/05, 31/05, 07/06 e 28/06 (não são duplicação).
+- Elton confirmou que "Tudo (por ano)" melhorou (2022 a 2026) depois do Deploy.
