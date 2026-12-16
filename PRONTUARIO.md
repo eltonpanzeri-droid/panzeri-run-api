@@ -5334,3 +5334,11 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 
 ### 16/12/2026 — Calendário conta todas as modalidades (status: active)
 - Elton: "tem que contar tudo". A correção anterior tinha deixado só corrida no km semanal do calendário (aluno e "fora do programa" do treinador), sem pedido dele. Revertido; a proteção contra km em dobro continua. Gráficos e indicadores de volume seguem só corrida.
+
+### 16/12/2026 — 3/7/28 dias, duplicados e aviso da importação (status: active, aguarda Deploy e build)
+- Ordem de Elton: indicadores diários em 3 (curto), 7 (médio) e 28 dias (longo), ditos em dias; aplicado aos cartões e à frase "Recente x hábito" do aluno. Painel do treinador e agentes de IA seguem 7 x 28 por registro (decisão pendente).
+- Mesmo treino não aparece duas vezes: calendário do treinador e ritmo da Evolução.
+- "Extra" e "só do programa" valem só a partir do primeiro programa.
+- Aviso de possível duplicação após a importação (texto de Elton, ajustado; vai no build/web).
+- Pendente de decisão: resumo do histórico antigo na geração do programa (desenho apresentado no chat) e janelas dos agentes.
+- Testes: suíte completa com 6 falhas já conhecidas; 3 suítes caíram na rodada completa e passaram sozinhas. Nada conferido em tela ou aparelho.

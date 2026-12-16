@@ -159,6 +159,9 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 - Cartão da atividade extra com distância, tempo, ritmo, FC, cadência e calorias.
 - Figurinhas com foto opcional e figurinha de força "só o símbolo".
 
+## 16/12/2026 — Aviso de duplicação na importação e frase "Recente x hábito" em dias
+- Só chegam ao app das lojas com build.
+
 ## A. Histórico da parte "esperando build" (itens até 01/12/2026 já foram nos builds 1.0.3 a 1.0.7)
 
 | Data | O que mudou | Onde (arquivo) | PWA |
