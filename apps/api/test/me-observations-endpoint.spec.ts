@@ -9,7 +9,7 @@ describe('MeController.getObservation', () => {
     const getVariableSnapshot = jest.fn().mockResolvedValue({ mathApplicable: true });
     const controller = new MeController({} as never, { getVariableSnapshot } as never, {} as never, {} as never);
     const result = await controller.getObservation({ sub: 'aluno-1' } as never, 'workout.preSleepQuality');
-    expect(getVariableSnapshot).toHaveBeenCalledWith('aluno-1', 'workout.preSleepQuality', undefined, undefined, { withReference: false, studentDays: true });
+    expect(getVariableSnapshot).toHaveBeenCalledWith('aluno-1', 'workout.preSleepQuality', undefined, undefined, { withReference: false, recordRule: true });
     expect(result).toEqual({ mathApplicable: true });
   });
 
@@ -18,7 +18,7 @@ describe('MeController.getObservation', () => {
     const getVariableSnapshot = jest.fn().mockResolvedValue({ mathApplicable: true });
     const controller = new MeController({} as never, { getVariableSnapshot } as never, {} as never, {} as never);
     await controller.getObservation({ sub: 'aluno-1' } as never, 'workout.perceivedEffort', ' corrida , forca,', '1');
-    expect(getVariableSnapshot).toHaveBeenCalledWith('aluno-1', 'workout.perceivedEffort', ['corrida', 'forca'], undefined, { withReference: true, studentDays: true });
+    expect(getVariableSnapshot).toHaveBeenCalledWith('aluno-1', 'workout.perceivedEffort', ['corrida', 'forca'], undefined, { withReference: true, recordRule: true });
   });
 
   // 02/11/2026 — variaveis de relogio nao comparaveis entre fontes: a aluna escolhe a fonte; cada fonte volta com o nome legivel.
@@ -26,7 +26,7 @@ describe('MeController.getObservation', () => {
     const getVariableSnapshot = jest.fn().mockResolvedValue({ mathApplicable: true, selectedSource: 'zepp', availableSources: [{ key: 'zepp', n: 10, lastObservationAt: null }, { key: 'health_connect:com.sec.android.app.shealth', n: 4, lastObservationAt: null }] });
     const controller = new MeController({} as never, { getVariableSnapshot } as never, {} as never, {} as never);
     const result: any = await controller.getObservation({ sub: 'aluno-1' } as never, 'wearable.sleepDurationMin', undefined, undefined, ' zepp ');
-    expect(getVariableSnapshot).toHaveBeenCalledWith('aluno-1', 'wearable.sleepDurationMin', undefined, 'zepp', { withReference: false, studentDays: true });
+    expect(getVariableSnapshot).toHaveBeenCalledWith('aluno-1', 'wearable.sleepDurationMin', undefined, 'zepp', { withReference: false, recordRule: true });
     expect(result.availableSources.map((s: { label: string }) => s.label)).toEqual(['Zepp / Amazfit', 'Health Connect · Samsung Health']);
   });
 
@@ -34,7 +34,7 @@ describe('MeController.getObservation', () => {
     const getVariableSnapshot = jest.fn().mockResolvedValue({ mathApplicable: true });
     const controller = new MeController({} as never, { getVariableSnapshot } as never, {} as never, {} as never);
     await controller.getObservation({ sub: 'aluno-1' } as never, 'workout.perceivedEffort', '', 'true');
-    expect(getVariableSnapshot).toHaveBeenCalledWith('aluno-1', 'workout.perceivedEffort', undefined, undefined, { withReference: false, studentDays: true });
+    expect(getVariableSnapshot).toHaveBeenCalledWith('aluno-1', 'workout.perceivedEffort', undefined, undefined, { withReference: false, recordRule: true });
   });
 });
 

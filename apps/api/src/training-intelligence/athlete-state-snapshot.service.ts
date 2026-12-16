@@ -333,7 +333,7 @@ export class AthleteStateSnapshotService {
     const getVariable = async (variableId: string): Promise<VariableStateEntry> => {
       const cached = variableCache.get(variableId);
       if (cached) return cached;
-      const { observations: _observations, ...rest } = await this.trainingIntelligenceQuery.getVariableSnapshot(athleteId, variableId, undefined, undefined, { withAcuteChronic: true });
+      const { observations: _observations, ...rest } = await this.trainingIntelligenceQuery.getVariableSnapshot(athleteId, variableId, undefined, undefined, { withAcuteChronic: true, recordRule: true });
 
       // Quebra por modalidade (25/09/2026, extensao da Exploracao Longitudinal ate o agente) —
       // FILTRAR -> CALCULAR -> gerar entrada, nunca "calcular global e filtrar visualmente depois".
@@ -434,7 +434,7 @@ export class AthleteStateSnapshotService {
     // Atividade objetiva (ritmo, cadência, FC média...) fora das listas de domínio: só a aguda x crônica, sem série de referência pesada. Falha de um indicador nunca derruba o snapshot.
     const extraIndicators = await Promise.all(
       OVERVIEW_EXTRA_VARIABLE_IDS.map(async (variableId) => {
-        const snapshot = await this.trainingIntelligenceQuery.getVariableSnapshot(athleteId, variableId, undefined, undefined, { withAcuteChronic: true }).catch(() => null);
+        const snapshot = await this.trainingIntelligenceQuery.getVariableSnapshot(athleteId, variableId, undefined, undefined, { withAcuteChronic: true, recordRule: true }).catch(() => null);
         return { variableId: variableId as string, acuteChronic: snapshot?.acuteChronic };
       }),
     );
@@ -459,7 +459,7 @@ export class AthleteStateSnapshotService {
   private async loadHrDecouplingBands(athleteId: string): Promise<Array<HrDecouplingBandInput & { acuteChronic: AcuteChronic | null | undefined }>> {
     return Promise.all(
       HR_DECOUPLING_CATEGORIES.map(async (category) => {
-        const snapshot = await this.trainingIntelligenceQuery.getVariableSnapshot(athleteId, hrDecouplingVariableId(category), undefined, undefined, { withReference: true });
+        const snapshot = await this.trainingIntelligenceQuery.getVariableSnapshot(athleteId, hrDecouplingVariableId(category), undefined, undefined, { withReference: true, recordRule: true });
         return { category, reference: snapshot.reference, acuteChronic: snapshot.acuteChronic };
       }),
     );

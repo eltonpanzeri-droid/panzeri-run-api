@@ -53,10 +53,10 @@ function bandSummary(label: string, points: ReferencePoint[], direction: AcuteCh
     return `${pt(point.value)}% (${side})`;
   });
   const trend =
-    direction === 'acute_above' ? 'media dos 7 registros mais recentes da faixa acima da dos 28'
-    : direction === 'acute_below' ? 'media dos 7 registros mais recentes da faixa abaixo da dos 28'
-    : direction === 'equal' ? 'media dos 7 mais recentes igual a dos 28'
-    : 'sem comparacao de tendencia (menos de 28 corridas na faixa)';
+    direction === 'acute_above' ? 'media das 3 corridas mais recentes da faixa (em 7 dias) acima da media das 7 (em 21 dias)'
+    : direction === 'acute_below' ? 'media das 3 corridas mais recentes da faixa (em 7 dias) abaixo da media das 7 (em 21 dias)'
+    : direction === 'equal' ? 'media das 3 mais recentes igual a das 7'
+    : 'sem comparacao de tendencia (sem 3 corridas da faixa nos ultimos 7 dias ou sem 7 em 21 dias)';
   return `${label}: ${count} na semana — ${parts.join('; ')}. Tendencia: ${trend}.`;
 }
 
@@ -95,7 +95,7 @@ export interface AcuteChronicIndicatorInput {
 const DIRECTION_TEXT: Record<'acute_above' | 'acute_below', string> = { acute_above: 'aguda_acima_da_cronica', acute_below: 'aguda_abaixo_da_cronica' };
 const RANGE_TEXT: Record<AcuteChronic['acuteVsHabitualRange'], string> = { above: 'acima_da_faixa_habitual', below: 'abaixo_da_faixa_habitual', within: 'dentro_da_faixa_habitual', no_reference: 'sem_faixa' };
 
-/** Bloco `agudaCronica7x28`. Só os indicadores com as duas janelas completas E mudança de lado; os demais não ocupam espaço (ausência de linha = sem 28 registros ou sem diferença). null = nenhum. */
+/** Bloco `agudaCronica3x7`. Só os indicadores com curto prazo de agora, base de médio prazo E mudança de lado; os demais não ocupam espaço. null = nenhum. */
 export function buildAcuteChronicContext(indicators: AcuteChronicIndicatorInput[]) {
   const itens: Array<Record<string, unknown>> = [];
   for (const { variableId, acuteChronic: ac } of indicators) {
@@ -105,6 +105,8 @@ export function buildAcuteChronicContext(indicators: AcuteChronicIndicatorInput[
       id: variableId,
       aguda: round(ac.acute.value),
       cronica: round(ac.chronic.value),
+      periodoCronica: `${ac.chronic.windowStart?.slice(0, 10)} a ${ac.chronic.windowEnd?.slice(0, 10)}`,
+      ...((ac as { long?: AcuteChronic['chronic'] }).long?.value != null ? { longa: round((ac as { long: AcuteChronic['chronic'] }).long.value as number), periodoLonga: `${(ac as { long: AcuteChronic['chronic'] }).long.windowStart?.slice(0, 10)} a ${(ac as { long: AcuteChronic['chronic'] }).long.windowEnd?.slice(0, 10)}` } : {}),
       ...(ac.relativeDifferencePct != null ? { diferencaPct: round(ac.relativeDifferencePct, 1) } : {}),
       direcao: DIRECTION_TEXT[ac.direction],
       mediaAgudaVsFaixaHabitual: RANGE_TEXT[ac.acuteVsHabitualRange],
@@ -113,8 +115,8 @@ export function buildAcuteChronicContext(indicators: AcuteChronicIndicatorInput[
   }
   if (itens.length === 0) return null;
   return {
-    comoLer: 'aguda = media dos 7 registros mais recentes (7 dias nos indicadores diarios); cronica = media dos 28 (28 dias); contam REGISTROS, independentemente do tempo que cobrem, e a aguda esta contida na cronica. Aguda acima ou abaixo da cronica indica MUDANCA DE TENDENCIA recente em relacao ao habito mais longo do proprio aluno: nao e melhora nem piora; o significado depende do indicador (mais desgaste, mais desempenho ou mais risco) e so se confirma com o conjunto. hipoteseCadastrada (quando presente, so se a media aguda saiu da faixa habitual) e uma leitura do treinador ainda em revisao: use como hipotese, nunca como conclusao.',
-    ausenciaDeLinha: 'indicador que nao aparece aqui nao tem 28 registros completos ou nao tem diferenca entre aguda e cronica: nao e zero e nao e "normal"',
+    comoLer: 'aguda = curto prazo: 3 registros dos ultimos 7 dias; cronica = medio prazo: 7 registros em ate 21 dias; longa = 28 registros em ate 90 dias (quando existir). Indicadores semanais usam 3, 7 e 14 a 28 semanas. Medio e longo podem ser de um periodo anterior (ver periodoCronica e periodoLonga) e servem de base. Aguda acima ou abaixo da cronica indica MUDANCA DE TENDENCIA recente em relacao ao medio prazo do proprio aluno: nao e melhora nem piora; o significado depende do indicador (mais desgaste, mais desempenho ou mais risco) e so se confirma com o conjunto. hipoteseCadastrada (quando presente, so se a media aguda saiu da faixa habitual) e uma leitura do treinador ainda em revisao: use como hipotese, nunca como conclusao.',
+    ausenciaDeLinha: 'indicador que nao aparece aqui nao tem 3 registros nos ultimos 7 dias, nao tem base de medio prazo ou nao mudou: nao e zero e nao e "normal"',
     indicadores: itens,
   };
 }

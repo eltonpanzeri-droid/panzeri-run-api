@@ -1,3 +1,4 @@
+import { RECORD_RULES, recordWindow, type RecordWindow } from './acute-chronic';
 import { MathLayerService, type SeriesPoint } from './math-layer.service';
 import type { VariableDefinition } from './variable-registry';
 import { GUIDE_TEXT_OVERRIDES, LOAD_AREA_TEXTS, TRAINING_AREA_TEXTS, WELLBEING_AREA_TEXTS } from './evolution-guide-texts';
@@ -189,7 +190,7 @@ const LEVEL_WORD: Record<Level, string> = { good: 'bom', middle: 'intermediário
 const SELF_REPORTED_PREFIXES = ['workout.', 'checkin.', 'cycle.'];
 
 export function windowsExplanation(mode: WindowMode): string {
-  if (mode === 'dias') return `Curto prazo são os últimos ${WEEKLY_ACUTE_SIZE} dias, médio prazo os últimos ${WEEKLY_CHRONIC_SIZE} dias e longo prazo os últimos ${DAILY_LONG_DAYS} dias, contados até o seu último registro.`;
+  if (mode === 'dias') return `Curto prazo são ${RECORD_RULES.short.size} registros dos últimos ${RECORD_RULES.short.days} dias; médio prazo, ${RECORD_RULES.medium.size} registros em até ${RECORD_RULES.medium.days} dias; longo prazo, ${RECORD_RULES.long.size} registros em até ${RECORD_RULES.long.days} dias. Sem registros novos suficientes, mostramos o último prazo válido, com as datas.`;
   const word = mode === 'semanas' ? 'semanas' : 'respostas do check-in';
   return `Curto prazo são as últimas ${WEEKLY_ACUTE_SIZE} ${word}, médio prazo as últimas ${WEEKLY_CHRONIC_SIZE} e longo prazo as últimas ${WEEKLY_LONG_STEPS.join(', ')} ${word}, conforme o seu histórico cresce.`;
 }
@@ -274,13 +275,13 @@ function relativeTo(value: number, base: number): 'dentro' | 'acima' | 'abaixo' 
   const threshold = Math.abs(base) * CHANGE_FRACTION;
   return Math.abs(value - base) < threshold || threshold === 0 ? 'dentro' : value > base ? 'acima' : 'abaixo';
 }
-export function standardHowYouAre(input: { meanText: string; weekly: boolean; long?: number | null; chronic: number | null; acute: number | null; last: number; fmt: (v: number) => string; short: TrendReading | null; phrases?: { above: string; below: string }; interpretation?: string | null }): string {
+export function standardHowYouAre(input: { meanText: string; weekly: boolean; notices?: { short: string | null; medium: string | null; long: string | null }; long?: number | null; chronic: number | null; acute: number | null; last: number; fmt: (v: number) => string; short: TrendReading | null; phrases?: { above: string; below: string }; interpretation?: string | null }): string {
   const { meanText, weekly, chronic, acute, last, fmt, short, phrases, interpretation } = input;
   const parts = [`${weekly ? 'Sua média semanal' : 'Sua média'} é ${meanText}.`];
   const long = input.long ?? null;
-  parts.push(long != null ? `Seu padrão de longo prazo está em ${fmt(long)}.` : 'Ainda não há histórico suficiente para o seu padrão de longo prazo.');
-  parts.push(chronic != null ? `Seu padrão de médio prazo está em ${fmt(chronic)}.` : 'Ainda não há registros suficientes para o seu padrão de médio prazo.');
-  parts.push(acute != null ? `Seu padrão de curto prazo está em ${fmt(acute)}.` : 'Ainda não há registros suficientes para o seu padrão de curto prazo.');
+  parts.push(input.notices?.long ?? (long != null ? `Seu padrão de longo prazo está em ${fmt(long)}.` : 'Ainda não há histórico suficiente para o seu padrão de longo prazo.'));
+  parts.push(input.notices?.medium ?? (chronic != null ? `Seu padrão de médio prazo está em ${fmt(chronic)}.` : 'Ainda não há registros suficientes para o seu padrão de médio prazo.'));
+  parts.push(input.notices?.short ?? (acute != null ? `Seu padrão de curto prazo está em ${fmt(acute)}.` : 'Ainda não há registros suficientes para o seu padrão de curto prazo.'));
   const window = weekly ? 'semanas' : 'sessões';
   if (short) {
     if (short.verdict === 'stable') parts.push(`Não estamos observando tendência de mudança nas últimas ${window}.`);
@@ -307,29 +308,49 @@ export function prescribedHowYouAre(input: { meanText: string; long?: number | n
 // 16/12/2026 (desenho de Elton): a mesma logica em tudo. Curto 3, medio 7; o longo e' 28 dias nos indicadores do dia a dia e 14, 21 ou 28 semanas nos semanais.
 // 'respostas' = o check-in, respondido uma vez por semana. Os agentes de IA seguem com a conta propria (acute-chronic.ts), sem mudanca.
 export type WindowMode = 'semanas' | 'respostas' | 'dias';
-export const DAILY_LONG_DAYS = 28;
 export function windowModeOf(entry: Pick<IndicatorReading, 'weekly'>, definition: Pick<VariableDefinition, 'expectedFrequency'>): WindowMode {
   return entry.weekly ? 'semanas' : definition.expectedFrequency === 'per_week' ? 'respostas' : 'dias';
 }
 
-function trendWindows(math: MathLayerService, recent: SeriesPoint[], mode: WindowMode) {
-  const kind = mode === 'dias' ? 'calendar_days' as const : 'observation_count' as const;
+function trendWindows(math: MathLayerService, recent: SeriesPoint[], mode: WindowMode, now: Date) {
+  if (mode === 'dias') {
+    // Registros dentro do prazo (regra de Elton, 16/12/2026). complete = a janela e' de agora; value tambem vem quando e' a ultima valida (anterior).
+    const of = (rule: { size: number; days: number }) => {
+      const found = recordWindow(recent, rule, now);
+      return { complete: !!found?.current, value: found?.value ?? null, n: found ? rule.size : 0, size: rule.size, found };
+    };
+    const acute = of(RECORD_RULES.short);
+    const chronic = of(RECORD_RULES.medium);
+    const long = of(RECORD_RULES.long);
+    return {
+      acute, chronic, long: long.found, longSize: RECORD_RULES.long.size, longValue: long.value, longCount: long.n,
+      difference: acute.complete && chronic.value != null ? (acute.value as number) - chronic.value : null,
+    };
+  }
   const of = (size: number) => {
-    const result = math.movingAverage(recent, { kind, size });
+    const result = math.movingAverage(recent, { kind: 'observation_count', size });
     const complete = !result.isPartialWindow && result.n > 0 && result.value != null;
-    return { complete, value: result.value, n: result.n, size };
+    return { complete, value: result.value, n: result.n, size, found: null as RecordWindow | null };
   };
   const acute = of(WEEKLY_ACUTE_SIZE);
   const chronic = of(WEEKLY_CHRONIC_SIZE);
-  const longSize = mode === 'dias' ? DAILY_LONG_DAYS : weeklyLongSize(recent.length);
+  const longSize = weeklyLongSize(recent.length);
   const longWindow = longSize ? of(longSize) : null;
   return {
-    acute, chronic, longSize,
+    acute, chronic, long: null as RecordWindow | null, longSize,
     longValue: longWindow?.complete ? (longWindow.value as number) : null,
     longCount: longWindow?.n ?? 0,
     difference: acute.complete && chronic.complete ? (acute.value as number) - (chronic.value as number) : null,
   };
 }
+
+/** Texto do prazo sem registros novos (redacao de Elton, 16/12/2026). null = a janela e' de agora (ou o indicador e' semanal). */
+export function windowNotice(label: 'curto' | 'médio' | 'longo', rule: { size: number; days: number }, found: RecordWindow | null, fmt: (v: number) => string): string | null {
+  if (found?.current) return null;
+  if (!found) return `Ainda não há ${label} prazo: são precisos ${rule.size} registros dentro de ${rule.days} dias.`;
+  return `Último ${label} prazo: ${fmt(found.value)} (${rule.size} registros de ${dayMonth(found.start)} a ${dayMonth(found.end)}). Nos últimos ${rule.days} dias não houve registros suficientes. Quando houver ${rule.size}, dentro do prazo de ${rule.days} dias, ele é atualizado. Continuaremos a levar em conta os registros anteriores como base.`;
+}
+const dayMonth = (date: Date) => dateBr(date).slice(0, 5);
 
 export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<VariableDefinition, 'variableId' | 'scale' | 'expectedFrequency'>, series: SeriesPoint[], math: MathLayerService, now: Date = new Date(), provenanceNote: string | null = null): IndicatorResult {
   const whatItMeasures = `${entry.scaleText} ${entry.why}`;
@@ -361,9 +382,9 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
   const level = levelOf(overall, scale, entry.levelGoodWhen, entry.centered);
 
   const mode = windowModeOf(entry, definition);
-  const ac = trendWindows(math, recent, mode);
+  const ac = trendWindows(math, recent, mode, now);
   let short: TrendReading | null = null;
-  if (ac.acute.complete && ac.chronic.complete && ac.difference != null && ac.chronic.value != null) {
+  if (ac.acute.complete && ac.difference != null && ac.chronic.value != null) {
     short = { delta: ac.difference, verdict: verdictOf(ac.difference, ac.chronic.value, scale, entry.trendGoodWhen, entry.relativeChange) };
   }
   let long: TrendReading | null = null;
@@ -403,17 +424,21 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
   const lastPoint = recent[recent.length - 1];
   const acuteOk = ac.acute.complete && ac.acute.value != null;
   const chronicOk = ac.chronic.complete && ac.chronic.value != null;
+  const notices = mode !== 'dias' ? { short: null, medium: null, long: null } : {
+    short: windowNotice('curto', RECORD_RULES.short, ac.acute.found, fmt),
+    medium: windowNotice('médio', RECORD_RULES.medium, ac.chronic.found, fmt),
+    long: windowNotice('longo', RECORD_RULES.long, ac.long, fmt),
+  };
   const acuteSize = WEEKLY_ACUTE_SIZE;
   const chronicSize = WEEKLY_CHRONIC_SIZE;
   const unitWord = mode;
-  const windowNote = (size: number, n: number) => (mode === 'dias'
-    ? `média dos ${size} dias até o último registro (${n} ${n === 1 ? 'registro' : 'registros'})`
-    : `média das ${size} ${unitWord} mais recentes`);
+  const span = (size: number) => (mode === 'dias' ? `dos ${size} registros` : `das ${size} ${unitWord}`);
+  const current = (label: string, size: number, found: RecordWindow | null) => (found ? `média móvel ${label}: ${size} registros de ${dayMonth(found.start)} a ${dayMonth(found.end)}` : `média móvel ${label}: média das ${size} ${unitWord} mais recentes`);
   const numbers: GuideRow[] = [
     { label: 'Sua média', value: meanText, note: `média aritmética de ${recent.length} ${entry.weekly ? 'semanas completas' : 'registros'}` },
-    { label: 'Tendência de longo prazo', value: longValue != null ? fmt(longValue) : '—', note: longValue != null ? `média móvel longa: ${windowNote(longSize as number, longCount)}${windowChanged ? ' (a partir desta semana o longo prazo usa esse tamanho)' : ''}` : `média móvel longa: aparece a partir de ${mode === 'dias' ? `${DAILY_LONG_DAYS} dias` : `${WEEKLY_LONG_STEPS[0]} ${unitWord}`} de histórico` },
-    { label: 'Tendência de médio prazo', value: chronicOk ? fmt(ac.chronic.value as number) : '—', note: chronicOk ? `média móvel média: ${windowNote(chronicSize, ac.chronic.n)}` : `média móvel média: ainda sem histórico de ${chronicSize} ${unitWord}` },
-    { label: 'Tendência de curto prazo', value: acuteOk ? fmt(ac.acute.value as number) : '—', note: acuteOk ? `média móvel curta: ${windowNote(acuteSize, ac.acute.n)}` : `média móvel curta: ainda sem histórico de ${acuteSize} ${unitWord}` },
+    { label: 'Tendência de longo prazo', value: longValue != null ? fmt(longValue) : '—', note: notices.long ?? (longValue != null ? `${current('longa', longSize as number, ac.long)}${windowChanged ? ' (a partir desta semana o longo prazo usa esse tamanho)' : ''}` : `média móvel longa: aparece a partir de ${WEEKLY_LONG_STEPS[0]} ${unitWord} de histórico`) },
+    { label: 'Tendência de médio prazo', value: ac.chronic.value != null && (mode === 'dias' || chronicOk) ? fmt(ac.chronic.value) : '—', note: notices.medium ?? (chronicOk ? current('média', chronicSize, ac.chronic.found) : `média móvel média: ainda sem histórico de ${chronicSize} ${unitWord}`) },
+    { label: 'Tendência de curto prazo', value: ac.acute.value != null && (mode === 'dias' || acuteOk) ? fmt(ac.acute.value) : '—', note: notices.short ?? (acuteOk ? current('curta', acuteSize, ac.acute.found) : `média móvel curta: ainda sem histórico de ${acuteSize} ${unitWord}`) },
     { label: 'Seu último registro', value: fmt(lastPoint.value), note: entry.weekly ? `semana de ${dateBr(lastPoint.timestamp)}` : dateBr(lastPoint.timestamp) },
   ];
 
@@ -430,10 +455,9 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
   };
   // 26/11/2026: concordancia ("praticamente igual À de longo prazo", "acima DA de longo prazo"); antes saia "praticamente igual da de".
   const withArticle = (word: string) => (word === 'praticamente igual' ? `${word} à` : `${word} da`);
-  const span = (size: number) => `${mode === 'semanas' || mode === 'respostas' ? 'das' : 'dos'} ${size} ${unitWord}`;
-  const going = acuteOk && chronicOk
-    ? `Para onde você está indo: a média ${span(acuteSize)} mais recentes é ${fmt(ac.acute.value as number)}, contra ${fmt(ac.chronic.value as number)} na média ${span(chronicSize)}. O curto prazo está ${withArticle(compareWord(ac.acute.value as number, ac.chronic.value as number))} de médio prazo.${trendText ? ` ${trendText}` : ''}`
-    : `Para onde você está indo: ainda não há registros suficientes para comparar o curto e o médio prazo.${trendText ? ` ${trendText}` : ''}`;
+  const going = acuteOk && ac.chronic.value != null && (mode === 'dias' || chronicOk)
+    ? `Para onde você está indo: a média ${span(acuteSize)} mais recentes é ${fmt(ac.acute.value as number)}, contra ${fmt(ac.chronic.value)} na média ${span(chronicSize)}. O curto prazo está ${withArticle(compareWord(ac.acute.value as number, ac.chronic.value))} de médio prazo.${trendText ? ` ${trendText}` : ''}`
+    : `Para onde você está indo: ${notices.short ?? 'ainda não há registros suficientes para comparar o curto e o médio prazo.'}${trendText ? ` ${trendText}` : ''}`;
   const lastVsMean = compareWord(lastPoint.value, overall);
   const weeklyNotes: string[] = [];
   if (windowChanged) weeklyNotes.push(`A partir desta semana o seu longo prazo passa a usar ${longSize} semanas. O número pode mudar por isso, e não porque o seu treino mudou.`);
@@ -441,12 +465,13 @@ export function buildIndicatorResult(entry: IndicatorReading, definition: Pick<V
   const reversal = entry.weekly ? weeklyReversal(recent.map((p) => p.value)) : null;
   if (reversal) weeklyNotes.push(`A média das últimas ${WEEKLY_ACUTE_SIZE} semanas cruzou a das últimas ${WEEKLY_CHRONIC_SIZE} para ${reversal === 'up' ? 'cima' : 'baixo'} e se manteve: é um sinal de mudança de tendência.`);
   if (short?.verdict === 'stable') weeklyNotes.push(stableSentence(level));
+  for (const notice of [notices.medium, notices.long]) if (notice) weeklyNotes.push(notice);
   const lastLine = `O seu último registro foi ${fmt(lastPoint.value)} (${dateBr(lastPoint.timestamp)}), ${lastVsMean === 'praticamente igual' ? 'em linha com a sua média' : `${lastVsMean} da sua média`}.`;
   const howYouAreDefault = [`Em resumo: ${headline}`, where, going, ...weeklyNotes, ...(meaning ? [meaning] : []), lastLine, 'Esse é um dos dados que cruzamos com os demais para ajustar os seus treinos.'];
   const howYouAre = !override ? howYouAreDefault
     : override.howYouAre === 'prescribed'
       ? [prescribedHowYouAre({ meanText, long: longValue, chronic: chronicOk ? (ac.chronic.value as number) : null, acute: acuteOk ? (ac.acute.value as number) : null, fmt, verdict: trendVerdict })]
-      : [standardHowYouAre({ meanText, weekly: !!entry.weekly, long: longValue, chronic: chronicOk ? (ac.chronic.value as number) : null, acute: acuteOk ? (ac.acute.value as number) : null, last: lastPoint.value, fmt, short, phrases: entry.phrases, interpretation: override.interpretation && trendKey ? override.interpretation[trendKey] : null })];
+      : [standardHowYouAre({ meanText, weekly: !!entry.weekly, notices, long: notices.long ? null : longValue, chronic: chronicOk ? (ac.chronic.value as number) : null, acute: acuteOk ? (ac.acute.value as number) : null, last: lastPoint.value, fmt, short, phrases: entry.phrases, interpretation: override.interpretation && trendKey ? override.interpretation[trendKey] : null })];
 
   return {
     variableId: entry.variableId, name: entry.name, status: 'ok', bucket, level, mean: overall, n: recent.length, short, long,
@@ -680,7 +705,7 @@ function buildAreaGuide(id: AreaId, allIndicators: IndicatorResult[], comparison
     const byLabel = (label: string) => indicator.guide.numbers.find((row) => row.label === label)?.value ?? '—';
     if (indicator.status !== 'ok') return { label: cap(indicator.name), value: 'poucos registros', note: 'ainda não há registros suficientes' };
     const medium = byLabel('Tendência de médio prazo');
-    const unit = READING_CATALOG.find((entry) => entry.variableId === indicator.variableId)?.weekly ? 'sem.' : /dias/.test(indicator.guide.numbers.find((row) => row.label === 'Tendência de curto prazo')?.note ?? '') ? 'dias' : 'resp.';
+    const unit = READING_CATALOG.find((entry) => entry.variableId === indicator.variableId)?.weekly ? 'sem.' : /registros/.test(indicator.guide.numbers.find((row) => row.label === 'Tendência de curto prazo')?.note ?? '') ? 'reg.' : 'resp.';
     const hasMedium = indicator.guide.numbers.some((row) => row.label === 'Tendência de médio prazo');
     return { label: cap(indicator.name), value: `média ${byLabel('Sua média')}`, note: `curto prazo${hasMedium ? ` (3 ${unit})` : ''} ${byLabel('Tendência de curto prazo')}${hasMedium ? ` · médio (7 ${unit}) ${medium}` : ''} · longo prazo ${byLabel('Tendência de longo prazo')} · último ${byLabel('Seu último registro')}` };
   });

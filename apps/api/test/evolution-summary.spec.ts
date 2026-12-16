@@ -11,7 +11,11 @@ const entry = (id: string) => READING_CATALOG.find((e) => e.variableId === id)!;
 const definition = (id: string) => getVariableDefinition(id)!;
 const DAY = 86_400_000;
 const START = Date.UTC(2026, 8, 10, 12); // 10/09/2026
-const nights = (values: number[]) => values.map((value, i) => ({ value, timestamp: new Date(START + i * DAY) }));
+// Os dados terminam "hoje" (curto prazo exige registros nos ultimos 7 dias, 16/12/2026).
+const TODAY = START + 89 * DAY;
+beforeAll(() => { jest.useFakeTimers({ advanceTimers: true, now: TODAY }); });
+afterAll(() => { jest.useRealTimers(); });
+const nights = (values: number[]) => values.map((value, i) => ({ value, timestamp: new Date(TODAY - (values.length - 1 - i) * DAY) }));
 const repeat = (value: number, n: number) => Array.from({ length: n }, () => value);
 const result = (id: string, values: number[]) => buildIndicatorResult(entry(id), definition(id), nights(values), math);
 
@@ -282,9 +286,9 @@ describe('blocos do desenho de Elton: indicador e área (14/11/2026)', () => {
     expect(g.numbers.map((row) => row.label)).toEqual(['Sua média', 'Tendência de longo prazo', 'Tendência de médio prazo', 'Tendência de curto prazo', 'Seu último registro']);
     expect(g.numbers[0].note).toContain('média aritmética');
     expect(g.numbers[1].note).toContain('média móvel longa');
-    expect(g.numbers[2].note).toContain('7 dias');
-    expect(g.numbers[3].note).toContain('3 dias');
-    expect(g.numbers[1].note).toContain('28 dias');
+    expect(g.numbers[2].note).toContain('7 registros');
+    expect(g.numbers[3].note).toContain('3 registros');
+    expect(g.numbers[1].note).toContain('28 registros');
     expect(g.numbers[4].value).toBe('4');
     expect(g.numbers[4].note?.endsWith('/2026')).toBe(true);
     const how = g.howYouAre.join(' ');

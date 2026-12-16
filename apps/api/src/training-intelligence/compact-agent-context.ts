@@ -194,8 +194,8 @@ export interface CompactAgentContext {
   cargaInternaPercebida?: InternalLoadContext;
   /** Desacoplamento da FC por faixa de duracao nas corridas dos ULTIMOS 7 DIAS, ja comparado pelo servidor com as corridas anteriores da mesma faixa (03/11/2026). Ausente quando nao houve corrida elegivel na semana. Ver ai-recent-trend-context.ts. */
   desacoplamentoFC?: HrDecouplingContext;
-  /** Aguda (7 registros) x cronica (28) dos indicadores que mudaram de lado, ja calculada pelo servidor (03/11/2026). Ausente quando nenhum indicador tem 28 registros com diferenca. Indicadores de relogio saem junto com os demais dados de integracao se o teto de tamanho estourar. */
-  agudaCronica7x28?: AcuteChronicContext;
+  /** Curto (3 em 7 dias) x medio (7 em 21 dias) dos indicadores que mudaram de lado, ja calculada pelo servidor (03/11/2026). Ausente quando nenhum indicador tem 28 registros com diferenca. Indicadores de relogio saem junto com os demais dados de integracao se o teto de tamanho estourar. */
+  agudaCronica3x7?: AcuteChronicContext;
   /** Fotografia global por dominio (nivel + tendencia + contagem descritiva, SEM nota), ja calculada pelo servidor (03/11/2026). Indicadores de relogio/atividade saem do bloco se o teto de tamanho estourar. */
   visaoGlobalPorDominio?: DomainOverviewContext;
   evidenceQuality: {
@@ -415,7 +415,7 @@ export function buildCompactAgentContext(snapshot: AthleteStateSnapshotV1): Comp
     ...(snapshot.pairedEvidence && (snapshot.pairedEvidence.effortVsDevice.length > 0 || snapshot.pairedEvidence.sleepPerceivedVsDevice.length > 0) ? { pairedEvidence: snapshot.pairedEvidence } : {}),
     ...(snapshot.internalLoad ? { cargaInternaPercebida: snapshot.internalLoad } : {}),
     ...(snapshot.hrDecoupling ? { desacoplamentoFC: snapshot.hrDecoupling } : {}),
-    ...(snapshot.acuteChronicContext ? { agudaCronica7x28: snapshot.acuteChronicContext } : {}),
+    ...(snapshot.acuteChronicContext ? { agudaCronica3x7: snapshot.acuteChronicContext } : {}),
     ...(snapshot.domainOverview ? { visaoGlobalPorDominio: snapshot.domainOverview } : {}),
     evidenceQuality: snapshot.evidenceQuality.overall,
   };
@@ -472,10 +472,10 @@ export function limitCompactAgentContext(context: CompactAgentContext, maxChars:
   delete rest.pairedEvidence;
   delete rest.desacoplamentoFC; // calculado da serie segundo a segundo do relogio: dado de integracao
   // A aguda x cronica de indicadores de relogio e' dado de integracao: sai junto com os demais; os indicadores do proprio aluno ficam.
-  if (rest.agudaCronica7x28) {
-    const indicadores = rest.agudaCronica7x28.indicadores.filter((item) => !isIntegrationVariable(String(item.id)));
-    if (indicadores.length > 0) rest.agudaCronica7x28 = { ...rest.agudaCronica7x28, indicadores };
-    else delete rest.agudaCronica7x28;
+  if (rest.agudaCronica3x7) {
+    const indicadores = rest.agudaCronica3x7.indicadores.filter((item) => !isIntegrationVariable(String(item.id)));
+    if (indicadores.length > 0) rest.agudaCronica3x7 = { ...rest.agudaCronica3x7, indicadores };
+    else delete rest.agudaCronica3x7;
   }
   if (rest.visaoGlobalPorDominio) {
     const visao = withoutIntegrationIndicators(rest.visaoGlobalPorDominio);

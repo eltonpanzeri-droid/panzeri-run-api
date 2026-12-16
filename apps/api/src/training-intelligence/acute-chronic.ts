@@ -13,7 +13,23 @@ import { readingFor, type ReadingGuideStatus } from './variable-reading-guide';
 
 export const ACUTE_SIZE = 7;
 export const CHRONIC_SIZE = 28;
-export const STUDENT_SHORT_DAYS = 3;
+
+// 16/12/2026 (regra de Elton): telas do aluno e agentes contam REGISTROS dentro de um prazo. Curto: 3 em 7 dias; medio: 7 em 21 dias; longo: 28 em 90 dias.
+// Sem registros suficientes agora, vale a ultima janela que cumpriu a regra ("os anteriores como base"), sempre com as datas e sem chamar de atual.
+export const RECORD_RULES = { short: { size: 3, days: 7 }, medium: { size: 7, days: 21 }, long: { size: 28, days: 90 } } as const;
+const DAY_MS = 86_400_000;
+export interface RecordWindow { value: number; size: number; days: number; start: Date; end: Date; current: boolean }
+export function recordWindow(series: SeriesPoint[], rule: { size: number; days: number }, now: Date): RecordWindow | null {
+  const sorted = [...series].filter((p) => p.timestamp.getTime() <= now.getTime() + DAY_MS).sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+  for (let end = sorted.length - 1; end >= rule.size - 1; end -= 1) {
+    const points = sorted.slice(end - rule.size + 1, end + 1);
+    const first = points[0].timestamp;
+    if (points[points.length - 1].timestamp.getTime() - first.getTime() >= rule.days * DAY_MS) continue;
+    const current = end === sorted.length - 1 && now.getTime() - first.getTime() < rule.days * DAY_MS;
+    return { value: points.reduce((sum, p) => sum + p.value, 0) / points.length, size: rule.size, days: rule.days, start: first, end: points[points.length - 1].timestamp, current };
+  }
+  return null;
+}
 
 export interface AcuteChronicWindow {
   value: number | null;
@@ -33,6 +49,7 @@ export interface AcuteChronic {
   windowKind: WindowSpec['kind'];
   acute: AcuteChronicWindow;
   chronic: AcuteChronicWindow;
+  long?: AcuteChronicWindow;
   /** aguda − crônica (mesma unidade do indicador). Null sem janelas completas. */
   difference: number | null;
   /** (aguda − crônica) ÷ |crônica| × 100. Null sem janelas completas ou com crônica igual a zero. */
@@ -60,16 +77,46 @@ function windowOf(math: MathLayerService, series: SeriesPoint[], spec: WindowSpe
   };
 }
 
+function buildByRecords(
+  series: SeriesPoint[],
+  definition: Pick<VariableDefinition, 'variableId' | 'expectedFrequency'>,
+  habitualRange: { lower: number | null; upper: number | null } | null | undefined,
+  now: Date,
+): AcuteChronic {
+  // Indicador semanal: um registro por semana, entao o prazo em dias nao se aplica (3, 7 e 14/21/28 semanas).
+  const weekly = definition.expectedFrequency === 'per_week';
+  const longSize = weekly ? ([28, 21, 14].find((n) => series.length >= n) ?? 14) : RECORD_RULES.long.size;
+  const toWindow = (size: number, days: number, mustBeCurrent: boolean): AcuteChronicWindow => {
+    const found = recordWindow(series, { size, days: weekly ? 36_500 : days }, weekly && series.length ? new Date(Math.max(...series.map((p) => p.timestamp.getTime()))) : now);
+    return { value: found?.value ?? null, n: found ? size : 0, size, windowStart: found ? found.start.toISOString() : null, windowEnd: found ? found.end.toISOString() : null, complete: found != null && (!mustBeCurrent || found.current) };
+  };
+  // A aguda precisa ser de agora; a comparacao pode usar os registros anteriores como base.
+  const acute = toWindow(RECORD_RULES.short.size, RECORD_RULES.short.days, true);
+  const chronic = toWindow(RECORD_RULES.medium.size, RECORD_RULES.medium.days, false);
+  const long = toWindow(longSize, RECORD_RULES.long.days, false);
+  const sufficient = acute.complete && chronic.complete && acute.value != null && chronic.value != null;
+  const difference = sufficient ? (acute.value as number) - (chronic.value as number) : null;
+  const relativeDifferencePct = difference != null && (chronic.value as number) !== 0 ? (100 * difference) / Math.abs(chronic.value as number) : null;
+  const direction: AcuteChronicDirection = difference == null ? 'insufficient' : difference > 0 ? 'acute_above' : difference < 0 ? 'acute_below' : 'equal';
+  let acuteVsHabitualRange: AcuteVsHabitualRange = 'no_reference';
+  if (acute.complete && acute.value != null && habitualRange?.lower != null && habitualRange.upper != null) {
+    acuteVsHabitualRange = acute.value > habitualRange.upper ? 'above' : acute.value < habitualRange.lower ? 'below' : 'within';
+  }
+  const reading = direction === 'acute_above' || direction === 'acute_below' ? readingFor(definition.variableId, direction) : null;
+  const note = 'Curto = 3 registros dos ultimos 7 dias; medio = 7 registros em ate 21 dias; longo = 28 registros em ate 90 dias. Sem registros novos suficientes, medio e longo usam a ultima janela valida, com as datas.';
+  return { version: 1, unit: 'registros', windowKind: 'observation_count', acute, chronic, long, difference, relativeDifferencePct, direction, acuteVsHabitualRange, reading, note };
+}
+
 export function buildAcuteChronic(
   math: MathLayerService,
   series: SeriesPoint[],
   definition: Pick<VariableDefinition, 'variableId' | 'expectedFrequency'>,
   habitualRange: { lower: number | null; upper: number | null } | null | undefined,
-  // Telas do ALUNO (16/12/2026): janelas em dias (3, 7 e 28) nos indicadores que nao sao semanais. Sem a opcao (treinador e agentes) nada muda.
-  options: { studentDays?: boolean } = {},
-): AcuteChronic & { short?: AcuteChronicWindow } {
-  const studentDays = options.studentDays === true && definition.expectedFrequency !== 'per_week';
-  const unit = studentDays ? 'dias' : referenceUnitOf(definition);
+  // Aluno e agentes (16/12/2026): aguda = curto, cronica = medio, mais o longo. Sem a opcao (painel do treinador) segue 7 x 28.
+  options: { recordRule?: boolean; now?: Date } = {},
+): AcuteChronic {
+  if (options.recordRule) return buildByRecords(series, definition, habitualRange, options.now ?? new Date());
+  const unit = referenceUnitOf(definition);
   const kind: WindowSpec['kind'] = unit === 'dias' || unit === 'noites' ? 'calendar_days' : 'observation_count';
   const acute = windowOf(math, series, { kind, size: ACUTE_SIZE });
   const chronic = windowOf(math, series, { kind, size: CHRONIC_SIZE });
@@ -85,5 +132,5 @@ export function buildAcuteChronic(
   }
 
   const reading = direction === 'acute_above' || direction === 'acute_below' ? readingFor(definition.variableId, direction) : null;
-  return { version: 1, ...(studentDays ? { short: windowOf(math, series, { kind, size: STUDENT_SHORT_DAYS }) } : {}), unit, windowKind: kind, acute, chronic, difference, relativeDifferencePct, direction, acuteVsHabitualRange, reading, note: NOTE };
+  return { version: 1, unit, windowKind: kind, acute, chronic, difference, relativeDifferencePct, direction, acuteVsHabitualRange, reading, note: NOTE };
 }

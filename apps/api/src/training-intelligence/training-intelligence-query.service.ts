@@ -157,7 +157,7 @@ export class TrainingIntelligenceQueryService {
     return this.observationReader.getHrDecouplingAudit(athleteId);
   }
 
-  async getVariableSnapshot(athleteId: string, variableId: string, modalities?: string[], sourceKey?: string, options: { withReference?: boolean; withAcuteChronic?: boolean; studentDays?: boolean } = {}): Promise<VariableSnapshotResponse> {
+  async getVariableSnapshot(athleteId: string, variableId: string, modalities?: string[], sourceKey?: string, options: { withReference?: boolean; withAcuteChronic?: boolean; recordRule?: boolean } = {}): Promise<VariableSnapshotResponse> {
     const definition = getVariableDefinition(variableId);
     if (!definition) {
       throw new NotFoundException(`Variavel desconhecida no VariableRegistry: ${variableId}`);
@@ -289,7 +289,7 @@ export class TrainingIntelligenceQueryService {
       movingAverages,
       movingAverageSeries,
       reference: options.withReference ? buildReferenceSeries(series, definition, this.mathLayer, this.longitudinalDynamics) : undefined,
-      acuteChronic: options.withReference || options.withAcuteChronic ? buildAcuteChronic(this.mathLayer, completedSeries, definition, habitualRangeResult, { studentDays: options.studentDays }) : undefined,
+      acuteChronic: options.withReference || options.withAcuteChronic ? buildAcuteChronic(this.mathLayer, completedSeries, definition, habitualRangeResult, { recordRule: options.recordRule }) : undefined,
       baseline: baselineResult,
       deviation: deviationResult,
       trend,

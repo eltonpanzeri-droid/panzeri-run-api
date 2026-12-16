@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ACUTE_SIZE, CHRONIC_SIZE, buildAcuteChronic } from '../src/training-intelligence/acute-chronic';
+import { ACUTE_SIZE, CHRONIC_SIZE, buildAcuteChronic, recordWindow, RECORD_RULES } from '../src/training-intelligence/acute-chronic';
 import { MathLayerService } from '../src/training-intelligence/math-layer.service';
 import { READING_GUIDE, readingFor } from '../src/training-intelligence/variable-reading-guide';
 import { getVariableDefinition } from '../src/training-intelligence/variable-registry';
@@ -156,5 +156,20 @@ describe('aguda × cronica — onde aparece', () => {
     const root = join(__dirname, '..', '..');
     expect(readFileSync(join(root, 'admin', 'app', 'ti', 'explorer.tsx'), 'utf8')).toContain('<AcuteChronicCard');
     // A frase saiu das telas da aluna no redesenho da Evolucao (commit "Deixa so botoes sob os graficos", 2026-11): so' o cartao do painel do treinador permanece.
+  });
+});
+
+describe('registros dentro do prazo (regra de Elton, 16/12/2026)', () => {
+  const day = 86_400_000;
+  const now = new Date('2026-12-16T12:00:00Z');
+  const at = (daysAgo: number, value: number) => ({ value, timestamp: new Date(now.getTime() - daysAgo * day) });
+  it('curto so vale de agora com 3 registros nos ultimos 7 dias', () => {
+    expect(recordWindow([at(5, 1), at(3, 2), at(1, 3)], RECORD_RULES.short, now)).toMatchObject({ value: 2, current: true });
+  });
+  it('semana parada: mostra a ultima janela valida, sem chamar de atual', () => {
+    expect(recordWindow([at(20, 1), at(18, 2), at(16, 3), at(1, 9)], RECORD_RULES.short, now)).toMatchObject({ value: 2, current: false });
+  });
+  it('2 vezes por semana nunca forma 3 em 7 dias', () => {
+    expect(recordWindow([at(21, 1), at(18, 1), at(14, 1), at(11, 1), at(7, 1), at(4, 1), at(0, 1)], RECORD_RULES.short, now)).toBeNull();
   });
 });

@@ -5342,3 +5342,9 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Aviso de possível duplicação após a importação (texto de Elton, ajustado; vai no build/web).
 - Pendente de decisão: resumo do histórico antigo na geração do programa (desenho apresentado no chat) e janelas dos agentes.
 - Testes: suíte completa com 6 falhas já conhecidas; 3 suítes caíram na rodada completa e passaram sozinhas. Nada conferido em tela ou aparelho.
+
+### 16/12/2026 — Curto, médio e longo por registros dentro de um prazo (status: active, aprovado por Elton, aguarda Deploy)
+- Curto: 3 registros nos últimos 7 dias; médio: 7 em até 21 dias; longo: 28 em até 90 dias. Sem registros novos suficientes, vale a última janela que cumpriu a regra, com as datas e o texto redigido por Elton. Sem limite de idade (decisão dele). Substitui o 3/7/28 em dias do mesmo dia.
+- Vale para os indicadores do dia a dia nas telas do aluno, a frase Recente x hábito e o bloco de tendência dos agentes (agudaCronica3x7, texto dos prompts). Semanais seguem 3, 7 e 14 a 28 semanas; painel do treinador segue 7 x 28 registros; a fotografia por domínio dos agentes segue com a média dos 7 registros.
+- Ressalva aceita: quem registra 2 vezes por semana ou menos não forma curto prazo.
+- Resumo do histórico antigo para a IA: desenho apresentado, sem ordem para implementar.

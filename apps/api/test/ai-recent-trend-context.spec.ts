@@ -82,11 +82,11 @@ describe('desacoplamentoFC para a IA', () => {
     expect(all).not.toMatch(/piora|melhora|risco de|les[aã]o|desgaste|sistema nervoso|prontid/i);
   });
 
-  it('tendencia da faixa vem da aguda x cronica do servidor (7 x 28 corridas); sem 28 corridas diz isso', () => {
+  it('tendencia da faixa vem da aguda x cronica do servidor (3 em 7 dias x 7 em 21 dias); sem isso diz', () => {
     const withTrend = buildHrDecouplingContext([{ category: 'd30', reference: { points: [point(1, 3)] }, acuteChronic: { direction: 'acute_above' } }], NOW);
-    expect((withTrend!.faixas[0] as { resumo: string }).resumo).toContain('acima da dos 28');
+    expect((withTrend!.faixas[0] as { resumo: string }).resumo).toContain('acima da media das 7');
     const without = buildHrDecouplingContext([{ category: 'd30', reference: { points: [point(1, 3)] }, acuteChronic: { direction: 'insufficient' } }], NOW);
-    expect((without!.faixas[0] as { resumo: string }).resumo).toContain('menos de 28 corridas');
+    expect((without!.faixas[0] as { resumo: string }).resumo).toContain('sem 3 corridas da faixa');
   });
 
   it('o metodo diz que faixas nao se comparam entre si e que a posicao e descritiva', () => {
@@ -96,7 +96,7 @@ describe('desacoplamentoFC para a IA', () => {
   });
 });
 
-describe('agudaCronica7x28 para a IA', () => {
+describe('agudaCronica3x7 para a IA', () => {
   it('lista so quem tem as duas janelas completas E mudou de lado; igual, insuficiente e sem dado nao ocupam espaco', () => {
     const block = buildAcuteChronicContext([
       { variableId: 'workout.perceivedEffort', acuteChronic: ac() },
@@ -160,23 +160,23 @@ describe('contexto compacto e teto de tamanho', () => {
   const trend = buildAcuteChronicContext([{ variableId: 'wearable.hrvLastNightAvg', acuteChronic: ac() }, { variableId: 'workout.perceivedEffort', acuteChronic: ac() }])!;
 
   it('dentro do teto: os dois blocos seguem inteiros', () => {
-    const limited = limitCompactAgentContext(baseContext({ desacoplamentoFC: decoupling, agudaCronica7x28: trend }), 1_000_000);
+    const limited = limitCompactAgentContext(baseContext({ desacoplamentoFC: decoupling, agudaCronica3x7: trend }), 1_000_000);
     expect(limited.integrationDataOmitted).toBe(false);
     expect(limited.context.desacoplamentoFC).toBeDefined();
-    expect(limited.context.agudaCronica7x28?.indicadores).toHaveLength(2);
+    expect(limited.context.agudaCronica3x7?.indicadores).toHaveLength(2);
   });
 
   it('estourou o teto: o desacoplamento (serie do relogio) e os indicadores de relogio saem; os do proprio aluno ficam', () => {
-    const limited = limitCompactAgentContext(baseContext({ desacoplamentoFC: decoupling, agudaCronica7x28: trend }), 100);
+    const limited = limitCompactAgentContext(baseContext({ desacoplamentoFC: decoupling, agudaCronica3x7: trend }), 100);
     expect(limited.integrationDataOmitted).toBe(true);
     expect(limited.context.desacoplamentoFC).toBeUndefined();
-    expect(limited.context.agudaCronica7x28?.indicadores.map((i) => i.id)).toEqual(['workout.perceivedEffort']);
+    expect(limited.context.agudaCronica3x7?.indicadores.map((i) => i.id)).toEqual(['workout.perceivedEffort']);
   });
 
   it('estourou o teto so com indicadores de relogio na aguda x cronica: o bloco inteiro sai (nunca lista vazia)', () => {
     const onlyWatch = buildAcuteChronicContext([{ variableId: 'wearable.hrvLastNightAvg', acuteChronic: ac() }])!;
-    const limited = limitCompactAgentContext(baseContext({ agudaCronica7x28: onlyWatch }), 100);
-    expect(limited.context.agudaCronica7x28).toBeUndefined();
+    const limited = limitCompactAgentContext(baseContext({ agudaCronica3x7: onlyWatch }), 100);
+    expect(limited.context.agudaCronica3x7).toBeUndefined();
   });
 });
 
@@ -198,20 +198,20 @@ describe('regra no prompt da IA', () => {
     const root = join(__dirname, '..', 'src');
     expect(readFileSync(join(root, 'training-plans', 'prescription-agent.service.ts'), 'utf8')).toContain('RECENT_TREND_INSTRUCTION,');
     const evolution = readFileSync(join(root, 'reassessment', 'evolution-agent.service.ts'), 'utf8');
-    expect(evolution).toContain('"desacoplamentoFC" e "agudaCronica7x28"');
+    expect(evolution).toContain('"desacoplamentoFC" e "agudaCronica3x7"');
     const reassessment = readFileSync(join(root, 'reassessment', 'reassessment.service.ts'), 'utf8');
     expect(reassessment).toContain('desacoplamentoFC: snapshot?.hrDecoupling');
-    expect(reassessment).toContain('agudaCronica7x28: snapshot?.acuteChronicContext');
+    expect(reassessment).toContain('agudaCronica3x7: snapshot?.acuteChronicContext');
   });
 
   it('o snapshot pede a aguda x cronica sem a serie de referencia pesada e monta o desacoplamento so com escopo de IA do chamador', () => {
     const snapshot = readFileSync(join(__dirname, '..', 'src', 'training-intelligence', 'athlete-state-snapshot.service.ts'), 'utf8');
-    expect(snapshot).toContain('{ withAcuteChronic: true }');
+    expect(snapshot).toContain('{ withAcuteChronic: true, recordRule: true }');
     expect(snapshot).toContain('loadHrDecouplingBands(athleteId)');
     expect(snapshot).toContain('buildDomainOverview(');
     const compact = readFileSync(join(__dirname, '..', 'src', 'training-intelligence', 'compact-agent-context.ts'), 'utf8');
     expect(compact).toContain('desacoplamentoFC: snapshot.hrDecoupling');
-    expect(compact).toContain('agudaCronica7x28: snapshot.acuteChronicContext');
+    expect(compact).toContain('agudaCronica3x7: snapshot.acuteChronicContext');
     expect(compact).toContain('visaoGlobalPorDominio: snapshot.domainOverview');
   });
 });

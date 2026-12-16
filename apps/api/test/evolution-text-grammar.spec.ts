@@ -6,7 +6,7 @@ describe('Evolucao: concordancia da comparacao com o longo prazo', () => {
   const src = readFileSync(join(__dirname, '../src/training-intelligence/evolution-summary.ts'), 'utf8');
   it('usa "igual A" e "acima/abaixo DA" (nunca "igual da de")', () => {
     expect(src).toContain("word === 'praticamente igual' ? `${word} à` : `${word} da`");
-    expect(src).toContain("withArticle(compareWord(ac.acute.value as number, ac.chronic.value as number))} de médio prazo.");
+    expect(src).toContain("withArticle(compareWord(ac.acute.value as number, ac.chronic.value))} de médio prazo.");
     expect(src).not.toMatch(/compareWord\(ac\.acute\.value as number, ac\.chronic\.value as number\)\} da de longo prazo/);
   });
 });

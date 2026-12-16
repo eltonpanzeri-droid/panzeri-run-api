@@ -11,7 +11,11 @@ const entry = (id: string) => READING_CATALOG.find((e) => e.variableId === id)!;
 const definition = (id: string) => getVariableDefinition(id)!;
 const DAY = 86_400_000;
 const START = Date.UTC(2026, 8, 10, 12);
-const series = (values: number[]) => values.map((value, i) => ({ value, timestamp: new Date(START + i * DAY) }));
+// Os dados terminam "hoje" (curto prazo exige registros nos ultimos 7 dias, 16/12/2026).
+const TODAY = START + 89 * DAY;
+beforeAll(() => { jest.useFakeTimers({ advanceTimers: true, now: TODAY }); });
+afterAll(() => { jest.useRealTimers(); });
+const series = (values: number[]) => values.map((value, i) => ({ value, timestamp: new Date(TODAY - (values.length - 1 - i) * DAY) }));
 const repeat = (value: number, n: number) => Array.from({ length: n }, () => value);
 const result = (id: string, values: number[]) => buildIndicatorResult(entry(id), definition(id), series(values), math);
 
