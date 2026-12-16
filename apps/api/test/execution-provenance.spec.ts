@@ -35,6 +35,7 @@ function promptText() {
     reavaliacaoMaisRecente: { concluidaEm: 'x', respostas: { a: 1 }, resumoDeEvolucaoGeradoPeloAgenteDeReavaliacao: 'SENTINELA', pontosPositivos: ['x'], pontosDeAtencao: ['y'] },
     relatorioDeEvolucao: { summary: 'SENTINELA' },
     historicoSemanal: [{ runMinutes: 80, completedRunMinutes: 86, longestRunMinutes: 70, prescribedSessions: 4, completedSessions: 3, unregisteredSessions: 1, weekStartDate: '2026-09-28', longestRunDate: '2026-10-01', recordedSessions: ['linha wahoo', 'linha polar', 'linha independente'] }],
+    historicoDeCorrida: 'SENTINELA resumo',
     maiorLongaoJaRegistrado: { distanciaKm: 5.1 },
     sessoesRecentesPertoDoRecorde: [{ distanciaKm: 5.1 }, { distanciaKm: 10 }, { distanciaKm: 5 }],
   });
@@ -164,7 +165,7 @@ describe('cobertura: todo campo do texto enviado a IA esta classificado', () => 
   it('todo campo classificado como derivado de dispositivo tem tratamento na redacao', () => {
     // um prompt com TODOS os campos derivados preenchidos, redigido em modo "desconhecido", fica sem nenhum valor derivado
     const derived = Object.entries(PROMPT_FIELD_CLASSIFICATION).filter(([, kind]) => kind !== 'independent').map(([key]) => key);
-    expect([...derived].sort()).toEqual(['athleteStateContext', 'eventosDoProntuarioAindaNaoCondensados', 'historicoSemanal', 'maiorLongaoJaRegistrado', 'prontuarioDoAluno', 'reavaliacaoMaisRecente', 'relatorioDeEvolucao', 'relatorioDeExecucaoDaSemanaAnterior', 'analiseTecnicaDoAnalistaDeTreinos', 'sessoesRecentesPertoDoRecorde'].sort());
+    expect([...derived].sort()).toEqual(['athleteStateContext', 'historicoDeCorrida', 'eventosDoProntuarioAindaNaoCondensados', 'historicoSemanal', 'maiorLongaoJaRegistrado', 'prontuarioDoAluno', 'reavaliacaoMaisRecente', 'relatorioDeEvolucao', 'relatorioDeExecucaoDaSemanaAnterior', 'analiseTecnicaDoAnalistaDeTreinos', 'sessoesRecentesPertoDoRecorde'].sort());
     const out = redactAgentInputForProvider({ calls: [{ userPrompt: promptText() }] }, 'x', new Date(), null, 'all');
     const text = (out.agentInput as { calls: Array<{ userPrompt: string }> }).calls[0].userPrompt;
     expect(text).not.toContain('SENTINELA');

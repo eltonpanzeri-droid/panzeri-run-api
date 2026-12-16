@@ -1,4 +1,4 @@
-import { buildHistorySummary } from '../src/coach/history-summary';
+import { buildHistorySummary } from '../src/history-summary/history-summary';
 import { computeBestMarks } from '../src/best-marks/best-marks';
 
 describe('resumo do historico: sempre diz de quando e (16/12/2026)', () => {

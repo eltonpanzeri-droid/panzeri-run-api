@@ -318,6 +318,9 @@ function truncateText(text: string, max: number = FREE_TEXT_DISPLAY_LIMIT): stri
 type RunSlot = ReturnType<typeof computeRunSlots>[number];
 type StrengthSlot = ReturnType<typeof computeStrengthSlots>[number];
 
+// Removivel no teste de prompts congelados (mesmo padrao dos demais blocos nomeados).
+export const HISTORY_SUMMARY_INSTRUCTION = '- historicoDeCorrida (quando presente) e um texto com os FATOS de todo o historico de corrida do aluno: totais, ano a ano, curto, medio e longo prazo (volume, ritmo, FC), melhores marcas de sempre ao lado das dos ultimos 90 dias, maiores distancias e periodos sem registro. Olhe SEMPRE de quando e cada fato: marca ou distancia antiga mostra o que a pessoa ja fez, nao a forma atual; o que e recente pesa na decisao de hoje, e o curto, medio e longo prazo sao a base. Periodo sem registro nao significa que o aluno parou. O sistema nao interpretou nada: a leitura e a decisao sao suas. Se citar uma marca ou distancia ao aluno, diga quando foi, e nunca cite numero que nao esteja nos dados recebidos.';
+
 export interface RunSessionParams {
   durationMin: number;
   evidence: PaceEvidence;
@@ -1071,6 +1074,7 @@ export class PrescriptionAgentService {
       // julgamento, nunca uma regra de decisao (ex: NUNCA "concerns nao vazio -> reduzir treino").
       // Null e' normal e comum (aluno ainda nao fez nenhuma reavaliacao, ou ela foi reaberta e
       // ainda nao reconcluida) — nesse caso simplesmente ignore o campo, sem mencionar a ausencia.
+      HISTORY_SUMMARY_INSTRUCTION,
       '- relatorioDeEvolucao (quando presente) e o relatorio de evolucao de meses do aluno. Use-o para entender a trajetoria de fundo deste aluno (evoluiu, estagnou, oscilou, mudou de objetivo), nunca como instrucao direta de treino — a decisao de carga/volume/estrutura de hoje continua vindo do restante do contexto (rotina, diretrizes, historico recente, athleteStateContext). Se ele mencionar mudanca de objetivo declarado, isso e informacao de que a REFERENCIA do treinamento mudou, nao um veredito de melhora ou piora.',
       '- Diretrizes frequentemente citam datas de calendario (ex: "longao de 16 km em 25/07"), mas voce so retorna numeros de weekday (0=domingo...6=sabado). Use dataDeCadaDiaDaSemanaSendoGerada + hoje pra achar o weekday certo daquela data. Se a data nao for desta semana, essa parte da diretriz nao se aplica agora — mas aplique o resto da diretriz que nao depender de data.',
       '- GERAR A PARTIR DE (gerarAPartirDe): quando esse campo NAO for null, o proprio aluno pediu explicitamente para nao ser incluido treino no dia de hoje — ele escolheu comecar o programa a partir da data indicada. Nao prescre nenhum treino para dias (weekdays) cujas datas em dataDeCadaDiaDaSemanaSendoGerada sejam ESTRITAMENTE ANTERIORES a gerarAPartirDe. A logica e simples: se dataDeCadaDiaDaSemanaSendoGerada[weekday].date < gerarAPartirDe, pule esse dia da rotina inteiramente (nao inclua na resposta). Quando gerarAPartirDe for null, gere normalmente a partir de hoje, incluindo todos os dias disponiveis.',
@@ -1270,6 +1274,7 @@ export class PrescriptionAgentService {
         // (buildSystemPromptStable). Null quando o Snapshot nao pode ser gerado (nunca bloqueia a
         // geracao da semana — ver training-plans.service.ts).
         athleteStateContext: input.athleteStateContext ?? null,
+        historicoDeCorrida: input.historicoDeCorrida ?? null,
         // Passo 3 (25/09/2026): trajetoria de MESES (INITIAL -> R1 -> R2 -> R3...), persistida uma
         // vez por reavaliacao concluida — nunca recalculada aqui. Complementar a
         // athleteStateContext (que descreve "agora"). Null quando o aluno nunca fez reavaliacao ou

@@ -23,13 +23,11 @@ import { ReassessmentModule } from '../reassessment/reassessment.module';
 import { EvolutionModule } from '../evolution/evolution.module';
 import { ActivityExecutionModule } from '../activity-execution/activity-execution.module';
 
-import { AiGovernanceModule } from '../ai-governance/ai-governance.module';
-import { BestMarksModule } from '../best-marks/best-marks.module';
-import { HistorySummaryService } from './history-summary.service';
+import { HistorySummaryModule } from '../history-summary/history-summary.module';
 
 @Module({
-  imports: [TrainingPlansModule, MessagingModule, BackupModule, MeModule, BillingModule, MenstrualCycleModule, TrainingIntelligenceModule, ContextEventsModule, ReassessmentModule, EvolutionModule, ActivityExecutionModule, AccountDeletionModule, AiGovernanceModule, BestMarksModule],
+  imports: [TrainingPlansModule, MessagingModule, BackupModule, MeModule, BillingModule, MenstrualCycleModule, TrainingIntelligenceModule, ContextEventsModule, ReassessmentModule, EvolutionModule, ActivityExecutionModule, AccountDeletionModule, HistorySummaryModule],
   controllers: [CoachController, CoachToolingController, MeTrainingLoadController, MeEvolutionSummaryController, TestAccountsController],
-  providers: [CoachService, BusinessIntelligenceService, StudentIntegrationsService, StudentHealthRecoveryService, StudentTrainingLoadService, TestAccountsService, HistorySummaryService],
+  providers: [CoachService, BusinessIntelligenceService, StudentIntegrationsService, StudentHealthRecoveryService, StudentTrainingLoadService, TestAccountsService],
 })
 export class CoachModule {}

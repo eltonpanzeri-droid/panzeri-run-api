@@ -27,8 +27,10 @@ import { TrainingAnalystService } from './training-analyst.service';
 import { TrainingAnalysisController } from './training-analysis.controller';
 import { ShoesModule } from '../shoes/shoes.module';
 
+import { HistorySummaryModule } from '../history-summary/history-summary.module';
+
 @Module({
-  imports: [PrismaModule, AiQueueModule, PainReportsModule, TargetRacesModule, forwardRef(() => BillingModule), StudentProfileModule, NotificationsModule, MenstrualCycleModule, TrainingIntelligenceModule, ReassessmentModule, ReporterModule, MedalsModule, ActivityExecutionModule, ShoesModule, AiGovernanceModule, PhysiologyModule, MessagingModule],
+  imports: [HistorySummaryModule, PrismaModule, AiQueueModule, PainReportsModule, TargetRacesModule, forwardRef(() => BillingModule), StudentProfileModule, NotificationsModule, MenstrualCycleModule, TrainingIntelligenceModule, ReassessmentModule, ReporterModule, MedalsModule, ActivityExecutionModule, ShoesModule, AiGovernanceModule, PhysiologyModule, MessagingModule],
   controllers: [TrainingPlansController, PrescriptionTraceController, TrainingAnalysisController],
   providers: [TrainingPlansService, PrescriptionAgentService, PrescriptionTraceService, TrainingAnalystService, WeeklyPlanSchedulerService, DirectiveExpiryNotifierService, WeeklyCheckInService],
   exports: [TrainingPlansService, StudentProfileModule, WeeklyPlanSchedulerService],

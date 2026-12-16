@@ -1,3 +1,4 @@
+import { HistorySummaryService } from '../history-summary/history-summary.service';
 import { SEVERE_PAIN_ABOVE, severePainAlert } from '../pain-reports/severe-pain-alert';
 import { scheduleContextForPrompt } from '../common/schedule-context';
 import { keepLinksAsStudentDecision } from '../activity-execution/executed-date-move';
@@ -288,7 +289,19 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     @Optional() private readonly operationalReference?: OperationalReferenceService,
     // E-mail ao aluno quando o programa da semana fica pronto (18/11/2026). Opcional: falha ou ausencia nunca bloqueia a geracao.
     @Optional() private readonly messaging?: MessagingService,
+    // Resumo de todo o historico de corrida (16/12/2026): fatos com data, para o agente. Opcional: falha nunca bloqueia a geracao.
+    @Optional() private readonly historySummary?: HistorySummaryService,
   ) {}
+
+  private async runHistoryFor(userId: string, contextGaps: ContextGap[]): Promise<{ historicoDeCorrida: string | null; historicoDeCorridaProviders: string[] }> {
+    const nothing = { historicoDeCorrida: null, historicoDeCorridaProviders: [] as string[] };
+    if (!this.historySummary) return nothing;
+    return this.historySummary.preview(userId).then((result) => ({ historicoDeCorrida: result.text as string | null, historicoDeCorridaProviders: result.providers })).catch((error) => {
+      this.logger.warn(`Resumo do historico indisponivel para ${userId}: ${describeError(error)}`);
+      contextGaps.push({ source: 'historico_semanal', severity: 'degradado', reason: describeError(error), effect: 'O resumo de todo o historico de corrida NAO pode ser lido; decida com os demais dados e nao presuma falta de historico.' });
+      return nothing;
+    });
+  }
 
   // Referencia fisiologica operacional atual para os agentes de IA (null = aluno sem avaliacao). Nunca lanca: contexto adicional nao bloqueia a geracao.
   private async referenceForAgents(userId: string) {
@@ -1248,6 +1261,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       // Selecao enxuta priorizada pelo objetivo e pelas diretrizes (so' ordena o que o Analista ja calculou).
       trainingAnalysis: analystDraft ? toPrescriberEvidence(analystDraft, { goal: user.preferences?.mainGoal ?? null, directives: activeDirectives.map(formatDirectiveForAgent) }) : null,
       athleteStateContext,
+      ...(await this.runHistoryFor(userId, contextGaps)),
       todayDate: todayInSaoPaulo().toISOString().slice(0, 10),
       // options.generateFrom: definido quando o aluno escolheu "Nao, a partir de amanha" no app
       // (doGenerateCurrentWeekOnDemand calcula e repassa via options) — instrui a IA a nao
@@ -2458,6 +2472,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       history,
       weeklyExecutionReport: weeklyExecution?.promptIndicators ?? null,
       athleteStateContext,
+      ...(await this.runHistoryFor(userId, contextGaps)),
       weekDates: [{ weekday: session.weekday, date: session.scheduledDate.toISOString().slice(0, 10) }],
       singleDayRegeneration: {
         weekday: session.weekday,
@@ -2613,6 +2628,8 @@ export class TrainingPlansService implements OnApplicationBootstrap {
         history: [] as MethodologyInput['history'],
         weeklyExecutionReport: null as MethodologyInput['weeklyExecutionReport'],
         athleteStateContext: null as MethodologyInput['athleteStateContext'],
+        historicoDeCorrida: null as string | null,
+        historicoDeCorridaProviders: [] as string[],
         weekDates: [{ weekday: session.weekday, date: session.scheduledDate.toISOString().slice(0, 10) }],
         singleDayRegeneration: { weekday: session.weekday, otherSessionsThisWeek: [] },
         targetRaces: [] as NonNullable<MethodologyInput['targetRaces']>,
@@ -2639,6 +2656,8 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       weeklyExecutionReport: dayContext.weeklyExecutionReport,
       trainingAnalysis: dayAnalysis?.promptEvidence ?? null,
       athleteStateContext: dayContext.athleteStateContext,
+      historicoDeCorrida: dayContext.historicoDeCorrida,
+      historicoDeCorridaProviders: dayContext.historicoDeCorridaProviders,
       todayDate: todayInSaoPaulo().toISOString().slice(0, 10),
       weekDates: dayContext.weekDates,
       singleDayRegeneration: dayContext.singleDayRegeneration,

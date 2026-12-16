@@ -49,7 +49,7 @@ export interface EvidenceItem {
 }
 
 export interface ExecutionDerivation {
-  kind: 'history_week' | 'longest_run' | 'near_record' | 'evolution_report' | 'reassessment_evolution' | 'profile_summary' | 'pending_profile_events' | 'weekly_execution_report' | 'training_analysis';
+  kind: 'history_week' | 'longest_run' | 'near_record' | 'evolution_report' | 'reassessment_evolution' | 'profile_summary' | 'pending_profile_events' | 'weekly_execution_report' | 'training_analysis' | 'history_summary';
   weekStartDate?: string;
   // campo agregado da semana -> provedores de que deriva
   fields?: Record<string, string[]>;
@@ -216,6 +216,9 @@ export function buildEvidenceIndex(p: EvidenceBuildInput): EvidenceItem[] {
       storageNote: p.analysisCorrection.motivo,
     }));
   }
+  if (input.historicoDeCorrida) {
+    items.push(item({ ref: 'history_summary', kind: 'history_summary', source: 'HistorySummary', label: 'Resumo de todo o historico de corrida', storage: 'reference_only', ...derivationParts({ kind: 'history_summary', providers: input.historicoDeCorridaProviders ?? [] }) }));
+  }
   if (p.executionProvenance && input.longestRunEver) {
     items.push(item({ ref: 'record:longest_run', kind: 'record_run', source: 'WorkoutCompletion', label: 'Maior longao ja registrado', storage: 'reference_only', ...derivationParts({ kind: 'longest_run', providers: p.executionProvenance.longestRun }) }));
   }
@@ -312,6 +315,7 @@ export function sourceProvidersOf(input: MethodologyInput, provenance: ProviderP
   const providers = new Set<string>();
   for (const week of execution?.weeks ?? []) { Object.values(week.fields).flat().forEach((p) => providers.add(p)); week.recordedSessions.forEach((e) => e.providers.forEach((p) => providers.add(p))); }
   (execution?.longestRun ?? []).forEach((p) => providers.add(p));
+  if (input.historicoDeCorrida) (input.historicoDeCorridaProviders ?? []).forEach((p) => providers.add(p));
   if (input.weeklyExecutionReport) (execution?.weeklyExecutionReport ?? []).forEach((p) => providers.add(p));
   if (input.trainingAnalysis) (execution?.trainingAnalysis ?? []).forEach((p) => providers.add(p));
   (execution?.nearRecord ?? []).forEach((e) => e.providers.forEach((p) => providers.add(p)));
@@ -463,7 +467,7 @@ export const PROMPT_FIELD_CLASSIFICATION: Record<string, PromptFieldClass> = {
   relatoDeDistanciasNaEntrevista: 'independent', provasAlvoNestaSemana: 'independent',
   durationMinDisponivel: 'independent', diaDeForcaParaRegenerar: 'independent',
   athleteStateContext: 'device_aggregate',
-  historicoSemanal: 'device_execution', maiorLongaoJaRegistrado: 'device_execution', sessoesRecentesPertoDoRecorde: 'device_execution',
+  historicoDeCorrida: 'device_execution', historicoSemanal: 'device_execution', maiorLongaoJaRegistrado: 'device_execution', sessoesRecentesPertoDoRecorde: 'device_execution',
   relatorioDeExecucaoDaSemanaAnterior: 'device_execution', analiseTecnicaDoAnalistaDeTreinos: 'device_execution',
   reavaliacaoMaisRecente: 'device_narrative', relatorioDeEvolucao: 'device_narrative', prontuarioDoAluno: 'device_narrative', eventosDoProntuarioAindaNaoCondensados: 'device_narrative',
 };
@@ -478,6 +482,7 @@ export const BASIS_SOURCES = [
   'reavaliacaoMaisRecente', 'relatorioDeEvolucao', 'maiorLongaoJaRegistrado', 'sessoesRecentesPertoDoRecorde', 'metasDeProva', 'evidenciasDePace', 'sinalDeSeguranca',
   // Lote 4 (30/10/2026): referencia fisiologica operacional (avaliacoes fisicas e ajustes da analise dos treinos).
   'referenciaFisiologicaOperacional',
+  'historicoDeCorrida',
   // Etapas 2.1/2.2: o Prescritor passou a poder citar o que o Analista de Treinos e o relatorio de execucao trouxeram.
   'analiseTecnicaDoAnalistaDeTreinos', 'relatorioDeExecucaoDaSemanaAnterior', 'outro',
 ] as const;
@@ -517,7 +522,7 @@ export function normalizeDeclaredReasoning(raw: unknown): DeclaredReasoning | nu
 
 // Fonte declarada -> tipos de item do indice de evidencias que a representam.
 const EVIDENCE_KINDS_BY_SOURCE: Record<BasisSource, string[]> = {
-  historicoSemanal: ['history_week'], athleteStateContext: ['athlete_state_variable', 'athlete_state_summary', 'menstrual_cycle'],
+  historicoDeCorrida: ['history_summary'], historicoSemanal: ['history_week'], athleteStateContext: ['athlete_state_variable', 'athlete_state_summary', 'menstrual_cycle'],
   relatosEstruturadosDoAluno: ['report'], relatosAindaNaoInterpretadosDoAluno: ['report_pending'], diretrizesEspecificasDoTreinadorParaEsteAluno: ['directive'],
   observacoesRegistradasPeloProprioAluno: ['observation'], prontuarioDoAluno: ['profile_summary'], eventosDoProntuarioAindaNaoCondensados: ['profile_event_pending'],
   autoavaliacaoDaSemanaPeloAluno: ['checkin'], respostasEntrevista: ['interview'], reavaliacaoMaisRecente: ['reassessment'], relatorioDeEvolucao: ['evolution_report'],
@@ -645,6 +650,7 @@ export function applyExecutionActions(prompt: unknown, plan: ExecutionAction[] |
         }
       }
     }
+    if ('historicoDeCorrida' in node && node.historicoDeCorrida !== null && (all || actions.some((a) => a.kind === 'history_summary'))) { node.historicoDeCorrida = null; removed.push('historicoDeCorrida'); }
     if ('maiorLongaoJaRegistrado' in node && node.maiorLongaoJaRegistrado !== null && (all || actions.some((a) => a.kind === 'longest_run'))) { node.maiorLongaoJaRegistrado = null; removed.push('maiorLongaoJaRegistrado'); }
     if (Array.isArray(node.sessoesRecentesPertoDoRecorde)) {
       const list = node.sessoesRecentesPertoDoRecorde as unknown[];
@@ -696,7 +702,7 @@ export function redactEvidenceForProvider(evidence: unknown, provider: string, o
       const derivation = entry.derivation;
       const fields = Object.fromEntries(Object.entries(derivation.fields ?? {}).filter(([, providers]) => !matchesProvider(providers, provider)));
       const entries = (derivation.entries ?? []).filter((e) => !matchesProvider(e.providers, provider));
-      const itemHit = ['longest_run', 'evolution_report', 'reassessment_evolution', 'profile_summary', 'weekly_execution_report', 'training_analysis'].includes(derivation.kind) ? matchesProvider(entry.providers, provider) : false;
+      const itemHit = ['longest_run', 'evolution_report', 'reassessment_evolution', 'profile_summary', 'weekly_execution_report', 'training_analysis', 'history_summary'].includes(derivation.kind) ? matchesProvider(entry.providers, provider) : false;
       const changed = itemHit || Object.keys(fields).length !== Object.keys(derivation.fields ?? {}).length || entries.length !== (derivation.entries ?? []).length;
       if (!changed) return entry;
       redacted++;

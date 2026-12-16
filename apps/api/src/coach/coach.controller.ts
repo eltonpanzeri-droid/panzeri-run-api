@@ -1,5 +1,5 @@
 import { Inject } from '@nestjs/common';
-import { HistorySummaryService } from './history-summary.service';
+import { HistorySummaryService } from '../history-summary/history-summary.service';
 import { Body, Controller, Delete, Get, GoneException, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, CurrentUserPayload } from '../common/current-user';
 import { AccountDeletionService } from '../account-deletion/account-deletion.service';

@@ -137,6 +137,10 @@ export interface MethodologyHistoryWeek {
 }
 
 export interface MethodologyInput {
+  // 16/12/2026: resumo de todo o historico de corrida (fatos com data). Null quando nao pode ser lido.
+  historicoDeCorrida?: string | null;
+  // fontes de que o resumo deriva (so' para a trilha/exclusao; nao vai no texto)
+  historicoDeCorridaProviders?: string[];
   // 10/12/2026: o aluno aceitou fazer o teste de 3 km nesta semana.
   includeThreeKmTest?: boolean;
   goal: string;

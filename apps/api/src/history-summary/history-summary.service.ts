@@ -9,12 +9,12 @@ import { activityLocalDate } from '../common/local-date';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildHistorySummary, type HistoryRun } from './history-summary';
 
-// Previa (so' leitura, so' treinador) do resumo do historico como a IA o receberia. Roda no MESMO escopo de dados da IA; nada e' enviado a lugar nenhum.
+// Resumo do historico: o MESMO texto vai ao agente que monta o programa de treino e ao botao do treinador no painel (16/12/2026, autorizado por Elton). So' leitura, no escopo de dados da IA.
 @Injectable()
 export class HistorySummaryService {
   constructor(private readonly prisma: PrismaService, private readonly eligibility: AiDataEligibility, private readonly bestMarks: BestMarksService) {}
 
-  async preview(userId: string): Promise<{ text: string }> {
+  async preview(userId: string): Promise<{ text: string; providers: string[] }> {
     if (!(await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } }))) throw new NotFoundException('Aluno nao encontrado.');
     const scope = await this.eligibility.scopeFor(userId);
     return runWithAiScope(scope, async () => {
@@ -40,7 +40,7 @@ export class HistorySummaryService {
       // so' avisa sobre fonte bloqueada em que o aluno realmente TEM treino (o escopo bloqueia tambem as que ele nunca conectou)
       const present = await this.prisma.activityLog.findMany({ where: { userId }, distinct: ['provider'], select: { provider: true } }); // ai-scope: nao-ia (so' o nome da fonte)
       const leftOut = present.map((row) => row.provider).filter((provider) => scope.blocked.includes(provider));
-      return { text: buildHistorySummary({ runs, marks, today: activityLocalDate(new Date(), -180), blocked: leftOut }) };
+      return { providers: [...new Set(picks.map(({ row }) => row.provider))].sort(), text: buildHistorySummary({ runs, marks, today: activityLocalDate(new Date(), -180), blocked: leftOut }) };
     });
   }
 }
