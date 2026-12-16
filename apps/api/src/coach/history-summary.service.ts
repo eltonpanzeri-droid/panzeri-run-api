@@ -37,7 +37,10 @@ export class HistorySummaryService {
         localDate: c.session!.scheduledDate.toISOString().slice(0, 10), km: c.distanceKm as number, durationSec: c.durationMin != null ? c.durationMin * 60 : null, avgHeartRateBpm: c.avgHeartRate,
       })));
       const { marks } = await this.bestMarks.forUser(userId);
-      return { text: buildHistorySummary({ runs, marks, today: activityLocalDate(new Date(), -180), blocked: scope.blocked }) };
+      // so' avisa sobre fonte bloqueada em que o aluno realmente TEM treino (o escopo bloqueia tambem as que ele nunca conectou)
+      const present = await this.prisma.activityLog.findMany({ where: { userId }, distinct: ['provider'], select: { provider: true } }); // ai-scope: nao-ia (so' o nome da fonte)
+      const leftOut = present.map((row) => row.provider).filter((provider) => scope.blocked.includes(provider));
+      return { text: buildHistorySummary({ runs, marks, today: activityLocalDate(new Date(), -180), blocked: leftOut }) };
     });
   }
 }
