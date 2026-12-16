@@ -5352,3 +5352,4 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 ### 16/12/2026 — Resumo do histórico: prévia no painel (status: experimental)
 - Desenho de Elton: fatos sempre com "de quando é" (totais, por ano, curto/médio/longo, ritmo e FC, marcas de sempre x 90 dias, maiores distâncias, lacunas). Botão na aba Semanas anteriores do aluno (GET /coach/students/:id/history-preview). NÃO é entregue a nenhum agente; falta o sim dele depois de ver os próprios dados.
 - Correção: a mudança dos agentes para 3/7 tinha alterado também a fotografia por domínio, cuja legenda diz 7 x 28. Ela voltou a receber 7 x 28 antes de qualquer Deploy.
+- Decisão de Elton (16/12, active): sem limite de tempo nas melhores marcas; nada é excluído por parecer rápido demais. O resumo do histórico segue só como prévia até ele mandar entregar aos agentes.
