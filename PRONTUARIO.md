@@ -5314,3 +5314,15 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Falta medir: quantas semanas foram afetadas e se o que a IA recebe usa a mesma conta.
 - Maratonas reais de Elton: 17/05, 31/05, 07/06 e 28/06 (não são duplicação).
 - Elton confirmou que "Tudo (por ano)" melhorou (2022 a 2026) depois do Deploy.
+
+### 16/12/2026 — Análise: "Precisamos identificar esta atividade" (status: proposed, aguarda o sim de Elton)
+Relato: muitos botões iguais "Foi este: Treino de corrida"; ao tocar, a tela pula para a semana atual; não dá para saber o que foi feito.
+Conferido no código (sem consultar o banco):
+1. As opções são TODOS os treinos do dia, de qualquer versão do programa, inclusive arquivadas (session-execution-link.service.ts: sameDaySessions, linkableSessionsAsStudent e materialize não filtram o programa). A semana só mostra os do programa válido. HIPÓTESE forte: os botões iguais são versões antigas dos testes de julho.
+2. Com mais de um candidato, o sistema não vincula sozinho ("a confirmar"). A atividade "a confirmar" entra no volume do gráfico junto com o feedback do mesmo treino (questão 9).
+3. O botão mostra só o título, sem distância, duração ou se já há registro.
+4. Depois de tocar, o app recarrega a semana ATUAL (PendingActivityCard e AlternativeActivityCard usam loadPlan). Por isso a tela pula.
+5. Maratona (questão 2): sem programa na data, materializeExtraActivity anexa ao programa ativo, e a semana atual passa a listar o treino de 07/06.
+6. Confirmar o vínculo não cria feedback. "Feedback enviado" exige esforço percebido já gravado.
+7. Risco: escolher um treino de versão escondida vincula a atividade a um treino que não aparece na tela.
+Proposta: candidatos só da versão válida; um candidato com registro vincula sozinho; nunca somar atividade e feedback do mesmo treino; botão com distância, duração e registro; permanecer na semana aberta; atividade antiga não entra no programa atual; reavaliar as pendentes pelo caminho normal, sem editar o banco.
