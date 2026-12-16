@@ -1,3 +1,4 @@
+import { belongsToPlanWeek } from '../activity-execution/session-validity';
 // Contexto de INFORMACOES do aluno que chega ao Prescritor (Etapa 1.1, 09/10/2026).
 // Funcoes PURAS: selecao, ordenacao e formatacao estrutural. Nenhuma decide treino nem interpreta conteudo —
 // a interpretacao continua sendo do agente (Principio da Prescricao). Aqui so' se garante que a informacao CHEGA, com
@@ -216,7 +217,8 @@ export function selectHistoryWeeks<S>(plans: Array<HistoryPlanLike<S>>, maxWeeks
       const ordered = [...weekPlans].sort((a, b) => (b.createdAt.getTime() - a.createdAt.getTime()) || ((b.planCode ?? 0) - (a.planCode ?? 0)));
       const [authoritative, ...superseded] = ordered;
       const known = new Set(authoritative.sessions.map((s) => s.id));
-      const kept: HistoryWeek<S>['sessions'] = [...authoritative.sessions];
+      // 16/12/2026: atividade extra antiga presa a um programa recente nao conta na semana desse programa.
+      const kept: HistoryWeek<S>['sessions'] = authoritative.sessions.filter((s) => belongsToPlanWeek(s as { origin?: string | null; scheduledDate?: Date | null }, authoritative.startDate));
       for (const plan of superseded) {
         for (const session of plan.sessions) {
           if (session.completion !== null && !known.has(session.id)) {

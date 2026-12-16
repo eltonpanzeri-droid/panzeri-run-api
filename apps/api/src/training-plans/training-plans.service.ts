@@ -64,6 +64,7 @@ import { MessagingService } from '../messaging/messaging.service';
 import { planGeneratedEmail, planGeneratedPush } from './plan-generated-notice';
 import { collectWeeklyEmailData } from './weekly-email-data';
 import { WeeklyCheckInService } from './weekly-checkin.service';
+import { belongsToPlanWeek, pairPendingWithFeedback } from '../activity-execution/session-validity';
 import { executionWeekStart, weekStartOfDate as getWeekStartFromDate } from '../common/weekly-volume';
 import { StudentProfileService, ProfileEventCode } from './student-profile.service';
 import { MenstrualCycleService } from '../menstrual-cycle/menstrual-cycle.service';
@@ -3152,7 +3153,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
       const day = new Date(`${isoDate}T00:00:00.000Z`);
       const distanceKm = log.distanceMeters != null ? Math.round((log.distanceMeters / 1000) * 100) / 100 : null;
       const week = weekFor(getWeekStartFromDate(day));
-      week.totalKmDone += distanceKm ?? 0;
+      if (isRunModality(modality ?? '')) week.totalKmDone += distanceKm ?? 0;
       week.sessions.push({
         id: `activity:${log.id}`,
         date: isoDate,
@@ -3193,7 +3194,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         const kmWeek = linkedActivity?.startedAt
           ? weekFor(executionWeekStart(localCalendarDate(linkedActivity.startedAt, linkedActivity.utcOffsetMinutes ?? null), s.scheduledDate.toISOString().slice(0, 10)))
           : week;
-        kmWeek.totalKmDone += completedDistanceKm ?? 0;
+        if (isRunModality(s.modality)) kmWeek.totalKmDone += completedDistanceKm ?? 0;
       }
       week.sessions.push({
         id: s.id,
@@ -3208,6 +3209,25 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         feedbackPending: executionRealized && (s.completion == null || s.completion.perceivedEffort == null),
         isAlternativeActivity: false,
       });
+    }
+
+    // 16/12/2026: corrida "a confirmar" tambem aconteceu (mesma conta da Evolucao); fica de fora so' a que ja' esta' no registro de um treino.
+    // ai-scope: nao-ia (historico mostrado ao proprio aluno; nunca enviado a IA)
+    const pendingLogs = (await this.prisma.activityLog.findMany({ where: { userId, executionClassification: 'ambiguous', physicalIdentityStatus: { in: ['unique', 'matched'] } } }))
+      .filter((log) => !linkedActivityIds.has(log.id) && !materializedActivityIds.has(log.id));
+    if (pendingLogs.length > 0) {
+      // ai-scope: nao-ia (mesmo historico do aluno acima)
+      const pendingPicks = await pickCanonicalPerEvent(pendingLogs, (ids) => this.prisma.activityLog.findMany({ where: { userId, id: { in: ids } } }));
+      const pending = pendingPicks.map(({ row }) => ({ id: row.id, isoDate: localCalendarDate(row.startedAt, row.utcOffsetMinutes), sport: row.sport, distanceKm: row.distanceMeters != null ? row.distanceMeters / 1000 : null }));
+      const paired = new Set(pairPendingWithFeedback(
+        relevant.filter((s) => !activityBySessionId.has(s.id) && (s.completion?.status === 'done' || s.completion?.status === 'adjusted'))
+          .map((s) => ({ id: s.id, isoDate: s.scheduledDate.toISOString().slice(0, 10), modality: s.modality, distanceKm: s.completion?.distanceKm ?? null })),
+        pending,
+      ).values());
+      for (const activity of pending) {
+        if (paired.has(activity.id) || activity.distanceKm == null || !isRunModality(canonicalModality(activity.sport) ?? activity.sport ?? '')) continue;
+        weekFor(getWeekStartFromDate(new Date(`${activity.isoDate}T00:00:00.000Z`))).totalKmDone += activity.distanceKm;
+      }
     }
 
     return [...byWeek.entries()]
@@ -3692,6 +3712,8 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         ...plan.sessions
           .filter((session) => {
             if (session.origin !== 'device_extra') return false;
+            // 16/12/2026: atividade antiga presa a este programa (ex.: maratona de junho) so' aparece na semana dela.
+            if (!belongsToPlanWeek(session, plan.startDate)) return false;
             // Dedup (cenario K): se esta MESMA atividade foi posteriormente vinculada (ATIVA) a
             // uma prescricao real, ela agora e' 'corresponding' em outro lugar — a sessao sintetica
             // orfa nunca mais e' mostrada como alternativa (evita duas entradas contraditorias pra
@@ -4282,9 +4304,11 @@ function formatWeekLabel(weekStart: string): string {
   const ed = end.getUTCDate();
   const sm = MONTHS[start.getUTCMonth()];
   const em = MONTHS[end.getUTCMonth()];
+  // Ano so' quando nao e' o atual: com o historico importado ha' varias semanas "6-12 jul.".
+  const year = start.getUTCFullYear() === new Date().getUTCFullYear() ? '' : ` ${start.getUTCFullYear()}`;
   return start.getUTCMonth() === end.getUTCMonth()
-    ? `${sd}–${ed} ${em}.`
-    : `${sd} ${sm}.–${ed} ${em}.`;
+    ? `${sd}–${ed} ${em}.${year}`
+    : `${sd} ${sm}.–${ed} ${em}.${year}`;
 }
 
 /**

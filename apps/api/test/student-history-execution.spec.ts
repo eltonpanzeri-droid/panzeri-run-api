@@ -62,7 +62,7 @@ describe('getStudentHistory — execucao objetiva sem feedback', () => {
     expect(result[0].sessions).toHaveLength(1);
   });
 
-  it('atividade alternativa entra no historico e no volume, sem cumprir prescricao', async () => {
+  it('atividade alternativa entra no historico, sem cumprir prescricao; km de bicicleta nao vira km de corrida (16/12/2026)', async () => {
     const alt = { id: 'act-9', provider: 'polar', sport: 'ciclismo', distanceMeters: 20000, startedAt: new Date('2026-10-02T10:00:00Z'), utcOffsetMinutes: -180 };
     const result = await build([session()], [link], [alt]).getStudentHistory('u1');
     const altSession = result[0].sessions.find((x) => x.isAlternativeActivity)!;
@@ -70,7 +70,7 @@ describe('getStudentHistory — execucao objetiva sem feedback', () => {
     expect(altSession.completedDistanceKm).toBe(20);
     expect(altSession.isExtra).toBe(true);
     expect(altSession.executionStatus).toBe('realized');
-    expect(result[0].totalKmDone).toBe(50.1);
+    expect(result[0].totalKmDone).toBe(30.1);
   });
 
   it('alternativa ja materializada como sessao device_extra nao e contada duas vezes', async () => {

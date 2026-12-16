@@ -9,6 +9,7 @@ import { weekStartOf as getWeekStart } from '../common/weekly-volume';
 import { canonicalModality } from '../activity-execution/canonical-modality';
 import { buildCurrentWeek, buildSummaryPanel, kmByDate, type PanelPeriod, type SummaryPanel } from './summary-panel';
 import { buildWeekShare, closedWeeksKm, MAX_SHARE_PERIOD_DAYS, mergeShareTotals, periodVolume, weekStartsBetween, type WeekShare } from './week-share';
+import { pairPendingWithFeedback } from '../activity-execution/session-validity';
 import { loadWeeklyRealizedTotals } from '../activity-execution/weekly-realized-totals.loader';
 import { attributionFor } from '../activity-execution/activity-detail.service';
 import { buildWeekStory } from './week-story';
@@ -186,7 +187,17 @@ export class EvolutionMetricService {
     });
     // Mesmo filtro no carregamento da canonica: se a canonica do evento e' de provedor bloqueado, a observacao elegivel lida passa a representar o evento.
     // identidade fisica ambigua (possivel duplicidade) continua fora: so' a pendente de confirmacao com identidade resolvida entra.
-    const resolvedRows = rows.filter((row) => row.executionClassification !== 'ambiguous' || row.physicalIdentityStatus === 'unique' || row.physicalIdentityStatus === 'matched');
+    let resolvedRows = rows.filter((row) => row.executionClassification !== 'ambiguous' || row.physicalIdentityStatus === 'unique' || row.physicalIdentityStatus === 'matched');
+    // 16/12/2026: treino com registro do aluno (sem vinculo) + atividade "a confirmar" do mesmo esforco contam UMA vez.
+    if (resolvedRows.some((row) => row.executionClassification === 'ambiguous')) {
+      const feedbackOnly = (await this.fetchRawSessions(userId))
+        .filter((s) => !s.hasActiveLink && s.origin !== 'device_extra' && (s.completionStatus === 'done' || s.completionStatus === 'adjusted'))
+        .map((s) => ({ id: s.sessionId, isoDate: s.scheduledDate, modality: s.modality, distanceKm: s.distanceKm }));
+      const paired = new Set(pairPendingWithFeedback(feedbackOnly, resolvedRows
+        .filter((row) => row.executionClassification === 'ambiguous')
+        .map((row) => ({ id: row.id, isoDate: localIsoDate(row.startedAt, row.utcOffsetMinutes), sport: row.sport, distanceKm: row.distanceMeters != null ? row.distanceMeters / 1000 : null }))).values());
+      resolvedRows = resolvedRows.filter((row) => !paired.has(row.id));
+    }
     const picks = await pickCanonicalPerEvent(resolvedRows, (ids) => this.prisma.activityLog.findMany({ where: { userId, id: { in: ids }, ...aiActivityWhere() }, select }));
     // (10/2026) Volume em KM e' km de CORRIDA: sem modalidade pedida, so' corrida/esteira entram (bike, natacao, caminhada etc. continuam registradas
     // como atividades extras, mas nunca viram km de corrida). Com modalidade pedida, vale aquela modalidade (corrida inclui esteira).

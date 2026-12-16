@@ -4,6 +4,8 @@ import { neutralizeSessionsForAi } from '../ai-governance/ai-session-filter';
 import { TRAINING_INTELLIGENCE_DATA_CUTOFF } from '../common/training-history-policy';
 import { weekStartOf } from '../common/weekly-volume';
 import { pickCanonicalPerEvent } from './canonical-observation';
+import { pairPendingWithFeedback } from './session-validity';
+import { activityLocalDate } from '../common/local-date';
 import { buildWeeklyRealizedTotals, TotalsActivityInput, TotalsSessionInput, TotalsSessionStatus, WeeklyRealizedTotals } from './weekly-realized-totals';
 
 // Adaptador de banco dos totais realizados da semana (lote 2). Le sessoes e atividades e entrega ao modulo puro; nenhuma regra de contagem mora aqui.
@@ -109,5 +111,14 @@ export async function loadWeeklyRealizedTotals(
     linkOrigins: Object.fromEntries(row.executionLinks.map((link) => [link.activityLogId, link.origin])),
   }));
 
-  return buildWeeklyRealizedTotals({ weekStartDate, sessions, activities });
+  // 16/12/2026: a atividade "a confirmar" que e' o mesmo esforco de um treino ja' registrado entra como a atividade desse treino (conta uma vez).
+  const paired = pairPendingWithFeedback(
+    sessions.filter((s) => s.status === 'performed' && (s.linkedActivityLogIds ?? []).length === 0 && !s.materializedActivityLogId)
+      .map((s) => ({ id: s.sessionId, isoDate: s.scheduledDate, modality: s.modality, distanceKm: s.completionDistanceKm ?? null })),
+    activities.filter((a) => a.classification === 'ambiguous')
+      .map((a) => ({ id: a.activityLogId, isoDate: activityLocalDate(a.startedAt, a.utcOffsetMinutes), sport: a.sport, distanceKm: a.distanceKm ?? null })),
+  );
+  const merged = sessions.map((s) => (paired.has(s.sessionId) ? { ...s, linkedActivityLogIds: [paired.get(s.sessionId) as string] } : s));
+
+  return buildWeeklyRealizedTotals({ weekStartDate, sessions: merged, activities });
 }

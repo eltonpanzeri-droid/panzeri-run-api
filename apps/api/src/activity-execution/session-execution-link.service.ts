@@ -1,3 +1,4 @@
+import { onlyVisibleSessions } from './session-validity';
 import { BikeKind, bikeKind, isBeachTennis } from '../common/bike-kind';
 import { declaredActivityFor, sportLabel } from '../common/sport-label';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -293,6 +294,14 @@ function startOfLocalDay(startedAt: Date, utcOffsetMinutes: number | null): Date
 // Janela de busca das observacoes que podem formar um par ambiguo (mesma da avaliacao de identidade, so' performance).
 const AMBIGUITY_PEER_WINDOW_MS = 12 * 60 * 60 * 1000;
 
+// Texto do botao "Foi este: ..." (16/12/2026): treinos do mesmo dia precisam ser distinguiveis.
+function describeCandidate(candidate: { sessionTitle: string; sessionDate: string }, row?: { distanceKm?: number | null; durationMin?: number | null; completion?: unknown }): string {
+  if (!row) return candidate.sessionTitle;
+  const [, month, day] = candidate.sessionDate.split('-');
+  const size = row.distanceKm != null ? `${String(row.distanceKm).replace('.', ',')} km` : row.durationMin != null ? `${row.durationMin} min` : null;
+  return [candidate.sessionTitle, `${day}/${month}`, size, row.completion ? 'ja tem registro' : 'sem registro'].filter(Boolean).join(' · ').replace('ja tem', 'já tem');
+}
+
 @Injectable()
 export class SessionExecutionLinkService {
   private readonly logger = new Logger(SessionExecutionLinkService.name);
@@ -398,10 +407,25 @@ export class SessionExecutionLinkService {
       }
       pendingByEvent.set(pick.row.id, entry);
     }
-    const pendingActivities = [...pendingByEvent.values()].map(({ pick, candidates }) => ({
-      activityLog: toActivitySummary(pick.row),
-      candidates,
-    }));
+    // 16/12/2026: so' os treinos visiveis viram opcao, e cada opcao diz o dia, o tamanho e se ja' tem registro. Sem opcao valida, a atividade aparece como alternativa.
+    const candidateSessionIds = [...new Set([...pendingByEvent.values()].flatMap((entry) => entry.candidates.map((c) => c.trainingSessionId)))];
+    const candidateRows = candidateSessionIds.length === 0 ? [] : await this.prisma.trainingSession.findMany({
+      where: { userId, id: { in: candidateSessionIds } },
+      include: { executionLinks: { where: { status: 'active' } }, completion: { select: { id: true } } },
+    });
+    const visibleRows = new Map((await onlyVisibleSessions(this.prisma, userId, candidateRows)).map((row) => [row.id, row]));
+    const pendingActivities: Array<{ activityLog: ReconciliationActivitySummary; candidates: ReconciliationCandidateOption[] }> = [];
+    for (const { pick, candidates } of pendingByEvent.values()) {
+      const valid = candidates.filter((c) => visibleRows.has(c.trainingSessionId) || !candidateRows.some((row) => row.id === c.trainingSessionId));
+      if (valid.length === 0) {
+        alternativeActivities.push(toActivitySummary(pick.row));
+        continue;
+      }
+      pendingActivities.push({
+        activityLog: toActivitySummary(pick.row),
+        candidates: valid.map((c) => ({ ...c, sessionTitle: describeCandidate(c, visibleRows.get(c.trainingSessionId)) })),
+      });
+    }
 
     const schedule = await this.scheduleData(userId);
     const sportByActivityId = Object.fromEntries(activities.flatMap((a) => {
@@ -626,10 +650,12 @@ export class SessionExecutionLinkService {
       where: { userId: activity.userId, scheduledDate: dayStart },
       include: { executionLinks: { where: { status: 'active' } }, completion: { select: { status: true } } },
     });
+    // 16/12/2026: so' concorrem os treinos que o aluno enxerga (versoes antigas da semana nao viram opcao).
+    const visibleSameDay = await onlyVisibleSessions(this.prisma, activity.userId, sameDaySessions);
     // Sessao sintetica de atividade alternativa (origin 'device_extra') nunca e' uma prescricao: nao concorre como candidata. Tampouco
     // concorre automaticamente uma sessao que o ALUNO marcou explicitamente como 'nao feito': o registro dele nao e' alterado nem o vinculo presumido; havendo uma
     // atividade compativel do dia, ela vira candidata PENDENTE de confirmacao do aluno (abaixo); se ele disser que nao e' esse treino, e' atividade adicional (alternative).
-    const prescribable = sameDaySessions.filter((s) => s.origin !== 'device_extra' && s.completion?.status !== 'missed');
+    const prescribable = visibleSameDay.filter((s) => s.origin !== 'device_extra' && s.completion?.status !== 'missed');
     // Compativel em modalidade E ainda sem vinculo ATIVO de OUTRA atividade (uma sessao ja' cumprida por outra atividade nao concorre de
     // novo). 'candidate' nao conta como "ja' vinculada" — so' 'active' representa execucao confirmada.
     const modalityCompatible = prescribable.filter((s) => modalitiesCompatible(s.modality, activity.sport));
@@ -643,7 +669,7 @@ export class SessionExecutionLinkService {
       if (modalityCompatible.length > 0) return { kind: 'alternative' };
       // (26/10/2026, decisao de Elton) Treino prescrito marcado 'nao feito' pelo aluno e depois chega uma atividade compativel do mesmo dia: o sistema NAO presume o vinculo nem
       // a descarta como extra — PERGUNTA ao aluno (mesmo fluxo dos candidatos pendentes). A marcacao anterior so' muda se ele responder SIM (confirmCandidate).
-      const missedCandidates = sameDaySessions.filter((s) => s.origin !== 'device_extra' && s.completion?.status === 'missed' && modalitiesCompatible(s.modality, activity.sport) && s.executionLinks.every((link) => memberIds.has(link.activityLogId)));
+      const missedCandidates = visibleSameDay.filter((s) => s.origin !== 'device_extra' && s.completion?.status === 'missed' && modalitiesCompatible(s.modality, activity.sport) && s.executionLinks.every((link) => memberIds.has(link.activityLogId)));
       if (missedCandidates.length > 0) {
         return { kind: 'ambiguous', matchMethod: 'student_marked_not_done', candidates: missedCandidates.map((session) => ({ session, evidence: buildEvidence(session, activity) })) };
       }
@@ -1280,7 +1306,11 @@ export class SessionExecutionLinkService {
     // Programa da semana em que a atividade aconteceu (uma atividade de 20/10 sincronizada tarde nao entra no programa de 26/10); sem programa daquela semana, o ativo.
     const weekPlan = await this.prisma.trainingPlan.findFirst({ where: { userId: activity.userId, startDate: { lte: scheduledDate } }, orderBy: { startDate: 'desc' } });
     const planCoversDate = weekPlan != null && scheduledDate.getTime() < weekPlan.startDate.getTime() + 7 * 86_400_000;
-    const activePlan = planCoversDate ? weekPlan : await this.prisma.trainingPlan.findFirst({ where: { userId: activity.userId, status: 'active' }, orderBy: { createdAt: 'desc' } });
+    // 16/12/2026: atividade anterior ao primeiro programa vai para o programa mais antigo (nunca para o atual, onde apareceria na semana de hoje).
+    const activePlan = planCoversDate ? weekPlan : weekPlan
+      ? await this.prisma.trainingPlan.findFirst({ where: { userId: activity.userId, status: 'active' }, orderBy: { createdAt: 'desc' } })
+      : (await this.prisma.trainingPlan.findFirst({ where: { userId: activity.userId }, orderBy: { startDate: 'asc' } }))
+        ?? (await this.prisma.trainingPlan.findFirst({ where: { userId: activity.userId, status: 'active' }, orderBy: { createdAt: 'desc' } }));
     if (!activePlan) return null;
 
     const session = await this.prisma.trainingSession.create({
@@ -1331,7 +1361,7 @@ export class SessionExecutionLinkService {
       const memberIds = new Set(members.map((m) => m.id));
       const dayStart = new Date(`${localCalendarDate(activity.startedAt, activity.utcOffsetMinutes)}T00:00:00.000Z`);
       const sameDay = await this.prisma.trainingSession.findMany({ where: { userId, scheduledDate: dayStart }, include: { executionLinks: { where: { status: 'active' } }, completion: { select: { id: true } } } });
-      const plausible = sameDay.filter((s) => !['device_extra', 'student_extra'].includes(s.origin ?? '')
+      const plausible = (await onlyVisibleSessions(this.prisma, userId, sameDay)).filter((s) => !['device_extra', 'student_extra'].includes(s.origin ?? '')
         && (modalitiesCompatible(s.modality, activity.sport) || weakForceCompatible(s.modality, activity.sport))
         && s.executionLinks.every((l) => memberIds.has(l.activityLogId)));
       if (plausible.length > 0) {
@@ -1479,7 +1509,7 @@ export class SessionExecutionLinkService {
       where: { userId, scheduledDate: { gte: new Date(day - LINKABLE_WINDOW_DAYS * 86_400_000), lte: new Date(day + LINKABLE_WINDOW_DAYS * 86_400_000) } },
       include: { executionLinks: { where: { status: 'active' } }, completion: { select: { id: true, status: true } } },
     });
-    return sessions
+    return (await onlyVisibleSessions(this.prisma, userId, sessions))
       .filter((s) => !['device_extra', 'student_extra'].includes(s.origin ?? ''))
       .map((s) => {
         const compatibility: CompatibilityAssessment = assessCompatibility(s, activity);
