@@ -66,6 +66,7 @@ describe('aplicacao ao texto enviado a IA', () => {
     return [
       { ...base, ref: 'history_week:2026-09-28', kind: 'history_week', providers: ['polar', 'wahoo'], derivation: { kind: 'history_week', weekStartDate: '2026-09-28', fields: exec.weeks[0].fields, entries: exec.weeks[0].recordedSessions } },
       { ...base, ref: 'record:longest_run', providers: ['wahoo'], derivation: { kind: 'longest_run' } },
+      { ...base, ref: 'history_summary', providers: ['wahoo'], derivation: { kind: 'history_summary' } },
       { ...base, ref: 'record:near_record', providers: ['polar', 'wahoo'], derivation: { kind: 'near_record', entries: exec.nearRecord } },
       { ...base, ref: 'evolution_report:1', providers: exec.evolutionReport, derivation: { kind: 'evolution_report' } },
       { ...base, ref: 'reassessment:1', providers: exec.reassessmentEvolution, derivation: { kind: 'reassessment_evolution' } },
