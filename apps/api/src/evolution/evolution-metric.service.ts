@@ -146,6 +146,23 @@ export class EvolutionMetricService {
     });
   }
 
+  /**
+   * Treinos realizados de QUALQUER modalidade que ainda nao viraram sessao: atividade 'alternative' (inclui o historico importado de antes do Panzeri Run)
+   * sem sessao sintetica. As ja' materializadas contam pela propria sessao; as vinculadas a prescricao, pelo vinculo. Uma observacao por evento fisico.
+   */
+  private async fetchUnlinkedWorkouts(userId: string): Promise<Array<{ isoDate: ISODate; modality: string }>> {
+    const select = { id: true, startedAt: true, utcOffsetMinutes: true, sport: true, executionClassification: true, physicalIdentityStatus: true, physicalEventId: true, physicalCanonicalActivityLogId: true } as const;
+    const [rows, materialized] = await Promise.all([
+      this.prisma.activityLog.findMany({ where: { userId, executionClassification: 'alternative', startedAt: { gte: TRAINING_INTELLIGENCE_DATA_CUTOFF }, ...aiActivityWhere() }, select }),
+      this.prisma.trainingSession.findMany({ where: { userId, origin: 'device_extra' }, select: { structure: true } }),
+    ]);
+    const materializedIds = new Set(materialized.map((s) => (s.structure as { activityLogId?: string } | null)?.activityLogId).filter((id): id is string => Boolean(id)));
+    const picks = await pickCanonicalPerEvent(rows, (ids) => this.prisma.activityLog.findMany({ where: { userId, id: { in: ids }, ...aiActivityWhere() }, select }));
+    return picks
+      .filter(({ row, members }) => !materializedIds.has(row.id) && !members.some((m) => materializedIds.has(m.id)))
+      .map(({ row }) => ({ isoDate: localIsoDate(row.startedAt, row.utcOffsetMinutes), modality: canonicalModality(row.sport) ?? row.sport ?? 'outra' }));
+  }
+
   // Atividades realmente executadas (ActivityLog) já classificadas como corresponding ou alternative
   // (03/10/2026). Execução objetiva: entra no realizado independentemente de feedback. Atividades
   // ainda não classificadas (null/ambiguous) ficam fora até a decisão — nunca contadas por palpite.
@@ -526,7 +543,8 @@ export class EvolutionMetricService {
     const sessions = await this.fetchRawSessions(userId);
     const activities = await this.fetchRealizedActivities(userId);
     const statusOf = (s: RawSessionData) => this.classifySession(s, todayBR);
-    const panel = buildSummaryPanel(sessions, activities, todayBR, period, statusOf);
+    const unlinked = await this.fetchUnlinkedWorkouts(userId);
+    const panel = buildSummaryPanel(sessions, activities, todayBR, period, statusOf, unlinked);
     return { ...panel, historiaDaSemana: await this.weekStory(userId, sessions, activities, todayBR, statusOf) };
   }
 

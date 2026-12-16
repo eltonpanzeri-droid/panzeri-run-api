@@ -119,7 +119,10 @@ export function buildCurrentWeek(sessions: RawSessionData[], activities: RawReal
   };
 }
 
-export function buildSummaryPanel(sessions: RawSessionData[], activities: RawRealizedActivity[], todayBR: ISODate, period: PanelPeriod, statusOf: (s: RawSessionData) => SessionStatus): SummaryPanel {
+/** Treino realizado que ainda nao tem sessao (atividade importada/do relogio de qualquer modalidade, sem vinculo e sem sessao sintetica). Conta como treino feito. */
+export interface UnlinkedWorkout { isoDate: ISODate; modality: string }
+
+export function buildSummaryPanel(sessions: RawSessionData[], activities: RawRealizedActivity[], todayBR: ISODate, period: PanelPeriod, statusOf: (s: RawSessionData) => SessionStatus, unlinked: UnlinkedWorkout[] = []): SummaryPanel {
   // Só semanas FECHADAS: o corte é o domingo antes da semana em curso.
   const lastClosed = addDays(weekStartOf(todayBR), -1);
   const effective: PanelPeriod = { from: period.from, to: period.to && period.to < lastClosed ? period.to : lastClosed };
@@ -127,6 +130,8 @@ export function buildSummaryPanel(sessions: RawSessionData[], activities: RawRea
 
   // ---- com período
   const doneInPeriod = done.filter((s) => inRange(s.scheduledDate, effective));
+  // 15/12/2026 (ordem de Elton): todo o historico conta, inclusive treinos de antes do Panzeri Run (importados, sem sessao). Cada um conta uma vez, em qualquer modalidade.
+  const unlinkedInPeriod = unlinked.filter((u) => u.isoDate <= lastClosed && inRange(u.isoDate, effective));
   const km = kmByDate(sessions, activities, statusOf);
   let kmTotal = 0;
   const weeksWithKm = new Set<ISODate>();
@@ -144,9 +149,10 @@ export function buildSummaryPanel(sessions: RawSessionData[], activities: RawRea
 
   const activeWeeks = new Set<ISODate>();
   for (const s of done) activeWeeks.add(weekStartOf(s.scheduledDate));
+  for (const u of unlinked) if (u.isoDate <= lastClosed) activeWeeks.add(weekStartOf(u.isoDate));
   for (const [date, value] of km) if (value > 0 && date <= lastClosed) activeWeeks.add(weekStartOf(date));
 
-  const allDates = [...sessions.map((s) => s.scheduledDate), ...activities.map((a) => a.isoDate)].filter((d) => d <= lastClosed).sort();
+  const allDates = [...sessions.map((s) => s.scheduledDate), ...activities.map((a) => a.isoDate), ...unlinked.map((u) => u.isoDate)].filter((d) => d <= lastClosed).sort();
   let weeksSince = 0;
   if (allDates.length > 0) {
     const first = new Date(weekStartOf(allDates[0]) + 'T12:00:00Z').getTime();
@@ -156,8 +162,8 @@ export function buildSummaryPanel(sessions: RawSessionData[], activities: RawRea
 
   return {
     period: { from: effective.from, to: effective.to, isAll: !period.from && !period.to },
-    treinosFeitos: doneInPeriod.length,
-    porModalidade: countByModality(doneInPeriod),
+    treinosFeitos: doneInPeriod.length + unlinkedInPeriod.length,
+    porModalidade: countByModality([...doneInPeriod, ...unlinkedInPeriod.map((u) => ({ modality: u.modality }) as RawSessionData)]),
     kmPercorridos: round1(kmTotal),
     mediaKmPorSemana: weeksWithKm.size > 0 ? round1(kmTotal / weeksWithKm.size) : null,
     semanasComKm: weeksWithKm.size,

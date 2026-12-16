@@ -21,7 +21,7 @@ export class EvolutionController {
     @CurrentUser() user: CurrentUserPayload,
     @Query('recentWeeks') recentWeeks?: string,
   ) {
-    const weeks = recentWeeks ? Math.min(Math.max(parseInt(recentWeeks, 10) || 12, 4), 52) : 12;
+    const weeks = recentWeeks ? Math.min(Math.max(parseInt(recentWeeks, 10) || 12, 4), 600) : 12;
     return this.evolutionMetric.getOverview(user.sub, weeks);
   }
 

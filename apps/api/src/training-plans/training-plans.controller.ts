@@ -145,7 +145,10 @@ export class TrainingPlansController {
   // Mesmo filtro da evolucao: plano ativo + sessoes completadas de planos arquivados.
   @Get('history')
   getHistory(@CurrentUser() user: CurrentUserPayload, @Query('weeks') weeks?: string) {
-    return this.trainingPlansService.getStudentHistory(user.sub, weeks ? Number(weeks) : 20);
+    // 15/12/2026 (ordem de Elton): o calendario vai ate' a primeira atividade registrada. Os apps ja' publicados pedem 24 semanas; por isso o servidor
+    // so' aceita um limite MAIOR que o padrao (600 semanas, ~11 anos) e ignora pedidos menores. So' voltam semanas que tenham treino ou atividade.
+    const requested = Number(weeks);
+    return this.trainingPlansService.getStudentHistory(user.sub, Number.isFinite(requested) ? Math.min(Math.max(requested, 600), 1200) : 600);
   }
 }
 

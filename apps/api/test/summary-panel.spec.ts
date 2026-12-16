@@ -141,3 +141,19 @@ describe('semana atual (seção própria)', () => {
     expect(p.treinosFeitos).toBe(5); // 29/09 + as 4 da semana de 05/10
   });
 });
+
+describe('painel de resumo — historico anterior ao Panzeri Run (15/12/2026)', () => {
+  it('treino importado sem sessao conta como feito, em qualquer modalidade, uma vez, sem a semana em curso nem o periodo fora', () => {
+    const unlinked = [
+      { isoDate: '2024-03-10', modality: 'forca' },
+      { isoDate: '2024-03-12', modality: 'corrida' },
+      { isoDate: '2026-10-06', modality: 'forca' }, // semana em curso: fica de fora
+    ];
+    const all = buildSummaryPanel([session('2026-09-07')], [], TODAY, none, statusOf, unlinked);
+    expect(all.treinosFeitos).toBe(3);
+    expect(all.porModalidade).toEqual(expect.arrayContaining([{ modality: 'forca', count: 1 }, { modality: 'corrida', count: 2 }]));
+    expect(all.semanasDesdeQueEntrou).toBeGreaterThan(100);
+    const onlyRecent = buildSummaryPanel([session('2026-09-07')], [], TODAY, { from: '2026-09-01', to: '2026-09-30' }, statusOf, unlinked);
+    expect(onlyRecent.treinosFeitos).toBe(1);
+  });
+});

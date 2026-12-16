@@ -6491,7 +6491,10 @@ type KmSerie = { key: 'percorrido' | 'prescrito' | 'extras'; label: string; colo
 
 // `serverBand` (02/11/2026): faixa habitual do SERVIDOR por semana (chave = dia do meio-dia de segunda, como nas observacoes); a mesma do painel e do texto. Substitui a
 // faixa calculada aqui (media de 8 semanas ± 2 desvios): uma matematica so'.
-function KmLineChart({ weeks, series, serverBand }: { weeks: EvolutionWeekMobile[]; series: Array<'percorrido' | 'prescrito' | 'extras'>; serverBand?: Map<number, { lower: number; upper: number; mean: number }> }) {
+function KmLineChart({ weeks, series, serverBand, yearly = false }: { weeks: EvolutionWeekMobile[]; series: Array<'percorrido' | 'prescrito' | 'extras'>; serverBand?: Map<number, { lower: number; upper: number; mean: number }>; yearly?: boolean }) {
+  // Linha vertical movel (15/12/2026, pedido de Elton): um toque no grafico liga a linha; arrastar o dedo a move; "Fechar linha" volta a rolagem.
+  const [cursor, setCursor] = useState<number | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   if (weeks.length === 0) return null;
 
   const activeSeries: KmSerie[] = [];
@@ -6532,7 +6535,7 @@ function KmLineChart({ weeks, series, serverBand }: { weeks: EvolutionWeekMobile
   const paddingBottom = 24;
   const paddingTop = 20 + activeSeries.length * 8;
   const paddingRight = 12;
-  const spacing = Math.max(24, Math.min(36, 260 / Math.max(n - 1, 1)));
+  const spacing = yearly ? Math.max(48, Math.min(72, 260 / Math.max(n - 1, 1))) : Math.max(24, Math.min(36, 260 / Math.max(n - 1, 1)));
   const svgW = paddingLeft + (n - 1) * spacing + paddingRight;
   const svgH = chartH + paddingBottom + paddingTop;
 
@@ -6563,7 +6566,16 @@ function KmLineChart({ weeks, series, serverBand }: { weeks: EvolutionWeekMobile
 
   return (
     <View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4 }} scrollEnabled={cursor == null}>
+      <View
+        onTouchStart={(e) => { touchStart.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; }}
+        onTouchMove={(e) => { if (cursor != null) setCursor(Math.max(0, Math.min(n - 1, Math.round((e.nativeEvent.locationX - paddingLeft) / spacing)))); }}
+        onTouchEnd={(e) => {
+          const start = touchStart.current; touchStart.current = null;
+          if (cursor != null || !start) return;
+          if (Math.abs(e.nativeEvent.pageX - start.x) < 8 && Math.abs(e.nativeEvent.pageY - start.y) < 8) setCursor(Math.max(0, Math.min(n - 1, Math.round((e.nativeEvent.locationX - paddingLeft) / spacing))));
+        }}
+      >
       <Svg width={svgW} height={svgH}>
         {/* Grade horizontal leve */}
         {[0.25, 0.5, 0.75, 1].map((frac) => {
@@ -6643,12 +6655,30 @@ function KmLineChart({ weeks, series, serverBand }: { weeks: EvolutionWeekMobile
           const show = n <= 8 || i % 2 === 0 || i === n - 1;
           return show ? (
             <SvgText key={i} x={getX(i)} y={svgH - 6} textAnchor="middle" fontSize={7.5} fill="#94a3b8">
-              {w.weekStart.slice(8, 10) + '/' + w.weekStart.slice(5, 7)}
+              {yearly ? w.weekStart.slice(0, 4) : w.weekStart.slice(8, 10) + '/' + w.weekStart.slice(5, 7)}
             </SvgText>
           ) : null;
         })}
+        {cursor != null && cursor < n ? <Rect x={getX(cursor) - 0.75} y={paddingTop - 6} width={1.5} height={chartH + 6} fill="#0ea5e9" /> : null}
       </Svg>
+      </View>
     </ScrollView>
+    {cursor != null && cursor < n ? (() => {
+      const w = weeks[cursor];
+      const fmt = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+      const end = new Date(`${w.weekStart.slice(0, 10)}T12:00:00Z`); end.setUTCDate(end.getUTCDate() + 6);
+      const label = yearly ? w.weekStart.slice(0, 4) : `${fmt(w.weekStart)} a ${fmt(end.toISOString())}`;
+      const km = (v: number | null) => (v != null && v > 0 ? `${v >= 10 ? Math.round(v) : v.toFixed(1)} km` : '—');
+      return (
+        <View style={{ marginTop: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: '#EEF6FD', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <Text style={{ flex: 1, fontSize: 12, color: '#0f172a' }}>
+            <Text style={{ fontWeight: '800' }}>{label}</Text>{'  '}Percorrido {km(w.kmPercorridos)}
+            {series.includes('prescrito') ? `  ·  Prescrito ${km(w.kmPrescritos)}` : ''}{series.includes('extras') ? `  ·  Extras ${km(w.kmExtras)}` : ''}
+          </Text>
+          <Pressable onPress={() => setCursor(null)} accessibilityRole="button" accessibilityLabel="Fechar a linha do gráfico"><Text style={{ fontSize: 12, fontWeight: '700', color: '#0b5ea8' }}>Fechar linha</Text></Pressable>
+        </View>
+      );
+    })() : <Text style={{ fontSize: 10, color: '#94a3b8', marginTop: 4 }}>Toque no gráfico para ver uma semana; arraste para mover a linha.</Text>}
     {channelPts.length > 1 ? (
       <Text style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>Faixa clara: sua faixa habitual, onde o que você percorre costuma ficar (média das últimas 8 semanas completas). Ela se ajusta com o tempo.</Text>
     ) : null}
@@ -6668,7 +6698,23 @@ const CHART_PERIODS = [
   { key: '8sem', label: '8 sem', weeks: 8 },
   { key: '3m', label: '3 meses', weeks: 13 },
   { key: '6m', label: '6 meses', weeks: 26 },
+  { key: '1a', label: '1 ano', weeks: 52 },
+  { key: 'tudo', label: 'Tudo (por ano)', weeks: 0 }, // 0 = todo o historico, somado por ano (15/12/2026, ordem de Elton)
 ] as const;
+
+/** Soma as semanas por ano para o periodo "Tudo": cada ponto e' um ano. */
+function weeksByYear(weeks: EvolutionWeekMobile[]): EvolutionWeekMobile[] {
+  const byYear = new Map<string, EvolutionWeekMobile>();
+  for (const w of weeks) {
+    const year = w.weekStart.slice(0, 4);
+    const acc = byYear.get(year) ?? { ...w, weekStart: `${year}-01-01`, kmPercorridos: 0, kmPrescritos: 0, kmExtras: 0, sessoesPrescritas: 0, sessoesFeitas: 0, sessoesNaoFeitas: 0, sessoesSemRegistro: 0 };
+    acc.kmPercorridos = (acc.kmPercorridos ?? 0) + (w.kmPercorridos ?? 0);
+    acc.kmPrescritos = (acc.kmPrescritos ?? 0) + (w.kmPrescritos ?? 0);
+    acc.kmExtras = (acc.kmExtras ?? 0) + (w.kmExtras ?? 0);
+    byYear.set(year, acc);
+  }
+  return [...byYear.values()].sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+}
 type ChartPeriodKey = (typeof CHART_PERIODS)[number]['key'];
 
 // `focus` (02/11/2026, nova Evolução em seis áreas): 'training' mostra só volume/ritmo/cadência; 'adherence' só aderência. Sem `focus`, a tela inteira de sempre.
@@ -6691,8 +6737,8 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
   useEffect(() => {
     if (!accessToken) return;
     setLoading(true);
-    // 10/09: busca 26 semanas (6 meses) para cobrir todos os períodos do gráfico sem refetch.
-    fetch(`${API_URL}/me/evolution/overview?recentWeeks=26`, {
+    // Busca todo o historico (ate' 600 semanas): 1 ano e "Tudo" saem do mesmo pedido, sem refetch (15/12/2026).
+    fetch(`${API_URL}/me/evolution/overview?recentWeeks=600`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     })
       .then((r) => (r.ok ? r.json() : null))
@@ -6720,7 +6766,7 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
     : null;
 
   const chartPeriodWeeks = CHART_PERIODS.find((p) => p.key === chartPeriod)?.weeks ?? 13;
-  const slicedWeeks = data?.recentWeeks.slice(-chartPeriodWeeks) ?? [];
+  const slicedWeeks = chartPeriodWeeks === 0 ? (data?.recentWeeks ?? []) : (data?.recentWeeks.slice(-chartPeriodWeeks) ?? []);
   // kmPercorridos ja' inclui os extras: nunca somar kmExtras por cima (mesma regra do grafico e do "Total" vindo da API).
   const periodKm = slicedWeeks.reduce((acc, w) => acc + (w.kmPercorridos ?? 0), 0);
   const weeksWithKm = slicedWeeks.filter((w) => (w.kmPercorridos ?? 0) > 0).length;
@@ -6818,7 +6864,7 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
           {/* Gráfico de km — linhas interativas, 10/09 */}
           <View style={{ backgroundColor: '#fff', borderRadius: 12, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: '#DBDFE6' }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: '#1e293b' }}>Volume por semana</Text>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#1e293b' }}>{chartPeriod === 'tudo' ? 'Volume por ano' : 'Volume por semana'}</Text>
               <Text style={{ fontSize: 13, fontWeight: '800', color: '#0369a1' }}>
                 {data.totalKmPercorridos > 0
                   ? `${Number.isInteger(data.totalKmPercorridos) ? data.totalKmPercorridos : data.totalKmPercorridos.toFixed(1)} km total`
@@ -6847,8 +6893,9 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
             {/* O gráfico em si */}
             {(() => {
               const periodWeeks = CHART_PERIODS.find((p) => p.key === chartPeriod)?.weeks ?? 13;
-              const sliced = data.recentWeeks.slice(-periodWeeks);
-              return <KmLineChart weeks={sliced} series={[...chartSeries]} serverBand={kmServerBand} />;
+              const yearly = periodWeeks === 0;
+              const sliced = yearly ? weeksByYear(data.recentWeeks) : data.recentWeeks.slice(-periodWeeks);
+              return <KmLineChart weeks={sliced} series={[...chartSeries]} serverBand={yearly ? undefined : kmServerBand} yearly={yearly} />;
             })()}
 
             {/* Checkboxes de séries — abaixo do gráfico */}
@@ -6897,7 +6944,7 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
 
 
           {/* Interpretação em texto + ritmo + cadência (motor longitudinal; Evolução objetiva, 04/10/2026) */}
-          <EvolutionObjectiveSections accessToken={accessToken} weeks={data.recentWeeks} todayIso={saoPauloDateString(new Date())} />
+          <EvolutionObjectiveSections accessToken={accessToken} weeks={data.recentWeeks.slice(-26)} todayIso={saoPauloDateString(new Date())} />
 
           </>) : null}
 
@@ -11237,7 +11284,7 @@ function HistoryCalendar({ accessToken, onNavigateToWeek }: { accessToken: strin
   useEffect(() => {
     if (!accessToken) return;
     setLoading(true);
-    fetch(`${API_URL}/training-plans/history?weeks=24`, {
+    fetch(`${API_URL}/training-plans/history?weeks=600`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     })
       .then((r) => (r.ok ? r.json() : []))
