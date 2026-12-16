@@ -5264,3 +5264,9 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - Relato de Elton, com print (conta aluno, 12:16): o calendário não vai antes da semana 6–12/07 (início do Panzeri Run), mesmo depois do Deploy. A correção 24cb079 não resolveu na tela.
 - Causa ainda NÃO investigada. A verificar: se o Deploy incluiu o 24cb079; de onde a tela de calendário busca as semanas (o app publicado pode usar outra rota); se os treinos importados sem sessão entram no histórico.
 - Elton vai mandar mais itens antes de começarmos.
+
+### 16/12/2026 — Questão 2: maratona de 07/06 aparece em duas semanas (status: aberto)
+- Relato de Elton, com prints (web, conta aluno): o treino de Dom 07/06 (42,66 km, 235 min, File_import, "Atividade alternativa") aparece na semana correta (01/06 a 07/06) e também na semana atual (14/12 a 20/12).
+- HIPÓTESE, não confirmada: ao pedir feedback, a atividade vira um treino anexado ao programa ativo (nenhum programa cobre 07/06), e a tela da semana atual lista todos os treinos desse programa. Se for isso, é o mesmo registro exibido duas vezes, não dois treinos.
+- Observação dos prints: a navegação "Anterior" chega à semana 01/06 a 07/06, antes do primeiro programa. Já a lista do calendário para em 6–12/07 (questão 1).
+- Não excluir nenhuma das duas exibições até a correção.
