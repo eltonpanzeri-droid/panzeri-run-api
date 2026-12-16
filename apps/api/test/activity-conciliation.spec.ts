@@ -73,7 +73,7 @@ function build() {
     trainingAnalysis: { deleteMany: async () => ({ count: 0 }) },
     trainingPlan: {
       findFirst: async ({ where, orderBy }: any) => sorted([...plans.values()].filter((p) => m(p, where)), orderBy)[0] ?? null,
-      findMany: async ({ where }: any) => [...plans.values()].filter((p) => p.userId === where.userId && p.startDate <= where.startDate.lte && p.startDate > where.startDate.gt),
+      findMany: async ({ where }: any) => [...plans.values()].filter((p) => p.userId === where.userId && (!where.startDate || (p.startDate <= where.startDate.lte && p.startDate > where.startDate.gt))),
     },
     weeklyExecutionReport: {
       findMany: async ({ where }: any) => [...reports.values()].filter((r) => m(r, where)),

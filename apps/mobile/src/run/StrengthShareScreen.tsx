@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { IS_WEB, makeCardFile, shareCardFile, shareCardNative, useWebCardFile } from './shareImage';
+import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,8 +21,8 @@ const NAVY = '#071827';
 const CARD_WIDTH = 340;
 type Variant = 'dark' | 'clear';
 // Modelos do cartao de forca (01/12/2026, ordem de Elton: todos disponiveis, a aluna escolhe): corpo + dados; lista de exercicios; series em destaque; so' o corpo.
-type Template = 'body' | 'list' | 'sets' | 'bodyOnly' | 'photo';
-const TEMPLATES: Array<{ id: Template; label: string }> = [{ id: 'body', label: 'CORPO + DADOS' }, { id: 'list', label: 'LISTA DE EXERCÍCIOS' }, { id: 'sets', label: 'SÉRIES EM DESTAQUE' }, { id: 'bodyOnly', label: 'SÓ O CORPO' }, { id: 'photo', label: 'FOTO + NÚMEROS' }];
+type Template = 'body' | 'list' | 'sets' | 'bodyOnly' | 'photo' | 'symbol';
+const TEMPLATES: Array<{ id: Template; label: string }> = [{ id: 'body', label: 'CORPO + DADOS' }, { id: 'symbol', label: 'SÓ O SÍMBOLO' }, { id: 'list', label: 'LISTA DE EXERCÍCIOS' }, { id: 'sets', label: 'SÉRIES EM DESTAQUE' }, { id: 'bodyOnly', label: 'SÓ O CORPO' }, { id: 'photo', label: 'FOTO + NÚMEROS' }];
 
 // kind 'gym' = musculacao (corpo com os musculos do treino); 'runner' = Fortalecimento para corredores (silhueta de um corredor e a lista dos exercicios).
 // activityLogId = treino do relogio ligado a este treino (null quando ainda nao sincronizou). durationMin = tempo do PROGRAMA; informedMin = tempo que a aluna informou no registro.
@@ -92,7 +93,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
     } catch { setMessage('Não consegui gerar a imagem agora. Tente de novo.'); } finally { setBusy(false); }
   };
 
-  const webCard = useWebCardFile(cardRef, !(watchState === 'loading' && template !== 'bodyOnly') && !(template === 'photo' && !photoUri), [template, variant, photoUri, watch]);
+  const webCard = useWebCardFile(cardRef, !(watchState === 'loading' && template !== 'bodyOnly'), [template, variant, photoUri, watch]);
   const clear = variant === 'clear';
   const shadow = clear ? styles.onClearShadow : undefined;
   const waiting = watchState === 'loading' && template !== 'bodyOnly';
@@ -159,8 +160,9 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
               </View>
             </View>
           ) : null}
-          <View style={[styles.bodyWrap, (template === 'list' || template === 'sets') && { display: 'none' }]}>{kind === 'runner' ? <LayerRunner width={240} sex={sex} /> : <LayerBodyMap counts={data.counts} width={CARD_WIDTH - 44} sex={sex} />}</View>
-          {template === 'bodyOnly' || template === 'list' || template === 'sets' ? null : kind === 'runner'
+          {template === 'symbol' ? <View style={{ alignItems: 'center', paddingVertical: 28 }}><Ionicons name="barbell" size={110} color={LIME} /></View> : null}
+          <View style={[styles.bodyWrap, (template === 'list' || template === 'sets' || template === 'symbol') && { display: 'none' }]}>{kind === 'runner' ? <LayerRunner width={240} sex={sex} /> : <LayerBodyMap counts={data.counts} width={CARD_WIDTH - 44} sex={sex} />}</View>
+          {template === 'bodyOnly' || template === 'list' || template === 'sets' || template === 'symbol' ? null : kind === 'runner'
             ? <Text style={[styles.groups, shadow]}>{exercises.slice(0, 4).map((exercise) => exercise.name).join(' · ').toUpperCase()}{exercises.length > 4 ? ` · +${exercises.length - 4}` : ''}</Text>
             : data.labels.length > 0 ? <Text style={[styles.groups, shadow]}>{data.labels.join(' · ').toUpperCase()}</Text> : null}
           {template === 'body' ? <View style={styles.stats}>
@@ -168,10 +170,13 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
             <View><Text style={[styles.statValue, shadow]}>{data.totalSets > 0 ? data.totalSets : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>SÉRIES</Text></View>
             <View><Text style={[styles.statValue, shadow]}>{durationMin ? `${durationMin} min` : '--'}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>{durationLabel}</Text></View>
           </View> : null}
+          {template === 'symbol' ? (
+            <Text style={[styles.statLabel, { textAlign: 'center' }, clear && styles.onClearMuted]}>{[durationMin ? `${durationMin} MIN` : null, data.exerciseCount > 0 ? `${data.exerciseCount} EXERCÍCIOS` : null, data.totalSets > 0 ? `${data.totalSets} SÉRIES` : null].filter(Boolean).join(' · ')}</Text>
+          ) : null}
           {template === 'list' && doneMin ? (
             <Text style={[styles.groups, shadow]}>DURAÇÃO {durationMin} MIN</Text>
           ) : null}
-          {template !== 'bodyOnly' && effort.length > 0 ? (
+          {template !== 'bodyOnly' && template !== 'symbol' && effort.length > 0 ? (
             <View style={[styles.stats, { justifyContent: 'space-around' }]}>
               {effort.map((stat) => (
                 <View key={stat.key} style={{ alignItems: 'center' }}><Text style={[styles.statValue, shadow]}>{stat.value}</Text><Text style={[styles.statLabel, clear && styles.onClearMuted]}>{stat.label}</Text></View>
@@ -182,9 +187,9 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
         </View>
         )}
       </View>
-      {template === 'photo' ? <Pressable style={styles.chip} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.chipText}>{photoUri ? 'TROCAR A FOTO' : 'ESCOLHER FOTO DA GALERIA'}</Text></Pressable> : null}
+      {template === 'photo' ? <Pressable style={styles.chip} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.chipText}>{photoUri ? 'TROCAR A FOTO' : 'ESCOLHER FOTO DA GALERIA (OPCIONAL)'}</Text></Pressable> : null}
       {canShare || IS_WEB ? (
-        <Pressable style={[styles.primary, (busy || waiting || (IS_WEB && !webCard.file && !webCard.failed) || (template === 'photo' && !photoUri)) && styles.disabled]} disabled={busy || waiting || (IS_WEB && !webCard.file && !webCard.failed) || (template === 'photo' && !photoUri)} onPress={() => void share()} accessibilityRole="button">
+        <Pressable style={[styles.primary, (busy || waiting || (IS_WEB && !webCard.file && !webCard.failed)) && styles.disabled]} disabled={busy || waiting || (IS_WEB && !webCard.file && !webCard.failed) } onPress={() => void share()} accessibilityRole="button">
           {busy || (IS_WEB && !webCard.file && !webCard.failed && !waiting) ? <ActivityIndicator color="#0B3D5C" /> : null}
           <Text style={styles.primaryText}>{IS_WEB && !webCard.file && !webCard.failed && !waiting ? 'Preparando a imagem…' : 'Compartilhar'}</Text>
         </Pressable>

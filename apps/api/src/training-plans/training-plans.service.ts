@@ -3539,7 +3539,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
       // ai-scope: nao-ia (mesma escolha de gravacao mostrada so' a aluna)
       const members = await this.prisma.activityLog.findMany({
         where: { userId, physicalEventId: { in: eventIds } },
-        select: { id: true, provider: true, physicalEventId: true, physicalIdentityStatus: true, physicalCanonicalActivityLogId: true, studentCanonicalChoiceAt: true, durationSec: true, distanceMeters: true, avgHeartRateBpm: true, maxHeartRateBpm: true, cadenceAvg: true, powerAvgWatts: true, elevationGainMeters: true, hasRoute: true, providerMetrics: true },
+        select: { id: true, provider: true, physicalEventId: true, physicalIdentityStatus: true, physicalCanonicalActivityLogId: true, studentCanonicalChoiceAt: true, durationSec: true, distanceMeters: true, avgHeartRateBpm: true, maxHeartRateBpm: true, cadenceAvg: true, caloriesKcal: true, powerAvgWatts: true, elevationGainMeters: true, hasRoute: true, providerMetrics: true },
       });
       const choices = buildRecordingChoices(realizedIds, members);
       return Object.keys(choices).length > 0 ? choices : null;
@@ -3743,6 +3743,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
               avgPaceSecondsKm: session.completion?.avgPaceSecondsKm ?? (distanceKm && distanceKm > 0 && durationMin != null ? Math.round((durationMin * 60) / distanceKm) : null),
               avgHeartRateBpm: session.completion?.avgHeartRate ?? null,
               maxHeartRateBpm: session.completion?.maxHeartRate ?? null,
+              ...((structureObj?.activityLogId && reconciliation.metricsByActivityId?.[structureObj.activityLogId]) || {}),
               sessionId: session.id,
               hasFeedback: session.completion?.perceivedEffort != null,
               completion: this.mapCompletion(session.completion),
@@ -3762,6 +3763,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
           avgPaceSecondsKm: activity.avgPaceSecondsKm,
           avgHeartRateBpm: activity.avgHeartRateBpm,
           maxHeartRateBpm: activity.maxHeartRateBpm,
+          ...(reconciliation.metricsByActivityId?.[activity.id] ?? {}),
           // Ainda nao materializada — nenhum WorkoutCompletion existe pra ela ainda. O mobile usa
           // activityLogId pra chamar POST /me/activity-reconciliation/:activityLogId/materialize,
           // que cria a sessao sintetica (idempotente) e so' entao ela passa a sair no branch acima.

@@ -218,6 +218,8 @@ export interface WeekReconciliation {
   beachTennisActivityIds?: string[];
   // Nome e icone do esporte e, quando for o caso, a atividade que o aluno declarou fazer por conta propria (13/12/2026).
   sportByActivityId?: Record<string, { label: string; icon: string; own: string | null }>;
+  // Cadencia e calorias para o cartao da atividade extra (16/12/2026).
+  metricsByActivityId?: Record<string, { cadenceAvg: number | null; caloriesKcal: number | null }>;
 }
 
 function toActivitySummary(activity: {
@@ -434,7 +436,8 @@ export class SessionExecutionLinkService {
       const day = new Date(`${localCalendarDate(a.startedAt, a.utcOffsetMinutes)}T00:00:00Z`).getUTCDay();
       return [[a.id, { ...sport, own: declaredActivityFor(a, schedule, day) }]];
     }));
-    return { sportByActivityId, activeLinkBySessionId, alternativeActivities, pendingActivities, bikeKindByActivityId: Object.fromEntries(activities.flatMap((a) => { const kind = bikeKind(a); return kind ? [[a.id, kind]] : []; })), beachTennisActivityIds: activities.filter(isBeachTennis).map((a) => a.id) };
+    const metricsByActivityId = Object.fromEntries(activities.map((a) => [a.id, { cadenceAvg: a.cadenceAvg ?? null, caloriesKcal: (a as { caloriesKcal?: number | null }).caloriesKcal ?? null }]));
+    return { metricsByActivityId, sportByActivityId, activeLinkBySessionId, alternativeActivities, pendingActivities, bikeKindByActivityId: Object.fromEntries(activities.flatMap((a) => { const kind = bikeKind(a); return kind ? [[a.id, kind]] : []; })), beachTennisActivityIds: activities.filter(isBeachTennis).map((a) => a.id) };
   }
 
   // Motor de Reconciliacao V1. Decide entre 4 situacoes (ver pedido original; PASSO A-F do

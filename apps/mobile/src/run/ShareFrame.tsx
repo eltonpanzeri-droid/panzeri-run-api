@@ -95,7 +95,8 @@ export const ShareFrame = React.forwardRef<View, Props>(function ShareFrame({ ph
       {photoUri ? (
         <ImageBackground source={{ uri: photoUri }} resizeMode="cover" style={styles.fill}>{body}</ImageBackground>
       ) : (
-        <View style={[styles.fill, styles.empty]}>{body}<Text style={styles.emptyText}>ESCOLHA UMA FOTO ABAIXO</Text></View>
+        // 16/12/2026 (pedido de Elton): a foto e' opcional; sem ela o cartao sai no fundo azul-marinho.
+        <View style={[styles.fill, styles.empty]}>{body}</View>
       )}
     </View>
   );
@@ -105,8 +106,7 @@ const SHADOW = { textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width:
 const styles = StyleSheet.create({
   card: { width: FRAME_SIZE, height: FRAME_SIZE, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1E293B' },
   fill: { width: FRAME_SIZE, height: FRAME_SIZE },
-  empty: { backgroundColor: '#1E293B' },
-  emptyText: { position: 'absolute', alignSelf: 'center', top: 160, color: '#CBD5E1', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
+  empty: { backgroundColor: '#06122B' },
   shade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(3,10,22,0.28)' },
   symbol: { position: 'absolute', right: 16, top: 12, width: 84, height: 72 },
   brand: { position: 'absolute', left: 40, top: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },

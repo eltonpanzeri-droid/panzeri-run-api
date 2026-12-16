@@ -131,7 +131,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
     } catch { setMessage('Não consegui abrir suas fotos agora.'); }
   };
   // Hook antes de qualquer retorno antecipado. Com foto, so' prepara depois que a aluna escolheu a foto.
-  const webCard = useWebCardFile(cardRef, Boolean(route) && !loading && !detailLoading && mode === 'card' && !((template === 'photo' || template === 'photoEffort') && !photoUri), [template, variant, showEffort, photoUri, showPlace, showSymbol, athlete, place, detail, route, mapReady], route && sportArt(route) ? EXPORT_WIDTH : undefined);
+  const webCard = useWebCardFile(cardRef, Boolean(route) && !loading && !detailLoading && mode === 'card', [template, variant, showEffort, photoUri, showPlace, showSymbol, athlete, place, detail, route, mapReady], route && sportArt(route) ? EXPORT_WIDTH : undefined);
   const share = async () => {
     if (!cardRef.current || busy) return;
     setBusy(true); setMessage(null);
@@ -181,7 +181,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const shownEffort = effortOnly || showEffort ? effort : null;
   const isPhoto = tpl === 'photo' || tpl === 'photoEffort';
   const mapPending = tpl === 'map' && variant !== 'clear' && !mapReady;
-  const baseReady = !detailLoading && !mapPending && (!isPhoto || photoUri !== null);
+  const baseReady = !detailLoading && !mapPending;
   // useWebCardFile e' um Hook: precisa rodar em toda renderizacao, por isso fica aqui (os retornos antecipados estao acima, entao ele e' chamado antes deles no codigo abaixo).
   const ready = baseReady && (!IS_WEB || webCard.file !== null || webCard.failed);
   return (
@@ -242,7 +242,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
           <Pressable style={[styles.chip, !showPlace && styles.chipOn]} onPress={() => setShowPlace(false)}><Text style={[styles.chipText, !showPlace && styles.chipTextOn]}>SEM CIDADE</Text></Pressable>
         </View>
       ) : null}
-      {isPhoto ? <Pressable style={styles.secondary} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.secondaryText}>{photoUri ? 'Trocar a foto' : 'Escolher foto da galeria'}</Text></Pressable> : null}
+      {isPhoto ? <Pressable style={styles.secondary} onPress={() => void pickPhoto()} accessibilityRole="button"><Text style={styles.secondaryText}>{photoUri ? 'Trocar a foto' : 'Escolher foto da galeria (opcional)'}</Text></Pressable> : null}
       {canShare || IS_WEB ? (
         <Pressable style={[styles.primary, (!ready || busy) && styles.disabled]} disabled={!ready || busy} onPress={() => void share()} accessibilityRole="button">
           {busy || detailLoading || mapPending || (baseReady && !ready) ? <ActivityIndicator color="#0B3D5C" /> : null}

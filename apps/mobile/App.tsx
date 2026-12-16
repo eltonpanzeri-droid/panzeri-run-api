@@ -376,6 +376,8 @@ interface AlternativeActivity {
   avgPaceSecondsKm: number | null;
   avgHeartRateBpm: number | null;
   maxHeartRateBpm: number | null;
+  cadenceAvg?: number | null;
+  caloriesKcal?: number | null;
   // Feedback de Atividade Alternativa (02/10/2026). sessionId null = ainda nao materializada (o
   // mobile precisa chamar POST /me/activity-reconciliation/:activityLogId/materialize antes de
   // poder registrar feedback). hasFeedback distingue "so' existe o completion-stub da
@@ -12499,9 +12501,22 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
           <Text style={styles.sessionTitle}>{alternativeTitle(activity)}</Text>
         </View>
         <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>{activity.sport?.own ? `${activity.sport.own}: você já faz` : 'Atividade alternativa'}</Text>
-        <Text style={{ fontSize: 13, color: '#475569' }}>
-          {[durationMin ? `${durationMin} min` : null, distanceKm ? `${distanceKm} km` : null].filter(Boolean).join(' · ')}
-        </Text>
+        {/* 16/12/2026 (pedido de Elton): os numeros da atividade em destaque; os botoes ficam discretos, mas visiveis. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginVertical: 8 }}>
+          {[
+            distanceKm ? { label: 'Distância', value: `${formatNumberBr(distanceKm)} km` } : null,
+            durationMin ? { label: 'Tempo', value: `${durationMin} min` } : null,
+            activity.avgPaceSecondsKm && distanceKm && (!activity.modality || ['corrida', 'esteira'].includes(activity.modality)) && !activity.bikeKind && !activity.sport ? { label: 'Ritmo', value: `${Math.floor(activity.avgPaceSecondsKm / 60)}:${String(Math.round(activity.avgPaceSecondsKm % 60)).padStart(2, '0')} /km` } : null,
+            activity.avgHeartRateBpm ? { label: 'FC média', value: `${Math.round(activity.avgHeartRateBpm)} bpm` } : null,
+            activity.cadenceAvg ? { label: 'Cadência', value: `${Math.round(activity.cadenceAvg)} ppm` } : null,
+            activity.caloriesKcal ? { label: 'Calorias', value: `${formatNumberBr(activity.caloriesKcal, 0)} kcal` } : null,
+          ].filter((item): item is { label: string; value: string } => item !== null).map((item) => (
+            <View key={item.label} style={{ minWidth: 86 }}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: '#0f172a' }}>{item.value}</Text>
+              <Text style={{ fontSize: 11, color: '#64748b', fontWeight: '600' }}>{item.label}</Text>
+            </View>
+          ))}
+        </View>
         <ProviderLabel provider={activity.provider} />
         {question ? (
           <View style={{ gap: 6, marginTop: 8 }}>
@@ -12517,8 +12532,8 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
             </Pressable>
           </View>
         ) : (
-          <Pressable style={[styles.secondaryOutlineButton, { marginTop: 8 }, submitting && styles.disabledButton]} disabled={submitting} onPress={() => registerFeedback()}>
-            <Text style={styles.secondaryOutlineButtonText}>{submitting ? 'Abrindo...' : 'Registrar feedback'}</Text>
+          <Pressable style={[{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 8, paddingHorizontal: 14, borderWidth: 1, borderColor: '#94a3b8', borderRadius: 10 }, submitting && styles.disabledButton]} disabled={submitting} onPress={() => registerFeedback()}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#132A54' }}>{submitting ? 'Abrindo...' : 'Registrar feedback'}</Text>
           </Pressable>
         )}
         {activity.activityLogId ? <ActivityDetailButton activityLogId={activity.activityLogId} accessToken={accessToken} share={activity.bikeKind || activity.beachTennis || activity.modality === 'funcional' || activity.modality === 'natacao' || activity.modality === 'corrida' || activity.modality === 'esteira' ? { kind: 'run' } : null} /> : null}
