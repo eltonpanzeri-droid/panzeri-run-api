@@ -61,7 +61,7 @@ describe('leitura de um indicador (exemplo de Elton: qualidade do sono, média 2
   });
 
   it('melhora recente: nível intermediário + melhora no curto e no longo prazo = "bom"; texto cita melhora', () => {
-    const r = result('workout.preSleepQuality', [...repeat(2.5, 50), ...repeat(4.5, 10)]);
+    const r = result('workout.preSleepQuality', [...repeat(2.5, 57), ...repeat(4.5, 3)]);
     expect(r.level).toBe('middle');
     expect(r.short?.verdict).toBe('improved');
     expect(r.long?.verdict).toBe('improved');
@@ -70,12 +70,12 @@ describe('leitura de um indicador (exemplo de Elton: qualidade do sono, média 2
   });
 
   it('piora recente (fadiga sobe): nivel ainda bom vira "estavel" (a piora e citada no texto); nivel intermediario com piora vira "atencao"', () => {
-    const stillGood = result('workout.prePhysicalFatigue', [...repeat(1.5, 50), ...repeat(3.6, 10)]);
+    const stillGood = result('workout.prePhysicalFatigue', [...repeat(1.5, 57), ...repeat(3.6, 3)]);
     expect(stillGood.level).toBe('good');
     expect(stillGood.short?.verdict).toBe('worsened');
     expect(stillGood.bucket).toBe('steady');
     expect(stillGood.texts.trend).toContain('piora');
-    const middle = result('workout.prePhysicalFatigue', [...repeat(2.5, 50), ...repeat(4.5, 10)]);
+    const middle = result('workout.prePhysicalFatigue', [...repeat(2.5, 57), ...repeat(4.5, 3)]);
     expect(middle.level).toBe('middle');
     expect(middle.bucket).toBe('attention');
   });
@@ -86,7 +86,7 @@ describe('leitura de um indicador (exemplo de Elton: qualidade do sono, média 2
     expect(few.mean).toBeNull();
     expect(few.texts.habitual).toContain('Ainda não há registros suficientes');
     expect(few.texts.meaning).toBeNull();
-    const effort = result('workout.perceivedEffort', [...repeat(4, 50), ...repeat(8, 10)]);
+    const effort = result('workout.perceivedEffort', [...repeat(4.6, 57), ...repeat(8, 3)]);
     expect(effort.bucket).toBe('tracked');
     expect(effort.level).toBeNull();
     expect(effort.short?.verdict).toBe('above');
@@ -207,7 +207,7 @@ describe('esforço, volume, ritmo e relógio', () => {
   });
 
   it('ritmo: só métrica e tendência com as palavras de ritmo (mais lento/mais rápido), sem melhora/piora e com a nota de que o ganho vem no longo prazo', () => {
-    const faster = result('activity.avgPaceSecondsKm', [...repeat(400, 60), ...repeat(340, 30)]);
+    const faster = result('activity.avgPaceSecondsKm', [...repeat(400, 87), ...repeat(300, 3)]);
     expect(faster.texts.trend).toContain('ritmo médio mais rápido');
     expect(faster.texts.trend).not.toMatch(/melhora|piora/);
     expect(faster.texts.whatItMeasures).toContain('principalmente no longo prazo');
@@ -217,12 +217,12 @@ describe('esforço, volume, ritmo e relógio', () => {
     expect(faster.texts.meaning).toContain('O seu ritmo médio vem ficando mais rápido');
     expect(faster.texts.meaning).toContain('principalmente no longo prazo');
     expect(result('activity.avgPaceSecondsKm', repeat(330, 90)).texts.meaning).toContain('O seu ritmo médio está estável');
-    expect(result('activity.avgPaceSecondsKm', [...repeat(330, 60), ...repeat(400, 30)]).texts.meaning).toContain('mais lento');
+    expect(result('activity.avgPaceSecondsKm', [...repeat(330, 87), ...repeat(400, 3)]).texts.meaning).toContain('mais lento');
     expect(faster.texts.habitual).toMatch(/\d:\d\d\/km/);
   });
 
   it('relógio: sono em horas e minutos, tendência por aumento/queda, texto de "parte de um todo" e sem julgar o nível', () => {
-    const deep = result('wearable.sleepDeepMin', [...repeat(80, 60), ...repeat(50, 30)]);
+    const deep = result('wearable.sleepDeepMin', [...repeat(80, 87), ...repeat(50, 3)]);
     expect(deep.bucket).toBe('tracked');
     expect(deep.texts.habitual).toContain('1 h');
     expect(deep.texts.trend).toContain('queda do sono profundo');
@@ -279,12 +279,14 @@ describe('blocos do desenho de Elton: indicador e área (14/11/2026)', () => {
     expect(g.whatIs).toContain('números mais perto de 5 significam que você tende a dormir bem');
     expect(g.howToRead).toContain('quanto mais perto de 5, melhor');
     expect(g.howToRead).toContain('a partir de 4 é um bom nível e até 2,5 pede atenção');
-    expect(g.numbers.map((row) => row.label)).toEqual(['Sua média', 'Tendência de longo prazo', 'Tendência de curto prazo', 'Seu último registro']);
+    expect(g.numbers.map((row) => row.label)).toEqual(['Sua média', 'Tendência de longo prazo', 'Tendência de médio prazo', 'Tendência de curto prazo', 'Seu último registro']);
     expect(g.numbers[0].note).toContain('média aritmética');
     expect(g.numbers[1].note).toContain('média móvel longa');
-    expect(g.numbers[2].note).toContain('média móvel curta');
-    expect(g.numbers[3].value).toBe('4');
-    expect(g.numbers[3].note?.endsWith('/2026')).toBe(true);
+    expect(g.numbers[2].note).toContain('7 dias');
+    expect(g.numbers[3].note).toContain('3 dias');
+    expect(g.numbers[1].note).toContain('28 dias');
+    expect(g.numbers[4].value).toBe('4');
+    expect(g.numbers[4].note?.endsWith('/2026')).toBe(true);
     const how = g.howYouAre.join(' ');
     expect(how).toContain('qualidade do sono'.replace('q', 'Q'));
     expect(how).toContain('Para onde você está indo');
@@ -389,18 +391,18 @@ describe('textos de Elton (15/11/2026)', () => {
   it('molde padrão: média, longo, curto, tendência e última contra as duas tendências', () => {
     const text = standardHowYouAre({ meanText: '40 km', weekly: true, chronic: 40, acute: 41, last: 42, fmt: km, short: { verdict: 'stable', delta: 3 } });
     expect(text).toContain('Sua média semanal é 40 km.');
-    expect(text).toContain('Seu padrão de longo prazo está em 40 km.');
+    expect(text).toContain('Seu padrão de médio prazo está em 40 km.');
     expect(text).toContain('Seu padrão de curto prazo está em 41 km.');
     expect(text).toContain('Não estamos observando tendência de mudança nas últimas semanas.');
-    expect(text).toContain('Sua última semana registrada esteve dentro das suas tendências de curto e de longo prazo.');
+    expect(text).toContain('Sua última semana registrada esteve dentro das suas tendências de curto e de médio prazo.');
   });
   it('última semana dentro do curto prazo mas acima do longo: usa "mas"', () => {
     const text = standardHowYouAre({ meanText: '40 km', weekly: true, chronic: 30, acute: 41, last: 42, fmt: km, short: { verdict: 'stable', delta: 0 } });
-    expect(text).toContain('esteve dentro da sua tendência de curto prazo, mas acima da de longo prazo.');
+    expect(text).toContain('esteve dentro da sua tendência de curto prazo, mas acima da de médio prazo.');
   });
   it('sem registros para o longo prazo: diz isso e não inventa a comparação', () => {
     const text = standardHowYouAre({ meanText: '5:20/km', weekly: false, chronic: null, acute: 320, last: 300, fmt: (v) => String(v), short: null });
-    expect(text).toContain('Ainda não há registros suficientes para o seu padrão de longo prazo.');
+    expect(text).toContain('Ainda não há histórico suficiente para o seu padrão de longo prazo.');
     expect(text).not.toContain('Sua última');
   });
   it('tendência de aumento usa a palavra do indicador', () => {
@@ -408,7 +410,7 @@ describe('textos de Elton (15/11/2026)', () => {
     expect(text).toContain('Estamos observando tendência de aumento do volume nas últimas semanas.');
   });
   it('volume prescrito: média, longo, curto e tendência de alta, baixa ou estabilidade', () => {
-    expect(prescribedHowYouAre({ meanText: '45 km', chronic: 44, acute: 50, fmt: km, verdict: 'above' })).toBe('A média de volume semanal prescrito é 45 km, no longo prazo prescrevemos 44 km, no curto prazo 50 km e a tendência está de alta.');
+    expect(prescribedHowYouAre({ meanText: '45 km', chronic: 44, acute: 50, fmt: km, verdict: 'above' })).toBe('A média de volume semanal prescrito é 45 km, no médio prazo 44 km, no curto prazo 50 km e a tendência está de alta.');
     expect(prescribedHowYouAre({ meanText: '45 km', chronic: null, acute: null, fmt: km, verdict: undefined })).toBe('A média de volume semanal prescrito é 45 km e a tendência está de estabilidade.');
   });
   it('"Como você está?" da área (08/12/2026): contagem + o que ela sinaliza; ritmo mais rápido conta como aumento', () => {
