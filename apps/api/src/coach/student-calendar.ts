@@ -3,7 +3,6 @@ import { canonicalModality } from '../activity-execution/canonical-modality';
 import { activityLocalDate } from '../common/local-date';
 import { TRAINING_INTELLIGENCE_DATA_CUTOFF } from '../common/training-history-policy';
 import { pairPendingWithFeedback } from '../activity-execution/session-validity';
-import { isRunModality } from '../activity-execution/canonical-modality';
 import { HistoryPlanLike, selectHistoryWeeks } from '../training-plans/student-information-context';
 import { mapHistorySession } from './history-session';
 
@@ -72,11 +71,11 @@ export interface CalendarActivity {
   classification: 'alternative' | 'ambiguous' | null;
 }
 
-/** Corridas e outros treinos da semana que nao estao em nenhum treino do programa (inclui o historico de antes do Panzeri Run). */
+/** Atividades de todas as modalidades na semana que nao estao em nenhum treino do programa (inclui o historico de antes do Panzeri Run). */
 export interface CalendarOutsideWeek {
   weekStart: string;
   activities: number;
-  runKm: number;
+  km: number;
 }
 
 export interface CalendarWeek<Summary> {
@@ -215,16 +214,16 @@ export function buildStudentCalendar<Summary>(input: {
   for (const activity of activities) {
     if (paired.has(activity.id)) continue;
     const weekStart = mondayOf(activity.dateIso);
-    const bucket = outsideByWeek.get(weekStart) ?? { weekStart, activities: 0, runKm: 0 };
+    const bucket = outsideByWeek.get(weekStart) ?? { weekStart, activities: 0, km: 0 };
     bucket.activities += 1;
-    if (isRunModality(activity.modality)) bucket.runKm += activity.distanceKm ?? 0;
+    bucket.km += activity.distanceKm ?? 0;
     outsideByWeek.set(weekStart, bucket);
   }
 
   return {
     sessions,
     activities,
-    outside: [...outsideByWeek.values()].map((w) => ({ ...w, runKm: Math.round(w.runKm * 10) / 10 })),
+    outside: [...outsideByWeek.values()].map((w) => ({ ...w, km: Math.round(w.km * 10) / 10 })),
     weeks: weeks.map((week) => ({ weekStart: isoDay(week.startDate), planId: week.planId, summary: input.summarize(week.sessions) })),
   };
 }

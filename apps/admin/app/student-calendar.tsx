@@ -101,7 +101,7 @@ interface CalendarResponse {
   sessions: CalendarSession[];
   activities: CalendarActivity[];
   weeks: Array<{ weekStart: string; planId: string; summary: CalendarWeekSummary }>;
-  outside?: Array<{ weekStart: string; activities: number; runKm: number }>;
+  outside?: Array<{ weekStart: string; activities: number; km: number }>;
 }
 
 type Mode = 'mes' | 'semana' | 'lista';
@@ -316,7 +316,7 @@ export default function StudentCalendar({ apiUrl, token, studentId, focusDate, f
             <span>{summary.adherencePercent != null ? `${summary.adherencePercent}% aderência` : 'sem dado de aderência'}</span>
           </>
         ) : null}
-        {outside ? <span>{summary ? '+ fora do programa: ' : ''}{outside.activities} {outside.activities === 1 ? 'atividade' : 'atividades'} · {km(outside.runKm) ?? '0 km'} de corrida</span> : null}
+        {outside ? <span>{summary ? '+ fora do programa: ' : ''}{outside.activities} {outside.activities === 1 ? 'atividade' : 'atividades'} · {km(outside.km) ?? '0 km'}</span> : null}
       </div>
     );
   };

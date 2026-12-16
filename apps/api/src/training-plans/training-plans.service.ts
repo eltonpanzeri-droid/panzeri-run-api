@@ -3153,7 +3153,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
       const day = new Date(`${isoDate}T00:00:00.000Z`);
       const distanceKm = log.distanceMeters != null ? Math.round((log.distanceMeters / 1000) * 100) / 100 : null;
       const week = weekFor(getWeekStartFromDate(day));
-      if (isRunModality(modality ?? '')) week.totalKmDone += distanceKm ?? 0;
+      week.totalKmDone += distanceKm ?? 0; // calendario conta TODAS as modalidades (16/12/2026, ordem de Elton)
       week.sessions.push({
         id: `activity:${log.id}`,
         date: isoDate,
@@ -3194,7 +3194,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         const kmWeek = linkedActivity?.startedAt
           ? weekFor(executionWeekStart(localCalendarDate(linkedActivity.startedAt, linkedActivity.utcOffsetMinutes ?? null), s.scheduledDate.toISOString().slice(0, 10)))
           : week;
-        if (isRunModality(s.modality)) kmWeek.totalKmDone += completedDistanceKm ?? 0;
+        kmWeek.totalKmDone += completedDistanceKm ?? 0;
       }
       week.sessions.push({
         id: s.id,
@@ -3225,7 +3225,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         pending,
       ).values());
       for (const activity of pending) {
-        if (paired.has(activity.id) || activity.distanceKm == null || !isRunModality(canonicalModality(activity.sport) ?? activity.sport ?? '')) continue;
+        if (paired.has(activity.id) || activity.distanceKm == null) continue;
         weekFor(getWeekStartFromDate(new Date(`${activity.isoDate}T00:00:00.000Z`))).totalKmDone += activity.distanceKm;
       }
     }
