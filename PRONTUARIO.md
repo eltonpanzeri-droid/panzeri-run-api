@@ -5274,3 +5274,8 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 ### 16/12/2026 — Questão 3: nomes das zonas de ritmo (status: aberto)
 - Pedido de Elton: distinguir Z4 de Z5. Z4 = "Intenso"; Z5 = "Muito intenso (VO₂máx)" (hoje: "Intenso (VO₂máx)").
 - Ao implementar: procurar todos os lugares que usam o nome da zona (aplicativo, painel, e-mails, figurinhas, textos da IA).
+
+### 16/12/2026 — Questão 4: "Seu resumo" mistura dois períodos (status: aberto)
+- Print (web, conta aluno): "Semanas desde que entrou" = 214 e "Treinos feitos" = 157, ambos com "desde o início". 214 semanas conta o histórico importado; 157 não conta os treinos importados.
+- Pedido de Elton: separar os dois recortes: (a) desde que entrou no Panzeri Run, para ver a evolução depois que começou conosco; (b) todos os registros, incluindo os importados. Os rótulos precisam dizer qual é qual.
+- Pista para a investigação (questões 1 e 4): os 157 são os mesmos de antes do Deploy, então a correção 24cb079 não apareceu na tela (Deploy sem efeito ou correção errada; a confirmar).
