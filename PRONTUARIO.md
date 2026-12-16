@@ -5348,3 +5348,7 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Vale para os indicadores do dia a dia nas telas do aluno, a frase Recente x hábito e o bloco de tendência dos agentes (agudaCronica3x7, texto dos prompts). Semanais seguem 3, 7 e 14 a 28 semanas; painel do treinador segue 7 x 28 registros; a fotografia por domínio dos agentes segue com a média dos 7 registros.
 - Ressalva aceita: quem registra 2 vezes por semana ou menos não forma curto prazo.
 - Resumo do histórico antigo para a IA: desenho apresentado, sem ordem para implementar.
+
+### 16/12/2026 — Resumo do histórico: prévia no painel (status: experimental)
+- Desenho de Elton: fatos sempre com "de quando é" (totais, por ano, curto/médio/longo, ritmo e FC, marcas de sempre x 90 dias, maiores distâncias, lacunas). Botão na aba Semanas anteriores do aluno (GET /coach/students/:id/history-preview). NÃO é entregue a nenhum agente; falta o sim dele depois de ver os próprios dados.
+- Correção: a mudança dos agentes para 3/7 tinha alterado também a fotografia por domínio, cuja legenda diz 7 x 28. Ela voltou a receber 7 x 28 antes de qualquer Deploy.

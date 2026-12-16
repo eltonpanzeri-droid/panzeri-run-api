@@ -1,3 +1,5 @@
+import { Inject } from '@nestjs/common';
+import { HistorySummaryService } from './history-summary.service';
 import { Body, Controller, Delete, Get, GoneException, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, CurrentUserPayload } from '../common/current-user';
 import { AccountDeletionService } from '../account-deletion/account-deletion.service';
@@ -31,6 +33,8 @@ import type { CouponInput } from './coach.service';
 @Roles('coach', 'admin')
 @Controller('coach')
 export class CoachController {
+  @Inject(HistorySummaryService) private readonly historySummary!: HistorySummaryService;
+
   constructor(
     private readonly coachService: CoachService,
     private readonly businessIntelligence: BusinessIntelligenceService,
@@ -155,6 +159,12 @@ export class CoachController {
 
   // 24/09: Athlete State Snapshot V1 — endpoint isolado, so' de validacao (pedido explicito: NAO
   // conectar ao prescription-agent nesta rodada). Orquestra a fundacao ja existente, nao recalcula nada.
+  // Previa do resumo do historico como a IA o receberia (16/12/2026). So' leitura.
+  @Get('students/:id/history-preview')
+  getStudentHistoryPreview(@Param('id') id: string) {
+    return this.historySummary.preview(id);
+  }
+
   @Get('students/:id/athlete-state')
   getStudentAthleteState(@Param('id') id: string) {
     return this.athleteStateSnapshot.getSnapshot(id);

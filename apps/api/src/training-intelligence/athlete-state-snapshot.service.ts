@@ -427,7 +427,7 @@ export class AthleteStateSnapshotService {
 
     // Melhor esforco: falha na leitura recente (desacoplamento / aguda x cronica) nunca derruba o snapshot nem a geracao do treino; a IA segue sem esses blocos.
     const now = new Date();
-    const hrBands = await this.loadHrDecouplingBands(athleteId).catch(() => [] as Array<HrDecouplingBandInput & { acuteChronic: AcuteChronic | null | undefined }>);
+    const hrBands = await this.loadHrDecouplingBands(athleteId).catch(() => [] as Array<HrDecouplingBandInput & { acuteChronic: AcuteChronic | null | undefined; overviewAcuteChronic?: AcuteChronic }>);
     const hrDecoupling = hrBands.length > 0 ? buildHrDecouplingContext(hrBands, now) : null;
     const domainIndicators = ALL_DOMAIN_VARIABLE_IDS.map((variableId) => ({ variableId, acuteChronic: variableCache.get(variableId)?.acuteChronic }));
     const acuteChronicContext = buildAcuteChronicContext(domainIndicators);
@@ -435,11 +435,15 @@ export class AthleteStateSnapshotService {
     const extraIndicators = await Promise.all(
       OVERVIEW_EXTRA_VARIABLE_IDS.map(async (variableId) => {
         const snapshot = await this.trainingIntelligenceQuery.getVariableSnapshot(athleteId, variableId, undefined, undefined, { withAcuteChronic: true, recordRule: true }).catch(() => null);
-        return { variableId: variableId as string, acuteChronic: snapshot?.acuteChronic };
+        return { variableId: variableId as string, acuteChronic: snapshot?.acuteChronic, overview: snapshot?.overviewAcuteChronic };
       }),
     );
-    const decouplingIndicators = hrBands.map((band) => ({ variableId: hrDecouplingVariableId(band.category), acuteChronic: band.acuteChronic }));
-    const domainOverview = buildDomainOverview([...domainIndicators, ...extraIndicators, ...decouplingIndicators]);
+    const overviewOf = (variableId: string, fallback: AcuteChronic | null | undefined) => (variableCache.get(variableId) as { overviewAcuteChronic?: AcuteChronic } | undefined)?.overviewAcuteChronic ?? fallback;
+    const domainOverview = buildDomainOverview([
+      ...domainIndicators.map((i) => ({ variableId: i.variableId, acuteChronic: overviewOf(i.variableId, i.acuteChronic) })),
+      ...extraIndicators.map((i) => ({ variableId: i.variableId, acuteChronic: i.overview ?? i.acuteChronic })),
+      ...hrBands.map((band) => ({ variableId: hrDecouplingVariableId(band.category), acuteChronic: band.overviewAcuteChronic ?? band.acuteChronic })),
+    ]);
 
     return {
       athleteId,
@@ -456,11 +460,11 @@ export class AthleteStateSnapshotService {
   }
 
   // Desacoplamento da FC por faixa de duracao: as 5 variaveis do registro, com referencia so' das corridas ANTERIORES (reference-series). Roda no escopo de IA do chamador (atividade de relogio sem consentimento nao entra).
-  private async loadHrDecouplingBands(athleteId: string): Promise<Array<HrDecouplingBandInput & { acuteChronic: AcuteChronic | null | undefined }>> {
+  private async loadHrDecouplingBands(athleteId: string): Promise<Array<HrDecouplingBandInput & { acuteChronic: AcuteChronic | null | undefined; overviewAcuteChronic?: AcuteChronic }>> {
     return Promise.all(
       HR_DECOUPLING_CATEGORIES.map(async (category) => {
-        const snapshot = await this.trainingIntelligenceQuery.getVariableSnapshot(athleteId, hrDecouplingVariableId(category), undefined, undefined, { withReference: true, recordRule: true });
-        return { category, reference: snapshot.reference, acuteChronic: snapshot.acuteChronic };
+        const snapshot = await this.trainingIntelligenceQuery.getVariableSnapshot(athleteId, hrDecouplingVariableId(category), undefined, undefined, { withReference: true, withAcuteChronic: true, recordRule: true });
+        return { category, reference: snapshot.reference, acuteChronic: snapshot.acuteChronic, overviewAcuteChronic: snapshot.overviewAcuteChronic };
       }),
     );
   }

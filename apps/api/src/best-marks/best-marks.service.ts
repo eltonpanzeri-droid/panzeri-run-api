@@ -1,3 +1,4 @@
+import { aiActivityWhere } from '../ai-governance/ai-scope';
 import { Controller, Get, Injectable, Param, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { pickCanonicalPerEvent } from '../activity-execution/canonical-observation';
@@ -42,9 +43,9 @@ export class BestMarksService {
     const activities: MarkActivity[] = [];
 
     // 1) Atividades do relogio: so' corrida (esteira = corrida), UMA observacao por evento fisico.
-    const logs = await this.prisma.activityLog.findMany({ where: { userId, distanceMeters: { gte: 1000 } } });
+    const logs = await this.prisma.activityLog.findMany({ where: { userId, distanceMeters: { gte: 1000 }, ...aiActivityWhere() } });
     const runs = logs.filter((row) => isRunModality(row.sport));
-    const picks = await pickCanonicalPerEvent(runs, (ids) => this.prisma.activityLog.findMany({ where: { userId, id: { in: ids } } }));
+    const picks = await pickCanonicalPerEvent(runs, (ids) => this.prisma.activityLog.findMany({ where: { userId, id: { in: ids }, ...aiActivityWhere() } }));
     for (const { row } of picks) {
       const points = await this.loadSeries(row.id);
       activities.push({ id: row.id, source: 'device', provider: row.provider, startedAt: row.startedAt, localDate: activityLocalDate(row.startedAt, row.utcOffsetMinutes), distanceMeters: row.distanceMeters, durationSec: row.durationSec, series: points });

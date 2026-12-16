@@ -102,6 +102,7 @@ export interface VariableSnapshotResponse {
    * Aguda × cronica (03/11/2026): media dos 7 registros mais recentes x media dos 28, com datas das janelas e a leitura cadastrada do indicador. So' com `options.withReference` (telas) ou `options.withAcuteChronic` (Athlete State Snapshot, que
    * alimenta a IA em texto curto — Lote 3, ai-recent-trend-context.ts; sem a serie de referencia pesada). Semana em andamento fica de fora. Ver acute-chronic.ts.
    */
+  overviewAcuteChronic?: AcuteChronic;
   acuteChronic?: AcuteChronic | null;
   /** Modalidades presentes no historico COMPLETO (nao filtrado) desta variavel — pra montar o seletor. Vazio quando a variavel nao tem dimensao de modalidade (ex: checkin.* semanal). */
   availableModalities: string[];
@@ -290,6 +291,8 @@ export class TrainingIntelligenceQueryService {
       movingAverageSeries,
       reference: options.withReference ? buildReferenceSeries(series, definition, this.mathLayer, this.longitudinalDynamics) : undefined,
       acuteChronic: options.withReference || options.withAcuteChronic ? buildAcuteChronic(this.mathLayer, completedSeries, definition, habitualRangeResult, { recordRule: options.recordRule }) : undefined,
+      // A fotografia por dominio dos agentes segue 7 x 28 (a legenda dela diz isso): vai separada quando a tendencia usa a regra de registros.
+      overviewAcuteChronic: options.recordRule && options.withAcuteChronic ? buildAcuteChronic(this.mathLayer, completedSeries, definition, habitualRangeResult) : undefined,
       baseline: baselineResult,
       deviation: deviationResult,
       trend,
