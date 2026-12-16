@@ -1,3 +1,5 @@
+import { pairPendingWithFeedback } from '../activity-execution/session-validity';
+import { activityLocalDate } from '../common/local-date';
 // ObservationReaderService — le as tabelas ja existentes (WorkoutCompletion, WeeklyCheckIn) e as
 // apresenta como uma representacao UNIFORME de observacao, sem criar tabela nova nem copiar dado
 // bruto pra outro lugar (ver auditoria aprovada, itens "NAO FAZER AGORA").
@@ -628,10 +630,17 @@ export class ObservationReaderService {
   async getManualPaceObservations(athleteId: string): Promise<Observation[]> {
     const rows = await this.prisma.workoutCompletion.findMany({
       where: { userId: athleteId, status: { in: ['done', 'adjusted'] }, source: 'manual', distanceKm: { gt: 0 }, durationMin: { gt: 0 }, session: { executionLinks: { none: { status: 'active' } } } },
-      select: { id: true, distanceKm: true, durationMin: true, session: { select: { modality: true, scheduledDate: true } } },
+      select: { id: true, distanceKm: true, durationMin: true, session: { select: { id: true, modality: true, scheduledDate: true } } },
     });
+    // 16/12/2026: registro do aluno que e' a mesma corrida de uma atividade ainda "a confirmar" entra so' uma vez (pela atividade).
+    const pending = (await this.prisma.activityLog?.findMany({ where: { userId: athleteId, executionClassification: 'ambiguous', physicalIdentityStatus: { in: ['unique', 'matched'] }, ...aiActivityWhere() } })) ?? [];
+    const paired = pairPendingWithFeedback(
+      rows.filter((row) => row.session).map((row) => ({ id: row.session!.id, isoDate: row.session!.scheduledDate.toISOString().slice(0, 10), modality: row.session!.modality, distanceKm: row.distanceKm })),
+      pending.map((log) => ({ id: log.id, isoDate: activityLocalDate(log.startedAt, log.utcOffsetMinutes), sport: log.sport, distanceKm: log.distanceMeters != null ? log.distanceMeters / 1000 : null })),
+    );
     const observations: Observation[] = [];
     for (const row of rows) {
+      if (row.session && paired.has(row.session.id)) continue;
       if (!row.session || !isRunModality(row.session.modality) || row.distanceKm == null || row.durationMin == null) continue;
       observations.push({
         athleteId,

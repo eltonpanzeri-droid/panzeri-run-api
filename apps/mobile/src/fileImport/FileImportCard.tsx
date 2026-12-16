@@ -169,6 +169,7 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
             <View style={styles.body}>
               <Text style={styles.text}>{summary.finished ? 'Concluído. ' : 'Mantenha esta tela aberta. '}{summary.done} de {summary.total} arquivos: {summary.imported} treinos novos, {summary.already} já estavam no Panzeri Run, {summary.notWorkout} não eram treinos, {summary.failed.length} não entraram.</Text>
               {summary.sheet ? <Text style={styles.text}>{summary.sheet}</Text> : null}
+              {summary.finished && summary.imported > 0 ? <Text style={styles.warn}>Em alguns casos, uma atividade que já estava no Panzeri Run pode aparecer duplicada. O Panzeri Run tem uma proteção para evitar isso, mas vale a pena conferir.</Text> : null}
               {summary.returned.length > 0 ? (
                 <Text style={styles.warn}>
                   {summary.returned.length === 1 ? 'Um treino que você tinha excluído voltou porque você enviou o arquivo dele' : `${summary.returned.length} treinos que você tinha excluído voltaram porque você enviou os arquivos deles`}: {[...summary.returned].sort().slice(0, 15).map((d) => d.split('-').reverse().join('/')).join(', ')}{summary.returned.length > 15 ? ` e mais ${summary.returned.length - 15}` : ''}. Se algum não era para voltar, exclua-o de novo.

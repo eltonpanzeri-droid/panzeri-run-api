@@ -210,9 +210,10 @@ export function buildStudentCalendar<Summary>(input: {
       .map((s) => ({ id: s.id, isoDate: s.dateIso, modality: s.modality, distanceKm: s.completedDistanceKm ?? null })),
     activities.filter((a) => a.classification === 'ambiguous').map((a) => ({ id: a.id, isoDate: a.dateIso, sport: a.modality, distanceKm: a.distanceKm })),
   ).values());
+  // A atividade que e' o mesmo treino ja' registrado nao aparece solta ao lado dele.
+  const shown = activities.filter((activity) => !paired.has(activity.id));
   const outsideByWeek = new Map<string, CalendarOutsideWeek>();
-  for (const activity of activities) {
-    if (paired.has(activity.id)) continue;
+  for (const activity of shown) {
     const weekStart = mondayOf(activity.dateIso);
     const bucket = outsideByWeek.get(weekStart) ?? { weekStart, activities: 0, km: 0 };
     bucket.activities += 1;
@@ -222,7 +223,7 @@ export function buildStudentCalendar<Summary>(input: {
 
   return {
     sessions,
-    activities,
+    activities: shown,
     outside: [...outsideByWeek.values()].map((w) => ({ ...w, km: Math.round(w.km * 10) / 10 })),
     weeks: weeks.map((week) => ({ weekStart: isoDay(week.startDate), planId: week.planId, summary: input.summarize(week.sessions) })),
   };

@@ -23,6 +23,7 @@ export interface AcuteChronicLite {
   unit: string;
   acute: { value: number | null; n: number; size: number; windowStart: string | null; windowEnd: string | null; complete: boolean };
   chronic: { value: number | null; n: number; size: number; windowStart: string | null; windowEnd: string | null; complete: boolean };
+  short?: { value: number | null; n: number; size: number; complete: boolean };
   direction: 'acute_above' | 'acute_below' | 'equal' | 'insufficient';
 }
 
@@ -689,5 +690,7 @@ export function acuteChronicSentence(snapshot: SnapshotLite | null | undefined, 
   if (!ac || ac.direction === 'insufficient' || ac.acute.value == null || ac.chronic.value == null) return null;
   const word = AC_UNIT_WORD[ac.unit] ?? 'registros';
   const side = ac.direction === 'acute_above' ? 'acima' : ac.direction === 'acute_below' ? 'abaixo' : 'igual';
+  const short = ac.short?.complete && ac.short.value != null ? `nos últimos ${ac.short.size} ${word} é ${fmt(ac.short.value)}, ` : '';
+  if (ac.unit === 'dias') return `Recente × hábito: a sua média ${short}nos últimos ${ac.acute.size} dias é ${fmt(ac.acute.value)} e nos últimos ${ac.chronic.size} dias é ${fmt(ac.chronic.value)} — a de ${ac.acute.size} dias está${side === 'igual' ? ' igual à' : ` ${side} da`} de ${ac.chronic.size} dias. É uma descrição do seu histórico, não um julgamento.`;
   return `Recente × hábito: a média dos ${ac.acute.size} ${word} mais recentes é ${fmt(ac.acute.value)} e a dos ${ac.chronic.size} mais recentes é ${fmt(ac.chronic.value)} — a média recente está ${side}${side === 'igual' ? ' à' : ' da'} do seu hábito. É uma descrição do seu histórico, não um julgamento.`;
 }

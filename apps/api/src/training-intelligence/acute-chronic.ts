@@ -13,6 +13,7 @@ import { readingFor, type ReadingGuideStatus } from './variable-reading-guide';
 
 export const ACUTE_SIZE = 7;
 export const CHRONIC_SIZE = 28;
+export const STUDENT_SHORT_DAYS = 3;
 
 export interface AcuteChronicWindow {
   value: number | null;
@@ -64,8 +65,11 @@ export function buildAcuteChronic(
   series: SeriesPoint[],
   definition: Pick<VariableDefinition, 'variableId' | 'expectedFrequency'>,
   habitualRange: { lower: number | null; upper: number | null } | null | undefined,
-): AcuteChronic {
-  const unit = referenceUnitOf(definition);
+  // Telas do ALUNO (16/12/2026): janelas em dias (3, 7 e 28) nos indicadores que nao sao semanais. Sem a opcao (treinador e agentes) nada muda.
+  options: { studentDays?: boolean } = {},
+): AcuteChronic & { short?: AcuteChronicWindow } {
+  const studentDays = options.studentDays === true && definition.expectedFrequency !== 'per_week';
+  const unit = studentDays ? 'dias' : referenceUnitOf(definition);
   const kind: WindowSpec['kind'] = unit === 'dias' || unit === 'noites' ? 'calendar_days' : 'observation_count';
   const acute = windowOf(math, series, { kind, size: ACUTE_SIZE });
   const chronic = windowOf(math, series, { kind, size: CHRONIC_SIZE });
@@ -81,5 +85,5 @@ export function buildAcuteChronic(
   }
 
   const reading = direction === 'acute_above' || direction === 'acute_below' ? readingFor(definition.variableId, direction) : null;
-  return { version: 1, unit, windowKind: kind, acute, chronic, difference, relativeDifferencePct, direction, acuteVsHabitualRange, reading, note: NOTE };
+  return { version: 1, ...(studentDays ? { short: windowOf(math, series, { kind, size: STUDENT_SHORT_DAYS }) } : {}), unit, windowKind: kind, acute, chronic, difference, relativeDifferencePct, direction, acuteVsHabitualRange, reading, note: NOTE };
 }
