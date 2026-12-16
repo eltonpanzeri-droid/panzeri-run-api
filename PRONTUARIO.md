@@ -5298,3 +5298,11 @@ Guardar o arquivo original: aprovado. Autorizações dos dados extras ficam no p
 - "Estável" não é "bom": o texto precisa combinar o nível (faixa boa, intermediária ou ruim) com a direção. Revisar todos os locais. Achado: evolution-summary.ts ~557 ("estável" vira "regularidade ... boa capacidade de suportar o volume").
 - Proposta de Elton (substitui a janela fixa da questão 6): curto 3 semanas; médio 7 fixo; longo 7, depois 14, 21 e 28 conforme o histórico, sempre avisando o aluno. Curto x médio = mudança no padrão; médio x longo = quebra; cruzamento das médias = mudança de tendência.
 - Pontos a resolver: com longo = 7 não há comparação médio x longo (só a partir de 14 semanas); a troca de janela muda o valor sozinha e não pode ser lida como quebra; cruzamento precisa de margem (hoje 10%).
+
+### 16/12/2026 — Questão 8: gráfico anual, duplicação, painel do treinador e indicadores (status: aberto)
+- "Tudo (por ano)" mostra só 2025 (73 km) e 2026 (2.098 km), com total de 5.843,9 km no mesmo cartão. A soma não bate (há 214 semanas de histórico). HIPÓTESE: o serviço da API no EasyPanel ainda é o antigo (limite de 52 semanas), com o aplicativo web já novo. Explicaria também as questões 1 e 4. Conferir primeiro.
+- "km total" usa ponto decimal ("5843.9"); usar "5.843,9".
+- Conferir se a importação duplicou volume. Candidatos no painel: itens "a confirmar" ao lado do treino do mesmo dia (vários em junho e julho/2026); corridas 6,7 e 6,4 km em 29/06 e de novo em 30/06; 42,7 km em 07/06 e 42,6 km em 28/06 (perguntar se a segunda existiu).
+- Painel do treinador: revisar o painel inteiro. Calendário de treinos só mostra 8 semanas. Calendário mensal sem coluna "Resumo" antes do primeiro programa: mostrar o resumo também nesse período, conferindo volume e dados.
+- Revisar TODOS os indicadores: quais só fazem sentido depois do Panzeri Run (ex.: realizado x prescrito) e quais devem usar o histórico inteiro (ex.: cadência).
+- Realizado ÷ prescrito começa em 3,0: conferir a primeira semana (provavelmente incompleta).
