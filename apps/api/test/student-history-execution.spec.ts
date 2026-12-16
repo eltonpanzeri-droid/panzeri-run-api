@@ -8,7 +8,7 @@ function build(sessions: unknown[], links: unknown[], alternativeLogs: unknown[]
   const prisma = {
     trainingSession: { findMany: jest.fn().mockResolvedValue(sessions) },
     sessionExecutionLink: { findMany: jest.fn().mockResolvedValue(links) },
-    activityLog: { findMany: jest.fn().mockResolvedValue(alternativeLogs) },
+    activityLog: { findMany: jest.fn(async (args: any) => (args?.where?.executionClassification === 'ambiguous' ? [] : alternativeLogs)) },
   };
   const noop = {} as never;
   return new TrainingPlansService(prisma as never, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, traceStub());
@@ -40,7 +40,7 @@ describe('getStudentHistory — execucao objetiva sem feedback', () => {
     expect(s.completedDistanceKm).toBe(30.08);
     expect(s.feedbackPending).toBe(true);
     expect(s.completionStatus).toBeNull();
-    expect(result[0].totalKmDone).toBe(50.1);
+    expect(result[0].totalKmDone).toBe(30.1);
   });
 
   it('sem vinculo e sem completion segue "sem registro" (executionStatus null, km 0)', async () => {
@@ -54,7 +54,7 @@ describe('getStudentHistory — execucao objetiva sem feedback', () => {
     const result = await build([s], [link]).getStudentHistory('u1');
     expect(result[0].sessions[0].feedbackPending).toBe(false);
     expect(result[0].sessions[0].completedDistanceKm).toBe(30.08);
-    expect(result[0].totalKmDone).toBe(50.1);
+    expect(result[0].totalKmDone).toBe(30.1);
   });
 
   it('sessao de plano arquivado sem completion mas com vinculo ativo entra no historico', async () => {
