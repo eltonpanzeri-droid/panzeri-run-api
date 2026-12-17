@@ -133,7 +133,7 @@ export async function buildFactsFromRows(
     if (linkedActivity) continue; // vinculada a uma atividade excluida (Strava/ambigua) ou fora da janela: a execucao existe e nao pode ser recontada como treino manual
     if (c.session?.origin === 'device_extra') continue; // copia da atividade: nunca um segundo treino
     if (group === 'corrida') manualCandidates.push(c);
-    else if (group === 'forca') strengthCompletions.push(c);
+    else if (group === 'musculacao' || group === 'fortalecimento') strengthCompletions.push(c);
     else otherCompletions.push(c);
   }
 
@@ -157,7 +157,7 @@ export async function buildFactsFromRows(
   const addTraining = (t: ObsTraining) => { trainings.push(t); const k = `${t.participant}|${t.day}|${t.group}`; trainingsByDay.set(k, [...(trainingsByDay.get(k) ?? []), t]); };
   for (const ev of activityEvents) {
     if (ev.group !== 'corrida') {
-      const group: TrainingGroup = ev.group === 'forca' ? 'forca' : 'outras';
+      const group: TrainingGroup = ev.group === 'musculacao' || ev.group === 'fortalecimento' ? 'forca' : 'outras';
       if (group === 'forca') strengthEvents.push({ participant: ev.userId, eventKey: ev.key, day: ev.day }); // sessao de forca vinculada ou nao: conta UMA vez, pelo evento da atividade
       const linked = completionsByEvent.get(ev.key) ?? [];
       const painInfo = painFrom(linked);

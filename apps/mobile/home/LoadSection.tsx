@@ -78,6 +78,8 @@ export function LoadSection({ accessToken }: { accessToken: string }) {
         title="Monotonia do treinamento"
         meaningId={MONOTONY_ID}
         snapshot={snapshots[MONOTONY_ID]}
+        variableId={MONOTONY_ID}
+        accessToken={accessToken}
         descriptor={MONOTONY}
         unit="média ÷ variação da carga diária"
         formatY={ratio2}
@@ -88,6 +90,8 @@ export function LoadSection({ accessToken }: { accessToken: string }) {
         title="Strain semanal"
         meaningId={STRAIN_ID}
         snapshot={snapshots[STRAIN_ID]}
+        variableId={STRAIN_ID}
+        accessToken={accessToken}
         descriptor={STRAIN}
         unit="UA (carga da semana × monotonia)"
         formatY={(v) => String(Math.round(v))}

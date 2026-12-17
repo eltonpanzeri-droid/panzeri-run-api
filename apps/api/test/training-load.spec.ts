@@ -82,9 +82,9 @@ describe('AJUSTE 1 — data da execucao: real quando existe, programada (explici
 });
 
 describe('AJUSTE 2 — separacao por modalidade', () => {
-  it('agrupamento: corrida inclui esteira; forca inclui fortalecimento; o resto fica em outras', () => {
+  it('agrupamento: corrida inclui esteira; musculacao e fortalecimento sao grupos separados; o resto fica em outras', () => {
     expect(['corrida', 'esteira'].map(modalityGroup)).toEqual(['corrida', 'corrida']);
-    expect(['forca', 'fortalecimento_corredores'].map(modalityGroup)).toEqual(['forca', 'forca']);
+    expect(['forca', 'fortalecimento_corredores'].map(modalityGroup)).toEqual(['musculacao', 'fortalecimento']);
     expect(['caminhada', 'bike', null, undefined, ''].map((m) => modalityGroup(m))).toEqual(['outras', 'outras', 'outras', 'outras', 'outras']);
   });
 
@@ -97,19 +97,19 @@ describe('AJUSTE 2 — separacao por modalidade', () => {
 
   it('cada visao tem a SUA soma; a geral e a soma das modalidades (e esta identificada como tal)', () => {
     const result = buildTrainingLoad(mixed, { from: '2026-10-05', to: '2026-10-18' }, '2026-10-25');
-    const total = (view: 'geral' | 'corrida' | 'forca' | 'outras') => result.views[view].totals;
+    const total = (view: 'geral' | 'corrida' | 'fortalecimento' | 'musculacao' | 'outras') => result.views[view].totals;
     expect(total('corrida')).toEqual({ sessions: 2, excluded: 0, load: 200 });
-    expect(total('forca')).toEqual({ sessions: 2, excluded: 0, load: 400 });
+    expect(total('musculacao')).toEqual({ sessions: 2, excluded: 0, load: 400 });
     expect(total('outras')).toEqual({ sessions: 0, excluded: 0, load: 0 });
-    expect(total('geral').load).toBe(total('corrida').load + total('forca').load + total('outras').load);
+    expect(total('geral').load).toBe(total('corrida').load + total('fortalecimento').load + total('musculacao').load + total('outras').load);
     expect(result.method.generalViewNote).toMatch(/soma de cargas sRPE de modalidades diferentes/);
-    expect(result.sessions.every((s) => s.group === 'corrida' || s.group === 'forca')).toBe(true);
+    expect(result.sessions.every((s) => s.group === 'corrida' || s.group === 'musculacao')).toBe(true);
   });
 
   it('a razao e a janela sao calculadas por modalidade, de forma independente', () => {
     const result = buildTrainingLoad(mixed, { from: '2026-10-12', to: '2026-10-18' }, '2026-10-25', 1);
     expect(result.views.corrida.current).toMatchObject({ acuteLoad: 100, chronicWeeklyAverage: 100, ratio: 1 });
-    expect(result.views.forca.current).toMatchObject({ acuteLoad: 200, chronicWeeklyAverage: 200, ratio: 1 });
+    expect(result.views.musculacao.current).toMatchObject({ acuteLoad: 200, chronicWeeklyAverage: 200, ratio: 1 });
     expect(result.views.geral.current).toMatchObject({ acuteLoad: 300, chronicWeeklyAverage: 300, ratio: 1 });
     expect(result.views.outras.current.ratio).toBeNull();
   });
@@ -118,8 +118,8 @@ describe('AJUSTE 2 — separacao por modalidade', () => {
     const rows = [row('c', '2026-10-20', 6, 30), row('f', '2026-10-21', 7, 45, { modality: 'forca' }), row('fx', '2026-10-22', null, 45, { modality: 'forca' })];
     const result = buildTrainingLoad(rows, { from: '2026-10-19', to: '2026-10-25' }, '2026-10-30');
     expect(result.views.corrida.weeks[0]).toMatchObject({ load: 180, sessions: 1, excluded: 0 });
-    expect(result.views.forca.weeks[0]).toMatchObject({ load: 315, sessions: 1, excluded: 1 });
-    expect(result.excluded.map((e) => [e.id, e.group])).toEqual([['fx', 'forca']]);
+    expect(result.views.musculacao.weeks[0]).toMatchObject({ load: 315, sessions: 1, excluded: 1 });
+    expect(result.excluded.map((e) => [e.id, e.group])).toEqual([['fx', 'musculacao']]);
   });
 });
 
@@ -408,8 +408,8 @@ describe('servico: registros informados + atividade importada confirmada', () =>
   it('treino extra da aluna e identificado; modalidade vai para o grupo certo', async () => {
     const { service: svc } = service([completion('a', { session: { scheduledDate: new Date('2026-10-20T00:00:00Z'), modality: 'forca', title: 'Extra', structure: { source: 'student', type: 'extra' } } })]);
     const result = await run(svc);
-    expect(result.sessions[0]).toMatchObject({ isExtra: true, group: 'forca' });
-    expect(result.views.forca.totals.sessions).toBe(1);
+    expect(result.sessions[0]).toMatchObject({ isExtra: true, group: 'musculacao' });
+    expect(result.views.musculacao.totals.sessions).toBe(1);
   });
 
   it('periodo no futuro e limitado a hoje; padrao = 12 semanas; datas invalidas viram 400; aluno inexistente vira 404', async () => {

@@ -42,10 +42,10 @@ export function referenceChannelPoints(snapshot: SnapshotLite | null | undefined
   return out.sort((a, b) => a.x - b.x);
 }
 
-const MODALITY_NAMES: Record<string, string> = { corrida: 'Corrida', forca: 'Força', fortalecimento_corredores: 'Fortalecimento' };
+const MODALITY_NAMES: Record<string, string> = { corrida: 'Corrida', fortalecimento: 'Fortalecimento para corredores', musculacao: 'Musculação', outras: 'Outras modalidades', forca: 'Musculação', fortalecimento_corredores: 'Fortalecimento para corredores' };
 
 // Cor de cada modalidade (15/11/2026, pedido de Elton): a aluna vê que o texto muda com a modalidade. null = todas juntas.
-const MODALITY_TINTS: Record<string, string> = { corrida: '#132A54', forca: '#7C3AED', fortalecimento_corredores: '#132A54' };
+const MODALITY_TINTS: Record<string, string> = { corrida: '#132A54', fortalecimento: '#0E7490', musculacao: '#7C3AED', outras: '#C2410C', forca: '#7C3AED', fortalecimento_corredores: '#0E7490' };
 const EXTRA_TINTS = ['#C2410C', '#BE185D', '#132A54', '#0E7490'];
 export function modalityTint(modality: string | null): string {
   if (!modality) return '#0B2A4A';

@@ -122,6 +122,8 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 
 **IMPORTANTE (Elton, 16/12): padrão novo dos gráficos** (nas lojas só com o build; no PWA vale com o Deploy da API e do web): "Volume semanal de treino" na tela inicial, logo depois das zonas, e o mesmo gráfico na Evolução (indicadores semanais, por treino e sensações): barras, curto/médio/longo prazo (3, 7, 28), mais os indicadores novos Monotonia e Strain semanal (Evolução, parte de carga), faixa habitual, períodos, "Escolher datas" e legenda com valores. Conferir no aparelho.
 
+**IMPORTANTE (Elton, 16/12): quatro grupos de modalidade** (corrida, fortalecimento para corredores, musculação, outras) nos botões de modalidade da Evolução, na carga, monotonia e strain. Nas lojas só com o build; no PWA vale com o Deploy da API e do web. Conferir no aparelho com uma aluna que faça corrida e musculação.
+
 ### 1-B. Importação e períodos (atualizado 14/12/2026)
 
 - Períodos máximos: código pronto (atrás da chave `EXTENDED_HISTORY_ENABLED`; Apple e Health Connect precisam deste build).

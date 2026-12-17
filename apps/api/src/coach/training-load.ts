@@ -28,18 +28,27 @@ export const CHRONIC_DAYS = 28;
 // Minimo de treinos (que entraram na conta) nos 28 dias para a razao valer (decisao de Elton, 23/10/2026). Vale por visao: modalidade com menos treinos fica sem razao.
 export const MIN_SESSIONS_IN_WINDOW = 10;
 
-export type LoadGroup = 'corrida' | 'forca' | 'outras';
+// 16/12/2026 (ordem de Elton): quatro grupos para TODOS os indicadores separaveis por modalidade (aluna, IA e painel). A musculacao e' a modalidade 'forca'; o fortalecimento de corredores e' separado.
+export type LoadGroup = 'corrida' | 'fortalecimento' | 'musculacao' | 'outras';
 export type LoadView = 'geral' | LoadGroup;
-export const LOAD_VIEWS: readonly LoadView[] = ['geral', 'corrida', 'forca', 'outras'];
+export const LOAD_GROUPS: readonly LoadGroup[] = ['corrida', 'fortalecimento', 'musculacao', 'outras'];
+export const LOAD_VIEWS: readonly LoadView[] = ['geral', ...LOAD_GROUPS];
 
-// Agrupamento por modalidade da SESSAO: corrida inclui esteira; forca inclui o fortalecimento de corredores; o resto (caminhada etc.) fica em "outras".
+// Agrupamento por modalidade da SESSAO: corrida inclui esteira; fortalecimento de corredores e musculacao (forca) sao grupos separados; o resto (caminhada, bike, natacao etc.) fica em "outras".
 export function modalityGroup(modality: string | null | undefined): LoadGroup {
   // Sessoes extras materializadas de atividade podem trazer o valor bruto do provedor ('RUNNING'): a modalidade canonica resolve (valor desconhecido segue o proprio texto).
   const raw = (modality ?? '').trim().toLowerCase();
   const key = canonicalModality(raw) ?? raw;
   if (key === 'corrida' || key === 'esteira') return 'corrida';
-  if (key === 'forca' || key === 'fortalecimento_corredores') return 'forca';
+  if (key === 'forca') return 'musculacao';
+  if (key === 'fortalecimento_corredores') return 'fortalecimento';
   return 'outras';
+}
+
+/** Aceita o nome de um grupo ("musculacao") ou uma modalidade bruta ("forca", "esteira"): sempre devolve o grupo. */
+export function resolveLoadGroup(value: string | null | undefined): LoadGroup {
+  const raw = (value ?? '').trim().toLowerCase();
+  return (LOAD_GROUPS as readonly string[]).includes(raw) ? (raw as LoadGroup) : modalityGroup(raw);
 }
 
 // De onde vem a data da carga: a atividade importada vinculada (data REAL), a data programada do treino ou, sem sessao programada, o dia do registro. Nunca se inventa data.

@@ -1,5 +1,5 @@
 import {
-  addDays, buildTrainingLoad, classifySessions, compareSessionToReference, loadModalityKey, modalityGroup,
+  LOAD_GROUPS, addDays, buildTrainingLoad, classifySessions, compareSessionToReference, loadModalityKey, modalityGroup,
   type LoadGroup, type LoadInputRow, type LoadSession, type LoadViewResult, type SessionComparison, type SessionReferenceView,
 } from '../coach/training-load';
 import { INTERNAL_LOAD_VARIABLE_ID } from './internal-load';
@@ -11,7 +11,7 @@ import type { TrainingIntelligenceQueryService } from './training-intelligence-q
 const CHART_POINTS = 60;
 const RECENT_SESSIONS = 6;
 const RECENT_WEEKS = 6;
-const GROUP_LABEL: Record<LoadGroup, string> = { corrida: 'corrida', forca: 'musculacao_e_forca', outras: 'outras_modalidades' };
+const GROUP_LABEL: Record<LoadGroup, string> = { corrida: 'corrida', fortalecimento: 'fortalecimento_corredores', musculacao: 'musculacao', outras: 'outras_modalidades' };
 
 /** Referências (só sessões anteriores) da sessão mais recente de cada modalidade, e a série curta para o gráfico por sessão. Falha da camada matemática não derruba nada: o grupo fica sem comparação. */
 export async function buildSessionReferences(
@@ -21,10 +21,10 @@ export async function buildSessionReferences(
 ): Promise<Partial<Record<LoadGroup, SessionReferenceView>> | null> {
   if (!ti || sessions.length === 0) return null;
   const out: Partial<Record<LoadGroup, SessionReferenceView>> = {};
-  for (const group of ['corrida', 'forca', 'outras'] as const) {
+  for (const group of LOAD_GROUPS) {
     const ofGroup = sessions.filter((s) => modalityGroup(s.modality) === group);
     if (ofGroup.length === 0) continue;
-    const modalities = [...new Set(ofGroup.map((s) => loadModalityKey(s.modality)))].sort();
+    const modalities = [group]; // as observacoes de carga por sessao carregam o GRUPO como modalidade
     try {
       const snapshot = await ti.getVariableSnapshot(studentId, INTERNAL_LOAD_VARIABLE_ID, modalities, undefined, { withReference: true });
       const reference = snapshot.reference;
@@ -99,7 +99,7 @@ export function buildInternalLoadContext(rows: LoadInputRow[], today: string, re
   if (sessions.length === 0 && excluded.length === 0) return null;
   const result = buildTrainingLoad(rows, { from: addDays(today, -(RECENT_WEEKS * 7 + 6)), to: today }, today);
   const porModalidade: Record<string, unknown> = {};
-  for (const group of ['corrida', 'forca', 'outras'] as const) {
+  for (const group of LOAD_GROUPS) {
     const ofGroup = sessions.filter((s) => modalityGroup(s.modality) === group);
     if (ofGroup.length === 0) continue;
     const reference = references?.[group];

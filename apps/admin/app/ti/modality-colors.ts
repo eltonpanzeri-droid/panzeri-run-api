@@ -4,11 +4,11 @@
 import { MODALITY_LABELS, groupOfModality } from './explorer-data';
 
 export const MODALITY_COLORS = {
-  agregada: '#8B5CF6', corrida: '#132A54', forca: '#2563EB', esportes: '#F59E0B', outras_aerobicas: '#06B6D4', desconhecida: '#94A3B8',
+  agregada: '#8B5CF6', corrida: '#132A54', fortalecimento: '#06B6D4', musculacao: '#2563EB', outras: '#F59E0B', desconhecida: '#94A3B8',
 } as const;
 export type ModalityColorKey = keyof typeof MODALITY_COLORS;
 export const MODALITY_COLOR_LABELS: Record<ModalityColorKey, string> = {
-  agregada: 'Agregada', corrida: 'Corrida', forca: 'Força', esportes: 'Esportes', outras_aerobicas: 'Outras aeróbicas', desconhecida: 'Não identificada',
+  agregada: 'Agregada', corrida: 'Corrida', fortalecimento: 'Fortalecimento para corredores', musculacao: 'Musculação', outras: 'Outras', desconhecida: 'Não identificada',
 };
 
 // Sem modalidade (ou 'global') = indicador agregado. Modalidade informada mas fora do vocabulario do sistema = nao identificada.

@@ -50,7 +50,7 @@ describe('workout.weeklyInternalLoad — leitura', () => {
     const pick = (scope: string) => obs.filter((o) => o.context.modality === scope).map((o) => [o.timestamp.toISOString(), o.value]);
     expect(pick('global')).toEqual([['2026-10-05T12:00:00.000Z', 450], ['2026-10-19T12:00:00.000Z', 300]]);
     expect(pick('corrida')).toEqual([['2026-10-05T12:00:00.000Z', 240], ['2026-10-19T12:00:00.000Z', 300]]);
-    expect(pick('forca')).toEqual([['2026-10-05T12:00:00.000Z', 210]]);
+    expect(pick('musculacao')).toEqual([['2026-10-05T12:00:00.000Z', 210]]);
     expect(obs.some((o) => o.timestamp.toISOString().startsWith('2026-10-12'))).toBe(false);
   });
 
@@ -66,5 +66,27 @@ describe('workout.weeklyInternalLoad — leitura', () => {
 
   it('sem nenhuma sessao elegivel, sem observacoes (nunca uma semana de zero)', async () => {
     expect(await readerWith([completion('x', '2026-10-06', 'corrida', null, 40)]).getObservations('s1', WEEKLY_INTERNAL_LOAD_VARIABLE_ID)).toEqual([]);
+  });
+});
+
+// 16/12/2026 — monotonia e strain: agregado + os quatro grupos de modalidade (corrida com esteira, fortalecimento para corredores, musculacao, outras).
+describe('workout.weeklyMonotony / weeklyStrain — agregado e por modalidade', () => {
+  const reader = readerWith([
+    completion('a', '2026-10-05', 'corrida', 6, 40), //                    240 (segunda)
+    completion('b', '2026-10-08', 'forca', 7, 30), //                       210 (quinta)
+    completion('c', '2026-10-10', 'fortalecimento_corredores', 5, 20), //   100 (sabado)
+    completion('d', '2026-10-07', 'esteira', 6, 40), //                     240 (quarta): esteira e' corrida
+  ]);
+
+  it('cada grupo calcula so com as proprias cargas; esteira entra na corrida; o agregado soma tudo', async () => {
+    const monotony = await reader.getObservations('s1', 'workout.weeklyMonotony');
+    const of = (scope: string) => monotony.find((o) => o.context.modality === scope)?.value;
+    expect(of('musculacao')).toBe(0.38); // um unico dia com carga na semana: media/desvio = 1/raiz(7)
+    expect(of('fortalecimento')).toBe(0.38);
+    expect(of('corrida')).toBeGreaterThan(0.38); // dois dias de corrida (segunda e quarta, esteira incluida)
+    expect(of('global')).toBeDefined();
+    expect(of('outras')).toBeUndefined(); // sem treino de outra modalidade: nao ha valor (nunca zero)
+    const strain = await reader.getObservations('s1', 'workout.weeklyStrain');
+    expect(strain.find((o) => o.context.modality === 'musculacao')?.value).toBe(79); // 210 x 0,378 (carga da semana x monotonia)
   });
 });

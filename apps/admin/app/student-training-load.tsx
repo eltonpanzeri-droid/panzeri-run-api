@@ -9,7 +9,7 @@ import { Calculator, Info } from 'lucide-react';
 // o Explorar (variável "Carga interna percebida da sessão") e o contexto dos agentes de IA: o painel nunca recalcula a métrica. Descreve o que a aluna fez: não é recomendação nem faixa de risco, e a IA a interpreta
 // junto com as demais evidências (sono, dor, fadiga, satisfação...). Três visões: Sessões (principal), Carga acumulada (7 e 28 dias) e Semanas.
 
-type Group = 'corrida' | 'forca' | 'outras';
+type Group = 'corrida' | 'fortalecimento' | 'musculacao' | 'outras';
 type View = 'geral' | Group;
 type Mode = 'sessoes' | 'acumulada' | 'semanas';
 type DateSource = 'atividade_vinculada' | 'programada' | 'registro';
@@ -46,9 +46,9 @@ type Result = {
 };
 
 const REASON: Record<Excluded['reason'], string> = { sem_esforco: 'sem esforço percebido (PSE)', sem_duracao: 'sem duração (nem informada, nem de atividade vinculada)', sem_esforco_e_duracao: 'sem esforço percebido e sem duração' };
-const MODALITY: Record<string, string> = { corrida: 'Corrida', forca: 'Força', fortalecimento_corredores: 'Fortalecimento', caminhada: 'Caminhada' };
+const MODALITY: Record<string, string> = { corrida: 'Corrida', forca: 'Musculação', fortalecimento_corredores: 'Fortalecimento para corredores', caminhada: 'Caminhada' };
 const PROVIDER: Record<string, string> = { polar: 'Polar', zepp: 'Zepp', health_connect: 'Health Connect', apple_health: 'Apple Saúde', wahoo: 'Wahoo', coros: 'COROS' };
-const VIEW_LABEL: Record<View, string> = { geral: 'Geral (soma)', corrida: 'Corrida', forca: 'Força', outras: 'Outras' };
+const VIEW_LABEL: Record<View, string> = { geral: 'Geral (soma)', corrida: 'Corrida', fortalecimento: 'Fortalecimento para corredores', musculacao: 'Musculação', outras: 'Outras' };
 const MODE_LABEL: Record<Mode, string> = { sessoes: 'Sessões', acumulada: 'Carga acumulada', semanas: 'Semanas' };
 const SIGNAL_TEXT: Record<Signal, string> = { above: 'acima da faixa habitual dela', below: 'abaixo da faixa habitual dela', within: 'dentro da faixa habitual dela', no_reference: 'sem referência suficiente' };
 const BASIS_TEXT: Record<Comparison['band']['basis'], string> = { individual: 'faixa individual (12 ou mais sessões anteriores)', limited: 'faixa LIMITADA: poucas sessões anteriores (de 4 a 11), leia com cautela', none: 'SEM faixa: menos de 4 sessões anteriores da modalidade (amostra insuficiente; isso não significa “normal”)' };
@@ -121,7 +121,7 @@ export default function StudentTrainingLoad({ studentId, accessToken, apiUrl }: 
   // So' mostra o filtro de uma modalidade se ela tem algum treino (entrou ou ficou de fora) no periodo.
   const available = (v: View) => v === 'geral' || (data ? data.sessions.some((s) => s.group === v) || data.excluded.some((s) => s.group === v) : false);
   // A modalidade escolhida sumiu com o novo periodo: vai para a primeira disponivel (a visao geral e' so' a soma agregada).
-  useEffect(() => { if (data && !available(view)) setView((['corrida', 'forca', 'outras'] as Group[]).find(available) ?? 'geral'); });
+  useEffect(() => { if (data && !available(view)) setView((['corrida', 'fortalecimento', 'musculacao', 'outras'] as Group[]).find(available) ?? 'geral'); });
   const reference = view !== 'geral' ? data?.references?.[view] : undefined;
   const last = reference?.last ?? null;
 
@@ -170,7 +170,7 @@ export default function StudentTrainingLoad({ studentId, accessToken, apiUrl }: 
             {(['sessoes', 'acumulada', 'semanas'] as Mode[]).map((m) => <button key={m} type="button" className={mode === m ? 'active' : ''} aria-pressed={mode === m} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>)}
           </div>
           <div className="tlViews" role="group" aria-label="Modalidade">
-            {(['corrida', 'forca', 'outras', 'geral'] as View[]).filter(available).map((v) => (
+            {(['corrida', 'fortalecimento', 'musculacao', 'outras', 'geral'] as View[]).filter(available).map((v) => (
               <button key={v} type="button" className={view === v ? 'active' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{VIEW_LABEL[v]}</button>
             ))}
           </div>
@@ -179,7 +179,7 @@ export default function StudentTrainingLoad({ studentId, accessToken, apiUrl }: 
           {mode === 'sessoes' ? (
             <>
               {view === 'geral' ? (
-                <p className="hrNotice warn"><span>A comparação de cada sessão com o histórico é sempre <strong>por modalidade</strong>: escolha Corrida, Força ou Outras acima. Abaixo estão as sessões de todas as modalidades, em ordem cronológica.</span></p>
+                <p className="hrNotice warn"><span>A comparação de cada sessão com o histórico é sempre <strong>por modalidade</strong>: escolha uma modalidade (Corrida, Fortalecimento, Musculação ou Outras) acima. Abaixo estão as sessões de todas as modalidades, em ordem cronológica.</span></p>
               ) : last ? (
                 <>
                   <h3 className="tlH">Sessão mais recente de {VIEW_LABEL[view].toLowerCase()} · {dmy(last.date)}</h3>

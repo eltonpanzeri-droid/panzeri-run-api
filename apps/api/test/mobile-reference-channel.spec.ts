@@ -47,8 +47,10 @@ describe('referenceChannelPoints (faixa habitual vinda do servidor)', () => {
 describe('modalityName', () => {
   it('nomes conhecidos em portugues e fallback legivel para os demais', () => {
     expect(modalityName('corrida')).toBe('Corrida');
-    expect(modalityName('forca')).toBe('Força');
-    expect(modalityName('fortalecimento_corredores')).toBe('Fortalecimento');
+    expect(modalityName('forca')).toBe('Musculação');
+    expect(modalityName('musculacao')).toBe('Musculação');
+    expect(modalityName('fortalecimento')).toBe('Fortalecimento para corredores');
+    expect(modalityName('fortalecimento_corredores')).toBe('Fortalecimento para corredores');
     expect(modalityName('mobilidade_ativa')).toBe('Mobilidade ativa');
   });
 });

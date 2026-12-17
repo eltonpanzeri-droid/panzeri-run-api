@@ -7,6 +7,7 @@ import { TRAINING_INTELLIGENCE_DATA_CUTOFF } from '../common/training-history-po
 import { pickCanonicalPerEvent } from '../activity-execution/canonical-observation';
 import { weekStartOf as getWeekStart } from '../common/weekly-volume';
 import { canonicalModality } from '../activity-execution/canonical-modality';
+import { modalityGroup, resolveLoadGroup } from '../coach/training-load';
 import { buildCurrentWeek, buildSummaryPanel, kmByDate, type PanelPeriod, type SummaryPanel } from './summary-panel';
 import { buildWeekShare, closedWeeksKm, MAX_SHARE_PERIOD_DAYS, mergeShareTotals, periodVolume, weekStartsBetween, type WeekShare } from './week-share';
 import { pairPendingWithFeedback } from '../activity-execution/session-validity';
@@ -80,7 +81,7 @@ export class EvolutionMetricService {
   // Busca de dados brutos
   // -------------------------------------------------------------------------
 
-  private async fetchRawSessions(userId: string, modality?: string): Promise<RawSessionData[]> {
+  private async fetchRawSessions(userId: string, modality?: string, exact = false): Promise<RawSessionData[]> {
     // Corte de data centralizado em training-history-policy.ts (25/09/2026) — antes ficava so'
     // aqui; agora ObservationReaderService usa a MESMA constante, pra nunca discordar sobre o que
     // conta como historico esportivo real.
@@ -117,7 +118,7 @@ export class EvolutionMetricService {
       const plan = s.plan as { id?: string; status: string; startDate?: Date };
       return plan.status === 'active' || s.completion !== null || s.executionLinks.length > 0 ||
         (plan.startDate != null && latestPlanByWeek.get(plan.startDate.getTime())?.id === plan.id);
-    }).filter((s) => !modality || s.modality === modality); // o filtro de modalidade vem DEPOIS: a versao mais recente da semana e' decidida com todas as modalidades
+    }).filter((s) => !modality || (exact ? s.modality === modality : modalityGroup(s.modality) === resolveLoadGroup(modality))); // o filtro de modalidade vem DEPOIS: a versao mais recente da semana e' decidida com todas as modalidades
 
     return relevant.map((s) => {
       // isExtra: sessão criada pelo próprio aluno (campo derivado do JSON structure).
@@ -178,7 +179,7 @@ export class EvolutionMetricService {
   //
   // 3C.1: UMA observacao por PhysicalEvent — a canonica (3A). Polar + Apple do mesmo evento contam uma vez; a classificacao continua a da
   // linha lida. Filtro de modalidade pela representacao canonica (ex.: 'RUNNING' legado == 'corrida'), nao pelo sport bruto.
-  private async fetchRealizedActivities(userId: string, sport?: string): Promise<RawRealizedActivity[]> {
+  private async fetchRealizedActivities(userId: string, sport?: string, exact = false): Promise<RawRealizedActivity[]> {
     const select = {
       id: true, startedAt: true, utcOffsetMinutes: true, distanceMeters: true, executionClassification: true, sport: true,
       physicalIdentityStatus: true, physicalEventId: true, physicalCanonicalActivityLogId: true,
@@ -211,7 +212,9 @@ export class EvolutionMetricService {
     // como atividades extras, mas nunca viram km de corrida). Com modalidade pedida, vale aquela modalidade (corrida inclui esteira).
     const wantedRaw = sport ? (canonicalModality(sport) ?? sport) : null;
     const wanted = wantedRaw === 'esteira' ? 'corrida' : wantedRaw;
+    const wantedGroup = sport && !exact ? resolveLoadGroup(sport) : null;
     const matches = (value: string | null) => {
+      if (wantedGroup) return modalityGroup(value) === wantedGroup;
       const modality = canonicalModality(value) ?? value;
       const family = modality === 'esteira' ? 'corrida' : modality;
       return wanted ? family === wanted : family === 'corrida';
@@ -743,10 +746,11 @@ export class EvolutionMetricService {
    * nunca uma segunda fórmula. Usado pela Training Intelligence pra oferecer Volume/Aderência por
    * modalidade sem duplicar o cálculo de EvolutionMetricService.
    */
-  async getSeriesByModality(userId: string, modality: string): Promise<EvolutionSeries> {
+  // 16/12/2026: `modality` e' um dos quatro GRUPOS (corrida inclui esteira; fortalecimento; musculacao; outras) ou uma modalidade bruta, que vira o seu grupo. `exact` mantem a leitura antiga, so' da modalidade bruta (ferramenta de conciliacao das medalhas).
+  async getSeriesByModality(userId: string, modality: string, options: { exact?: boolean } = {}): Promise<EvolutionSeries> {
     const todayBR = getTodayBR();
-    const sessions = await this.fetchRawSessions(userId, modality);
-    const activities = await this.fetchRealizedActivities(userId, modality);
+    const sessions = await this.fetchRawSessions(userId, modality, options.exact);
+    const activities = await this.fetchRealizedActivities(userId, modality, options.exact);
 
     return {
       weeks: this.buildWeeklyVolumes(sessions, activities, todayBR),

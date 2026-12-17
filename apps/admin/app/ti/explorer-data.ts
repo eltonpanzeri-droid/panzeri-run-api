@@ -54,15 +54,16 @@ export const CATEGORIES: Array<{ id: ExplorerCategoryId | 'contexto'; label: str
 ];
 
 // Vocabulario de modalidades do sistema (canonical-modality.ts) agrupado nas cinco categorias de apresentacao. "Agregada" = todas as atividades elegiveis (a serie global da API).
-export type ModalityGroupId = 'agregada' | 'corrida' | 'forca' | 'outras_aerobicas' | 'esportes';
+// 16/12/2026: os mesmos quatro grupos do servidor (corrida com esteira, fortalecimento para corredores, musculacao, outras) mais a visao agregada.
+export type ModalityGroupId = 'agregada' | 'corrida' | 'fortalecimento' | 'musculacao' | 'outras';
 export const MODALITY_GROUPS: Array<{ id: ModalityGroupId; label: string; members: string[] }> = [
   { id: 'agregada', label: 'Agregada', members: [] },
   { id: 'corrida', label: 'Corrida', members: ['corrida', 'esteira'] },
-  { id: 'forca', label: 'Força', members: ['forca', 'fortalecimento_corredores', 'funcional'] },
-  { id: 'outras_aerobicas', label: 'Outras aeróbicas', members: ['bike', 'natacao', 'caminhada'] },
-  { id: 'esportes', label: 'Esportes', members: ['outra'] },
+  { id: 'fortalecimento', label: 'Fortalecimento para corredores', members: ['fortalecimento', 'fortalecimento_corredores'] },
+  { id: 'musculacao', label: 'Musculação', members: ['musculacao', 'forca'] },
+  { id: 'outras', label: 'Outras', members: ['outras', 'outra', 'funcional', 'bike', 'natacao', 'caminhada'] },
 ];
-export const MODALITY_LABELS: Record<string, string> = { corrida: 'Corrida', esteira: 'Esteira', forca: 'Musculação', fortalecimento_corredores: 'Fortalecimento', funcional: 'Funcional', bike: 'Bike', natacao: 'Natação', caminhada: 'Caminhada', outra: 'Outra', global: 'Agregada' };
+export const MODALITY_LABELS: Record<string, string> = { corrida: 'Corrida', esteira: 'Esteira', forca: 'Musculação', musculacao: 'Musculação', fortalecimento: 'Fortalecimento para corredores', outras: 'Outras', fortalecimento_corredores: 'Fortalecimento para corredores', funcional: 'Funcional', bike: 'Bike', natacao: 'Natação', caminhada: 'Caminhada', outra: 'Outra', global: 'Agregada' };
 export function groupOfModality(modality: string): ModalityGroupId | null {
   if (modality === 'global') return 'agregada';
   return MODALITY_GROUPS.find((group) => group.members.includes(modality))?.id ?? null;

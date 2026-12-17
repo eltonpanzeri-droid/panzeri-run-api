@@ -46,7 +46,7 @@ describe('ObservationReaderService — activity.* (ActivityLog)', () => {
     ]);
     const obs = await reader.getObservations('aluno-1', 'activity.avgHeartRateBpm');
     // (mesma data/hora nos dois: so' o conjunto importa, nao a ordem)
-    expect(obs.map((o) => [o.value, o.context.modality]).sort()).toEqual([[118, 'forca'], [152, 'corrida']]);
+    expect(obs.map((o) => [o.value, o.context.modality]).sort()).toEqual([[118, 'musculacao'], [152, 'corrida']]);
     // cadencia continua so' de corrida
     expect((await buildReader([log({ id: 'gym', sport: 'forca', cadenceAvg: 90 })]).reader.getObservations('aluno-1', 'activity.cadenceAvg'))).toHaveLength(0);
   });

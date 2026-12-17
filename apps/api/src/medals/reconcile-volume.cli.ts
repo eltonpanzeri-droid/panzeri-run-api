@@ -33,8 +33,8 @@ async function main() {
         evaluator.previewVolumeAwards(user.id),
         evolution.getRunSeries(user.id),
         evolution.getRunMedalUncertainty(user.id),
-        evolution.getSeriesByModality(user.id, 'corrida'),
-        evolution.getSeriesByModality(user.id, 'esteira'),
+        evolution.getSeriesByModality(user.id, 'corrida', { exact: true }),
+        evolution.getSeriesByModality(user.id, 'esteira', { exact: true }),
         prisma.userAchievement.findMany({
           where: { userId: user.id, achievement: { category: { in: [...VOLUME_CATEGORIES] } } },
           include: { achievement: true },

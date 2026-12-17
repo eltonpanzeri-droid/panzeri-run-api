@@ -38,7 +38,7 @@ import { MathLayerService, SeriesPoint } from './math-layer.service';
 import { getVariableDefinition, InstrumentVersionSpec, VariableDefinition, VariableSource } from './variable-registry';
 import { EXECUTION_ANALYSIS_VERSION, intensityBasisOf, RunExecutionAnalysis } from '../activity-execution/execution-analysis';
 import { loadInputRows } from '../coach/training-load-rows';
-import { classifySessions, loadModalityKey, modalityGroup, weekStartOf } from '../coach/training-load';
+import { LOAD_GROUPS, classifySessions, modalityGroup, weekStartOf } from '../coach/training-load';
 import { SESSION_DURATION_VARIABLE_ID, WEEKLY_INTERNAL_LOAD_VARIABLE_ID } from './internal-load';
 import { MONOTONY_VARIABLE_ID, STRAIN_VARIABLE_ID, weeklyMonotony } from './monotony-strain';
 import { HR_DECOUPLING_CATEGORIES, HR_DECOUPLING_REASON_TEXT, HrDecouplingCategory, HrDecouplingExclusionReason, hrDecouplingVariableId } from './hr-decoupling';
@@ -377,7 +377,7 @@ export class ObservationReaderService {
         context: {
           sessionId: session.id,
           workoutCompletionId: completion.id,
-          modality: session.modality,
+          modality: modalityGroup(session.modality),
           scheduledDate: session.scheduledDate.toISOString().slice(0, 10),
           isExtra: extra,
         },
@@ -513,7 +513,7 @@ export class ObservationReaderService {
       if (value == null) continue; // ausencia — nunca vira zero
       observations.push({
         athleteId, variableId: definition.variableId, value, timestamp: row.scheduledDate, source: 'session_execution_analysis', instrumentVersion: row.algorithmVersion,
-        context: { sessionId: row.trainingSessionId, modality: row.modality, activityLogId: row.activityLogId ?? undefined, provider: row.provider ?? undefined },
+        context: { sessionId: row.trainingSessionId, modality: modalityGroup(row.modality), activityLogId: row.activityLogId ?? undefined, provider: row.provider ?? undefined },
       });
     }
     return observations;
@@ -623,7 +623,7 @@ export class ObservationReaderService {
         source: 'activity_objective',
         instrumentVersion: 1,
         // 26/11/2026: modalidade CANONICA (ActivityLog legado guarda o enum bruto do provedor, ex.: 'RUNNING'/'OTHER', e isso virava botoes duplicados e em ingles na Evolucao). Valor nao reconhecido vira 'outra'; sem modalidade informada segue sem modalidade.
-        context: { modality: modalityForDisplay(log.sport), activityLogId: log.id, provider: log.provider },
+        context: { modality: modalityGroup(log.sport), activityLogId: log.id, provider: log.provider },
       });
     }
     return observations;
@@ -757,7 +757,7 @@ export class ObservationReaderService {
           workoutCompletionId: s.id,
           activityLogId: s.activityLogId ?? undefined,
           provider: s.durationProvider ?? undefined,
-          modality: loadModalityKey(s.modality),
+          modality: modalityGroup(s.modality),
           scheduledDate: s.date,
           isExtra: s.isExtra,
           rpe: s.rpe,
@@ -803,17 +803,20 @@ export class ObservationReaderService {
   private async readWeeklyMonotony(athleteId: string, definition: VariableDefinition): Promise<Observation[]> {
     const cutoff = TRAINING_INTELLIGENCE_DATA_CUTOFF.toISOString().slice(0, 10);
     const { sessions } = classifySessions(await loadInputRows(this.prisma, athleteId));
-    return weeklyMonotony(sessions.filter((s) => s.date >= cutoff), weekStartOf)
-      .filter((w) => !isCurrentPartialWeek(w.weekStart))
-      .map((w): Observation => ({
+    const eligible = sessions.filter((s) => s.date >= cutoff);
+    // Agregado ('global') e um recorte por grupo de modalidade (a monotonia de cada tipo de treino considera so' as cargas daquele grupo).
+    const scopes: Array<[string, typeof eligible]> = [[TRAINING_LOAD_GLOBAL_TAG, eligible], ...LOAD_GROUPS.map((group): [string, typeof eligible] => [group, eligible.filter((s) => modalityGroup(s.modality) === group)])];
+    return scopes
+      .flatMap(([scope, list]) => weeklyMonotony(list, weekStartOf).filter((w) => !isCurrentPartialWeek(w.weekStart)).map((w): Observation => ({
         athleteId,
         variableId: definition.variableId,
         value: definition.variableId === MONOTONY_VARIABLE_ID ? w.monotony : w.strain,
         timestamp: new Date(`${w.weekStart}T12:00:00.000Z`),
         source: 'internal_load_weekly',
         instrumentVersion: 1,
-        context: { modality: TRAINING_LOAD_GLOBAL_TAG, isPartialWeek: false, numerator: w.daysTrained },
-      }));
+        context: { modality: scope, isPartialWeek: false, numerator: w.daysTrained },
+      })))
+      .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime() || String(a.context.modality).localeCompare(String(b.context.modality)));
   }
 
   private async readTrainingLoadVariable(athleteId: string, definition: VariableDefinition): Promise<Observation[]> {
@@ -823,7 +826,7 @@ export class ObservationReaderService {
       return this.readAcwr(athleteId);
     }
 
-    const modalities = await this.evolutionMetric.getDistinctModalities(athleteId);
+    const modalities = [...new Set((await this.evolutionMetric.getDistinctModalities(athleteId)).map((m) => modalityGroup(m)))];
     // Bug real achado em 27/09/2026 validando com aluna real: a entrada GLOBAL precisa ser um
     // total genuinamente RECOMBINADO (ex: aderência de uma semana somando corrida+força juntas),
     // diferente de qualquer modalidade isolada — não é "a mesma coisa sem filtro". Por isso ela é

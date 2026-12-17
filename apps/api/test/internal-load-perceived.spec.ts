@@ -8,7 +8,7 @@ import { ObservationReaderService } from '../src/training-intelligence/observati
 import { explorerCategoryOf, explorerInfoOf, TRAINING_SUBGROUPS, trainingSubgroupOf } from '../src/training-intelligence/explorer-catalog';
 import { getVariableDefinition, VARIABLE_REGISTRY } from '../src/training-intelligence/variable-registry';
 import { INTERNAL_LOAD_VARIABLE_ID, SESSION_DURATION_VARIABLE_ID } from '../src/training-intelligence/internal-load';
-import { buildTrainingLoad, classifySessions, compareSessionToReference, loadModalityKey, windowAt, type LoadInputRow } from '../src/coach/training-load';
+import { buildTrainingLoad, classifySessions, compareSessionToReference, loadModalityKey, modalityGroup, windowAt, type LoadInputRow } from '../src/coach/training-load';
 import { loadInputRows } from '../src/coach/training-load-rows';
 import { runWithAiScope } from '../src/ai-governance/ai-scope';
 import { INTERNAL_LOAD_INSTRUCTION } from '../src/training-plans/prescription-agent.service';
@@ -132,16 +132,16 @@ describe('4. separacao por modalidade', () => {
     const ti = {
       getVariableSnapshot: jest.fn(async (_id: string, variableId: string, modalities?: string[]) => {
         calls.push({ variableId, modalities });
-        const own = sessions.filter((s) => (modalities ?? []).includes(loadModalityKey(s.modality)));
+        const own = sessions.filter((s) => (modalities ?? []).includes(modalityGroup(s.modality)));
         return { reference: buildReferenceSeries(own.map((s) => ({ value: s.load, timestamp: new Date(`${s.date}T12:00:00Z`) })), def, math, dynamics) };
       }),
     };
     const refs = await buildSessionReferences(ti as never, 's1', sessions);
-    expect(calls.map((c) => c.modalities)).toEqual([['corrida'], ['forca']]);
+    expect(calls.map((c) => c.modalities)).toEqual([['corrida'], ['musculacao']]);
     expect(refs?.corrida?.last?.priorN).toBe(4); // so' as outras 4 de corrida
-    expect(refs?.forca?.last?.priorN).toBe(1); // so' a outra de forca
+    expect(refs?.musculacao?.last?.priorN).toBe(1); // so' a outra de forca
     expect(refs?.corrida?.last?.load).toBe(420);
-    expect(refs?.forca?.last?.load).toBe(360);
+    expect(refs?.musculacao?.last?.load).toBe(360);
   });
 });
 
@@ -181,7 +181,7 @@ describe('5 a 7. carga aguda (7 dias), cronica (28 dias) e razao', () => {
     const rows = [...base, ...base.map((r) => ({ ...r, id: `f${r.id}`, modality: 'forca' }))];
     const result = buildTrainingLoad(rows, { from: '2026-10-01', to: '2026-10-28' }, '2026-10-28');
     expect(result.views.corrida.current.acuteLoad).toBe(900);
-    expect(result.views.forca.current.acuteLoad).toBe(900);
+    expect(result.views.musculacao.current.acuteLoad).toBe(900);
     expect(result.views.geral.current.acuteLoad).toBe(1800); // soma agregada, identificada como visao geral
   });
 });
@@ -295,7 +295,7 @@ describe('13. disponibilidade no contexto dos agentes + 12. consistencia painel 
 
   it('modalidades nao se misturam no contexto e o agregado vem identificado como soma', () => {
     const mixed = buildInternalLoadContext([...rows, row('f1', '2026-10-27', 8, 40, { modality: 'forca' })], '2026-10-28', null)!;
-    expect(Object.keys(mixed.porModalidade)).toEqual(expect.arrayContaining(['corrida', 'musculacao_e_forca']));
+    expect(Object.keys(mixed.porModalidade)).toEqual(expect.arrayContaining(['corrida', 'musculacao']));
     expect(mixed.agregadoGeral.aviso).toMatch(/nao substitui a leitura por modalidade/);
   });
 

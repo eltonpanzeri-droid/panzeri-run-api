@@ -106,7 +106,7 @@ describe('ObservationReaderService — training.* (EvolutionMetricService, sem s
   it('modalidade: descobre dinamicamente via getDistinctModalities e emite uma observacao por modalidade real, além da global', async () => {
     const { reader, evolutionMetric } = buildReader(
       [week({ weekStart: '2026-08-03', kmPercorridos: 30 })],
-      { modalities: ['corrida', 'musculacao'], byModality: { corrida: [week({ weekStart: '2026-08-03', kmPercorridos: 25 })], musculacao: [] } },
+      { modalities: ['corrida', 'forca'], byModality: { corrida: [week({ weekStart: '2026-08-03', kmPercorridos: 25 })], musculacao: [] } },
     );
     const obs = await reader.getObservations('u1', 'training.volumeCompletedTotalKm');
     expect(evolutionMetric.getSeriesByModality).toHaveBeenCalledWith('u1', 'corrida');
