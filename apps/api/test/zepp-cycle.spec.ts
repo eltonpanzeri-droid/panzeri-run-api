@@ -301,7 +301,7 @@ describe('caminho ate o Atlas com dados sinteticos (elegibilidade e procedencia 
       { id: 'b', userId: 'u1', provider: 'zepp', sport: 'corrida', startedAt: new Date('2026-10-19T09:00:00Z'), distanceMeters: 5000, durationSec: 1500, cadenceAvg: null, powerAvgWatts: null, elevationGainMeters: 0, physicalIdentityStatus: null },
       { id: 'c', userId: 'u1', provider: 'zepp', sport: 'esteira', startedAt: new Date('2026-10-19T10:00:00Z'), distanceMeters: 5000, durationSec: 1500, cadenceAvg: null, powerAvgWatts: 300, elevationGainMeters: 5, physicalIdentityStatus: null },
     ];
-    const prisma: any = { activityLog: { findMany: async () => logs } };
+    const prisma: any = { activityLog: { findMany: async () => logs }, sessionExecutionLink: { findMany: async () => [] } };
     const reader = Object.create(ObservationReaderService.prototype) as any;
     reader.prisma = prisma;
     const read = (id: string) => reader.readActivityObjectiveVariable('u1', VARIABLE_REGISTRY[id]);

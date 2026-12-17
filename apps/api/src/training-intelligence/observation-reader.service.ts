@@ -598,6 +598,13 @@ export class ObservationReaderService {
     if (definition.variableId === 'activity.weeklyAvgPaceSecondsKm') return this.weeklyPaceObservations(athleteId, definition, logs);
     const decouplingCategory = HR_DECOUPLING_CATEGORIES.find((category) => hrDecouplingVariableId(category) === definition.variableId);
     if (decouplingCategory) return this.hrDecouplingObservations(athleteId, definition, decouplingCategory, logs);
+    // 16/12/2026 (ordem de Elton): atividade VINCULADA a um treino do programa vale pela modalidade do treino (o titulo que demos), nao pelo nome que o relogio usa
+    // ("treino de forca", "treino com pesos"...). So' vinculo ativo; sem vinculo segue a modalidade da atividade.
+    const links = logs.length === 0 ? [] : await this.prisma.sessionExecutionLink.findMany({
+      where: { userId: athleteId, status: 'active', activityLogId: { in: logs.map((log) => log.id) } },
+      select: { activityLogId: true, trainingSession: { select: { modality: true } } },
+    });
+    const linkedModality = new Map(links.map((link) => [link.activityLogId, link.trainingSession?.modality ?? null]));
     const observations: Observation[] = [];
     for (const log of logs) {
       let value: number | null = null;
@@ -623,7 +630,7 @@ export class ObservationReaderService {
         source: 'activity_objective',
         instrumentVersion: 1,
         // 26/11/2026: modalidade CANONICA (ActivityLog legado guarda o enum bruto do provedor, ex.: 'RUNNING'/'OTHER', e isso virava botoes duplicados e em ingles na Evolucao). Valor nao reconhecido vira 'outra'; sem modalidade informada segue sem modalidade.
-        context: { modality: modalityGroup(log.sport), activityLogId: log.id, provider: log.provider },
+        context: { modality: modalityGroup(linkedModality.get(log.id) ?? log.sport), activityLogId: log.id, provider: log.provider },
       });
     }
     return observations;

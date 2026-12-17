@@ -4,8 +4,8 @@ import { ObservationReaderService } from '../src/training-intelligence/observati
 // arquitetura (registro + leitor + motor). Cadencia so' de atividade com cadencia valida; pace
 // derivado de duracao/distancia; ausencia nunca vira zero.
 
-function buildReader(logs: unknown[]) {
-  const prisma = { activityLog: { findMany: jest.fn().mockResolvedValue(logs) } };
+function buildReader(logs: unknown[], links: unknown[] = []) {
+  const prisma = { activityLog: { findMany: jest.fn().mockResolvedValue(logs) }, sessionExecutionLink: { findMany: jest.fn().mockResolvedValue(links) } };
   return { reader: new ObservationReaderService(prisma as never, {} as never, {} as never), prisma };
 }
 
@@ -49,6 +49,16 @@ describe('ObservationReaderService — activity.* (ActivityLog)', () => {
     expect(obs.map((o) => [o.value, o.context.modality]).sort()).toEqual([[118, 'musculacao'], [152, 'corrida']]);
     // cadencia continua so' de corrida
     expect((await buildReader([log({ id: 'gym', sport: 'forca', cadenceAvg: 90 })]).reader.getObservations('aluno-1', 'activity.cadenceAvg'))).toHaveLength(0);
+  });
+
+  // 16/12/2026: atividade vinculada a um treino do programa vale pela modalidade do TREINO (titulo dado pelo treinador), nao pelo nome do relogio.
+  it('FC media: atividade de "forca" do relogio vinculada a um treino de fortalecimento para corredores conta como fortalecimento', async () => {
+    const { reader } = buildReader(
+      [log({ id: 'gym', sport: 'forca', avgHeartRateBpm: 118 }), log({ id: 'free', sport: 'forca', avgHeartRateBpm: 110 })],
+      [{ activityLogId: 'gym', trainingSession: { modality: 'fortalecimento_corredores' } }],
+    );
+    const obs = await reader.getObservations('aluno-1', 'activity.avgHeartRateBpm');
+    expect(obs.map((o) => [o.value, o.context.modality]).sort()).toEqual([[110, 'musculacao'], [118, 'fortalecimento']]);
   });
 
   it('F: atividade sem distancia/duracao nao gera pace', async () => {
