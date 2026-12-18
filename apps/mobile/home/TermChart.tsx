@@ -141,6 +141,9 @@ export function TermChart({ points, terms, unitWord, valueLabel, format, axisFor
   const hasPlanned = plannedLabel != null && view.some((p) => p.planned != null);
   const text = (v: number | null | undefined) => (v == null ? '—' : format(v));
   const longSize = focusTerm?.longSize ?? 28;
+  // Média aritmética dos valores do período escolhido (18/12/2026, pedido de Elton). Muda com o período; as tendências acima são médias móveis em cada ponto e não mudam. A semana em andamento não entra.
+  const periodValues = view.filter((p) => p.value != null && !p.inProgress).map((p) => p.value as number);
+  const periodMean = periodValues.length > 0 ? periodValues.reduce((sum, v) => sum + v, 0) / periodValues.length : null;
 
   const rows: Array<{ id: SeriesId | 'value'; label: string; value: string; color: string; dash?: boolean }> = [{ id: 'value', label: valueLabel, value: text(point?.value), color: HomeColors.panzeriAccent }];
   if (hasPlanned) rows.push({ id: 'planned', label: plannedLabel!, value: text(point?.planned), color: HomeColors.panzeriPrimary });
@@ -242,6 +245,13 @@ export function TermChart({ points, terms, unitWord, valueLabel, format, axisFor
               </Pressable>
             );
           })}
+          {periodMean != null ? (
+            <View style={styles.row} accessibilityLabel={`Média do período selecionado: ${format(periodMean)}`}>
+              <View style={styles.mark}><View style={[styles.swatch, { backgroundColor: HomeColors.textTertiary, opacity: 0.6 }]} /></View>
+              <Text style={styles.rowLabel}>Média do período selecionado</Text>
+              <View style={[styles.pill, { backgroundColor: PILLS.band }]}><Text style={styles.rowValue}>{format(periodMean)}</Text></View>
+            </View>
+          ) : null}
           {position ? <Text style={styles.position}>{position}</Text> : null}
           {point.note ? <Text style={styles.hint}>{point.note}</Text> : null}
           <Text style={styles.hint}>Toque numa barra para ver outro ponto, ou num item da legenda para ocultar a linha.{has((t) => t.bandLower) ? ` A faixa mostra o seu habitual ${unitWord === 'semanas' ? 'nas 28 semanas anteriores' : 'nos 28 registros anteriores'} a cada ponto.` : ''}</Text>

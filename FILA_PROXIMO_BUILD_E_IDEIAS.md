@@ -652,3 +652,6 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - 15/12/2026 noite — Android 1.0.8 (25) APROVADO e no ar. Novo: guardar o nome que a empresa deu à atividade (Strava "Activity Name", `<name>` de GPX/TCX) e usá-lo como título do que veio antes do Panzeri Run (ordem de Elton). Depende de diagnóstico (ver PRONTUARIO, 15/12 noite).
 
 **IMPORTANTE (Elton, 18/12): gravação do Panzeri Run com treino escolhido.** O servidor já liga a gravação ao treino escolhido e move o treino para o dia feito (vale com o Deploy da API, também para quem está no build antigo). O texto que explica por que o treino mudou de dia, na tela de resumo da gravação, só chega às lojas com o build. Pendentes: indicador "treinos feitos em dia diferente do prescrito" e contas de volume/aderência prescritos que devem usar o dia prescrito.
+
+### 18/12/2026 — Linha "Média do período selecionado" nos gráficos (padrão TermChart)
+- Depende de build para as lojas (PWA com o Deploy do web). Registrado também no PRONTUARIO.

@@ -5410,3 +5410,9 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - **Figurinhas/resumo de período:** `buildCurrentWeek(..., 'executed')` conta tudo pelo dia realizado.
 - **Limite:** leituras que agrupam por `planId` veem o treino movido no programa de origem com data fora da semana dele (não auditadas uma a uma: painel do treinador, IA).
 - Testes: `moved-session-weeks.spec.ts` (3), +1 em `prescribed-vs-executed-week`, `executed-date-move` atualizado. Suíte completa: só as 6 falhas antigas (4 suítes caíram por EBUSY do OneDrive e passaram ao repetir).
+
+### 18/12/2026 — Gráficos: "Média do período selecionado" (relato de Elton; active, só chega às lojas no próximo build; PWA com o Deploy do web)
+- **Relato:** ao trocar o período (3 meses, 6 meses, ano, desde o início) os valores de curto/médio/longo prazo não mudavam; Elton esperava que o longo prazo incluísse as semanas da importação do Strava (ele tem 25 semanas no Panzeri Run, o longo é de 28).
+- **Fato (código):** as três tendências são médias móveis calculadas pelo servidor em cada semana (`weekly-terms.ts`, 3/7/28 semanas) a partir da mesma série das barras (que já inclui as semanas importadas). O valor da legenda é o do ponto em foco (a última semana completa), por isso não depende do período escolhido. Não confirmei com os dados reais do Elton se as 28 semanas incluem as importadas.
+- **Feito:** `TermChart.tsx` mostra a linha "Média do período selecionado": média aritmética dos valores do período visível, sem a semana em andamento. Vale para todos os gráficos do padrão (semanas e registros). Não vi a tela rodando.
+- **Pendente:** conferir com os dados reais do Elton o valor do longo prazo (28) na semana de 07/12/2026.
