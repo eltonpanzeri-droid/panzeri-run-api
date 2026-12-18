@@ -25,7 +25,7 @@ describe('extras da semana sem programa gerado', () => {
     const { service } = build(prisma);
     const out = await (service as unknown as { extrasOfWeekWithoutProgram: (u: string, d: Date, ok: boolean) => Promise<{ sessions: Array<{ isoDate: string; id: string }>; alternativeActivities: unknown[] }> }).extrasOfWeekWithoutProgram('u1', monday, true);
     expect(out.sessions.map((s) => [s.id, s.isoDate])).toEqual([['s1', '2026-11-30']]);
-    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ userId: 'u1', origin: { in: ['student_extra', 'device_extra'] } }) }));
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ userId: 'u1', OR: [{ origin: { in: ['student_extra', 'device_extra'] } }, { prescribedDate: { not: null } }] }) }));
     expect(prisma.trainingSession.create).not.toHaveBeenCalled();
   });
 

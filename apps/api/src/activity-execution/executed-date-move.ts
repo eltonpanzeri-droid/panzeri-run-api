@@ -54,8 +54,18 @@ export async function moveSessionToExecutedDate(db: Db, params: { sessionId: str
   }
   const target = isoToUtcDate(params.executedIso);
   const plan = await planCovering(db, session.userId, target, session.planId);
-  if (!plan) return { moved: false, reason: 'no_plan', from, to: params.executedIso };
   const weekday = sessionWeekday(target);
+
+  // 18/12/2026 (ordem de Elton): o dia feito vale SEMPRE, mesmo numa semana sem programa. Sem programa cobrindo o dia, o treino muda de dia e CONTINUA no programa de
+  // origem (a prescricao nao muda); a tela da semana feita monta o card pelo dia (ver withMovedInSessions).
+  if (!plan) {
+    await db.trainingSession.update({
+      where: { id: session.id },
+      data: { scheduledDate: target, weekday, prescribedDate: session.prescribedDate ?? session.scheduledDate, dateChanges: appendDateChange(session.dateChanges, { from, to: params.executedIso, by: params.by ?? 'activity' }, session.prescribedDate) as never },
+    });
+    await alignCompletionDate(db, session.id, params.executedIso);
+    return { moved: true, reason: 'moved', from, to: params.executedIso };
+  }
 
   // Ja' existe OUTRO treino prescrito da mesma modalidade nesse dia: a aluna decide (o sistema so' avisa para ela nao se confundir).
   const conflict = await db.trainingSession.findFirst({

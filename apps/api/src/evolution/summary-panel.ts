@@ -95,13 +95,15 @@ export function longestActiveWeekStreak(activeWeeks: Set<ISODate>): number {
 }
 
 // `range` (15/12/2026, resumo de evolucao): janela livre no lugar da semana de `todayBR`; os mesmos calculos, so' que entre as duas datas.
-export function buildCurrentWeek(sessions: RawSessionData[], activities: RawRealizedActivity[], todayBR: ISODate, statusOf: (s: RawSessionData) => SessionStatus, range?: { from: ISODate; to: ISODate }): CurrentWeek {
+export function buildCurrentWeek(sessions: RawSessionData[], activities: RawRealizedActivity[], todayBR: ISODate, statusOf: (s: RawSessionData) => SessionStatus, range?: { from: ISODate; to: ISODate }, basis: 'prescribed' | 'executed' = 'prescribed'): CurrentWeek {
   const weekStart = range?.from ?? weekStartOf(todayBR);
   const weekEnd = range?.to ?? addDays(weekStart, 6);
   const week = sessions.filter((s) => s.scheduledDate >= weekStart && s.scheduledDate <= weekEnd);
   const doneWeek = week.filter((s) => statusOf(s) === 'feita');
   // Prescrito conta na semana do dia PRESCRITO (mesmo que o card tenha ido para o dia feito); feito/extra/km realizado, na semana do dia feito (18/12/2026).
-  const prescribed = sessions.filter((s) => s.isPrescribed && prescriptionDateOf(s) >= weekStart && prescriptionDateOf(s) <= weekEnd);
+  // Figurinhas e resumos de periodo (`basis: 'executed'`, ordem de Elton 18/12/2026): tudo pelo dia REALIZADO, inclusive os prescritos.
+  const prescribedDay = (s: RawSessionData) => (basis === 'executed' ? s.scheduledDate : prescriptionDateOf(s));
+  const prescribed = sessions.filter((s) => s.isPrescribed && prescribedDay(s) >= weekStart && prescribedDay(s) <= weekEnd);
   const prescribedDone = prescribed.filter((s) => statusOf(s) === 'feita');
   let kmDone = 0;
   for (const [date, value] of kmByDate(sessions, activities, statusOf)) if (date >= weekStart && date <= weekEnd) kmDone += value;

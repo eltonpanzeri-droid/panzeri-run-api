@@ -544,7 +544,8 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     }
 
     const reconciliation = await this.sessionExecutionLink.getWeekReconciliation(userId, plan.startDate, addDays(plan.startDate, 7));
-    const shown = await this.withExecutionReports(userId, plan, this.presentPlan(plan, hasSubscriptionAccess(user.subscriptionStatus), Boolean(latestTest), reconciliation), reconciliation);
+    const planWeek = await this.withMovedInSessions(userId, plan);
+    const shown = await this.withExecutionReports(userId, planWeek, this.presentPlan(planWeek, hasSubscriptionAccess(user.subscriptionStatus), Boolean(latestTest), reconciliation), reconciliation);
     // 12/12/2026: primeiro programa liberado antes do domingo porque nao havia mais dia de treino na semana — o aluno precisa saber.
     if (!window.rolledPastRelease && plan.startDate.getTime() === addDays(weekStart, 7).getTime()) {
       const earlier = await this.prisma.trainingPlan.findFirst({ where: { userId, startDate: { lt: plan.startDate } }, select: { id: true } });
@@ -728,7 +729,8 @@ export class TrainingPlansService implements OnApplicationBootstrap {
     }
 
     const reconciliation = await this.sessionExecutionLink.getWeekReconciliation(userId, plan.startDate, addDays(plan.startDate, 7));
-    return this.withExecutionReports(userId, plan, this.presentPlan(plan, hasSubscriptionAccess(user.subscriptionStatus), Boolean(latestTest), reconciliation), reconciliation);
+    const planWeek = await this.withMovedInSessions(userId, plan);
+    return this.withExecutionReports(userId, planWeek, this.presentPlan(planWeek, hasSubscriptionAccess(user.subscriptionStatus), Boolean(latestTest), reconciliation), reconciliation);
   }
 
   // options.referenceDate/planStatus/archiveCurrentActive existem so para a pre-geracao da
@@ -3570,6 +3572,26 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
 
   // Semana SEM programa gerado (01/12/2026, pedido de Elton): o que a aluna ja' registrou por conta propria (treino extra, atividade do relogio) continua aparecendo no dia certo. Usa o mesmo desenho de
   // presentPlan sobre um programa "virtual" so' com os extras da semana; nao cria programa, nao altera nada no banco e nunca bloqueia a resposta (falha = listas vazias).
+  /** 18/12/2026: o card de um treino prescrito vai para a semana em que foi FEITO, mesmo que o programa dele seja de outra semana. Junta, ao programa da semana, os treinos movidos para ela. Falha nunca derruba a semana. */
+  private async withMovedInSessions<T extends { id: string; startDate: Date; sessions: unknown[] }>(userId: string, plan: T): Promise<T> {
+    try {
+      const moved = await this.prisma.trainingSession.findMany({
+        where: {
+          userId, planId: { not: plan.id }, prescribedDate: { not: null },
+          scheduledDate: { gte: plan.startDate, lt: addDays(plan.startDate, 7) },
+          NOT: { origin: { in: ['student_extra', 'device_extra'] } },
+        },
+        include: { completion: { include: { shoeUsage: true } } },
+      });
+      if (moved.length === 0) return plan;
+      const sessions = ([...plan.sessions, ...moved] as Array<{ scheduledDate: Date }>).sort((a, b) => a.scheduledDate.getTime() - b.scheduledDate.getTime());
+      return { ...plan, sessions } as T;
+    } catch (error) {
+      this.logger.warn(`Treinos movidos para a semana indisponiveis para ${userId}: ${error instanceof Error ? error.message.slice(0, 160) : 'erro'}`);
+      return plan;
+    }
+  }
+
   private async extrasOfWeekWithoutProgram(userId: string, weekStart: Date, unlocked: boolean) {
     const empty = { sessions: [] as unknown[], alternativeActivities: [] as unknown[], pendingActivities: [] as unknown[] };
     if (!unlocked) return empty;
@@ -3577,7 +3599,8 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
       const end = addDays(weekStart, 7);
       const [sessions, reconciliation] = await Promise.all([
         this.prisma.trainingSession.findMany({
-          where: { userId, scheduledDate: { gte: weekStart, lt: end }, origin: { in: ['student_extra', 'device_extra'] } },
+          // 18/12/2026: alem dos extras, o treino PRESCRITO que a aluna fez nesta semana (card movido para o dia feito; `prescribedDate` preenchido) aparece mesmo sem programa da semana.
+          where: { userId, scheduledDate: { gte: weekStart, lt: end }, OR: [{ origin: { in: ['student_extra', 'device_extra'] } }, { prescribedDate: { not: null } }] },
           orderBy: { scheduledDate: 'asc' },
           include: { completion: { include: { shoeUsage: true } } },
         }),
@@ -3666,6 +3689,12 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
       // qualquer outra atividade alternativa, pra' nao criar uma "prescricao falsa".
       sessions: plan.sessions
         .filter((session) => session.origin !== 'device_extra')
+        // 18/12/2026: treino que a aluna fez em OUTRA semana (card movido; programa de origem mantido) nao aparece na semana prescrita, so' na semana feita.
+        .filter((session) => {
+          if (!session.prescribedDate) return true;
+          const offset = session.scheduledDate.getTime() - plan.startDate.getTime();
+          return offset > -86_400_000 && offset < 7 * 86_400_000;
+        })
         .map((session) => {
           const linked = reconciliation.activeLinkBySessionId.get(session.id);
           return {

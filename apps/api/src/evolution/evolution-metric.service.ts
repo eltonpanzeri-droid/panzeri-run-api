@@ -590,7 +590,7 @@ export class EvolutionMetricService {
     const sessions = await this.fetchRawSessions(userId);
     const activities = await this.fetchRealizedActivities(userId);
     const statusOf = (s: RawSessionData) => this.classifySession(s, todayBR);
-    const week = buildCurrentWeek(sessions, activities, reference, statusOf);
+    const week = buildCurrentWeek(sessions, activities, reference, statusOf, undefined, 'executed');
     const prescribed = sessions.filter((s) => s.isPrescribed && s.scheduledDate >= week.weekStart && s.scheduledDate <= week.weekEnd);
     const totals = await loadWeeklyRealizedTotals(this.prisma, userId, week.weekStart, prescribed.map((s) => s.sessionId));
     // ai-scope: nao-ia (figurinhas que o proprio aluno compartilha; nada vai a IA)
@@ -630,7 +630,7 @@ export class EvolutionMetricService {
       })));
     }
     const totals = mergeShareTotals(weekly, from, to);
-    const window = buildCurrentWeek(sessions, activities, todayBR, statusOf, { from, to });
+    const window = buildCurrentWeek(sessions, activities, todayBR, statusOf, { from, to }, 'executed');
     const prescribed = sessions.filter((s) => s.isPrescribed && s.scheduledDate >= from && s.scheduledDate <= to);
     // ai-scope: nao-ia (figurinhas que o proprio aluno compartilha; nada vai a IA)
     const logs = totals.total.activityLogIds.length === 0 ? [] : await this.prisma.activityLog.findMany({

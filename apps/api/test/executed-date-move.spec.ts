@@ -49,10 +49,11 @@ describe('data realizada prevalece: mover o treino prescrito para o dia da execu
     expect(result).toMatchObject({ moved: true, to: '2026-11-12' });
     expect(rows[0]).toMatchObject({ planId: 'p46', weekday: 4, scheduledDate: d('2026-11-12'), prescribedDate: d('2026-11-21') });
   });
-  it('sem programa que cubra o dia: nao move (o vinculo continua, so a data nao muda)', async () => {
+  it('sem programa que cubra o dia: o dia feito vale (18/12/2026) — muda o dia, guarda o dia prescrito e MANTEM o programa de origem', async () => {
     const rows = [run16km()];
-    expect(await moveSessionToExecutedDate(build(rows, plans()), { sessionId: 'run', executedIso: '2026-06-01' })).toMatchObject({ moved: false, reason: 'no_plan' });
-    expect(rows[0].scheduledDate).toEqual(d('2026-11-21'));
+    const originalPlan = rows[0].planId;
+    expect(await moveSessionToExecutedDate(build(rows, plans()), { sessionId: 'run', executedIso: '2026-06-01' })).toMatchObject({ moved: true, reason: 'moved' });
+    expect(rows[0]).toMatchObject({ scheduledDate: d('2026-06-01'), prescribedDate: d('2026-11-21'), planId: originalPlan });
   });
   it('ja existe treino prescrito da mesma modalidade no dia: pergunta (date_conflict); com a autorizacao da aluna, move', async () => {
     const rows = [run16km(), { id: 'outra', userId: 'u1', planId: 'p47', scheduledDate: d('2026-11-20'), weekday: 5, modality: 'corrida', title: 'Rodagem', origin: 'agent' }];

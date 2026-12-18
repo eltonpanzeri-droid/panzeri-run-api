@@ -55,3 +55,13 @@ describe('prescrito na semana prescrita, feito na semana feita', () => {
     expect(summary.sessoesFeitas).toBe(1);
   });
 });
+
+describe('figurinhas e resumos de periodo usam o dia realizado', () => {
+  it("com basis 'executed' o longao (prescrito 13/12, feito 14/12) conta na semana de 14/12", () => {
+    const prescribedWeek = buildCurrentWeek([moved], [], '2026-12-10', statusOf, undefined, 'executed');
+    expect(prescribedWeek.treinosPrescritos).toBe(0);
+    const executedWeek = buildCurrentWeek([moved], [], '2026-12-17', statusOf, undefined, 'executed');
+    expect(executedWeek.treinosPrescritos).toBe(1);
+    expect(executedWeek.treinosFeitos).toBe(1);
+  });
+});

@@ -5403,3 +5403,10 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - **Não feito ainda:** figurinhas/resumo de período (`weekly-realized-totals`, ainda pelo dia do card, por depender de ids de treino da semana); aderência de 30 dias do painel do treinador (`coach.service`); treino movido para semana SEM programa (hoje não se move; plano é manter `planId` como o programa da prescrição e montar a semana pelo dia feito, sem programa de registro); indicador "feitos em dia diferente do prescrito" (lote separado).
 - **Limite:** treinos já movidos entre semanas perderam o programa de origem; só o dia prescrito resta (aceito por Elton, sem recuperar).
 - **Doc de apoio:** `LEVANTAMENTO_PRESCRITO_X_EXECUTADO_18122026.md`. Testes: `test/prescribed-vs-executed-week.spec.ts` (4).
+
+### 18/12/2026 — Lote 2: o dia feito vale sempre, mesmo sem programa na semana; figurinhas pelo dia realizado (ordem de Elton; active, aguarda Deploy da API)
+- **Mover sem programa:** `moveSessionToExecutedDate` agora muda o dia do card mesmo quando nenhum programa cobre o dia feito; o `planId` de origem é mantido, `prescribedDate` guarda o dia prescrito. Sem programa de registro e sem coluna nova.
+- **Tela da semana:** `withMovedInSessions` junta ao programa da semana os treinos prescritos que foram feitos nela; `extrasOfWeekWithoutProgram` também mostra o treino prescrito feito numa semana sem programa; `presentPlan` esconde da semana prescrita o treino feito em outra semana.
+- **Figurinhas/resumo de período:** `buildCurrentWeek(..., 'executed')` conta tudo pelo dia realizado.
+- **Limite:** leituras que agrupam por `planId` veem o treino movido no programa de origem com data fora da semana dele (não auditadas uma a uma: painel do treinador, IA).
+- Testes: `moved-session-weeks.spec.ts` (3), +1 em `prescribed-vs-executed-week`, `executed-date-move` atualizado. Suíte completa: só as 6 falhas antigas (4 suítes caíram por EBUSY do OneDrive e passaram ao repetir).
