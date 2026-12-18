@@ -104,7 +104,8 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
         <Pressable style={[styles.chip, variant === 'clear' && styles.chipOn]} onPress={() => setVariant('clear')}><Text style={[styles.chipText, variant === 'clear' && styles.chipTextOn]}>SEM FUNDO</Text></Pressable>
       </View>
       <View style={[styles.row, { flexWrap: 'wrap', gap: 8, alignSelf: 'stretch' }]}>
-        {TEMPLATES.map((item) => (
+        {/* Atividade importada/extra nao tem lista de exercicios: some a lista e as series em destaque (18/12/2026). */}
+        {TEMPLATES.filter((item) => exercises.length > 0 || (item.id !== 'list' && item.id !== 'sets')).map((item) => (
           <Pressable key={item.id} style={[styles.chip, template === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, template === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
         ))}
       </View>
