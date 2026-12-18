@@ -14,15 +14,15 @@ export interface HeaderRaces {
 }
 
 /**
- * So' provas em andamento e que ainda nao aconteceram. Principal = a mais proxima marcada como principal. Proxima = a mais proxima das demais (nunca repete a principal).
- * Quem tem uma unica prova ve so' a principal.
+ * So' provas em andamento e que ainda nao aconteceram. Principal = a mais proxima marcada como principal. Proxima = a mais proxima de todas, mesmo que seja a principal.
  */
 export function pickHeaderRaces(races: HeaderRaceInput[], todayIso: string): HeaderRaces {
   const upcoming = races
     .filter((r) => r.status === 'em_andamento' && !r.outcome && r.raceDate.slice(0, 10) >= todayIso)
     .sort((a, b) => a.raceDate.localeCompare(b.raceDate));
   const principal = upcoming.find((r) => r.priority === 'principal') ?? null;
-  const next = upcoming.find((r) => r.id !== principal?.id) ?? null;
+  // Proxima = a mais proxima de todas (pode ser a propria principal): a linha sempre aparece quando ha prova futura (ordem de Elton, 18/12/2026).
+  const next = upcoming[0] ?? null;
   return { principal, next };
 }
 

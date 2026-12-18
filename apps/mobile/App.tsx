@@ -2801,7 +2801,7 @@ function AppHeader({ userEmail, userName, photoUri, objective, races, onOpenObje
           return (
             <Pressable onPress={onOpenRaces} disabled={!onOpenRaces} accessibilityLabel="Ver minhas provas alvo" hitSlop={6}>
               {principal ? <Text style={styles.headerRaceLine} numberOfLines={1}>Prova alvo principal: <Text style={styles.headerRaceValue}>{headerRaceLabel(principal)}</Text></Text> : null}
-              {next ? <Text style={styles.headerRaceLine} numberOfLines={1}>Próxima prova alvo: <Text style={styles.headerRaceValue}>{headerRaceLabel(next)}</Text></Text> : null}
+              {next ? <Text style={styles.headerRaceLine} numberOfLines={1}>Próxima prova: <Text style={styles.headerRaceValue}>{headerRaceLabel(next)}</Text></Text> : null}
             </Pressable>
           );
         })()}
