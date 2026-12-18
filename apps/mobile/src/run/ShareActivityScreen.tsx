@@ -15,6 +15,11 @@ import { ActivityDetail, DetailChart, formatPace, paceChartData } from '../activ
 import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayCameraAltitude, replayPosition, replayStats, splitsFromRoute } from './route';
 import { SportArt, sportArt } from './sportArt';
 import { BodySexContext } from './bodySex';
+import { fetchJsonAuth } from '../../home/homeApi';
+import { BestMarksResponse, formatMarkTime } from '../../home/bestMarks';
+import { RecordMedal, recordCard, recordMedalsFrom, recordMedalsOfActivity } from '../../home/recordMedals';
+import { AchievementCard } from './achievementCard';
+import { AchievementShareScreen } from './AchievementShareScreen';
 
 // Cartao de compartilhamento e replay do trajeto (21/11/2026, Elton): qualquer treino com percurso (gravado no Panzeri Run ou vindo de um relogio) vira um cartao com a marca do Panzeri Run para a aluna
 // postar onde quiser. O mapa mostra o percurso do inicio ao fim, exatamente como foi (nenhum trecho e' escondido). Credito do fabricante so' onde ele exige (Garmin: "Garmin [modelo]"; Polar), em toda imagem.
@@ -62,6 +67,16 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const [detailLoading, setDetailLoading] = useState(Boolean(source.activityLogId));
   const [showEffort, setShowEffort] = useState(true);
   const [mapReady, setMapReady] = useState(false);
+  // Recorde pessoal (18/12/2026): so' aparece no treino que fez a melhor marca de alguma distancia.
+  const [records, setRecords] = useState<RecordMedal[]>([]);
+  const [recordOpen, setRecordOpen] = useState<AchievementCard | null>(null);
+  const recordActivityId = source.activityLogId ?? null;
+  useEffect(() => {
+    if (!recordActivityId) return undefined;
+    let alive = true;
+    void fetchJsonAuth<BestMarksResponse>('/me/best-marks', accessToken).then((value) => { if (alive) setRecords(recordMedalsOfActivity(recordMedalsFrom(value), recordActivityId)); });
+    return () => { alive = false; };
+  }, [accessToken, recordActivityId]);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [place, setPlace] = useState<string | null>(null);
   const [showPlace, setShowPlace] = useState(true);
@@ -249,6 +264,12 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
           <Text style={styles.primaryText}>{ready ? 'Compartilhar' : detailLoading ? 'Carregando os dados…' : mapPending ? 'Carregando o mapa…' : baseReady ? 'Preparando a imagem…' : 'Escolha uma foto'}</Text>
         </Pressable>
       ) : null}
+      {records.map((record) => (
+        <Pressable key={record.code} style={styles.secondary} onPress={() => setRecordOpen(recordCard(record))} accessibilityRole="button" accessibilityLabel={`Compartilhar recorde de ${record.label}`}>
+          <Text style={styles.secondaryText}>🏆 Compartilhar recorde · {record.label} em {formatMarkTime(record.seconds)}</Text>
+        </Pressable>
+      ))}
+      {recordOpen ? <AchievementShareScreen card={recordOpen} title="Compartilhar recorde" onClose={() => setRecordOpen(null)} /> : null}
       {hasPath ? <Pressable style={styles.secondary} onPress={() => setMode('replay')} accessibilityRole="button"><Text style={styles.secondaryText}>▶ Replay do trajeto</Text></Pressable> : null}
       {message ? <Text style={styles.hint}>{message}</Text> : null}
       <Pressable style={styles.link} onPress={onClose}><Text style={styles.linkText}>Fechar</Text></Pressable>

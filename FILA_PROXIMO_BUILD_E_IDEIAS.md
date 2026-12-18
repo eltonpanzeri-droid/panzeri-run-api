@@ -8,6 +8,9 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 ---
 
+## 18/12/2026 — Recordes pessoais e compartilhar conquistas
+- Cartão compartilhável das conquistas do período e do recorde pessoal (`AchievementShareScreen`), medalhas de recorde por distância na tela de conquistas, "Compartilhar recorde" em Melhores marcas e no compartilhar treino. Só chega ao celular com o próximo build (ou Deploy do web no PWA). A abertura de semanas antigas (limite de 52 semanas) é correção da API e vale já com o Deploy da API.
+
 ## 18/12/2026 — Tela de medalhas por período e categoria
 - Períodos (última semana/último mês/datas), categorias recolhidas, explicação no fim, aviso de histórico importado. Pendente: figurinhas das conquistas por período e medalhas/figurinha de RP.
 

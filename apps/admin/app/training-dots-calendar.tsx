@@ -28,30 +28,24 @@ export interface Overview {
   items: OverviewItem[];
 }
 
-// Paleta mais calma (o verde-limao cheio com anel laranja cansava a vista): circulo claro com borda da cor do estado.
-const COLORS = {
-  feito: '#1f9d6b',
-  extra: '#2f80ed',
-  importado: '#6f82a8',
-  naoFeito: '#e5484d',
-  semRegistro: '#e8a33d',
-  futuro: '#b6c0d2',
-  aConfirmar: '#8b5cf6',
-} as const;
+// Cores IGUAIS as da tela do aluno ("Historico de treinos" do Panzeri Run), a pedido de Elton: corrida feita em verde-limao, forca em indigo, nao feito vermelho, sem registro laranja,
+// futuro cinza claro, extra com anel ciano. Fundo alternado por coluna e km da semana a direita, como no celular.
+const PALETTE = { lime: '#B1F700', indigo: '#6366f1', red: '#ef4444', orange: '#f59e0b', future: '#DBDFE6', cyan: '#06b6d4', purple: '#8b5cf6', navy: '#132A54', ink: '#06122B' } as const;
+const DAY_COL_BG = ['#f4f7ff', '#f9fafb', '#f4f7ff', '#f9fafb', '#f4f7ff', '#f9fafb', '#fff0f4'];
 
 const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-const DOT = 40;
+const DOT = 38;
 
-type Tone = keyof typeof COLORS;
+interface DotStyle { fill: string; text: string; ring: string | null }
 
-function toneOf(item: OverviewItem): Tone {
-  if (item.status === 'nao_feito') return 'naoFeito';
-  if (item.status === 'sem_registro') return 'semRegistro';
-  if (item.status === 'futuro') return 'futuro';
-  if (item.status === 'a_confirmar') return 'aConfirmar';
-  // feito / ajustado
-  if (item.kind === 'fora_programa' || item.kind === 'extra_aluno' || item.kind === 'extra_relogio') return item.imported && item.beforeJoin ? 'importado' : 'extra';
-  return 'feito';
+function styleOf(item: OverviewItem): DotStyle {
+  if (item.status === 'nao_feito') return { fill: PALETTE.red, text: '#fff', ring: null };
+  if (item.status === 'sem_registro') return { fill: PALETTE.orange, text: '#fff', ring: null };
+  if (item.status === 'futuro') return { fill: PALETTE.future, text: '#64748b', ring: null };
+  if (item.status === 'a_confirmar') return { fill: PALETTE.purple, text: '#fff', ring: PALETTE.cyan };
+  // feito / ajustado: corrida em verde-limao, o resto em indigo; atividade fora do programa (extra, importada) leva o anel ciano.
+  const run = iconOf(item.modality) === '🏃';
+  return { fill: run ? PALETTE.lime : PALETTE.indigo, text: run ? PALETTE.ink : '#fff', ring: item.kind === 'prescrito' ? null : PALETTE.cyan };
 }
 
 function iconOf(modality: string): string {
@@ -85,6 +79,13 @@ const mondayOf = (iso: string) => {
 const addDays = (iso: string, days: number) => isoOf(new Date(new Date(`${iso}T12:00:00Z`).getTime() + days * 86_400_000));
 const brDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const kmText = (km: number) => (km >= 100 ? km.toFixed(0) : km % 1 === 0 ? km.toFixed(0) : km.toFixed(1));
+
+/** Km de corrida feitos na semana (so' soma o que o servidor ja' trouxe); vazio quando nao ha. */
+function weekKm(days: string[], byDay: Map<string, OverviewItem[]>): string {
+  let total = 0;
+  for (const day of days) for (const item of byDay.get(day) ?? []) if (happened(item) && iconOf(item.modality) === '🏃' && item.distanceKm) total += item.distanceKm;
+  return total > 0 ? `${(Math.round(total * 10) / 10).toString().replace('.', ',')} km` : '';
+}
 
 const happened = (item: OverviewItem) => item.status === 'feito' || item.status === 'ajustado' || item.status === 'a_confirmar';
 
@@ -148,9 +149,10 @@ export function TrainingDotsView({ data, onDayClick }: { data: Overview | null; 
 
   const joinWeek = data.joinedAt ? mondayOf(data.joinedAt) : null;
   const header = (
-    <div style={{ display: 'grid', gridTemplateColumns: '56px repeat(7, 1fr)', position: 'sticky', top: 0, zIndex: 2, background: 'var(--paper, #fff)', borderBottom: '1px solid var(--line)', padding: '6px 0' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '56px repeat(7, 1fr) 70px', position: 'sticky', top: 0, zIndex: 2, background: 'var(--paper, #fff)', borderBottom: '1px solid var(--line)', padding: '6px 0' }}>
       <div />
-      {WEEKDAYS.map((d) => <div key={d} style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: 'var(--muted)' }}>{d}</div>)}
+      {WEEKDAYS.map((d, i) => <div key={d} style={{ textAlign: 'center', fontSize: 11, fontWeight: 800, color: '#94a3b8', background: DAY_COL_BG[i], padding: '4px 0' }}>{d}</div>)}
+      <div style={{ textAlign: 'right', paddingRight: 10, fontSize: 10, fontWeight: 800, color: '#94a3b8' }}>km semana</div>
     </div>
   );
 
@@ -180,21 +182,20 @@ export function TrainingDotsView({ data, onDayClick }: { data: Overview | null; 
                   ▶ Entrada no Panzeri Run: {brDate(data.joinedAt)}. Acima, o que foi registrado depois; abaixo, o histórico trazido antes.
                 </div>
               ) : null}
-              <div style={{ display: 'grid', gridTemplateColumns: '56px repeat(7, 1fr)', alignItems: 'center', borderTop: '1px solid var(--line)' }}>
-                <div style={{ fontSize: 10, color: 'var(--muted)', textAlign: 'right', paddingRight: 8 }}>{monday.slice(8, 10)}/{monday.slice(5, 7)}</div>
-                {days.map((date) => {
+              <div style={{ display: 'grid', gridTemplateColumns: '56px repeat(7, 1fr) 70px', alignItems: 'stretch', borderTop: '1px solid var(--line)' }}>
+                <div style={{ fontSize: 10, color: 'var(--muted)', textAlign: 'right', paddingRight: 8, alignSelf: 'center' }}>{monday.slice(8, 10)}/{monday.slice(5, 7)}</div>
+                {days.map((date, dayIndex) => {
                   const items = model.byDay.get(date) ?? [];
                   const isToday = date === data.today;
                   if (items.length === 0) {
                     return (
-                      <div key={date} style={{ display: 'flex', justifyContent: 'center', padding: '6px 0', borderLeft: '1px solid var(--line)' }}>
-                        <div title={brDate(date)} style={{ width: DOT, height: DOT, borderRadius: '50%', background: 'var(--line)', opacity: 0.22, outline: isToday ? '2px solid var(--accent)' : 'none' }} />
+                      <div key={date} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '6px 0', background: DAY_COL_BG[dayIndex] }}>
+                        <div title={brDate(date)} style={{ width: 8, height: 8, alignSelf: 'center', borderRadius: '50%', background: '#cbd5e1', outline: isToday ? '2px solid var(--accent)' : 'none', outlineOffset: 3 }} />
                       </div>
                     );
                   }
                   const primary = items.find((i) => iconOf(i.modality) === '🏃' && happened(i)) ?? items.find(happened) ?? items[0];
-                  const tone = toneOf(primary);
-                  const color = COLORS[tone];
+                  const look = styleOf(primary);
                   const more = items.length - 1;
                   const isFirstAfterJoin = data.firstAfterJoinDate === date;
                   const effort = effortColor(primary.perceivedEffort);
@@ -202,7 +203,7 @@ export function TrainingDotsView({ data, onDayClick }: { data: Overview | null; 
                   if (isFirstAfterJoin) tooltip.push('Primeiro treino depois da entrada no Panzeri Run');
                   const planId = items.find((i) => i.planId)?.planId ?? null;
                   return (
-                    <div key={date} style={{ display: 'flex', justifyContent: 'center', padding: '6px 0', borderLeft: '1px solid var(--line)' }}>
+                    <div key={date} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '6px 0', background: DAY_COL_BG[dayIndex] }}>
                       <div style={{ position: 'relative' }}>
                         <button
                           type="button"
@@ -210,34 +211,36 @@ export function TrainingDotsView({ data, onDayClick }: { data: Overview | null; 
                           onClick={onDayClick ? () => onDayClick(date, planId) : undefined}
                           style={{
                             width: DOT, height: DOT, borderRadius: '50%', padding: 0, cursor: onDayClick ? 'pointer' : 'default',
-                            background: `${color}24`, border: `2px solid ${color}`,
-                            boxShadow: isFirstAfterJoin ? '0 0 0 3px var(--lime, #b1f700)' : isToday ? '0 0 0 2px var(--accent)' : 'none',
+                            background: look.fill, border: look.ring ? `2px solid ${look.ring}` : '2px solid transparent',
+                            boxShadow: isFirstAfterJoin ? `0 0 0 2px #fff, 0 0 0 4px ${PALETTE.navy}` : isToday ? '0 0 0 2px var(--accent)' : 'none',
                             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
                           }}
                         >
-                          <span style={{ fontSize: 15 }}>{iconOf(primary.modality)}</span>
-                          {primary.distanceKm ? <span style={{ fontSize: 8.5, fontWeight: 800, color: 'var(--ink)', marginTop: 1 }}>{kmText(primary.distanceKm)}</span> : null}
+                          <span style={{ fontSize: 14 }}>{iconOf(primary.modality)}</span>
+                          {primary.distanceKm ? <span style={{ fontSize: 8.5, fontWeight: 900, color: look.text, marginTop: 1 }}>{kmText(primary.distanceKm)}</span> : null}
                         </button>
                         {more > 0 ? (
-                          <span title={items.slice(1).map((i) => i.title || i.modality).join(', ')} style={{ position: 'absolute', top: -4, right: -5, minWidth: 16, height: 16, borderRadius: 8, background: 'var(--accent)', color: '#fff', fontSize: 9, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #fff' }}>+{more}</span>
+                          <span title={items.slice(1).map((i) => i.title || i.modality).join(', ')} style={{ position: 'absolute', top: -4, right: -5, minWidth: 16, height: 16, borderRadius: 8, background: PALETTE.ink, color: '#fff', fontSize: 9, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #fff' }}>+{more}</span>
                         ) : null}
                         {effort ? <span title={`Esforço percebido ${primary.perceivedEffort}`} style={{ position: 'absolute', bottom: -3, left: -3, width: 12, height: 12, borderRadius: '50%', background: effort, border: '1.5px solid #fff' }} /> : null}
                       </div>
                     </div>
                   );
                 })}
+                <div style={{ textAlign: 'right', paddingRight: 10, fontSize: 12, fontWeight: 800, color: PALETTE.cyan, alignSelf: 'center' }}>{weekKm(days, model.byDay)}</div>
               </div>
             </React.Fragment>
           );
         })}
       </div>
       <div style={{ display: 'flex', gap: 14, marginTop: 10, fontSize: 11, color: 'var(--muted)', flexWrap: 'wrap', rowGap: 6 }}>
-        {([['feito', 'Feito (programa)'], ['extra', 'Extra / fora do programa'], ['importado', 'Histórico importado (antes da entrada)'], ['naoFeito', 'Não feito'], ['semRegistro', 'Sem registro'], ['futuro', 'Futuro'], ['aConfirmar', 'A confirmar']] as Array<[Tone, string]>).map(([key, label]) => (
-          <span key={key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <span style={{ width: 12, height: 12, borderRadius: '50%', background: `${COLORS[key]}24`, border: `2px solid ${COLORS[key]}` }} />{label}
+        {([[PALETTE.lime, 'Corrida feita'], [PALETTE.indigo, 'Força / outras feitas'], [PALETTE.red, 'Não feito'], [PALETTE.orange, 'Sem registro'], [PALETTE.future, 'Futuro'], [PALETTE.purple, 'A confirmar']] as Array<[string, string]>).map(([color, label]) => (
+          <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <span style={{ width: 12, height: 12, borderRadius: '50%', background: color }} />{label}
           </span>
         ))}
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 12, height: 12, borderRadius: '50%', boxShadow: '0 0 0 2px var(--lime, #b1f700)', background: '#fff' }} />Primeiro treino no Panzeri Run</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 12, height: 12, borderRadius: '50%', background: PALETTE.lime, border: `2px solid ${PALETTE.cyan}` }} />Extra / fora do programa / importado</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 12, height: 12, borderRadius: '50%', background: '#fff', boxShadow: `0 0 0 2px ${PALETTE.navy}` }} />Primeiro treino no Panzeri Run</span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: '50%', background: '#e8a33d' }} />Ponto de esforço percebido (azul fácil, âmbar moderado, laranja intenso, vermelho máximo)</span>
         <span>+N = mais treinos no mesmo dia</span>
       </div>

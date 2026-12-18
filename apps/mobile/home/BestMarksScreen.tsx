@@ -7,6 +7,9 @@ import { scrollAppToWindowY } from '../src/appScroll';
 import { HomeBorder, HomeColors, HomeRadius, HomeSpace, HomeTypography } from './homeTheme';
 import { fetchJsonAuth } from './homeApi';
 import { BestMarksChart } from './BestMarksChart';
+import { AchievementCard } from '../src/run/achievementCard';
+import { AchievementShareScreen } from '../src/run/AchievementShareScreen';
+import { recordCard, recordMedalsFrom } from './recordMedals';
 import {
   BestMark, BestMarksResponse, DistanceMarks, HOW_COLLECTED_STEPS, MANUAL_REVIEW_INTRO, RANK_LABEL, SELF_REPORT_EXPLANATION, TOP_LIMIT,
   formatMarkDate, formatMarkPace, formatMarkTime, howCollected, isRecentMark, markChartPoints, markKey, markTags, marksSummary, selfReportedDistanceLabel, selfReportedLine, sparklinePoints,
@@ -56,6 +59,8 @@ export function BestMarksScreen({ accessToken, onBack, onOpenActivity, onOpenWee
   const [view, setView] = useState<'marks' | 'self'>('marks');
   const [distanceId, setDistanceId] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // Compartilhar o recorde pessoal (18/12/2026): so' a melhor marca de cada distancia.
+  const [shareCard, setShareCard] = useState<AchievementCard | null>(null);
   const [showHow, setShowHow] = useState(false);
   const [showManual, setShowManual] = useState(false);
   const detailRef = useRef<View>(null);
@@ -204,6 +209,18 @@ export function BestMarksScreen({ accessToken, onBack, onOpenActivity, onOpenWee
                     <Ionicons name={selectedMark.source === 'device' ? 'play-circle-outline' : 'calendar-outline'} size={18} color={HomeColors.panzeriPrimary} />
                     <Text style={styles.openButtonText}>{selectedMark.source === 'device' ? 'Abrir o treino' : 'Ver a semana do treino'}</Text>
                   </Pressable>
+                  {selectedMark === current.best ? (
+                    <Pressable
+                      onPress={() => { const medal = recordMedalsFrom(data).find((item) => item.distanceId === current.distanceId); if (medal) setShareCard(recordCard(medal)); }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Compartilhar o recorde de ${current.label}`}
+                      style={({ pressed }) => [styles.openButton, pressed && { opacity: 0.85 }]}
+                    >
+                      <Ionicons name="share-social" size={18} color={HomeColors.panzeriPrimary} />
+                      <Text style={styles.openButtonText}>Compartilhar recorde</Text>
+                    </Pressable>
+                  ) : null}
+                  {shareCard ? <AchievementShareScreen card={shareCard} title="Compartilhar recorde" onClose={() => setShareCard(null)} /> : null}
                 </View>
 
                 <View style={[styles.card, HomeBorder.card]}>

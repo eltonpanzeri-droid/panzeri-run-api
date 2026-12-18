@@ -211,3 +211,55 @@ describe('MedalsService.getUnlocked: data real da conquista (18/12/2026)', () =>
     expect(byCode.distancia_unica_corrida_30km.beforeJoin).toBe(false);
   });
 });
+
+describe('MedalsService.getUnlocked: data do evento das medalhas por contagem (18/12/2026)', () => {
+  const award = (code: string, category: string, threshold: number) => ({
+    achievement: { code, category, name: code, description: '', grau: 'bronze', unit: null, threshold },
+    unlockedAt: new Date('2026-12-16T12:00:00Z'), value: 159, periodStart: null, periodEnd: null, modality: null, evidence: {},
+  });
+  const dayRow = (iso: string) => ({ session: { scheduledDate: new Date(`${iso}T00:00:00Z`) } });
+
+  it('o 100o treino vale o dia do 100o treino, nao o do processamento', async () => {
+    const days = Array.from({ length: 120 }, (_, i) => dayRow(new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)));
+    const prisma = {
+      userAchievement: { findMany: jest.fn().mockResolvedValue([award('treinos_concluidos_100', 'treinos_concluidos', 100), award('treinos_concluidos_999', 'treinos_concluidos', 999)]) },
+      userAchievementTransition: { findMany: jest.fn().mockResolvedValue([]) },
+      user: { findUnique: jest.fn().mockResolvedValue({ createdAt: new Date('2026-06-22T00:00:00Z') }) },
+      workoutCompletion: { findMany: jest.fn().mockResolvedValue(days) },
+    };
+    const unlocked = await new MedalsService(prisma as never, {} as never, {} as never).getUnlocked('aluno-1');
+    const byCode = Object.fromEntries(unlocked.map((m) => [m.code, m]));
+    expect(byCode.treinos_concluidos_100.unlockedAt.toISOString()).toBe('2026-04-10T00:00:00.000Z');
+    expect(byCode.treinos_concluidos_100.beforeJoin).toBe(true);
+    // sem N eventos nao ha data de evento: cai na de processamento
+    expect(byCode.treinos_concluidos_999.unlockedAt.toISOString()).toBe('2026-12-16T12:00:00.000Z');
+  });
+  it('check-ins pulados nao contam e o check-in vale o dia em que a semana fechou; reavaliacao vale o dia em que foi concluida', async () => {
+    const prisma = {
+      userAchievement: { findMany: jest.fn().mockResolvedValue([award('checkins_2', 'checkins', 2), award('reavaliacoes_1', 'reavaliacoes', 1)]) },
+      userAchievementTransition: { findMany: jest.fn().mockResolvedValue([]) },
+      user: { findUnique: jest.fn().mockResolvedValue({ createdAt: new Date('2026-06-22T00:00:00Z') }) },
+      weeklyCheckIn: { findMany: jest.fn().mockResolvedValue([
+        { checkinVersion: 2, checkinSkipped: false, elaborationSatisfaction: null, weekStartDate: new Date('2026-10-05T00:00:00Z') },
+        { checkinVersion: 2, checkinSkipped: true, elaborationSatisfaction: null, weekStartDate: new Date('2026-10-12T00:00:00Z') },
+        { checkinVersion: 1, checkinSkipped: false, elaborationSatisfaction: 0, weekStartDate: new Date('2026-10-19T00:00:00Z') },
+        { checkinVersion: 2, checkinSkipped: false, elaborationSatisfaction: null, weekStartDate: new Date('2026-10-26T00:00:00Z') },
+      ]) },
+      reassessment: { findMany: jest.fn().mockResolvedValue([{ completedAt: new Date('2026-09-15T10:00:00Z') }]) },
+    };
+    const unlocked = await new MedalsService(prisma as never, {} as never, {} as never).getUnlocked('aluno-1');
+    const byCode = Object.fromEntries(unlocked.map((m) => [m.code, m]));
+    expect(byCode.checkins_2.unlockedAt.toISOString()).toBe('2026-11-02T00:00:00.000Z');
+    expect(byCode.reavaliacoes_1.unlockedAt.toISOString()).toBe('2026-09-15T10:00:00.000Z');
+  });
+  it('se a consulta da data do evento falhar, a tela nao cai: vale a data de processamento', async () => {
+    const prisma = {
+      userAchievement: { findMany: jest.fn().mockResolvedValue([award('treinos_concluidos_5', 'treinos_concluidos', 5)]) },
+      userAchievementTransition: { findMany: jest.fn().mockResolvedValue([]) },
+      user: { findUnique: jest.fn().mockResolvedValue({ createdAt: new Date('2026-06-22T00:00:00Z') }) },
+      workoutCompletion: { findMany: jest.fn().mockRejectedValue(new Error('db')) },
+    };
+    const [medal] = await new MedalsService(prisma as never, {} as never, {} as never).getUnlocked('aluno-1');
+    expect(medal.unlockedAt.toISOString()).toBe('2026-12-16T12:00:00.000Z');
+  });
+});

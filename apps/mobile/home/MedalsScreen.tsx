@@ -3,8 +3,13 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, TextInp
 import { Text } from '../src/PtText';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeBorder, HomeColors, HomeRadius, HomeSpace, HomeTypography, MedalGrauColors, formatMetric } from './homeTheme';
-import { categoryLabel, daysBefore, formatDateBr, formatShortDate, medalsInRange, medalsOfLastWeek, parseBrDateToIso, UnlockedMedalLite } from './homeLogic';
+import { categoryLabel, daysBefore, formatDateBr, formatShortDate, lastWeekRange, medalsInRange, medalsOfLastWeek, parseBrDateToIso, UnlockedMedalLite } from './homeLogic';
 import { saoPauloDateString } from '../src/weekWindow';
+import { fetchJsonAuth } from './homeApi';
+import { BestMarksResponse, formatMarkPace, formatMarkTime } from './bestMarks';
+import { RecordMedal, recordCard, recordMedalsFrom, recordMedalsInRange } from './recordMedals';
+import { AchievementCard, medalsCard } from '../src/run/achievementCard';
+import { AchievementShareScreen } from '../src/run/AchievementShareScreen';
 
 // Tela "Todas as conquistas" (30/09/2026, ordem fechada, seção 14) — única tela secundária nova
 // autorizada nesta intervenção. Consumidora pura de GET /me/medals (unlocked + progress) — nenhuma
@@ -108,6 +113,14 @@ export function MedalsScreen({ accessToken, onBack }: { accessToken: string; onB
   const [openCategories, setOpenCategories] = useState<Set<string>>(new Set());
   const [explainOpen, setExplainOpen] = useState(false);
   const todayIso = useMemo(() => saoPauloDateString(new Date()), []);
+  // Recordes pessoais (uma medalha por distancia das melhores marcas, historico importado incluido) e o cartao de compartilhar aberto.
+  const [records, setRecords] = useState<RecordMedal[]>([]);
+  const [shareCard, setShareCard] = useState<{ card: AchievementCard; title: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void fetchJsonAuth<BestMarksResponse>('/me/best-marks', accessToken).then((value) => { if (alive) setRecords(recordMedalsFrom(value)); });
+    return () => { alive = false; };
+  }, [accessToken]);
 
   const load = useCallback(async (alive: () => boolean) => {
     try {
@@ -241,11 +254,44 @@ export function MedalsScreen({ accessToken, onBack }: { accessToken: string; onB
           const to = period === 'custom' ? parseBrDateToIso(toText) : null;
           const invalid = period === 'custom' && (!from || !to || from > to);
           const list = invalid ? [] : period === 'week' ? medalsOfLastWeek(data.unlocked, todayIso) : period === 'month' ? medalsInRange(data.unlocked, daysBefore(todayIso, 30), todayIso) : medalsInRange(data.unlocked, from as string, to as string);
+          const range = invalid ? null : period === 'week' ? lastWeekRange(todayIso) : period === 'month' ? { from: daysBefore(todayIso, 30), to: todayIso } : { from: from as string, to: to as string };
+          const periodRecords = range ? recordMedalsInRange(records, range.from, range.to) : [];
+          const total = list.length + periodRecords.length;
+          const caption = period === 'week' ? 'Última semana' : period === 'month' ? 'Últimos 30 dias' : `${formatDateBr(from ?? '')} a ${formatDateBr(to ?? '')}`;
           return (
             <View style={{ gap: HomeSpace.small }}>
               <Text style={styles.medalMeta}>
-                {invalid ? 'Digite as duas datas no formato DD/MM/AAAA, a inicial antes da final.' : `${list.length} ${list.length === 1 ? 'conquista' : 'conquistas'} ${period === 'week' ? 'na última semana' : period === 'month' ? 'nos últimos 30 dias' : `de ${formatDateBr(from as string)} a ${formatDateBr(to as string)}`}`}
+                {invalid ? 'Digite as duas datas no formato DD/MM/AAAA, a inicial antes da final.' : `${total} ${total === 1 ? 'conquista' : 'conquistas'} ${period === 'week' ? 'na última semana' : period === 'month' ? 'nos últimos 30 dias' : `de ${formatDateBr(from as string)} a ${formatDateBr(to as string)}`}${periodRecords.length > 0 ? ` (${periodRecords.length} ${periodRecords.length === 1 ? 'recorde pessoal' : 'recordes pessoais'})` : ''}`}
               </Text>
+              {total > 0 ? (
+                <Pressable
+                  onPress={() => setShareCard({
+                    title: 'Compartilhar conquistas',
+                    card: medalsCard({ caption, medals: [
+                      ...periodRecords.map((r) => ({ name: `RP ${r.label} · ${formatMarkTime(r.seconds)}`, grau: r.grau, dateLabel: formatDateBr(r.localDate) })),
+                      ...list.map((m) => ({ name: m.name, grau: m.grau, dateLabel: formatDateBr(m.unlockedAt) })),
+                    ] }),
+                  })}
+                  style={styles.shareButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Compartilhar as conquistas do período"
+                >
+                  <Ionicons name="share-social" size={16} color={HomeColors.panzeriPrimary} />
+                  <Text style={styles.shareButtonText}>Compartilhar conquistas do período</Text>
+                </Pressable>
+              ) : null}
+              {periodRecords.map((r) => (
+                <View key={r.code} style={[styles.medalRow, HomeBorder.card]}>
+                  <MedalBadge grau={r.grau} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.medalName}>Recorde pessoal · {r.label}</Text>
+                    <Text style={styles.medalMeta}>{formatDateBr(r.localDate)} · {formatMarkTime(r.seconds)} · {formatMarkPace(r.paceSecondsKm)}</Text>
+                  </View>
+                  <Pressable onPress={() => setShareCard({ title: 'Compartilhar recorde', card: recordCard(r) })} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Compartilhar recorde de ${r.label}`}>
+                    <Ionicons name="share-social-outline" size={20} color={HomeColors.panzeriInteraction} />
+                  </Pressable>
+                </View>
+              ))}
               {list.map((m) => (
                 <View key={m.code} style={[styles.medalRow, HomeBorder.card]}>
                   <MedalBadge grau={m.grau} />
@@ -331,6 +377,37 @@ export function MedalsScreen({ accessToken, onBack }: { accessToken: string; onB
         );
       })}
 
+      {records.length > 0 && (filter === 'all' || filter === 'unlocked') ? (
+        <View style={styles.categoryBlock}>
+          <Pressable
+            onPress={() => setOpenCategories((prev) => { const next = new Set(prev); if (next.has('recorde_pessoal')) next.delete('recorde_pessoal'); else next.add('recorde_pessoal'); return next; })}
+            style={styles.categoryHeader}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: openCategories.has('recorde_pessoal') }}
+            accessibilityLabel={`${categoryLabel('recorde_pessoal')}: ${records.length} conquistadas`}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={styles.categoryTitle}>{categoryLabel('recorde_pessoal')}</Text>
+              <Text style={styles.medalMeta}>{records.length} {records.length === 1 ? 'distância com marca' : 'distâncias com marca'} · a medalha mostra a sua melhor marca de hoje</Text>
+            </View>
+            <Ionicons name={openCategories.has('recorde_pessoal') ? 'chevron-up' : 'chevron-down'} size={18} color={HomeColors.panzeriInteraction} />
+          </Pressable>
+          {openCategories.has('recorde_pessoal') ? records.map((r) => (
+            <View key={r.code} style={[styles.medalRow, HomeBorder.card]}>
+              <MedalBadge grau={r.grau} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.medalName}>Recorde pessoal · {r.label}</Text>
+                <Text style={styles.medalMeta}>Conquistado em {formatDateBr(r.localDate)} · {formatMarkTime(r.seconds)} · {formatMarkPace(r.paceSecondsKm)}</Text>
+                <Text style={styles.medalMeta}>{r.sourceLabel}</Text>
+              </View>
+              <Pressable onPress={() => setShareCard({ title: 'Compartilhar recorde', card: recordCard(r) })} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Compartilhar recorde de ${r.label}`}>
+                <Ionicons name="share-social-outline" size={20} color={HomeColors.panzeriInteraction} />
+              </Pressable>
+            </View>
+          )) : null}
+        </View>
+      ) : null}
+
       {revoked.length > 0 && (filter === 'all' || filter === 'revoked') ? (
         <View style={styles.categoryBlock}>
           <Text style={styles.categoryTitle}>Revogadas</Text>
@@ -378,6 +455,8 @@ export function MedalsScreen({ accessToken, onBack }: { accessToken: string; onB
         <Text style={styles.historyToggleText}>{explainOpen ? 'Ocultar como as conquistas funcionam' : 'Como as conquistas funcionam'}</Text>
         <Ionicons name={explainOpen ? 'chevron-up' : 'chevron-down'} size={16} color={HomeColors.panzeriInteraction} />
       </Pressable>
+      {shareCard ? <AchievementShareScreen card={shareCard.card} title={shareCard.title} onClose={() => setShareCard(null)} /> : null}
+
       {explainOpen ? (
       <View style={styles.explainCard}>
         <Text style={styles.explainTitle}>Como as conquistas funcionam</Text>
@@ -416,6 +495,8 @@ const styles = StyleSheet.create({
   updatingCard: { flexDirection: 'row', alignItems: 'center', gap: HomeSpace.related, backgroundColor: HomeColors.surfaceHighlight, borderRadius: HomeRadius.cardMedium, padding: HomeSpace.related },
   updatingText: { ...HomeTypography.body, color: HomeColors.textPrimary, flex: 1, lineHeight: 20 },
   explainCard: { backgroundColor: HomeColors.surfaceHighlight, borderRadius: HomeRadius.cardMedium, padding: HomeSpace.component, gap: 6, marginBottom: HomeSpace.component },
+  shareButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: HomeColors.surfaceHighlight, borderRadius: HomeRadius.cardMedium, paddingVertical: 10, paddingHorizontal: 14, alignSelf: 'flex-start' },
+  shareButtonText: { ...HomeTypography.bodyMedium, color: HomeColors.panzeriPrimary },
   periodBlock: { gap: HomeSpace.small, marginBottom: HomeSpace.component },
   dateRow: { flexDirection: 'row', gap: HomeSpace.small },
   dateInput: { flex: 1, backgroundColor: HomeColors.surface, borderRadius: HomeRadius.cardMedium, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderColor: HomeColors.divider, color: HomeColors.textPrimary },

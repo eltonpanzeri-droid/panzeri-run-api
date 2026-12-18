@@ -100,4 +100,13 @@ describe('TrainingPlansService.current() — rolagem de domingo', () => {
     expect(previous.startDate).toEqual(day('2026-10-26'));
     expect(next.startDate).toEqual(day('2026-11-09'));
   });
+  // 18/12/2026: o "Anterior" parava em 52 semanas e as semanas do historico importado (2022) davam "Semana invalida" no celular.
+  it('abre semanas de anos atras (historico importado) e so recusa valor absurdo', async () => {
+    at('2026-12-18T15:00:00.000Z');
+    const { service } = build();
+    const old = await service.getWeekByOffset('u1', -213) as Record<string, any>;
+    expect(old.startDate).toEqual(day('2022-11-14'));
+    await expect(service.getWeekByOffset('u1', -5000)).rejects.toThrow('Semana invalida.');
+    await expect(service.getWeekByOffset('u1', 2)).rejects.toThrow('Semana invalida.');
+  });
 });

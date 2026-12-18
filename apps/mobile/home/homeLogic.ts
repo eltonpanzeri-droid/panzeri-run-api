@@ -220,6 +220,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   reavaliacoes: 'Reavaliações',
   retomada: 'Retomada',
   provas: 'Provas',
+  recorde_pessoal: 'Recordes pessoais',
 };
 
 export function categoryLabel(category: string): string {
@@ -279,4 +280,11 @@ export function formatDateBr(iso: string): string {
 /** Dia (YYYY-MM-DD) `days` antes de `todayIso`. */
 export function daysBefore(todayIso: string, days: number): string {
   return new Date(new Date(`${todayIso}T12:00:00Z`).getTime() - days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Semana passada inteira (segunda a domingo), para os recordes, que sao datados no proprio dia do treino. `todayIso` = YYYY-MM-DD de hoje. */
+export function lastWeekRange(todayIso: string): { from: string; to: string } {
+  const today = new Date(`${todayIso}T12:00:00Z`);
+  const thisMonday = new Date(today.getTime() - ((today.getUTCDay() + 6) % 7) * 86_400_000);
+  return { from: new Date(thisMonday.getTime() - 7 * 86_400_000).toISOString().slice(0, 10), to: new Date(thisMonday.getTime() - 86_400_000).toISOString().slice(0, 10) };
 }

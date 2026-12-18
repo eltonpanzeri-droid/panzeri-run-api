@@ -1,4 +1,6 @@
-import { buildWeekDayCells, pickTodaySession, medalsOfLastWeek, medalsInRange, parseBrDateToIso, formatDateBr, daysBefore, weekSummarySentence, HomeSessionLite } from '../../mobile/home/homeLogic';
+import { buildWeekDayCells, pickTodaySession, medalsOfLastWeek, medalsInRange, parseBrDateToIso, formatDateBr, daysBefore, lastWeekRange, weekSummarySentence, HomeSessionLite } from '../../mobile/home/homeLogic';
+import { recordCard, recordMedalsFrom, recordMedalsInRange, recordMedalsOfActivity } from '../../mobile/home/recordMedals';
+import { medalsCard } from '../../mobile/src/run/achievementCard';
 
 // "Sua semana" (04/10/2026): as bolinhas diarias liam so' WorkoutCompletion, enquanto os agregados
 // (7/8 treinos, km) ja' reconheciam a execucao objetiva (ActivityLog + vinculo ativo). Caso real:
@@ -135,5 +137,46 @@ describe('medalsInRange / parseBrDateToIso / formatDateBr (tela de medalhas por 
   it('formata a data completa e calcula dias antes', () => {
     expect(formatDateBr('2026-03-21T12:00:00Z')).toBe('21/03/2026');
     expect(daysBefore('2026-12-18', 30)).toBe('2026-11-18');
+  });
+});
+
+describe('medalhas de recorde pessoal (18/12/2026)', () => {
+  const best = (seconds: number, localDate: string, activityId: string, source: 'device' | 'manual' | 'test' = 'device') => ({
+    distanceId: 'x', seconds, paceSecondsKm: 300, extraMeters: 0, activityId, startedAt: `${localDate}T10:00:00Z`, localDate, runMeters: null, windowStartMeters: null, windowEndMeters: null,
+    source, provider: null, method: 'whole' as const, timeBasis: 'duration' as const,
+  });
+  const entry = (distanceId: string, label: string, meters: number, b: ReturnType<typeof best> | null) => ({ distanceId, label, meters, best: b, ranking: b ? [b] : [] });
+  const data = {
+    marks: [entry('1km', '1 km', 1000, best(260, '2012-05-01', 'a1')), entry('5km', '5 km', 5000, best(1450, '2026-12-16', 'a2')), entry('10km', '10 km', 10000, null), entry('marathon', 'Maratona', 42195, best(14400, '2026-03-21', 'a3', 'manual'))],
+    selfReported: [], notes: [],
+  };
+
+  it('uma medalha por distancia COM marca, com a data real do treino (historico importado incluido) e grau pela distancia', () => {
+    const list = recordMedalsFrom(data as never);
+    expect(list.map((m) => m.code)).toEqual(['recorde_pessoal_1km', 'recorde_pessoal_5km', 'recorde_pessoal_marathon']);
+    expect(list[0].localDate).toBe('2012-05-01');
+    expect(list[0].grau).toBe('bronze');
+    expect(list[2].grau).toBe('lendaria');
+    expect(list[2].sourceLabel).toBe('registro manual');
+    expect(recordMedalsFrom(null)).toEqual([]);
+  });
+  it('filtra por periodo e acha o recorde que veio de uma atividade', () => {
+    const list = recordMedalsFrom(data as never);
+    expect(recordMedalsInRange(list, '2026-12-14', '2026-12-20').map((m) => m.distanceId)).toEqual(['5km']);
+    expect(recordMedalsOfActivity(list, 'a3').map((m) => m.distanceId)).toEqual(['marathon']);
+    expect(recordMedalsOfActivity(list, null)).toEqual([]);
+    expect(recordMedalsOfActivity(list, 'nao-existe')).toEqual([]);
+  });
+  it('cartao de recorde e cartao de conquistas (limite de 8 e "+N")', () => {
+    const [first] = recordMedalsFrom(data as never);
+    expect(recordCard(first)).toMatchObject({ kind: 'record', distanceLabel: '1 km', time: '4:20', dateLabel: '01/05/2012' });
+    const many = Array.from({ length: 11 }, (_, i) => ({ name: `M${i}`, grau: 'ouro', dateLabel: '01/12/2026' }));
+    const card = medalsCard({ caption: 'Última semana', medals: many });
+    expect(card).toMatchObject({ kind: 'medals', extraCount: 3 });
+    expect((card as { medals: unknown[] }).medals).toHaveLength(8);
+  });
+  it('semana passada inteira, de segunda a domingo', () => {
+    expect(lastWeekRange('2026-12-18')).toEqual({ from: '2026-12-07', to: '2026-12-13' });
+    expect(lastWeekRange('2026-12-14')).toEqual({ from: '2026-12-07', to: '2026-12-13' });
   });
 });

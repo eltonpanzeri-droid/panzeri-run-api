@@ -8,6 +8,7 @@ import { isoDate, mondayOf, buildCompleteWeekList, isWeekClosed } from './medal-
 import { isAwardRevoked } from './volume-reconciliation';
 import { transitionReasonText, transitionTypeLabel } from './medal-transition-text';
 import { PendingView, settlePendingReevaluation, viewOf } from '../activity-execution/pending-reevaluation';
+import { COUNT_MEDAL_CATEGORIES, nthEventDate, sortDates } from './count-event-dates';
 
 // Sistema de Medalhas (30/09/2026) — lado de LEITURA da API (etapa 5 do plano de implementação).
 // Nunca decide se uma medalha foi conquistada (isso é MedalEvaluationService, já persistido em
@@ -122,6 +123,8 @@ export class MedalsService {
     for (const t of reactivations) if (!reactivatedAt.has(t.userAchievementId)) reactivatedAt.set(t.userAchievementId, t.at);
     const updating = new Set(pending.medalCategories);
     const joined = active.length === 0 ? null : (await this.prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } }))?.createdAt ?? null;
+    const countDates = await this.countEventDates(userId, new Set(active.map((r) => r.achievement.category)));
+    const earned = (r: (typeof active)[number]) => this.earnedAt(r.achievement.category, r.achievement.code, r.periodStart, r.periodEnd) ?? nthEventDate(countDates.get(r.achievement.category) ?? [], r.achievement.threshold) ?? r.unlockedAt;
     return active.map((r) => ({
       code: r.achievement.code,
       category: r.achievement.category,
@@ -129,7 +132,7 @@ export class MedalsService {
       description: r.achievement.description,
       grau: r.achievement.grau,
       unit: r.achievement.unit,
-      unlockedAt: this.earnedAt(r.achievement.category, r.achievement.code, r.periodStart, r.periodEnd) ?? r.unlockedAt,
+      unlockedAt: earned(r),
       processedAt: r.unlockedAt,
       value: r.value,
       periodStart: r.periodStart,
@@ -138,8 +141,34 @@ export class MedalsService {
       status: 'active' as const,
       reactivatedAt: reactivatedAt.get(r.id) ?? null,
       provisional: updating.has(r.achievement.category),
-      beforeJoin: joined != null && (this.earnedAt(r.achievement.category, r.achievement.code, r.periodStart, r.periodEnd) ?? r.unlockedAt).getTime() < joined.getTime(),
+      beforeJoin: joined != null && earned(r).getTime() < joined.getTime(),
     })).sort((a, b) => b.unlockedAt.getTime() - a.unlockedAt.getTime());
+  }
+
+  /**
+   * Datas dos eventos que contam para as medalhas por contagem (treinos concluidos, feedbacks, check-ins, reavaliacoes), em ordem. Mesmas regras de contagem
+   * da avaliacao. So' leitura e so' das categorias presentes; se a consulta falhar, a medalha segue com a data de processamento (nunca derruba a tela).
+   */
+  private async countEventDates(userId: string, categories: Set<string>): Promise<Map<string, Date[]>> {
+    const out = new Map<string, Date[]>();
+    const wanted = COUNT_MEDAL_CATEGORIES.filter((c) => categories.has(c));
+    if (wanted.length === 0) return out;
+    const cutoff = { gte: TRAINING_INTELLIGENCE_DATA_CUTOFF };
+    const run = async (category: string, load: () => Promise<Date[]>) => {
+      try { out.set(category, sortDates(await load())); } catch { /* sem data de evento: vale a de processamento */ }
+    };
+    await Promise.all(wanted.map((category) => {
+      if (category === 'treinos_concluidos') return run(category, async () => (await this.prisma.workoutCompletion.findMany({ where: { userId, status: { in: ['done', 'adjusted'] }, session: { scheduledDate: cutoff } }, select: { session: { select: { scheduledDate: true } } } })).flatMap((row) => (row.session ? [row.session.scheduledDate] : [])));
+      if (category === 'feedbacks') return run(category, async () => (await this.prisma.workoutCompletion.findMany({ where: { userId, session: { scheduledDate: cutoff } }, select: { session: { select: { scheduledDate: true } } } })).flatMap((row) => (row.session ? [row.session.scheduledDate] : [])));
+      if (category === 'checkins') {
+        return run(category, async () => (await this.prisma.weeklyCheckIn.findMany({ where: { userId }, select: { checkinVersion: true, checkinSkipped: true, elaborationSatisfaction: true, weekStartDate: true } }))
+          .filter((row) => (row.checkinVersion === 1 ? row.elaborationSatisfaction != null && row.elaborationSatisfaction !== 0 : !row.checkinSkipped))
+          // O check-in fala da semana que fechou: vale o dia em que ela fechou (a segunda seguinte).
+          .map((row) => new Date(row.weekStartDate.getTime() + 7 * 86_400_000)));
+      }
+      return run(category, async () => (await this.prisma.reassessment.findMany({ where: { userId, completedAt: { not: null } }, select: { completedAt: true } })).map((row) => row.completedAt as Date));
+    }));
+    return out;
   }
 
   /** Conquistas revogadas (o registro nunca e' apagado): com o momento e o motivo da revogacao. */

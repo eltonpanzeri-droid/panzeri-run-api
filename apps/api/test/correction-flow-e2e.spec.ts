@@ -31,6 +31,8 @@ function build() {
   const inList = (v: any, f: any) => (f?.in ? f.in.includes(v) : f === undefined || f === v);
   const prisma: any = {
     ...medals.prisma,
+    // MedalsService.getUnlocked le a data de entrada do usuario (aviso de historico importado, 18/12/2026).
+    user: { findUnique: jest.fn(async () => ({ createdAt: new Date('2026-01-01T00:00:00Z') })) },
     activityLog: {
       findUnique: jest.fn(async ({ where }: any) => activities.get(where.id) ?? null),
       findMany: jest.fn(async ({ where }: any) => [...activities.values()].filter((a) => inList(a.id, where.id) && (where.userId === undefined || a.userId === where.userId))),

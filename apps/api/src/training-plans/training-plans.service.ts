@@ -211,6 +211,9 @@ const RECORD_RUN_SELECT = { scheduledDate: true, origin: true, structure: true, 
 // chega a "tentativas esgotadas" sem ter tido uma tentativa de verdade. Ao subir, o servidor devolve a tentativa de quem estava gerando ha' menos desta janela e nao tem programa novo desde entao.
 export const INTERRUPTED_ATTEMPT_WINDOW_MS = 8 * 60_000;
 
+/** Quantas semanas para tras a aluna pode abrir pelo "Anterior" (30 anos; cobre o historico importado). */
+const MAX_WEEKS_BACK = 1560;
+
 @Injectable()
 export class TrainingPlansService implements OnApplicationBootstrap {
   private readonly logger = new Logger(TrainingPlansService.name);
@@ -682,7 +685,8 @@ export class TrainingPlansService implements OnApplicationBootstrap {
   // mensagem de espera, sem inventar prazo fixo de "so aparece entre 19h e 00h" no cliente.
   async getWeekByOffset(userId: string, offset: number) {
     if (offset === 0) return this.current(userId);
-    if (!Number.isInteger(offset) || offset > 1 || offset < -52) {
+    // 18/12/2026: o limite era de 52 semanas para tras e as semanas do historico importado (2022 em diante) davam "Semana invalida" no celular. Agora vai ate' 30 anos: so' recusa valor absurdo.
+    if (!Number.isInteger(offset) || offset > 1 || offset < -MAX_WEEKS_BACK) {
       throw new BadRequestException('Semana invalida.');
     }
 
