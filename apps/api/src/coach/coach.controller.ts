@@ -445,6 +445,11 @@ export class CoachController {
     return this.coachService.activityDetailForStudent(studentId, activityLogId);
   }
 
+  @Get('students/:studentId/calendar-overview')
+  calendarOverview(@Param('studentId') studentId: string) {
+    return this.coachService.calendarOverview(studentId);
+  }
+
   @Get('students/:studentId/calendar')
   calendar(@Param('studentId') studentId: string, @Query('from') from: string, @Query('to') to: string) {
     return this.coachService.calendar(studentId, from, to);

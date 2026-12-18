@@ -14,6 +14,7 @@ import ProblemReports from './problem-reports';
 import StudentCalendar from './student-calendar';
 import HistoryPreview from './history-preview';
 import ImportAudit from './import-audit';
+import { TrainingDotsCalendar } from './training-dots-calendar';
 import StudentIntegrations from './student-integrations';
 import GarminMeasures from './garmin-measures';
 import { WatchBadges, WatchDetails } from './watch-summary';
@@ -4178,17 +4179,17 @@ function StudentPanel({
         // 28/10/2026: calendario e detalhamento por sessao sairam da Evolucao e viraram aba propria (pedido do Elton). Sem recorte de periodo: mostra todo o historico.
         const hist = student.history ?? [];
         const allSessions = flatFeedbackSessions(hist);
-        const handleCalendarDayClick = (planId: string) => {
-          const clicked = hist.find((plan) => plan.id === planId);
-          if (clicked) setCalendarFocus({ date: String(clicked.startDate).slice(0, 10), nonce: Date.now() });
+        const handleDotsDayClick = (date: string, planId: string | null) => {
+          const clicked = planId ? hist.find((plan) => plan.id === planId) : null;
+          setCalendarFocus({ date: clicked ? String(clicked.startDate).slice(0, 10) : date, nonce: Date.now() });
           setDetailTab('semanas');
         };
         return (
           <div className="detailFull">
             <div className="evoGrid">
                   <EvoSection wide defaultOpen icon="📅" title="Calendário de treinos"
-                    desc="Últimas semanas do programa (para o histórico completo, use o calendário mensal). Cor = status do treino (feito / perdido / extra / sem registro / futuro). Anel colorido = nível de esforço percebido. Ponto ciano no canto = dia com sessão extra. Clique em qualquer bolinha para ver o treino completo na aba Semanas anteriores.">
-                    <TrainingCalendarDots history={hist} onDayClick={handleCalendarDayClick} />
+                    desc="Todo o histórico do aluno, do primeiro registro (importado ou não) até hoje, numa rolagem só. Cada bolinha é um dia: o ícone mostra a modalidade e o número, os km. Borda e cor = situação (feito, extra, importado, não feito, sem registro, futuro). Toque numa bolinha para abrir o dia na aba Semanas anteriores.">
+                    <TrainingDotsCalendar apiUrl={API_URL} token={token} studentId={student.id} onDayClick={handleDotsDayClick} />
                   </EvoSection>
 
                   <EvoSection wide icon="🗂️" title="Detalhamento por sessão" badge={`${allSessions.length} sessões`}
@@ -10194,238 +10195,6 @@ type CalSession = {
   isExtra: boolean;
 };
 
-/** Abreviação de modalidade. */
-function modalityLetter(modality: string): string {
-  const m = (modality ?? '').toLowerCase();
-  if (m.includes('corrida') || m === 'running') return 'C';
-  if (m.includes('muscul')) return 'M';
-  if (m.includes('fortale') || m.includes('forte')) return 'F';
-  if (m.includes('caminh') || m === 'walk') return 'W';
-  return '+';
-}
-
-/** Cor da borda pelo esforço percebido (ring). */
-function effortRingColor(effort: number | null | undefined): string | null {
-  if (!effort) return null;
-  if (effort <= 3) return '#93c5fd'; // fácil — azul claro
-  if (effort <= 6) return '#fbbf24'; // moderado — âmbar
-  if (effort <= 8) return '#fb923c'; // intenso — laranja
-  return '#ef4444';                  // muito intenso — vermelho
-}
-
-/** Calendário de bolinhas maior — 8 semanas, multi-sessão por dia, anel de esforço. */
-// 11/09: onDayClick — callback disparado ao clicar em uma bolinha; recebe o planId do plano
-// daquele dia para que a aba Semanas anteriores possa expandi-lo diretamente.
-function TrainingCalendarDots({ history, onDayClick }: {
-  history: StudentDetail['history'];
-  onDayClick?: (planId: string) => void;
-}) {
-  // dayPlanMap: para cada dia, registra qual plano (mais recente) reivindicou esse dia
-  const dayPlanMap = new Map<string, string>(); // date → plan.id
-  const dayMap = new Map<string, CalSession[]>();
-
-  for (const plan of (history ?? [])) {
-    for (const session of (plan.sessions ?? [])) {
-      const day = String(session.date).slice(0, 10);
-      if (!dayPlanMap.has(day)) {
-        // Primeira vez que vemos esse dia = plano mais recente (history é newest-first)
-        dayPlanMap.set(day, plan.id);
-        dayMap.set(day, []);
-      }
-      // Só adiciona sessões do plano que reivindicou esse dia (evita duplicatas de planos antigos)
-      if (dayPlanMap.get(day) === plan.id) {
-        dayMap.get(day)!.push({
-          status: session.completionStatus ?? 'sem_registro',
-          modality: session.modality ?? '',
-          distanceKm: session.completedDistanceKm ?? session.distanceKm,
-          perceivedEffort: session.perceivedEffort,
-          satisfaction: session.satisfaction,
-          title: session.title ?? '',
-          isExtra: isExtraSession(session.structure),
-        });
-      }
-    }
-  }
-
-  const today = new Date();
-  const todayStr = today.toISOString().slice(0, 10);
-  // Por padrão 8 semanas (a atual incluída); o treinador pode ampliar até a semana mais antiga carregada (16/12/2026).
-  const [allWeeksShown, setAllWeeksShown] = useState(false);
-  const thisMonday = new Date(today);
-  thisMonday.setHours(0, 0, 0, 0);
-  thisMonday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-  const oldestDay = [...dayMap.keys()].sort()[0];
-  const loadedWeeks = oldestDay ? Math.max(8, Math.ceil((thisMonday.getTime() - new Date(`${oldestDay}T00:00:00`).getTime()) / (7 * 86400000)) + 1) : 8;
-  const shownWeeks = allWeeksShown ? loadedWeeks : 8;
-  const startDate = new Date(today);
-  startDate.setDate(today.getDate() - 7 * (shownWeeks - 1) - ((today.getDay() + 6) % 7)); // começa na segunda
-  startDate.setHours(0, 0, 0, 0);
-
-  const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab', 'Dom'];
-  const weeks: Date[][] = [];
-  const cur = new Date(startDate);
-  for (let w = 0; w < shownWeeks; w++) {
-    const week: Date[] = [];
-    for (let d = 0; d < 7; d++) {
-      week.push(new Date(cur));
-      cur.setDate(cur.getDate() + 1);
-    }
-    weeks.push(week);
-  }
-
-  function sessionColor(status: string, dateStr: string, isExtra: boolean): string {
-    if (isExtra) return EVOLUTION_COLORS.extra;
-    if (status === 'done' || status === 'adjusted') return EVOLUTION_COLORS.feito;
-    if (status === 'missed') return EVOLUTION_COLORS.perdido;
-    if (dateStr <= todayStr) return EVOLUTION_COLORS.semRegistro;
-    return EVOLUTION_COLORS.futuro;
-  }
-
-  const DOT = 44; // px — tamanho da bolinha principal
-
-  return (
-    <div style={{ overflowX: 'auto' }}>
-      {loadedWeeks > 8 ? <button type="button" className="secondaryButton" onClick={() => setAllWeeksShown((v) => !v)}>{allWeeksShown ? 'Mostrar só 8 semanas' : `Mostrar ${loadedWeeks} semanas`}</button> : null}
-      <div style={{ minWidth: 380 }}>
-        {/* Header dos dias da semana */}
-        <div style={{ display: 'grid', gridTemplateColumns: `52px repeat(7, 1fr)`, gap: 0, marginBottom: 0, paddingBottom: 4 }}>
-          <div />
-          {WEEKDAYS.map((d) => (
-            <div key={d} style={{ textAlign: 'center', fontSize: 11, color: 'var(--muted)', fontWeight: 600, borderLeft: '1px solid var(--line)' }}>{d}</div>
-          ))}
-        </div>
-        {/* Linhas de semana — mais recente no topo */}
-        {[...weeks].reverse().map((week, wi) => {
-          const weekLabel = `${week[0].getDate().toString().padStart(2, '0')}/${(week[0].getMonth() + 1).toString().padStart(2, '0')}`;
-          return (
-            <div key={wi} style={{ display: 'grid', gridTemplateColumns: `52px repeat(7, 1fr)`, gap: 0, marginBottom: 0, alignItems: 'center', borderTop: '1px solid var(--line)', background: wi % 2 === 1 ? 'rgba(148, 163, 184, 0.08)' : 'transparent' }}>
-              <div style={{ fontSize: 10, color: 'var(--muted)', textAlign: 'right', paddingRight: 8 }}>{weekLabel}</div>
-              {week.map((day, di) => {
-                const dateStr = day.toISOString().slice(0, 10);
-                const sessions = dayMap.get(dateStr) ?? [];
-                const isToday = dateStr === todayStr;
-                if (sessions.length === 0) {
-                  // Sem treino — bolinha vazia discreta
-                  return (
-                    <div key={di} style={{ display: 'flex', justifyContent: 'center', padding: '10px 0', borderLeft: '1px solid var(--line)' }}>
-                      <div title={dateStr} style={{
-                        width: DOT, height: DOT, borderRadius: '50%',
-                        background: 'var(--line)', opacity: 0.18,
-                        border: isToday ? '2px solid var(--accent)' : 'none',
-                      }} />
-                    </div>
-                  );
-                }
-                // Sessão principal = corrida se existir, senão primeira
-                const primary = sessions.find((s) => s.modality.toLowerCase().includes('corrida')) ?? sessions[0];
-                const extra = sessions.length - 1; // número de sessões adicionais
-                const hasExtraSession = sessions.some((s) => s.isExtra);
-                const bg = sessionColor(primary.status, dateStr, primary.isExtra);
-                const ring = effortRingColor(primary.perceivedEffort);
-                const letter = modalityLetter(primary.modality);
-                // Texto do dot: km para corrida, letra para outros
-                const isCorrida = primary.modality.toLowerCase().includes('corrida');
-                const kmText = isCorrida && primary.distanceKm ? `${primary.distanceKm % 1 === 0 ? primary.distanceKm.toFixed(0) : primary.distanceKm.toFixed(1)}` : null;
-                const tooltipParts = sessions.map((s) =>
-                  `${s.isExtra ? '[EXTRA] ' : ''}${s.title || s.modality}${s.distanceKm ? ` ${s.distanceKm}km` : ''}${s.perceivedEffort ? ` • esf.${s.perceivedEffort}` : ''}${s.satisfaction ? ` • ${s.satisfaction}` : ''}`
-                );
-                // planId associado ao dia (para navegar na aba Semanas anteriores)
-                const dayPlanId = dayPlanMap.get(dateStr) ?? '';
-                return (
-                  <div key={di} style={{ display: 'flex', justifyContent: 'center', padding: '10px 0', borderLeft: '1px solid var(--line)' }}>
-                    <div style={{ position: 'relative', display: 'inline-block' }}>
-                      <div
-                        title={`${dateStr}\n${tooltipParts.join('\n')}${onDayClick ? '\n\nClique para ver o treino completo' : ''}`}
-                        onClick={onDayClick && dayPlanId ? () => onDayClick(dayPlanId) : undefined}
-                        style={{
-                        width: DOT, height: DOT, borderRadius: '50%',
-                        background: bg,
-                        // Anel de esforço via box-shadow — fora do círculo, com gap branco para destacar.
-                        // Camada 1 (interna): gap branco de 2px. Camada 2 (externa): anel colorido 3px.
-                        // Quando é "hoje", substitui pelo anel de acento do tema.
-                        boxShadow: isToday
-                          ? '0 0 0 2px var(--bg), 0 0 0 5px var(--accent)'
-                          : ring
-                          ? `0 0 0 2px var(--bg), 0 0 0 5px ${ring}`
-                          : 'none',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        flexDirection: 'column',
-                        cursor: onDayClick ? 'pointer' : 'default',
-                        transition: 'opacity 0.15s',
-                      }}
-                        onMouseEnter={onDayClick ? (e) => { (e.currentTarget as HTMLElement).style.opacity = '0.8'; } : undefined}
-                        onMouseLeave={onDayClick ? (e) => { (e.currentTarget as HTMLElement).style.opacity = '1'; } : undefined}
-                      >
-                        {kmText ? (
-                          <>
-                            <span style={{ fontSize: 11, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{kmText}</span>
-                            <span style={{ fontSize: 7.5, fontWeight: 600, color: 'rgba(255,255,255,0.85)', lineHeight: 1 }}>km</span>
-                          </>
-                        ) : (
-                          <span style={{ fontSize: 13, fontWeight: 800, color: '#fff' }}>{letter}</span>
-                        )}
-                      </div>
-                      {/* Badge para sessões extras (força + corrida no mesmo dia) */}
-                      {extra > 0 && (
-                        <div style={{
-                          position: 'absolute', top: -4, right: -4,
-                          width: 16, height: 16, borderRadius: '50%',
-                          background: '#6366f1', color: '#fff',
-                          fontSize: 9, fontWeight: 700,
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          border: '1.5px solid var(--bg)',
-                        }} title={sessions.slice(1).map((s) => s.modality).join(', ')}>
-                          +{extra}
-                        </div>
-                      )}
-                      {/* Marcador de sessão extra (criada pelo aluno, fora do prescrito) — independente
-                          do badge "+N" acima, que só indica múltiplas sessões no mesmo dia. */}
-                      {hasExtraSession && (
-                        <div style={{
-                          position: 'absolute', bottom: -3, left: -3,
-                          width: 13, height: 13, borderRadius: '50%',
-                          background: EVOLUTION_COLORS.extra,
-                          border: '1.5px solid var(--bg)',
-                        }} title="Inclui sessão extra do aluno" />
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
-        {/* Legenda */}
-        <div style={{ display: 'flex', gap: 12, marginTop: 10, fontSize: 11, color: 'var(--muted)', flexWrap: 'wrap', rowGap: 6 }}>
-          {([['feito','Feito'],['perdido','Perdido'],['extra','Extra (aluno)'],['semRegistro','Sem registro'],['futuro','Futuro']] as [keyof typeof EVOLUTION_COLORS, string][]).map(([key, l]) => (
-            <span key={l}><span style={{ display:'inline-block', width:10, height:10, borderRadius:'50%', background:EVOLUTION_COLORS[key], marginRight:4, verticalAlign:'middle' }} />{l}</span>
-          ))}
-          <span style={{ borderLeft: '1px solid var(--line)', paddingLeft: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            {[['C','Corrida'],['M','Muscul.'],['F','Fortal.'],['W','Caminhada']].map(([l, label]) => (
-              <span key={l} style={{ display:'flex', alignItems:'center', gap:3 }}>
-                <span style={{ display:'inline-flex', width:14, height:14, borderRadius:'50%', background:'#64748b', alignItems:'center', justifyContent:'center', fontSize:7, fontWeight:700, color:'#fff' }}>{l}</span>
-                {label}
-              </span>
-            ))}
-          </span>
-        </div>
-        <div style={{ display: 'flex', gap: 10, marginTop: 5, fontSize: 10, color: 'var(--muted)', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontWeight: 600 }}>Anel de esforço:</span>
-          {[['#93c5fd','1-3 fácil'],['#fbbf24','4-6 mod.'],['#fb923c','7-8 intenso'],['#ef4444','9-10 máx']].map(([c, l]) => (
-            <span key={l} style={{ display:'flex', alignItems:'center', gap:3 }}>
-              {/* Mini-dot igual ao do calendário: fundo neutro + anel externo colorido */}
-              <span style={{ display:'inline-block', width:10, height:10, borderRadius:'50%', background:'#64748b', boxShadow:`0 0 0 2px var(--bg), 0 0 0 4px ${c}`, verticalAlign:'middle', marginRight: 2 }} />{l}
-            </span>
-          ))}
-          <span style={{ marginLeft: 6 }}>
-            <span style={{ display:'inline-flex', width:14, height:14, borderRadius:'50%', background:'#6366f1', alignItems:'center', justifyContent:'center', fontSize:7, fontWeight:700, color:'#fff', marginRight:3 }}>+1</span>
-            sessao adicional no dia
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ─── EVOLUÇÃO: COMPONENTES BASE ─────────────────────────────────────────────
 

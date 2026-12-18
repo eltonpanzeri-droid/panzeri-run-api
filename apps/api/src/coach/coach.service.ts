@@ -4,7 +4,8 @@ import { calculateThreeKmMetrics, LATEST_TEST_ORDER, testDate } from '../fitness
 import { requestZeppWorkoutSync } from '../zepp/zepp-workout-trigger';
 import { ActivityDetailService } from '../activity-execution/activity-detail.service';
 import { buildImportAudit } from './import-audit';
-import { buildStudentCalendar, mondayOf, normalizeCalendarRange, CalendarLinkedActivity } from './student-calendar';
+import { buildStudentCalendar, mondayOf, normalizeCalendarRange, CalendarLinkedActivity, CALENDAR_CUTOFF_ISO } from './student-calendar';
+import { buildCalendarOverview } from './calendar-overview';
 import { pickCanonicalPerEvent } from '../activity-execution/canonical-observation';
 import { mapHistorySession } from './history-session';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -108,7 +109,21 @@ export class CoachService {
     const range = normalizeCalendarRange(fromRaw, toRaw);
     const today = todayInSaoPaulo().toISOString().slice(0, 10);
     if (range.empty) return { from: range.from, to: range.to, today, sessions: [], activities: [], weeks: [] };
+    return { from: range.from, to: range.to, today, ...(await this.buildCalendarFor(studentId, range, today)) };
+  }
 
+  // Calendario de bolinhas do painel (18/12/2026): TODO o historico (sem o limite de 70 dias), compacto. So' leitura; mesma montagem do calendario acima.
+  async calendarOverview(studentId: string) {
+    await this.assertStudent(studentId);
+    const today = todayInSaoPaulo().toISOString().slice(0, 10);
+    const [built, user] = await Promise.all([
+      this.buildCalendarFor(studentId, { from: CALENDAR_CUTOFF_ISO, to: today }, today),
+      this.prisma.user.findUnique({ where: { id: studentId }, select: { createdAt: true } }),
+    ]);
+    return buildCalendarOverview({ sessions: built.sessions as never, activities: built.activities as never, today, joinedAt: user?.createdAt ? user.createdAt.toISOString().slice(0, 10) : null });
+  }
+
+  private async buildCalendarFor(studentId: string, range: { from: string; to: string }, today: string) {
     const plans = await this.prisma.trainingPlan.findMany({
       where: { userId: studentId, startDate: { gte: new Date(`${mondayOf(range.from)}T00:00:00Z`), lte: new Date(`${range.to}T23:59:59Z`) } },
       orderBy: { createdAt: 'desc' },
@@ -153,7 +168,7 @@ export class CoachService {
       activities,
       summarize: (sessions) => summarizeSessions(sessions as never),
     });
-    return { from: range.from, to: range.to, today, ...built };
+    return built;
   }
 
   // Detalhe do treino do relogio para o treinador (painel do dia do calendario): MESMO servico do "Ver treino completo" da aluna, com a posse checada pelo

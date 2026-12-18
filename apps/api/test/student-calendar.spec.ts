@@ -141,14 +141,19 @@ describe('buildStudentCalendar — atividades fora do programa', () => {
 
 describe('CoachService.calendar e a rota', () => {
   const proto = CoachService.prototype as unknown as Row;
-  const fakeThis = (over: Row = {}) => ({
-    assertStudent: jest.fn(async () => undefined),
-    prisma: {
-      trainingPlan: { findMany: jest.fn(async (_args?: unknown) => [] as unknown[]) },
-      activityLog: { findMany: jest.fn(async (_args?: unknown) => [] as unknown[]) },
-    },
-    ...over,
-  });
+  const fakeThis = (over: Row = {}) => {
+    const self: Row = {
+      assertStudent: jest.fn(async () => undefined),
+      prisma: {
+        trainingPlan: { findMany: jest.fn(async (_args?: unknown) => [] as unknown[]) },
+        activityLog: { findMany: jest.fn(async (_args?: unknown) => [] as unknown[]) },
+      },
+      ...over,
+    };
+    // buildCalendarFor virou metodo privado (compartilhado com o calendario de bolinhas): a chamada com `this` falso precisa enxerga-lo.
+    self.buildCalendarFor = (proto.buildCalendarFor as (...args: unknown[]) => unknown).bind(self);
+    return self;
+  };
 
   it('periodo anterior ao piso tecnico: devolve vazio sem consultar o banco', async () => {
     const self = fakeThis();
