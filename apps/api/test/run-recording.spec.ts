@@ -174,7 +174,7 @@ function ingestHarness(allowed: string[], opts: { excluded?: boolean } = {}) {
   };
   const consent = { writeWhileAuthorized: jest.fn(async (_u: string, fn: (t: typeof tx, a: { allowed: Set<string>; ai: boolean }) => unknown) => fn(tx, { allowed: new Set(allowed), ai: true })) };
   const prisma = { activityExclusion: undefined, activityLog: { findFirst: jest.fn(async () => (opts.excluded ? { exclusionMode: 'ignored' } : null)) } };
-  const link = { classify: jest.fn().mockResolvedValue('corresponding'), reconcileAffectedByIdentity: jest.fn().mockResolvedValue(undefined) };
+  const link = { classify: jest.fn().mockResolvedValue('corresponding'), reconcileAffectedByIdentity: jest.fn().mockResolvedValue(undefined), linkRecordedToChosenSession: jest.fn().mockResolvedValue({ linked: false, reason: 'session_not_found' }) };
   const notify = { notifyReconciliation: jest.fn().mockResolvedValue(undefined) };
   const identity = { evaluateSafely: jest.fn().mockResolvedValue({}) };
   const service = new RunActivityService(prisma as never, consent as never, link as never, notify as never, identity as never);
@@ -194,6 +194,21 @@ describe('gravacao do treino do Panzeri Run com consentimento por campo', () => 
     expect(h.identity.evaluateSafely).toHaveBeenCalledWith('log1');
     expect(h.link.classify).toHaveBeenCalledWith('log1');
     expect(h.notify.notifyReconciliation).toHaveBeenCalled();
+  });
+
+  it('treino escolhido ao iniciar vale como vinculo ANTES da classificacao; o aviso de movimento volta ao celular; falha do vinculo nao desfaz a gravacao; sem treino escolhido nada e tentado', async () => {
+    const h = ingestHarness(['activity']);
+    h.link.linkRecordedToChosenSession.mockResolvedValue({ linked: true, title: 'Tiros 5,7 km', moved: true, from: '2026-12-16', to: '2026-12-17' });
+    const result = await h.service.ingest('u1', workout(), NOW);
+    expect(h.link.linkRecordedToChosenSession).toHaveBeenCalledWith('u1', 'log1', 's1');
+    expect(h.link.linkRecordedToChosenSession.mock.invocationCallOrder[0]).toBeLessThan(h.link.classify.mock.invocationCallOrder[0]);
+    expect(result).toMatchObject({ written: true, linkedSession: { title: 'Tiros 5,7 km', moved: true, from: '2026-12-16', to: '2026-12-17' } });
+    const broken = ingestHarness(['activity']);
+    broken.link.linkRecordedToChosenSession.mockRejectedValue(new Error('falha'));
+    expect(await broken.service.ingest('u1', workout(), NOW)).toMatchObject({ written: true, linkedSession: null, classification: 'corresponding' });
+    const free = ingestHarness(['activity']);
+    expect(await free.service.ingest('u1', workout({ sessionId: null }), NOW)).toMatchObject({ written: true, linkedSession: null });
+    expect(free.link.linkRecordedToChosenSession).not.toHaveBeenCalled();
   });
 
   it('sem o grupo do percurso: nenhuma coordenada nem altitude e guardada e hasRoute fica falso', async () => {

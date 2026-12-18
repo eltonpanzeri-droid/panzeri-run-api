@@ -7,7 +7,7 @@ import { formatDuration, formatPace } from './track';
 import { ExecutableStep, WorkoutDefinition, compileWorkout, formatMinuteSecond } from './workout';
 import { StoredRunStructure, structureToWorkout } from './prescription';
 import { RunSettings, TrackingMode, beginRun, discardRun, ensureRunPermission, finishCurrent, findInterruptedRun, loadRunSettings, pauseCurrent, resumeCurrent, resumeInterrupted, runStorage, saveRunSettings, subscribeRun } from './tracking';
-import { UploadOutcome, uploadAllPending, uploadRun } from './upload';
+import { LinkedSessionInfo, UploadOutcome, linkedSessionText, uploadAllPending, uploadRun } from './upload';
 import { RunConsentCard } from './RunConsentCard';
 import { ShareActivityScreen } from './ShareActivityScreen';
 import { routeFromRecording } from './route';
@@ -39,6 +39,7 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
   const [snapshot, setSnapshot] = useState<RunSnapshot | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [upload, setUpload] = useState<UploadOutcome | 'sending' | null>(null);
+  const [linked, setLinked] = useState<LinkedSessionInfo | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [count, setCount] = useState(3); // contagem de 3 s antes de comecar a gravar
@@ -141,7 +142,7 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
 
   const sendNow = useCallback(async (runId: string) => {
     setUpload('sending');
-    const outcome = await uploadRun({ apiUrl, accessToken, runId, storage: runStorage });
+    const outcome = await uploadRun({ apiUrl, accessToken, runId, storage: runStorage, onLinked: setLinked });
     setUpload(outcome);
   }, [accessToken, apiUrl]);
 
@@ -279,7 +280,7 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
     );
   }
 
-  if (stage === 'summary' && summary) return <SummaryView apiUrl={apiUrl} accessToken={accessToken} summary={summary} upload={upload} onRetry={() => void sendNow(summary.state.runId)} onClose={closeSummary} />;
+  if (stage === 'summary' && summary) return <SummaryView apiUrl={apiUrl} accessToken={accessToken} summary={summary} upload={upload} linked={linked} onRetry={() => void sendNow(summary.state.runId)} onClose={closeSummary} />;
 
   // pronto para iniciar
   return (
@@ -330,7 +331,7 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
   );
 }
 
-function SummaryView({ apiUrl, accessToken, summary, upload, onRetry, onClose }: { apiUrl: string; accessToken: string; summary: Summary; upload: UploadOutcome | 'sending' | null; onRetry: () => void; onClose: () => void }) {
+function SummaryView({ apiUrl, accessToken, summary, upload, linked, onRetry, onClose }: { apiUrl: string; accessToken: string; summary: Summary; upload: UploadOutcome | 'sending' | null; linked: LinkedSessionInfo | null; onRetry: () => void; onClose: () => void }) {
   const { state, points } = summary;
   const [sharing, setSharing] = useState(false);
   const snap = snapshotOf(state, state.endedAt ?? Date.now());
@@ -349,6 +350,7 @@ function SummaryView({ apiUrl, accessToken, summary, upload, onRetry, onClose }:
       </View>
       {state.interrupted ? <Text style={styles.hint}>Este treino foi retomado depois de uma interrupção. O tempo parado não foi contado.</Text> : null}
       {uploadText ? <Text style={styles.hint}>{uploadText}</Text> : null}
+      {linked ? <Text style={styles.hint}>{linkedSessionText(linked)}</Text> : null}
       {upload === 'failed' || upload === 'consent_required' ? <Pressable style={styles.secondary} onPress={onRetry}><Text style={styles.secondaryText}>Tentar enviar de novo</Text></Pressable> : null}
 
       {state.stepLog.length > 0 ? (

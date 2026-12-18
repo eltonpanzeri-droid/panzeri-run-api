@@ -207,7 +207,7 @@ function ingestHarness(allowed: string[], opts: { excluded?: boolean } = {}) {
   };
   const consent = { writeWhileAuthorized: jest.fn(async (_u: string, fn: (t: typeof tx, a: { allowed: Set<string>; ai: boolean }) => unknown) => fn(tx, { allowed: new Set(allowed), ai: true })) };
   const prisma = { activityExclusion: undefined, activityLog: { findFirst: jest.fn(async () => (opts.excluded ? { exclusionMode: 'ignored' } : null)) } };
-  const link = { classify: jest.fn().mockResolvedValue('corresponding'), reconcileAffectedByIdentity: jest.fn().mockResolvedValue(undefined) };
+  const link = { classify: jest.fn().mockResolvedValue('corresponding'), reconcileAffectedByIdentity: jest.fn().mockResolvedValue(undefined), linkRecordedToChosenSession: jest.fn().mockResolvedValue({ linked: false, reason: 'session_not_found' }) };
   const notify = { notifyReconciliation: jest.fn().mockResolvedValue(undefined) };
   const identity = { evaluateSafely: jest.fn().mockResolvedValue({}) };
   const registry = { scheduleRefresh: jest.fn() };

@@ -5,7 +5,7 @@ import { compileWorkout } from '../../mobile/src/run/workout';
 import { prescriptionToWorkout } from '../../mobile/src/run/prescription';
 import type { TrackPoint } from '../../mobile/src/run/activity';
 import { normalizeRunActivity } from '../src/run-recording/run-activity';
-import { uploadAllPending, uploadRun } from '../../mobile/src/run/upload';
+import { linkedSessionText, uploadAllPending, uploadRun } from '../../mobile/src/run/upload';
 
 // 21/11/2026 — motor do Iniciar treino, armazenamento local e corpo enviado ao servidor. Simula corridas com pontos de GPS sinteticos; nenhum aparelho e' usado. O corpo gerado passa pela MESMA validacao do servidor.
 class MemoryStore implements KeyValueStore {
@@ -376,5 +376,13 @@ describe('espera antes do aviso de ritmo (ordem de Elton, 26/11/2026; implementa
     const times = next.announcements.filter((a) => a.kind === 'zone');
     expect(times).toHaveLength(1);
     expect(next.state.lastZoneAnnouncedAt).toBe(T0 + 40_000); // 8 s + 30 s = 38 s; primeiro ponto >= 38 s e' o de 40 s
+  });
+});
+
+describe('aviso de treino movido para o dia feito (18/12/2026)', () => {
+  it('explica por que o treino mudou de dia, com as duas datas; sem mudanca so confirma que foi marcado como feito', () => {
+    expect(linkedSessionText({ title: 'Tiros 5,7 km', moved: true, from: '2026-12-16', to: '2026-12-17' })).toBe(
+      'Registramos este treino no dia em que você treinou (17/12), porque a sua evolução é calculada pelo dia real. O treino "Tiros 5,7 km", que estava em 16/12, veio para este dia.');
+    expect(linkedSessionText({ title: 'Tiros 5,7 km', moved: false, from: null, to: null })).toBe('Este treino foi marcado como feito: "Tiros 5,7 km".');
   });
 });

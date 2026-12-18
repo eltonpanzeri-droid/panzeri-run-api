@@ -27,7 +27,7 @@ export class RunRecordingController {
   @Post('activities')
   async activity(@CurrentUser() user: CurrentUserPayload, @Body() body: unknown) {
     const result = await this.activities.ingest(user.sub, body);
-    return result.written ? { stored: true, classification: result.classification, removed: result.removed } : { stored: false, reason: result.reason };
+    return result.written ? { stored: true, classification: result.classification, removed: result.removed, linkedSession: result.linkedSession } : { stored: false, reason: result.reason };
   }
 
   // Exclusao dos treinos gravados no Panzeri Run (exige estar sem autorizacao ativa).

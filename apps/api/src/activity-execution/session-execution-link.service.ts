@@ -274,6 +274,10 @@ export const STUDENT_LINK_MAX_DAYS = 6;
 // Busca manual do aluno (Conciliacao, 30/10/2026): treinos prescritos ate N dias antes/depois da atividade (o aluno pode sincronizar tarde ou vincular semanas anteriores).
 export const LINKABLE_WINDOW_DAYS = 60;
 
+export type RecordedLinkResult =
+  | { linked: true; title: string; moved: boolean; from: string | null; to: string | null }
+  | { linked: false; reason: 'activity_not_found' | 'session_not_found' | 'activity_already_linked' | 'session_is_extra' | 'session_not_visible' | 'modality_incompatible' | 'session_already_done' | 'link_refused' };
+
 export interface LinkOptions {
   // o aluno confirmou o aviso 'nao parece compativel'
   confirmIncompatible?: boolean;
@@ -1422,6 +1426,37 @@ export class SessionExecutionLinkService {
     // Atividade que ja tinha treino extra registrado: o registro de feedback dessa sessao foi movido ou preservado (contagens de medalhas podem mudar).
     await this.recomputeAfterCorrection(userId, since, { origin: 'student', actorId: userId, kind: 'link_correction', completionsChanged: result.syntheticRemoved || flipped, affectedDates: [result.dateMove.from, result.dateMove.to].filter((d): d is string => Boolean(d)) });
     return { ...result, compatibility: assessment };
+  }
+
+  // 18/12/2026 (ordem de Elton): treino GRAVADO no Panzeri Run (ou no relogio Wear OS) com um treino do programa ESCOLHIDO ao iniciar. A escolha vale como vinculo, mesmo que o dia
+  // seja outro: a atividade fica no dia em que foi feita e o treino escolhido vai para esse dia (qualquer semana, ver executed-date-move), com o dia prescrito guardado.
+  // Nunca lanca erro e nunca "forca": se algo nao fecha, nada e' vinculado e a atividade segue o caminho normal (classificacao pelo dia). Reenvio e' seguro: atividade ja' vinculada nao muda.
+  async linkRecordedToChosenSession(userId: string, activityLogId: string, trainingSessionId: string): Promise<RecordedLinkResult> {
+    const activity = await this.prisma.activityLog.findUnique({ where: { id: activityLogId } });
+    if (!activity || activity.userId !== userId) return { linked: false, reason: 'activity_not_found' };
+    const session = await this.prisma.trainingSession.findUnique({ where: { id: trainingSessionId }, include: { executionLinks: { where: { status: 'active' } } } });
+    if (!session || session.userId !== userId) return { linked: false, reason: 'session_not_found' };
+    const { members } = await this.eventOf(activity);
+    const memberIds = new Set(members.map((m) => m.id));
+    if (session.executionLinks.some((l) => memberIds.has(l.activityLogId))) {
+      // reenvio: ja' vinculada a este treino; devolve o mesmo aviso da primeira vez
+      const from = session.prescribedDate ? session.prescribedDate.toISOString().slice(0, 10) : null;
+      const to = session.scheduledDate.toISOString().slice(0, 10);
+      return { linked: true, title: session.title, moved: from !== null && from !== to, from, to };
+    }
+    if (await this.hasActiveLinkForActivity(activityLogId)) return { linked: false, reason: 'activity_already_linked' };
+    if (['device_extra', 'student_extra'].includes(session.origin ?? '')) return { linked: false, reason: 'session_is_extra' };
+    if ((await onlyVisibleSessions(this.prisma, userId, [session])).length === 0) return { linked: false, reason: 'session_not_visible' };
+    if (!modalitiesCompatible(session.modality, activity.sport)) return { linked: false, reason: 'modality_incompatible' };
+    // O treino ja' foi cumprido por OUTRA execucao fisica: a gravacao nao o toma (nao contar duas vezes); segue como atividade extra.
+    if (session.executionLinks.some((l) => !memberIds.has(l.activityLogId))) return { linked: false, reason: 'session_already_done' };
+    try {
+      const result = await this.linkActivityToSessionAsStudent(userId, activityLogId, trainingSessionId, { confirmIncompatible: true, confirmMove: true });
+      return { linked: true, title: session.title, moved: result.dateMove.moved, from: result.dateMove.from ?? null, to: result.dateMove.to ?? null };
+    } catch (error) {
+      this.logger.warn(`Gravacao ${activityLogId} nao foi vinculada ao treino escolhido ${trainingSessionId}: ${error instanceof Error ? error.message : String(error)}`);
+      return { linked: false, reason: 'link_refused' };
+    }
   }
 
   private async linkActivityToSessionLocked(activityLogId: string, trainingSessionId: string, options: LinkOptions = {}) {

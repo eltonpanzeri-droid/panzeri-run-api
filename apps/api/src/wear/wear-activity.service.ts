@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { DeviceRegistryService } from '../equipment/device-registry.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { isActivityExcluded } from '../prisma/activity-exclusion-scope';
-import { SessionExecutionLinkService } from '../activity-execution/session-execution-link.service';
+import { SessionExecutionLinkService, type RecordedLinkResult } from '../activity-execution/session-execution-link.service';
 import { ActivityNotificationService } from '../activity-execution/activity-notification.service';
 import { PhysicalActivityIdentityService } from '../activity-execution/physical-activity-identity.service';
 import { NORMALIZATION_VERSION } from '../activity-timeseries/activity-timeseries.service';
@@ -20,7 +20,7 @@ import { normalizeWearActivity } from './wear-activity';
 //  - Classificacao, vinculos e feedback ja' decididos nao sao tocados no reenvio.
 export const WEAR_PAYLOAD_SCHEMA = 'wear-os-activity-1';
 
-export type WearIngestResult = { written: true; activityLogId: string; classification: string | null; removed: string[] } | { written: false; reason: 'excluded' };
+export type WearIngestResult = { written: true; activityLogId: string; classification: string | null; removed: string[]; linkedSession: Extract<RecordedLinkResult, { linked: true }> | null } | { written: false; reason: 'excluded' };
 
 @Injectable()
 export class WearActivityService {
@@ -107,6 +107,16 @@ export class WearActivityService {
 
     // Pipeline existente (todos best-effort: a atividade ja' esta salva e correta; nenhuma falha daqui desfaz a gravacao).
     const identity = await this.physicalIdentity?.evaluateSafely(written.activityLogId);
+    // 18/12/2026: o treino escolhido ao iniciar a gravacao vale como vinculo (a atividade fica no dia feito; o treino vai para esse dia). Antes da classificacao, que seguiria so' o dia.
+    let linkedSession: Extract<RecordedLinkResult, { linked: true }> | null = null;
+    if (input.sessionId) {
+      try {
+        const link = await this.sessionExecutionLink.linkRecordedToChosenSession(userId, written.activityLogId, input.sessionId);
+        if (link.linked) linkedSession = link;
+      } catch (error) {
+        this.logger.warn(`Falha ao vincular atividade Wear OS ao treino escolhido ${written.activityLogId}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
     let classification: string | null = null;
     try {
       classification = await this.sessionExecutionLink.classify(written.activityLogId);
@@ -124,6 +134,6 @@ export class WearActivityService {
     } catch (error) {
       this.logger.warn(`Falha ao reconciliar identidade da atividade Wear OS ${written.activityLogId}: ${error instanceof Error ? error.message : String(error)}`);
     }
-    return { written: true, activityLogId: written.activityLogId, classification, removed: written.removed };
+    return { written: true, activityLogId: written.activityLogId, classification, removed: written.removed, linkedSession };
   }
 }
