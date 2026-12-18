@@ -1,3 +1,4 @@
+import { prescriptionDateOf } from './evolution.types';
 import type { ISODate, RawRealizedActivity, RawSessionData } from './evolution.types';
 import { weekStartOf } from '../common/weekly-volume';
 import { canonicalModality } from '../activity-execution/canonical-modality';
@@ -99,7 +100,8 @@ export function buildCurrentWeek(sessions: RawSessionData[], activities: RawReal
   const weekEnd = range?.to ?? addDays(weekStart, 6);
   const week = sessions.filter((s) => s.scheduledDate >= weekStart && s.scheduledDate <= weekEnd);
   const doneWeek = week.filter((s) => statusOf(s) === 'feita');
-  const prescribed = week.filter((s) => s.isPrescribed);
+  // Prescrito conta na semana do dia PRESCRITO (mesmo que o card tenha ido para o dia feito); feito/extra/km realizado, na semana do dia feito (18/12/2026).
+  const prescribed = sessions.filter((s) => s.isPrescribed && prescriptionDateOf(s) >= weekStart && prescriptionDateOf(s) <= weekEnd);
   const prescribedDone = prescribed.filter((s) => statusOf(s) === 'feita');
   let kmDone = 0;
   for (const [date, value] of kmByDate(sessions, activities, statusOf)) if (date >= weekStart && date <= weekEnd) kmDone += value;

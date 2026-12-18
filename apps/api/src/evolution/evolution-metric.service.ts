@@ -14,6 +14,7 @@ import { pairPendingWithFeedback } from '../activity-execution/session-validity'
 import { loadWeeklyRealizedTotals } from '../activity-execution/weekly-realized-totals.loader';
 import { attributionFor } from '../activity-execution/activity-detail.service';
 import { buildWeekStory } from './week-story';
+import { prescriptionDateOf } from './evolution.types';
 import type {
   AdherencePeriod,
   AdherenceSummary,
@@ -134,6 +135,7 @@ export class EvolutionMetricService {
       return {
         sessionId: s.id,
         scheduledDate: s.scheduledDate.toISOString().slice(0, 10),
+        prescribedDate: s.prescribedDate ? s.prescribedDate.toISOString().slice(0, 10) : undefined,
         modality: s.modality,
         completionStatus: (s.completion?.status ?? null) as RawSessionData['completionStatus'],
         completionDate: s.completion?.completedAt?.toISOString().slice(0, 10) ?? null,
@@ -261,8 +263,7 @@ export class EvolutionMetricService {
       }
     >();
 
-    for (const s of sessions) {
-      const ws = getWeekStart(s.scheduledDate);
+    const bucketOf = (ws: ISODate) => {
       if (!byWeek.has(ws)) {
         byWeek.set(ws, {
           prescritas: 0, feitas: 0, naoFeitas: 0, semRegistro: 0,
@@ -271,7 +272,13 @@ export class EvolutionMetricService {
           kmPrescritosTotal: 0, kmPrescritosCount: 0,
         });
       }
-      const bucket = byWeek.get(ws)!;
+      return byWeek.get(ws)!;
+    };
+
+    for (const s of sessions) {
+      // Prescrito (numero de treinos, km planejado, cumprimento) conta na semana em que foi PRESCRITO; o realizado, na semana em que foi FEITO (18/12/2026).
+      const bucket = bucketOf(getWeekStart(prescriptionDateOf(s)));
+      const executedBucket = bucketOf(getWeekStart(s.scheduledDate));
       const status = this.classifySession(s, todayBR);
 
       // Sistema de Medalhas (30/09/2026) — CORREÇÃO DE DIVERGÊNCIA CANÔNICA: sessão extra
@@ -299,11 +306,11 @@ export class EvolutionMetricService {
       // Volume realizado legado (feedback manual, sem atividade correspondente). Sessão com vínculo
       // ativo e sessão device_extra contam pela ActivityLog (loop abaixo) — nunca duas vezes.
       if (status === 'feita' && !s.hasActiveLink && s.origin !== 'device_extra' && s.distanceKm != null) {
-        bucket.kmTotal += s.distanceKm;
-        bucket.kmCount++;
+        executedBucket.kmTotal += s.distanceKm;
+        executedBucket.kmCount++;
         if (s.isExtra) {
-          bucket.kmExtrasTotal += s.distanceKm;
-          bucket.kmExtrasCount++;
+          executedBucket.kmExtrasTotal += s.distanceKm;
+          executedBucket.kmExtrasCount++;
         }
       }
     }
@@ -361,14 +368,14 @@ export class EvolutionMetricService {
     todayBR: ISODate,
     period: AdherencePeriod,
   ): AdherenceSummary {
-    let filtered = sessions.filter((s) => s.scheduledDate < todayBR); // só passado
+    let filtered = sessions.filter((s) => prescriptionDateOf(s) < todayBR); // só passado (pelo dia prescrito: aderencia e' da prescricao)
 
     if (period === 'last_4_weeks') {
       const cutoff = subtractWeeks(todayBR, 4);
-      filtered = filtered.filter((s) => s.scheduledDate >= cutoff);
+      filtered = filtered.filter((s) => prescriptionDateOf(s) >= cutoff);
     } else if (period === 'last_8_weeks') {
       const cutoff = subtractWeeks(todayBR, 8);
-      filtered = filtered.filter((s) => s.scheduledDate >= cutoff);
+      filtered = filtered.filter((s) => prescriptionDateOf(s) >= cutoff);
     }
 
     let feitas = 0;

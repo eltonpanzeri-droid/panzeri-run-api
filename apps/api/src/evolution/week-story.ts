@@ -1,5 +1,6 @@
 // Texto do cartao "Esta semana" (12/12/2026, Elton): adesao e volume de longo prazo e, quando existirem, os destaques da semana. Descreve o que aconteceu; nao prescreve.
 // Longo prazo usa so' semanas FECHADAS desde a entrada (regra de 05/11: semana atual fora; semana sem treino conta como 0). Destaques sao da semana em curso.
+import { prescriptionDateOf } from './evolution.types';
 import type { ISODate, RawRealizedActivity, RawSessionData } from './evolution.types';
 import { weekStartOf } from '../common/weekly-volume';
 import { canonicalModality } from '../activity-execution/canonical-modality';
@@ -49,7 +50,7 @@ export function buildWeekStory(input: WeekStoryInput): string[] {
 
   const recent = closed.slice(-4);
   if (recent.length > 0) {
-    const planned = sessions.filter((s) => s.isPrescribed && recent.includes(weekStartOf(s.scheduledDate)));
+    const planned = sessions.filter((s) => s.isPrescribed && recent.includes(weekStartOf(prescriptionDateOf(s))));
     if (planned.length > 0) {
       const done = planned.filter((s) => statusOf(s) === 'feita').length;
       const share = done / planned.length;

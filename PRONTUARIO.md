@@ -5396,3 +5396,10 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Indicador "treinos feitos em dia diferente do prescrito" (contar `prescribedDate` ≠ `scheduledDate`; separado de extra): proposto por Elton, NÃO criado ainda.
 - Testes: `record-linked-chosen-session.spec.ts` (6), `run-recording.spec.ts` (+1), `run-engine.spec.ts` (+1). tsc api/mobile verdes, build verde, suíte completa só com as 6 falhas antigas (4 suítes caíram por EBUSY do OneDrive e passaram ao repetir). Dados da Roberta NÃO corrigidos (só com ordem e depois de conferir no painel).
 - Rollback: reverter o commit; sem migração.
+
+### 18/12/2026 — Prescrito na semana prescrita, feito na semana feita (decisão de Elton; lote 1, active, aguarda Deploy da API)
+- **Regra (Elton):** a prescrição fica na semana e no dia programados; a execução vai para o dia/semana em que o treino aconteceu. O card do treino já ia para o dia feito (regra de 22/11); faltava o registro da prescrição.
+- **Feito:** `RawSessionData.prescribedDate` + `prescriptionDateOf()`. Passaram a usar o dia prescrito: volume semanal (prescritas, km prescrito, feitas/não feitas/sem registro), aderência por período, cartão "Esta semana" (treinos/km prescritos) e o texto da semana (`week-story`). Km feito sem atividade e treinos feitos seguem o dia feito.
+- **Não feito ainda:** figurinhas/resumo de período (`weekly-realized-totals`, ainda pelo dia do card, por depender de ids de treino da semana); aderência de 30 dias do painel do treinador (`coach.service`); treino movido para semana SEM programa (hoje não se move; plano é manter `planId` como o programa da prescrição e montar a semana pelo dia feito, sem programa de registro); indicador "feitos em dia diferente do prescrito" (lote separado).
+- **Limite:** treinos já movidos entre semanas perderam o programa de origem; só o dia prescrito resta (aceito por Elton, sem recuperar).
+- **Doc de apoio:** `LEVANTAMENTO_PRESCRITO_X_EXECUTADO_18122026.md`. Testes: `test/prescribed-vs-executed-week.spec.ts` (4).

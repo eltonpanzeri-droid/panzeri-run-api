@@ -237,7 +237,10 @@ export interface EvolutionSeries {
  */
 export interface RawSessionData {
   sessionId: string;
+  /** Dia em que o card esta (segue o dia FEITO quando a aluna treinou em outro dia). Contas de EXECUCAO leem este. */
   scheduledDate: ISODate;
+  /** Dia em que o treino foi PRESCRITO (18/12/2026). Contas de PRESCRICAO leem este (use `prescriptionDateOf`). Ausente = nunca foi movido. */
+  prescribedDate?: ISODate;
   modality: string;
   completionStatus: 'done' | 'adjusted' | 'missed' | null;
   completionDate: ISODate | null;
@@ -257,6 +260,9 @@ export interface RawSessionData {
    *  independente de feedback (03/10/2026). */
   hasActiveLink: boolean;
 }
+
+/** Dia da prescricao: o que a IA prescreveu, mesmo que o card tenha ido para o dia feito. Volume/numero de treinos prescritos e aderencia contam por ele. */
+export const prescriptionDateOf = (s: { scheduledDate: ISODate; prescribedDate?: ISODate }): ISODate => s.prescribedDate ?? s.scheduledDate;
 
 /** Atividade realmente executada (ActivityLog) já classificada como corresponding ou alternative.
  *  Fonte canônica do REALIZADO objetivo — não depende de WorkoutCompletion. */
