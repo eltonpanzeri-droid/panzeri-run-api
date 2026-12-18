@@ -1,3 +1,4 @@
+import { missingWeekStarts } from './zero-weeks';
 import { pairPendingWithFeedback } from '../activity-execution/session-validity';
 import { activityLocalDate } from '../common/local-date';
 // ObservationReaderService — le as tabelas ja existentes (WorkoutCompletion, WeeklyCheckIn) e as
@@ -878,6 +879,21 @@ export class ObservationReaderService {
             denominator: w.sessoesFeitas + w.sessoesNaoFeitas,
             coveragePercent: w.coveragePercent,
           }));
+        }
+      }
+    }
+    // 18/12/2026 (regra de Elton): semana sem registro de corrida e' semana de ZERO km no volume realizado (global e por grupo). So' o realizado: o que depende de programa
+    // (prescrito, diferenca, razao, aderencia) continua sem valor em semana sem programa. Medalhas e ACWR leem as series por conta propria e nao mudam.
+    if (id === 'training.volumeCompletedTotalKm') {
+      const firstWeek = variants[0].series.weeks.filter((w) => w.kmPercorridos != null).map((w) => w.weekStart).sort()[0];
+      if (firstWeek) {
+        for (const { modality } of variants) {
+          // km so' se aplica a corrida (e ao total): musculacao, fortalecimento e outras nao tem km, entao nao ganham zero.
+          if (modality !== TRAINING_LOAD_GLOBAL_TAG && modality !== 'corrida') continue;
+          const present = observations.filter((o) => o.context.modality === modality).map((o) => o.timestamp.toISOString().slice(0, 10));
+          for (const week of missingWeekStarts(present, firstWeek)) {
+            observations.push(makeTrainingLoadObs(athleteId, id, 0, new Date(week + 'T12:00:00Z'), { modality, isPartialWeek: false }));
+          }
         }
       }
     }

@@ -31,7 +31,8 @@ describe('painel de resumo (semanas fechadas)', () => {
     expect(p.porModalidade).toEqual([{ modality: 'corrida', count: 3 }, { modality: 'forca', count: 1 }]);
     expect(p.kmPercorridos).toBe(30);
     expect(p.semanasComKm).toBe(3);
-    expect(p.mediaKmPorSemana).toBe(10);
+    expect(p.mediaKmPorSemana).toBe(7.5); // 30 km em 4 semanas (a semana parada conta como zero, 18/12/2026)
+    expect(p.semanasNoPeriodo).toBe(4);
     expect(p.semanasDesdeQueEntrou).toBe(4); // de 07/09 até a última semana fechada (28/09)
     expect(p.semanaComMaisKm).toEqual({ km: 10, weekStart: '2026-09-07' });
     expect(p.recordeSemanasAtivas).toBe(2); // semanas 22/09 e 29/09 (a de 14/09 vazia quebra; a em curso não conta)

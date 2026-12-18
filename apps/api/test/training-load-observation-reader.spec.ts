@@ -39,13 +39,33 @@ function buildReader(weeks: WeeklyVolume[], opts: { modalities?: string[]; byMod
 }
 
 describe('ObservationReaderService — training.* (EvolutionMetricService, sem segunda matemática)', () => {
-  it('volumePrescribedKm/volumeCompletedTotalKm: um ponto por semana, ausência nunca vira zero', async () => {
+  it('volumePrescribedKm/volumeCompletedTotalKm: prescrito sem valor em semana sem programa; realizado so tem zero nas semanas sem registro (18/12/2026)', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-08-20T12:00:00Z'));
+    try {
     const { reader } = buildReader([week({ weekStart: '2026-08-03', kmPrescritos: 25, kmPercorridos: 20 }), week({ weekStart: '2026-08-10', kmPrescritos: null, kmPercorridos: 18 })]);
     const prescribed = await reader.getObservations('u1', 'training.volumePrescribedKm');
     expect(prescribed).toHaveLength(1); // a semana sem km prescrito nao gera observacao
     expect(prescribed[0].value).toBe(25);
     const completed = await reader.getObservations('u1', 'training.volumeCompletedTotalKm');
-    expect(completed).toHaveLength(2);
+    expect(completed).toHaveLength(2); // 03/08 e 10/08 (17/08 ainda e' a semana em andamento: nao entra)
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('semana sem registro de corrida entra com zero km no realizado (global e corrida); a semana em andamento e o que vem antes do primeiro registro ficam de fora', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-08-27T12:00:00Z'));
+    try {
+      const { reader } = buildReader([week({ weekStart: '2026-08-03', kmPercorridos: 20 }), week({ weekStart: '2026-08-17', kmPercorridos: 30 })], { modalities: ['corrida', 'forca'], byModality: { corrida: [week({ weekStart: '2026-08-03', kmPercorridos: 20 }), week({ weekStart: '2026-08-17', kmPercorridos: 30 })] } });
+      const obs = await reader.getObservations('u1', 'training.volumeCompletedTotalKm');
+      const global = obs.filter((o) => o.context.modality === 'global').map((o) => [o.timestamp.toISOString().slice(0, 10), o.value]);
+      expect(global).toEqual(expect.arrayContaining([['2026-08-03', 20], ['2026-08-10', 0], ['2026-08-17', 30]]));
+      expect(global).toHaveLength(3); // 24/08 e' a semana em andamento
+      expect(obs.filter((o) => o.context.modality === 'corrida')).toHaveLength(3);
+      expect(obs.some((o) => o.context.modality === 'musculacao')).toBe(false); // km nao se aplica a musculacao
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('volumeCompletedPrescribedOnlyKm: exclui os extras do total realizado', async () => {

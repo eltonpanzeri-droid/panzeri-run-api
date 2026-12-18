@@ -41,6 +41,7 @@ export interface SummaryPanel {
   /** Km total do período ÷ semanas do período que tiveram km. */
   mediaKmPorSemana: number | null;
   semanasComKm: number;
+  semanasNoPeriodo: number;
   /** Sem período (sempre desde o início, só semanas fechadas). */
   semanasDesdeQueEntrou: number;
   /** 16/12/2026: semanas desde o primeiro treino registrado (inclui o historico importado) e o dia em que entrou no Panzeri Run. */
@@ -174,6 +175,12 @@ export function buildSummaryPanel(allSessions: RawSessionData[], allActivities: 
     return Math.max(0, Math.round((last - first) / (7 * 86_400_000)) + 1);
   };
   const historyWeeks = weeksFrom(allDates[0]);
+  // 18/12/2026 (regra de Elton): semana sem registro e' semana de zero km; a media divide pelas semanas do periodo, nao so' pelas que tiveram km.
+  const periodEnd = effective.to ?? lastClosed;
+  const periodStart = effective.from ?? allDates[0];
+  const weeksInPeriod = periodStart && periodStart <= periodEnd
+    ? Math.max(1, Math.round((new Date(weekStartOf(periodEnd) + 'T12:00:00Z').getTime() - new Date(weekStartOf(periodStart) + 'T12:00:00Z').getTime()) / (7 * 86_400_000)) + 1)
+    : 0;
   const weeksSince = joinedOn ? weeksFrom(joinedOn) : historyWeeks;
 
   return {
@@ -181,8 +188,9 @@ export function buildSummaryPanel(allSessions: RawSessionData[], allActivities: 
     treinosFeitos: doneInPeriod.length + unlinkedInPeriod.length,
     porModalidade: countByModality([...doneInPeriod, ...unlinkedInPeriod.map((u) => ({ modality: u.modality }) as RawSessionData)]),
     kmPercorridos: round1(kmTotal),
-    mediaKmPorSemana: weeksWithKm.size > 0 ? round1(kmTotal / weeksWithKm.size) : null,
+    mediaKmPorSemana: weeksInPeriod > 0 && kmTotal > 0 ? round1(kmTotal / weeksInPeriod) : null,
     semanasComKm: weeksWithKm.size,
+    semanasNoPeriodo: weeksInPeriod,
     semanasDesdeQueEntrou: weeksSince,
     semanasDeHistorico: historyWeeks,
     entrouEm: joinedOn,
