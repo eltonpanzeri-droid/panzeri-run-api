@@ -8,6 +8,9 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 ---
 
+## 18/12/2026 — Card "Medalhas da semana" na tela inicial e média de km por semana com semanas paradas
+- Card compacto no topo da tela inicial (`LastWeekMedalsCard`) e subtítulo da média de km ("N semanas no período, M com km"). Dependem de build/PWA; a API (zeros no volume realizado) vai no Deploy.
+
 ## PRÓXIMO BUILD (1.0.8) — LISTA CONSOLIDADA, conferida em 14/12/2026
 
 **13/12/2026 (noite): Elton mandou incluir o que ficara de fora. Os builds versionCode 23 (Android) e 25 (iPhone) NÃO devem ser enviados às lojas. Feito depois deles (entra no próximo build 1.0.8):** nome e ícone do esporte do relógio e reconhecimento da atividade declarada (etapas 2 e 3; servidor no Deploy); intensidade das corridas por zona (Evolução do treinamento); replay "RELEVO 3D" com Mapbox (só aparece com a variável `EXPO_PUBLIC_MAPBOX_TOKEN` cadastrada no EAS; Política `2026-12-13.1`). Ciclista feminina recebida e incluída (com e sem fundo). Chave do Mapbox cadastrada por Elton no EAS (production, texto simples) em 13/12. Aguardam Elton: imagens dos exercícios (corrigidas, ou ordem de usar as de 03/12).

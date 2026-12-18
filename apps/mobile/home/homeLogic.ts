@@ -236,3 +236,18 @@ export function daysUntil(targetIso: string, todayIso: string): number {
   const today = new Date(todayIso + 'T00:00:00Z').getTime();
   return Math.max(0, Math.round((target - today) / 86400000));
 }
+
+/**
+ * Medalhas da semana passada (18/12/2026, pedido de Elton): as conquistadas entre a segunda da semana passada e a segunda desta semana (as de volume sao datadas na segunda seguinte
+ * a semana fechada). Mais recentes primeiro. `todayIso` = YYYY-MM-DD de hoje.
+ */
+export function medalsOfLastWeek(unlocked: UnlockedMedalLite[], todayIso: string): UnlockedMedalLite[] {
+  const today = new Date(`${todayIso}T12:00:00Z`);
+  const thisMonday = new Date(today.getTime() - ((today.getUTCDay() + 6) % 7) * 86_400_000);
+  const lastMonday = new Date(thisMonday.getTime() - 7 * 86_400_000);
+  const from = lastMonday.toISOString().slice(0, 10);
+  const to = thisMonday.toISOString().slice(0, 10);
+  return unlocked
+    .filter((m) => m.unlockedAt.slice(0, 10) >= from && m.unlockedAt.slice(0, 10) <= to)
+    .sort((a, b) => b.unlockedAt.localeCompare(a.unlockedAt));
+}

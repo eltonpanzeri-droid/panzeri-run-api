@@ -1,4 +1,4 @@
-import { buildWeekDayCells, pickTodaySession, weekSummarySentence, HomeSessionLite } from '../../mobile/home/homeLogic';
+import { buildWeekDayCells, pickTodaySession, medalsOfLastWeek, weekSummarySentence, HomeSessionLite } from '../../mobile/home/homeLogic';
 
 // "Sua semana" (04/10/2026): as bolinhas diarias liam so' WorkoutCompletion, enquanto os agregados
 // (7/8 treinos, km) ja' reconheciam a execucao objetiva (ActivityLog + vinculo ativo). Caso real:
@@ -106,5 +106,17 @@ describe('Hoje: vários treinos, feedback e frase da semana (14/11/2026)', () =>
     expect(weekSummarySentence({ sessoesPrescritas: 4, sessoesFeitas: 0, sessoesNaoFeitas: 0 })).toBe('Sua semana está começando, com 4 treinos pela frente.');
     expect(weekSummarySentence({ sessoesPrescritas: 5, sessoesFeitas: 2, sessoesNaoFeitas: 1 })).toContain('Você fez 2 de 5 treinos até agora');
     expect(weekSummarySentence({ sessoesPrescritas: 5, sessoesFeitas: 3, sessoesNaoFeitas: 2 })).toBe('Você fez 3 de 5 treinos nesta semana.');
+  });
+});
+
+describe('medalsOfLastWeek (card da tela inicial, 18/12/2026)', () => {
+  const medal = (code: string, unlockedAt: string) => ({ code, category: 'constancia', name: code, description: '', grau: 'bronze', unit: null, unlockedAt, value: null });
+  it('traz as medalhas entre a segunda da semana passada e a segunda desta semana, mais recentes primeiro', () => {
+    // hoje: sexta 18/12/2026; semana passada: 07/12 a 13/12; segunda desta semana: 14/12
+    const list = [medal('antiga', '2026-12-06T10:00:00Z'), medal('seg-passada', '2026-12-07T10:00:00Z'), medal('dom', '2026-12-13T20:00:00Z'), medal('seg-hoje', '2026-12-14T00:00:00Z'), medal('esta-semana', '2026-12-16T10:00:00Z')];
+    expect(medalsOfLastWeek(list, '2026-12-18').map((m) => m.code)).toEqual(['seg-hoje', 'dom', 'seg-passada']);
+  });
+  it('sem medalhas na semana passada devolve lista vazia (o card some)', () => {
+    expect(medalsOfLastWeek([medal('a', '2026-10-01T10:00:00Z')], '2026-12-18')).toEqual([]);
   });
 });

@@ -17,6 +17,7 @@ interface PanelDto {
   kmPercorridos: number;
   mediaKmPorSemana: number | null;
   semanasComKm: number;
+  semanasNoPeriodo?: number;
   semanasDesdeQueEntrou: number;
   semanasDeHistorico?: number;
   entrouEm?: string | null;
@@ -139,7 +140,7 @@ export function SummaryPanel({ accessToken, todayIso }: { accessToken: string; t
             </View>
           </Tile>
           <Tile label="KM PERCORRIDOS" value={panel.kmPercorridos > 0 ? km(panel.kmPercorridos) : '—'} sub={label} />
-          <Tile label="MÉDIA DE KM POR SEMANA" value={panel.mediaKmPorSemana != null ? km(panel.mediaKmPorSemana) : '—'} sub={panel.semanasComKm > 0 ? `${panel.semanasComKm} ${panel.semanasComKm === 1 ? 'semana' : 'semanas'} com km · ${label}` : label} />
+          <Tile label="MÉDIA DE KM POR SEMANA" value={panel.mediaKmPorSemana != null ? km(panel.mediaKmPorSemana) : '—'} sub={panel.semanasComKm > 0 ? `${panel.semanasNoPeriodo ?? panel.semanasComKm} ${(panel.semanasNoPeriodo ?? panel.semanasComKm) === 1 ? 'semana' : 'semanas'} no período, ${panel.semanasComKm} com km · ${label}` : label} />
           <Tile label="SEMANA COM MAIS KM" value={panel.semanaComMaisKm ? km(panel.semanaComMaisKm.km) : '—'} sub={panel.semanaComMaisKm ? `semana de ${weekLabel(panel.semanaComMaisKm.weekStart)} · ${scopeLabel}` : scopeLabel} />
           <Tile label="RECORDE DE SEMANAS ATIVAS" value={String(panel.recordeSemanasAtivas)} sub={`semanas seguidas com treino · ${scopeLabel}`} />
         </View>

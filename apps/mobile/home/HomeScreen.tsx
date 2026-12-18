@@ -33,6 +33,7 @@ import {
   buildWeekDayCells,
   daysUntil,
   formatShortDate,
+  medalsOfLastWeek,
   pickTodaySession,
   weekSummarySentence,
   UnlockedMedalLite,
@@ -295,6 +296,9 @@ export function HomeScreen({
         onOpenWeekTarget={onOpenWeekTarget}
         onOpenHistory={onOpenHistory}
       />
+
+      {/* Medalhas da semana passada (18/12/2026, pedido de Elton): cartão compacto e chamativo; some se não houve medalha. */}
+      <LastWeekMedalsCard unlocked={medals?.unlocked ?? []} todayIso={todayIso} onOpenAll={onOpenMedalsAll} />
 
       {/* Esta semana (14/11/2026, pedido de Elton): a semana em curso fica FORA dos números gerais e ganha área própria, junto com o antigo "Seu acompanhamento". */}
       <ThisWeekCard accessToken={accessToken} firstName={firstName} extraLines={extraWeekLines} />
@@ -614,6 +618,27 @@ function MedalBadge({ grau, size = 40 }: { grau: string; size?: number }) {
   );
 }
 
+function LastWeekMedalsCard({ unlocked, todayIso, onOpenAll }: { unlocked: UnlockedMedalLite[]; todayIso: string; onOpenAll: () => void }) {
+  const list = medalsOfLastWeek(unlocked, todayIso);
+  if (list.length === 0) return null;
+  const first = list[0];
+  const extra = list.length - 1;
+  return (
+    <Pressable onPress={onOpenAll} accessibilityRole="button" accessibilityLabel={`Medalhas conquistadas na semana: ${list.length}. Veja mais`} style={styles.weekMedalsCard}>
+      <View style={styles.weekMedalsBadges}>
+        {list.slice(0, 3).map((m, i) => (
+          <View key={m.code} style={{ marginLeft: i === 0 ? 0 : -10 }}><MedalBadge grau={m.grau} size={36} /></View>
+        ))}
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.weekMedalsKicker}>{list.length === 1 ? 'MEDALHA CONQUISTADA NA SEMANA' : `${list.length} MEDALHAS CONQUISTADAS NA SEMANA`}</Text>
+        <Text style={styles.weekMedalsName} numberOfLines={1}>{first.name}{extra > 0 ? ` e mais ${extra}` : ''}</Text>
+      </View>
+      <Text style={styles.weekMedalsMore}>Veja mais ›</Text>
+    </Pressable>
+  );
+}
+
 function ConquistasSection({
   loading,
   error,
@@ -864,6 +889,11 @@ const styles = StyleSheet.create({
   nextMedalHint: { ...HomeTypography.tertiary, color: HomeColors.textSecondary, marginTop: 4 },
   progressBarTrack: { height: 6, borderRadius: 3, backgroundColor: HomeColors.divider, overflow: 'hidden', marginTop: 6, width: '100%' },
   progressBarFill: { height: 6, backgroundColor: HomeColors.panzeriAccent, borderRadius: 3 },
+  weekMedalsCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: HomeColors.panzeriPrimary, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderColor: HomeColors.panzeriAccent },
+  weekMedalsBadges: { flexDirection: 'row', alignItems: 'center' },
+  weekMedalsKicker: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6, color: HomeColors.panzeriAccent },
+  weekMedalsName: { fontSize: 14, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
+  weekMedalsMore: { fontSize: 12, fontWeight: '800', color: HomeColors.panzeriAccent },
   recentMedalsRow: { flexDirection: 'row', gap: HomeSpace.related, marginBottom: HomeSpace.small },
   recentMedalItem: { alignItems: 'center', width: 70 },
   recentMedalName: { ...HomeTypography.tertiary, color: HomeColors.textPrimary, marginTop: 4, textAlign: 'center' },
