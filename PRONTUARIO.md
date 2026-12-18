@@ -5386,6 +5386,10 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Ressalva: o commit 3ba0db3 (atividade vinculada vale pela modalidade do treino) tinha deixado 3 suítes de teste sem a nova consulta no banco de mentira; corrigido junto, só nos testes.
 - Rollback: reverter o commit; a tabela nova pode ficar sem uso (ou `DROP TABLE "PhysiologicalAssessmentEdit"`).
 
+### 18/12/2026 — Cartão das atividades importadas/extras redesenhado (pedido de Elton; active, só no build/PWA, NÃO visto na tela)
+- `AlternativeActivityCard` (apps/mobile/App.tsx): cada dado (distância, tempo total, ritmo médio, FC média, FC máxima, cadência, calorias; só os que vieram) vira um bloco com ícone colorido e mais espaço; os três botões grandes viraram botões pequenos em fila com cor e ícone (Vincular = azul-marinho cheio; Rotina = verde-limão suave; Excluir/ignorar = vermelho suave). Textos de ajuda condensados em uma linha. Nenhuma regra de vínculo/exclusão mudou.
+- **Ideia de Elton ainda não feita:** figurinhas para compartilhar nas atividades importadas/extras (sem as figurinhas de "prescrito"). Aguarda ordem.
+
 ### 18/12/2026 — Semana sem registro vale zero km; card "Medalhas da semana" (ordem de Elton; active, aguarda Deploy da API/web e build das lojas)
 - **Regra de Elton:** semana em que o aluno não registrou treino (relógio, importação ou mão) = ZERO km no volume realizado, entre o primeiro registro e a última semana completa. Antes do primeiro registro nada é inventado; semana em andamento fora. Vale para o total e para corrida (musculação/fortalecimento/outras não têm km, não ganham zero). Prescrito, diferença, razão e aderência seguem SEM valor em semana sem programa (a IA deve entender "sem programa" ≠ "prescrito 0").
 - **Feito:** `zero-weeks.ts` + `readTrainingLoadVariable` (training.volumeCompletedTotalKm) preenche os zeros; "média de km por semana" do painel passa a dividir pelas semanas do período (novo campo `semanasNoPeriodo`). Testes: `zero-weeks.spec.ts`, `training-load-observation-reader.spec.ts`, `summary-panel.spec.ts`.

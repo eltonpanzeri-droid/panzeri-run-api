@@ -11971,6 +11971,12 @@ type LinkExtra = { role?: 'part'; confirmIncompatible?: boolean; keepFeedback?: 
 
 // Conciliacao (30/10/2026): TODA atividade tem a opcao de vincular, a qualquer treino prescrito de qualquer semana. Quando os dados nao parecem compativeis o app
 // mostra o aviso e a aluna confirma; quando o treino e a atividade ja tem feedback, ela escolhe qual manter (o outro fica guardado). Nunca apaga nada.
+// Botoes pequenos e coloridos das atividades (18/12/2026, pedido de Elton).
+const activityChip = StyleSheet.create({
+  base: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 19, borderWidth: 1, backgroundColor: '#FFFFFF' },
+  text: { fontSize: 13, fontWeight: '800' },
+});
+
 function ActivityLinkControls({ activityLogId, linked, accessToken, onChanged }: { activityLogId: string; linked: boolean; accessToken: string; onChanged: () => void }) {
   const [options, setOptions] = React.useState<LinkOption[] | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -12163,25 +12169,29 @@ function ActivityLinkControls({ activityLogId, linked, accessToken, onChanged }:
     <View style={{ gap: 6, marginTop: 6 }}>
       {options == null ? (
         <>
-          <Pressable style={[styles.secondaryOutlineButton, busy && styles.disabledButton]} disabled={busy} onPress={openOptions}>
-            <Text style={styles.secondaryOutlineButtonText}>{busy ? 'Carregando...' : linked ? 'Trocar treino vinculado' : 'Vincular a um treino prescrito'}</Text>
+          {/* 18/12/2026 (pedido de Elton): botoes menores, em fila, com cor e icone para dar destaque sem ocupar a tela. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Pressable style={[activityChip.base, { backgroundColor: '#132A54', borderColor: '#132A54' }, busy && styles.disabledButton]} disabled={busy} onPress={openOptions} accessibilityRole="button">
+            <Ionicons name="link-outline" size={15} color="#FFFFFF" />
+            <Text style={[activityChip.text, { color: '#FFFFFF' }]}>{busy ? 'Carregando...' : linked ? 'Trocar treino vinculado' : 'Vincular a um treino'}</Text>
           </Pressable>
           {linked ? (
-            <Pressable style={[styles.secondaryOutlineButton, busy && styles.disabledButton]} disabled={busy} onPress={unlink}>
-              <Text style={styles.secondaryOutlineButtonText}>Desfazer vínculo</Text>
+            <Pressable style={[activityChip.base, { borderColor: '#94a3b8' }, busy && styles.disabledButton]} disabled={busy} onPress={unlink} accessibilityRole="button">
+              <Ionicons name="unlink-outline" size={15} color="#334155" />
+              <Text style={[activityChip.text, { color: '#334155' }]}>Desfazer vínculo</Text>
             </Pressable>
           ) : (
-            <>
-              <Pressable style={[styles.secondaryOutlineButton, busy && styles.disabledButton]} disabled={busy} onPress={() => post('classify', { kind: 'daily' })}>
-                <Text style={styles.secondaryOutlineButtonText}>É rotina do dia a dia</Text>
-              </Pressable>
-              <Text style={{ fontSize: 11, color: '#64748b' }}>Vale como exercício extra e entra na sua carga; só avisa o programa que faz parte da rotina.</Text>
-            </>
+            <Pressable style={[activityChip.base, { borderColor: '#84B800', backgroundColor: '#F1FBD6' }, busy && styles.disabledButton]} disabled={busy} onPress={() => post('classify', { kind: 'daily' })} accessibilityRole="button">
+              <Ionicons name="repeat-outline" size={15} color="#4D6B00" />
+              <Text style={[activityChip.text, { color: '#4D6B00' }]}>É rotina do dia a dia</Text>
+            </Pressable>
           )}
-          <Pressable style={[styles.secondaryOutlineButton, busy && styles.disabledButton]} disabled={busy} onPress={() => { setMessage(''); setRemoval({ mode: 'ignored', reason: 'same_workout_registered' }); }}>
-            <Text style={styles.secondaryOutlineButtonText}>Excluir ou ignorar esta atividade</Text>
+          <Pressable style={[activityChip.base, { borderColor: '#E7B4B4', backgroundColor: '#FFF5F5' }, busy && styles.disabledButton]} disabled={busy} onPress={() => { setMessage(''); setRemoval({ mode: 'ignored', reason: 'same_workout_registered' }); }} accessibilityRole="button">
+            <Ionicons name="eye-off-outline" size={15} color="#B91C1C" />
+            <Text style={[activityChip.text, { color: '#B91C1C' }]}>Excluir ou ignorar</Text>
           </Pressable>
-          <Text style={{ fontSize: 11, color: '#64748b' }}>Use se for o mesmo treino que você já registrou, ou se o relógio errou. A atividade sai do volume, da carga e do programa.</Text>
+          </View>
+          <Text style={{ fontSize: 11, color: '#64748b' }}>{linked ? 'Excluir ou ignorar: use se for o mesmo treino que você já registrou, ou se o relógio errou. A atividade sai do volume, da carga e do programa.' : '“Rotina do dia a dia” vale como exercício extra e entra na sua carga. “Excluir ou ignorar”: use se for o mesmo treino que você já registrou, ou se o relógio errou; a atividade sai do volume, da carga e do programa.'}</Text>
         </>
       ) : (
         <>
@@ -12501,19 +12511,25 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
           <Text style={styles.sessionTitle}>{alternativeTitle(activity)}</Text>
         </View>
         <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>{activity.sport?.own ? `${activity.sport.own}: você já faz` : 'Atividade alternativa'}</Text>
-        {/* 16/12/2026 (pedido de Elton): os numeros da atividade em destaque; os botoes ficam discretos, mas visiveis. */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginVertical: 8 }}>
-          {[
-            distanceKm ? { label: 'Distância', value: `${formatNumberBr(distanceKm)} km` } : null,
-            durationMin ? { label: 'Tempo', value: `${durationMin} min` } : null,
-            activity.avgPaceSecondsKm && distanceKm && (!activity.modality || ['corrida', 'esteira'].includes(activity.modality)) && !activity.bikeKind && !activity.sport ? { label: 'Ritmo', value: `${Math.floor(activity.avgPaceSecondsKm / 60)}:${String(Math.round(activity.avgPaceSecondsKm % 60)).padStart(2, '0')} /km` } : null,
-            activity.avgHeartRateBpm ? { label: 'FC média', value: `${Math.round(activity.avgHeartRateBpm)} bpm` } : null,
-            activity.cadenceAvg ? { label: 'Cadência', value: `${Math.round(activity.cadenceAvg)} ppm` } : null,
-            activity.caloriesKcal ? { label: 'Calorias', value: `${formatNumberBr(activity.caloriesKcal, 0)} kcal` } : null,
-          ].filter((item): item is { label: string; value: string } => item !== null).map((item) => (
-            <View key={item.label} style={{ minWidth: 86 }}>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: '#0f172a' }}>{item.value}</Text>
-              <Text style={{ fontSize: 11, color: '#64748b', fontWeight: '600' }}>{item.label}</Text>
+        {/* 18/12/2026 (pedido de Elton): cada dado da atividade ganha icone e mais espaco; so' aparece o que veio. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 }}>
+          {([
+            distanceKm ? { key: 'dist', icon: 'navigate-outline', color: '#132A54', bg: '#E6EBF5', label: 'Distância', value: `${formatNumberBr(distanceKm)} km` } : null,
+            durationMin ? { key: 'time', icon: 'time-outline', color: '#0F766E', bg: '#DDF3F0', label: 'Tempo total', value: durationMin >= 60 ? `${Math.floor(durationMin / 60)}h${String(Math.round(durationMin % 60)).padStart(2, '0')}` : `${durationMin} min` } : null,
+            activity.avgPaceSecondsKm && distanceKm && (!activity.modality || ['corrida', 'esteira'].includes(activity.modality)) && !activity.bikeKind && !activity.sport ? { key: 'pace', icon: 'speedometer-outline', color: '#6D28D9', bg: '#EDE7FB', label: 'Ritmo médio', value: `${Math.floor(activity.avgPaceSecondsKm / 60)}:${String(Math.round(activity.avgPaceSecondsKm % 60)).padStart(2, '0')} /km` } : null,
+            activity.avgHeartRateBpm ? { key: 'hr', icon: 'heart-outline', color: '#BE123C', bg: '#FDE7EC', label: 'FC média', value: `${Math.round(activity.avgHeartRateBpm)} bpm` } : null,
+            activity.maxHeartRateBpm ? { key: 'hrmax', icon: 'heart', color: '#9F1239', bg: '#FBDDE5', label: 'FC máxima', value: `${Math.round(activity.maxHeartRateBpm)} bpm` } : null,
+            activity.cadenceAvg ? { key: 'cad', icon: 'footsteps-outline', color: '#B45309', bg: '#FBEFD9', label: 'Cadência', value: `${Math.round(activity.cadenceAvg)} ppm` } : null,
+            activity.caloriesKcal ? { key: 'kcal', icon: 'flame-outline', color: '#C2410C', bg: '#FDEBDD', label: 'Calorias', value: `${formatNumberBr(activity.caloriesKcal, 0)} kcal` } : null,
+          ] as Array<{ key: string; icon: React.ComponentProps<typeof Ionicons>['name']; color: string; bg: string; label: string; value: string } | null>).filter((item): item is NonNullable<typeof item> => item !== null).map((item) => (
+            <View key={item.key} style={{ flexGrow: 1, flexBasis: '46%', flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E2E8F0', paddingVertical: 10, paddingHorizontal: 10 }}>
+              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: item.bg, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={item.icon} size={18} color={item.color} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a' }} numberOfLines={1}>{item.value}</Text>
+                <Text style={{ fontSize: 11, color: '#64748b', fontWeight: '600' }}>{item.label}</Text>
+              </View>
             </View>
           ))}
         </View>

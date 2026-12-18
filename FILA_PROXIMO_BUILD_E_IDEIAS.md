@@ -8,6 +8,9 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 ---
 
+## 18/12/2026 — Cartão das atividades importadas/extras redesenhado
+- Blocos com ícone por dado e botões menores coloridos (`AlternativeActivityCard`, `ActivityLinkControls`). Conferir na tela do aparelho. Ideia pendente: figurinhas para compartilhar nessas atividades.
+
 ## 18/12/2026 — Card "Medalhas da semana" na tela inicial e média de km por semana com semanas paradas
 - Card compacto no topo da tela inicial (`LastWeekMedalsCard`) e subtítulo da média de km ("N semanas no período, M com km"). Dependem de build/PWA; a API (zeros no volume realizado) vai no Deploy.
 
