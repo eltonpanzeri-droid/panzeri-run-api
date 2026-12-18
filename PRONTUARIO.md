@@ -5374,3 +5374,14 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Limite conhecido: atividade extra de força que vem do relógio chega como "força" e cai em musculação; fortalecimento só aparece quando vem do programa ou a aluna informa.
 - Fora do padrão (não mexido): dor (`PainArea`), quadros "treinos por modalidade" (SummaryPanel/ThisWeekCard) e o Observatório, que usam o próprio vocabulário. Candidatos à próxima rodada.
 - Rollback: reverter o commit; as leituras são recalculadas a cada consulta, não há migração.
+
+### 17/12/2026 — Editar testes físicos, com o valor anterior guardado (ordem de Elton: aluna e treinador; active, aguarda Deploy da API + migração e build)
+- Antes: só o teste de 3 km aceitava edição no servidor (`PUT /fitness-tests/3km/:id`, sem tela); os outros métodos (ergoespirometria, Cooper, 5 km, lactato, outro) não editavam; o painel só listava.
+- Agora: `PUT /physiology/assessments/:id` (aluna, só o próprio teste) e `PUT /coach/physiology/students/:studentId/assessments/:id` (treinador/admin). Um só caminho de validação e cálculo (`prepareExternal`) para registrar e editar; `editAssessment` no `PhysiologyService`.
+- Mantém: origem do registro (aluno/treinador, **nunca vira "medido" por o treinador ter editado**), quem registrou, data de cadastro, escolha de referência principal e pedido de teste. Recalcula: indicadores e `refreshReference` (a referência que a IA lê) na MESMA transação. O programa já gerado não muda sozinho.
+- Valor anterior: tabela nova `PhysiologicalAssessmentEdit` (migração `20261217120000_physical_test_edits`, só cria tabela; rollback `DROP TABLE`). Guarda o estado completo antes da edição (resultado informado, indicadores, coluna legada do 3 km), quem editou (id e papel) e quando. Append-only; apaga em cascata com o teste e entra na exclusão de conta.
+- 3 km (registro legado): o método não troca; vale o tempo (e a FC máxima se informada); ambiente e FC média continuam os do registro.
+- Painel do treinador: botão "Editar" em cada teste + lista "Correções" com o valor anterior. Panzeri Run: tela "Meus testes e correções" (Capacidade aeróbia) com botão "Corrigir" que reabre o formulário preenchido. **A parte da aluna só chega às lojas com build** (no PWA, com o Deploy do web).
+- Testes: `physiology-edit.spec.ts` (4 casos: edição da aluna, do treinador, 3 km legado, recusas sem gravar nada). tsc api/mobile/admin verdes, build verde, suíte completa só com as 6 falhas antigas. Não visto em aparelho nem com dados reais.
+- Ressalva: o commit 3ba0db3 (atividade vinculada vale pela modalidade do treino) tinha deixado 3 suítes de teste sem a nova consulta no banco de mentira; corrigido junto, só nos testes.
+- Rollback: reverter o commit; a tabela nova pode ficar sem uso (ou `DROP TABLE "PhysiologicalAssessmentEdit"`).

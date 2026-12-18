@@ -34,7 +34,7 @@ function evolution(rows: Array<Record<string, any>>) {
 }
 
 function reader(rows: Array<Record<string, any>>) {
-  const prisma = { activityLog: store(rows) };
+  const prisma = { activityLog: store(rows), sessionExecutionLink: { findMany: async () => [] } };
   return new ObservationReaderService(prisma as never, {} as never, {} as never);
 }
 

@@ -124,6 +124,8 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 
 **IMPORTANTE (Elton, 16/12): quatro grupos de modalidade** (corrida, fortalecimento para corredores, musculação, outras) nos botões de modalidade da Evolução, na carga, monotonia e strain. Nas lojas só com o build; no PWA vale com o Deploy da API e do web. Conferir no aparelho com uma aluna que faça corrida e musculação.
 
+**IMPORTANTE (Elton, 17/12): editar testes físicos.** Panzeri Run: Testes físicos > Capacidade aeróbia > "Meus testes e correções" > "Corrigir" (reabre o formulário preenchido; o valor anterior fica guardado no servidor). Nas lojas só com o build; no PWA vale com o Deploy do web. Exige Deploy da API com a migração `20261217120000_physical_test_edits`. Painel do treinador: botão "Editar" (vale com o painel local atualizado).
+
 ### 1-B. Importação e períodos (atualizado 14/12/2026)
 
 - Períodos máximos: código pronto (atrás da chave `EXTENDED_HISTORY_ENABLED`; Apple e Health Connect precisam deste build).

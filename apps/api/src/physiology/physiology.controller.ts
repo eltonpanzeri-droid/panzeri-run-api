@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { CurrentUser, CurrentUserPayload } from '../common/current-user';
 import { Roles } from '../common/roles.decorator';
@@ -23,6 +23,12 @@ export class PhysiologyController {
   @Post('assessments')
   create(@CurrentUser() user: CurrentUserPayload, @Body() dto: CreateExternalAssessmentDto) {
     return this.physiology.recordExternal(user.sub, dto, { id: user.sub, role: user.role });
+  }
+
+  // 17/12/2026: a aluna edita um teste PRÓPRIO (o userId vem do token); o valor anterior fica guardado.
+  @Put('assessments/:assessmentId')
+  edit(@CurrentUser() user: CurrentUserPayload, @Param('assessmentId') assessmentId: string, @Body() dto: CreateExternalAssessmentDto) {
+    return this.physiology.editAssessment(user.sub, assessmentId, dto, { id: user.sub, role: user.role });
   }
 
   @Get('profile')
@@ -70,6 +76,12 @@ export class CoachPhysiologyController {
   @Post('students/:studentId/assessments')
   create(@CurrentUser() user: CurrentUserPayload, @Param('studentId') studentId: string, @Body() dto: CreateExternalAssessmentDto) {
     return this.physiology.recordExternal(studentId, dto, { id: user.sub, role: user.role });
+  }
+
+  // 17/12/2026: o treinador corrige um teste do aluno (inclusive o que o aluno relatou); a origem do registro continua a original e o valor anterior fica guardado.
+  @Put('students/:studentId/assessments/:assessmentId')
+  edit(@CurrentUser() user: CurrentUserPayload, @Param('studentId') studentId: string, @Param('assessmentId') assessmentId: string, @Body() dto: CreateExternalAssessmentDto) {
+    return this.physiology.editAssessment(studentId, assessmentId, dto, { id: user.sub, role: user.role });
   }
 
   @Get('students/:studentId/profile')

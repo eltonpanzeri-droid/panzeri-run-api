@@ -540,8 +540,24 @@ model PhysiologicalAssessment {
   fitnessTest     FitnessTest? @relation(fields: [fitnessTestId], references: [id])
   createdAt       DateTime @default(now())
   indicators      PhysiologicalIndicator[]
+  edits           PhysiologicalAssessmentEdit[]
 
   @@index([userId, performedAt])
+}
+
+// Edicoes de testes fisicos (17/12/2026, ordem de Elton): cada edicao guarda o valor ANTERIOR por inteiro (resultado informado, indicadores e coluna legada do 3 km), quem editou e quando. Append-only.
+model PhysiologicalAssessmentEdit {
+  id             String   @id @default(uuid())
+  assessmentId   String
+  assessment     PhysiologicalAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  userId         String
+  editedByUserId String
+  editedByRole   String
+  previous       Json
+  createdAt      DateTime @default(now())
+
+  @@index([assessmentId, createdAt])
+  @@index([userId])
 }
 
 // Camada 2: indicadores fisiologicos de cada avaliacao, com origem (measured | reported | estimated), confianca e faixa.

@@ -131,8 +131,29 @@ export function describeRawResults(method: string, raw: any): string {
   return parts.length ? parts.join(' | ') : 'Resultado informado';
 }
 
+// ---- edição de um teste (17/12/2026): devolve ao formulário o que foi informado (campos em texto, como a aluna digita) ----
+const decimalText = (v: number) => String(v).replace('.', ',');
+export function editFieldsFromRow(row: HistoryRow): { fields: Record<string, string>; unit: SpeedUnit } {
+  const raw = row.rawResults && typeof row.rawResults === 'object' ? row.rawResults : {};
+  const f: Record<string, string> = {};
+  const num = (key: string, id: string) => { if (typeof raw[key] === 'number') f[id] = decimalText(raw[key]); };
+  num('vo2max', 'vo2max'); num('hrmax_bpm', 'hrmax'); num('l2_hr_bpm', 'l2hr'); num('l2_vo2', 'l2vo2'); num('l1_hr_bpm', 'l1hr'); num('l1_vo2', 'l1vo2'); num('distanceMeters', 'distance');
+  if (f.hrmax === undefined && typeof raw.maxHeartRate === 'number') f.hrmax = decimalText(raw.maxHeartRate); // 3 km do registro legado
+  if (typeof raw.totalSeconds === 'number') f.time = formatMinSec(raw.totalSeconds);
+  if (typeof row.weightKg === 'number') f.weight = decimalText(row.weightKg);
+  const speeds: Array<[string, string, string]> = [['vvo2', 'vvo2max_kmh', 'vvo2max_pace_seconds'], ['l2speed', 'l2_speed_kmh', 'l2_pace_seconds'], ['l1speed', 'l1_speed_kmh', 'l1_pace_seconds']];
+  const hasKmh = speeds.some(([, kmh]) => typeof raw[kmh] === 'number');
+  const unit: SpeedUnit = hasKmh || !speeds.some(([, , pace]) => typeof raw[pace] === 'number') ? 'kmh' : 'pace';
+  for (const [id, kmh, pace] of speeds) {
+    if (unit === 'kmh') { if (typeof raw[kmh] === 'number') f[id] = decimalText(raw[kmh]); else if (typeof raw[pace] === 'number') f[id] = decimalText(Math.round((3600 / raw[pace]) * 100) / 100); }
+    else if (typeof raw[pace] === 'number') f[id] = formatMinSec(raw[pace]);
+    else if (typeof raw[kmh] === 'number') f[id] = formatMinSec(3600 / raw[kmh]);
+  }
+  return { fields: f, unit };
+}
+
 // ---- série do gráfico: só pontos que existem (sem ponto artificial quando o indicador falta) ----
-export interface HistoryRow { assessmentId: string; performedAt: string; method: string; methodLabel: string; rawResults: any; isReference: boolean; indicators: Array<{ key: string; value: number; unit: string; origin: string; confidence: string }> }
+export interface HistoryRow { assessmentId: string; performedAt: string; method: string; methodLabel: string; rawResults: any; weightKg?: number | null; notes?: string | null; hasFitnessTest?: boolean; isReference: boolean; indicators: Array<{ key: string; value: number; unit: string; origin: string; confidence: string }> }
 export interface ChartPoint { assessmentId: string; date: string; value: number; method: string; origin: string; isReference: boolean }
 
 export const RAW_THREE_KM_TIME = 'raw_three_km_time';

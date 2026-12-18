@@ -230,7 +230,7 @@ describe('3C.2 — consumidores apos o "nao feito" explicito', () => {
 
   it('Training Intelligence: pace/cadencia do evento seguem validos (uma observacao, da canonica)', async () => {
     const { f } = await reconciled();
-    const reader = new ObservationReaderService({ activityLog: f.prisma.activityLog } as never, {} as never, {} as never);
+    const reader = new ObservationReaderService({ activityLog: f.prisma.activityLog, sessionExecutionLink: { findMany: async () => [] } } as never, {} as never, {} as never);
     const cadence = await reader.getObservations('u1', 'activity.cadenceAvg');
     expect(cadence.map((o) => o.value)).toEqual([170]);
     const pace = await reader.getObservations('u1', 'activity.avgPaceSecondsKm');

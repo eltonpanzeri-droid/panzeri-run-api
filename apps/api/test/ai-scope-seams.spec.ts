@@ -114,7 +114,7 @@ describe('ObservationReaderService (Training Intelligence)', () => {
       { id: 'a', userId: 'u1', provider: 'polar', sport: 'corrida', startedAt: new Date('2026-10-03T09:00:00Z'), distanceMeters: 10000, durationSec: 3000, cadenceAvg: 170, executionClassification: 'corresponding', physicalIdentityStatus: null },
       { id: 'b', userId: 'u1', provider: 'zepp', sport: 'corrida', startedAt: new Date('2026-10-04T09:00:00Z'), distanceMeters: 10000, durationSec: 2900, cadenceAvg: 175, executionClassification: 'corresponding', physicalIdentityStatus: null },
     ];
-    const reader = new ObservationReaderService({ activityLog: activityStore(rows) } as never, {} as never, {} as never);
+    const reader = new ObservationReaderService({ activityLog: activityStore(rows), sessionExecutionLink: { findMany: async () => [] } } as never, {} as never, {} as never);
     expect((await reader.getObservations('u1', 'activity.cadenceAvg')).map((o) => o.value)).toEqual([170, 175]);
     const scoped = await inScope(['zepp'], () => reader.getObservations('u1', 'activity.cadenceAvg'));
     expect(scoped.map((o) => [o.value, o.context.provider])).toEqual([[170, 'polar']]);

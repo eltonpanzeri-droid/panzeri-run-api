@@ -4,7 +4,7 @@ import { PhysiologyService } from '../src/physiology/physiology.service';
 const assessment = { id: 'a1', method: 'ergospirometry', methodLabel: null, performedAt: new Date('2026-12-01T00:00:00Z'), createdAt: new Date('2026-12-05T12:00:00Z'), source: 'student', rawResults: { vo2max: 41 }, notes: null };
 
 const service = (plan: unknown, testsVersion: number | null) => new PhysiologyService({
-  physiologicalAssessment: { findMany: async () => [assessment] },
+  physiologicalAssessment: { findMany: async () => [{ ...assessment, edits: [] }] },
   fitnessTest: { findMany: async () => [] },
   trainingPlan: { findFirst: async () => plan },
   operationalReference: { findFirst: async () => (testsVersion === null ? null : { version: testsVersion }) },

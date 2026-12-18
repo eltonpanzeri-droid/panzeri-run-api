@@ -46,31 +46,37 @@ export class PhysiologyService {
     }
     const facts = await this.userFacts(this.prisma, userId);
     return this.prisma.$transaction(async (tx) => {
-      const test = await this.applyThreeKm(tx, userId, facts, { ...input, performedAt }, testId);
+      const test = await this.applyThreeKm(tx, userId, facts, { ...input, performedAt, ...(testId ? { editedBy: { id: userId, role: 'student' } } : {}) }, testId);
       await this.refreshReference(tx, userId);
       return test;
     });
   }
 
-  private async applyThreeKm(tx: Tx, userId: string, facts: { sex: ReturnType<typeof normalizeSex>; birthDate: Date | null }, input: Omit<ThreeKmInput, 'performedAt'> & { performedAt: Date; source?: string; assessmentCreatedAt?: Date }, testId?: string) {
+  private async applyThreeKm(tx: Tx, userId: string, facts: { sex: ReturnType<typeof normalizeSex>; birthDate: Date | null }, input: Omit<ThreeKmInput, 'performedAt'> & { performedAt: Date; source?: string; assessmentCreatedAt?: Date; editedBy?: Actor }, testId?: string) {
     const estimate = estimateFromPerformance({ distanceMeters: 3000, totalSeconds: input.totalSeconds, observedMaxHeartRate: input.maxHeartRate ?? null, sex: facts.sex, age: ageOn(facts.birthDate, input.performedAt) });
     const vo2 = estimate.indicators.find((i) => i.key === 'vo2max')!.value;
     const vvo2 = estimate.indicators.find((i) => i.key === 'vvo2max_kmh')!.value;
     // Colunas legadas (lidas por agentes, medalhas e painel): recebem o valor do modelo vigente. O resultado original não muda.
     const derived = { vo2maxEstimated: vo2, vvo2Kmh: vvo2, paceSecondsPerKm: Math.round(input.totalSeconds / 3), performedAt: input.performedAt, modelVersion: MODEL_VERSION };
     const raw = { totalSeconds: input.totalSeconds, avgHeartRate: input.avgHeartRate ?? null, maxHeartRate: input.maxHeartRate ?? null, environment: input.environment, notes: input.notes ?? null };
+    // Edicao (nao recalculo do modelo): o valor anterior fica guardado antes de qualquer mudanca.
+    if (testId && input.editedBy) {
+      const current = await tx.physiologicalAssessment.findUnique({ where: { fitnessTestId: testId }, select: { id: true } });
+      if (current) await this.snapshotBeforeEdit(tx, current.id, userId, input.editedBy);
+    }
     const test = testId
       ? await tx.fitnessTest.update({ where: { id: testId }, data: { totalSeconds: input.totalSeconds, avgHeartRate: input.avgHeartRate, maxHeartRate: input.maxHeartRate, environment: input.environment, notes: input.notes, ...derived }, select: { id: true, testType: true, totalSeconds: true, paceSecondsPerKm: true, vo2maxEstimated: true, vvo2Kmh: true, environment: true, createdAt: true } })
       : await tx.fitnessTest.create({ data: { userId, testType: '3km', totalSeconds: input.totalSeconds, avgHeartRate: input.avgHeartRate, maxHeartRate: input.maxHeartRate, environment: input.environment, notes: input.notes, ...derived }, select: { id: true, testType: true, totalSeconds: true, paceSecondsPerKm: true, vo2maxEstimated: true, vvo2Kmh: true, environment: true, createdAt: true } });
     await this.persistAssessment(tx, {
       userId, method: 'three_km', methodLabel: null, performedAt: input.performedAt, source: input.source ?? 'student', enteredByUserId: userId,
-      rawResults: raw, limitations: estimate.limitations, notes: input.notes ?? null, weightKg: input.weightKg, fitnessTestId: test.id, indicators: estimate.indicators, createdAt: input.assessmentCreatedAt,
+      rawResults: raw, limitations: estimate.limitations, notes: input.notes ?? null, weightKg: input.weightKg, fitnessTestId: test.id, indicators: estimate.indicators, createdAt: input.assessmentCreatedAt, keepProvenance: Boolean(input.editedBy),
     });
     return test;
   }
 
   // ---- avaliação externa (ergoespirometria, Cooper, 5 km, lactato, outro) ----
-  async recordExternal(userId: string, input: ExternalInput, actor: Actor) {
+  // Validação e cálculo dos indicadores: UM só caminho, usado ao registrar e ao editar. `professional` = o teste vale como medido pelo treinador (origem do registro, não de quem edita).
+  private async prepareExternal(userId: string, input: ExternalInput, professional: boolean) {
     if (!ASSESSMENT_METHODS.includes(input.method as (typeof ASSESSMENT_METHODS)[number])) throw new BadRequestException('Método de avaliação desconhecido.');
     const now = new Date();
     const performedAt = parsePerformedAt(input.performedAt, brtToday(now));
@@ -78,7 +84,6 @@ export class PhysiologyService {
     const normalized = normalizeExternalResults(input.method, input.results ?? {});
     if (normalized.errors.length > 0) throw new BadRequestException(normalized.errors);
     const facts = await this.userFacts(this.prisma, userId);
-    const professional = actor.role === 'coach' || actor.role === 'admin';
     const origin: Origin = professional && MEASURED_BY_PROFESSIONAL.has(input.method) ? 'measured' : 'reported';
     const confidence = 'alta'; // medido ou informado pelo aluno: o resultado registrado é respeitado
 
@@ -106,6 +111,12 @@ export class PhysiologyService {
     }
     if (origin === 'reported') limitations.push(REPORTED_RESULTS_LIMITATION);
     const label = input.methodLabel?.trim().slice(0, 80) || null;
+    return { performedAt, indicators, limitations, label };
+  }
+
+  async recordExternal(userId: string, input: ExternalInput, actor: Actor) {
+    const professional = actor.role === 'coach' || actor.role === 'admin';
+    const { performedAt, indicators, limitations, label } = await this.prepareExternal(userId, input, professional);
     return this.prisma.$transaction(async (tx) => {
       const assessment = await this.persistAssessment(tx, {
         userId, method: input.method, methodLabel: input.method === 'other' ? label : null, performedAt, source: professional ? 'coach' : 'student', enteredByUserId: actor.id,
@@ -116,17 +127,75 @@ export class PhysiologyService {
     });
   }
 
-  private async persistAssessment(tx: Tx, a: { userId: string; method: string; methodLabel: string | null; performedAt: Date; source: string; enteredByUserId: string | null; rawResults: unknown; limitations: string[]; notes: string | null; weightKg?: number | null; fitnessTestId: string | null; indicators: Indicator[]; createdAt?: Date }) {
+  // ---- edição de um teste já registrado (17/12/2026, ordem de Elton: aluna e treinador) ----
+  // Mesmo cálculo do registro (prepareExternal/applyThreeKm), a origem do registro (aluno ou treinador) e a data de cadastro permanecem, o valor ANTERIOR fica guardado
+  // (PhysiologicalAssessmentEdit) e a referência operacional que a IA lê é recalculada na mesma transação. Nada de rede ou IA dentro dela.
+  async editAssessment(userId: string, assessmentId: string, input: ExternalInput, actor: Actor) {
+    const existing = await this.prisma.physiologicalAssessment.findFirst({ where: { id: assessmentId, userId, domain: 'aerobic' }, include: { fitnessTest: true } });
+    if (!existing) throw new NotFoundException('Teste não encontrado.');
+    if (existing.fitnessTestId && existing.fitnessTest) {
+      // teste de 3 km com registro legado: o método não muda; vale o tempo (e a FC máxima, quando informada); ambiente e FC média continuam os do registro.
+      if (input.method !== 'three_km') throw new BadRequestException('O método de um teste de 3 km não pode ser alterado. Registre um novo teste.');
+      const normalized = normalizeExternalResults('three_km', input.results ?? {});
+      if (normalized.errors.length > 0) throw new BadRequestException(normalized.errors);
+      const totalSeconds = normalized.performance?.totalSeconds;
+      if (!totalSeconds) throw new BadRequestException('Informe o tempo do teste de 3 km.');
+      if (totalSeconds < 300 || totalSeconds > 7200) throw new BadRequestException('O tempo do teste de 3 km deve ficar entre 5:00 e 2:00:00.');
+      const now = new Date();
+      const performedAt = parsePerformedAt(input.performedAt, brtToday(now));
+      if (!performedAt) throw new BadRequestException('Data da avaliação inválida. Use uma data existente que não seja futura.');
+      const facts = await this.userFacts(this.prisma, userId);
+      const maxHeartRate = normalized.indicators.hrmax_bpm != null ? Math.round(normalized.indicators.hrmax_bpm) : existing.fitnessTest.maxHeartRate;
+      await this.prisma.$transaction(async (tx) => {
+        await this.applyThreeKm(tx, userId, facts, {
+          totalSeconds, avgHeartRate: existing.fitnessTest!.avgHeartRate, maxHeartRate, environment: existing.fitnessTest!.environment, notes: input.notes?.trim() || null,
+          performedAt, weightKg: input.weightKg ?? existing.weightKg, editedBy: actor,
+        }, existing.fitnessTestId!);
+        await this.refreshReference(tx, userId);
+      });
+      return { id: existing.id };
+    }
+    const professionalRecord = existing.source === 'coach';
+    const { performedAt, indicators, limitations, label } = await this.prepareExternal(userId, input, professionalRecord);
+    await this.prisma.$transaction(async (tx) => {
+      await this.snapshotBeforeEdit(tx, existing.id, userId, actor);
+      await this.persistAssessment(tx, {
+        userId, method: input.method, methodLabel: input.method === 'other' ? label : null, performedAt, source: existing.source, enteredByUserId: existing.enteredByUserId,
+        rawResults: input.results as unknown as Prisma.InputJsonValue, limitations, notes: input.notes?.trim() || null, weightKg: input.weightKg, fitnessTestId: null, indicators,
+        keepProvenance: true, assessmentId: existing.id, createdAt: existing.createdAt,
+      });
+      await this.refreshReference(tx, userId);
+    });
+    return { id: existing.id };
+  }
+
+  // Guarda o estado completo ANTES da edição (resultado informado, indicadores, coluna legada do 3 km, quem editou).
+  private async snapshotBeforeEdit(tx: Tx, assessmentId: string, userId: string, actor: Actor) {
+    const current = await tx.physiologicalAssessment.findUnique({ where: { id: assessmentId }, include: { indicators: true, fitnessTest: true } });
+    if (!current) return;
+    const previous = {
+      method: current.method, methodLabel: current.methodLabel, performedAt: dateKey(current.performedAt), weightKg: current.weightKg, source: current.source, enteredByUserId: current.enteredByUserId,
+      rawResults: current.rawResults, limitations: current.limitations, notes: current.notes,
+      indicators: current.indicators.map((i) => ({ key: i.key, value: i.value, unit: i.unit, origin: i.origin, confidence: i.confidence, rangeLow: i.rangeLow, rangeHigh: i.rangeHigh, modelVersion: i.modelVersion, basis: i.basis })),
+      fitnessTest: current.fitnessTest ? {
+        totalSeconds: current.fitnessTest.totalSeconds, avgHeartRate: current.fitnessTest.avgHeartRate, maxHeartRate: current.fitnessTest.maxHeartRate, environment: current.fitnessTest.environment, notes: current.fitnessTest.notes,
+        vo2maxEstimated: current.fitnessTest.vo2maxEstimated, vvo2Kmh: current.fitnessTest.vvo2Kmh, paceSecondsPerKm: current.fitnessTest.paceSecondsPerKm, performedAt: current.fitnessTest.performedAt ? dateKey(current.fitnessTest.performedAt) : null, modelVersion: current.fitnessTest.modelVersion,
+      } : null,
+    };
+    await tx.physiologicalAssessmentEdit.create({ data: { assessmentId, userId, editedByUserId: actor.id, editedByRole: actor.role, previous: previous as unknown as Prisma.InputJsonValue } });
+  }
+
+  private async persistAssessment(tx: Tx, a: { userId: string; method: string; methodLabel: string | null; performedAt: Date; source: string; enteredByUserId: string | null; rawResults: unknown; limitations: string[]; notes: string | null; weightKg?: number | null; fitnessTestId: string | null; indicators: Indicator[]; createdAt?: Date; /** edicao: a origem (aluno/treinador) e quem registrou o teste continuam os do registro original */ keepProvenance?: boolean; assessmentId?: string }) {
     const data = {
-      method: a.method, methodLabel: a.methodLabel, performedAt: a.performedAt, source: a.source, enteredByUserId: a.enteredByUserId,
+      method: a.method, methodLabel: a.methodLabel, performedAt: a.performedAt, ...(a.keepProvenance ? {} : { source: a.source, enteredByUserId: a.enteredByUserId }),
       rawResults: a.rawResults as Prisma.InputJsonValue, limitations: a.limitations as unknown as Prisma.InputJsonValue, notes: a.notes,
       ...(a.weightKg != null ? { weightKg: a.weightKg } : {}),
     };
-    const existing = a.fitnessTestId ? await tx.physiologicalAssessment.findUnique({ where: { fitnessTestId: a.fitnessTestId }, select: { id: true, createdAt: true } }) : null;
+    const existing = a.assessmentId ? { id: a.assessmentId, createdAt: a.createdAt } : a.fitnessTestId ? await tx.physiologicalAssessment.findUnique({ where: { fitnessTestId: a.fitnessTestId }, select: { id: true, createdAt: true } }) : null;
     // A edição de um teste de 3 km do próprio aluno substitui o resultado informado; a data de cadastro original permanece.
     const assessment = existing
       ? await tx.physiologicalAssessment.update({ where: { id: existing.id }, data })
-      : await tx.physiologicalAssessment.create({ data: { ...data, userId: a.userId, fitnessTestId: a.fitnessTestId, ...(a.createdAt ? { createdAt: a.createdAt } : {}) } });
+      : await tx.physiologicalAssessment.create({ data: { ...data, source: a.source, enteredByUserId: a.enteredByUserId, userId: a.userId, fitnessTestId: a.fitnessTestId, ...(a.createdAt ? { createdAt: a.createdAt } : {}) } });
     // Teste NOVO (nao edicao nem recalculo): a escolha anterior do aluno deixa de valer e o pedido de teste foi atendido.
     if (!existing && !a.createdAt) await tx.user.update({ where: { id: a.userId }, data: { mainAssessmentId: null, testRequestedAt: null } });
     await tx.physiologicalIndicator.deleteMany({ where: { assessmentId: assessment.id } });
@@ -232,7 +301,7 @@ export class PhysiologyService {
   // e a versão da referência que o programa ativo registrou ao ser gerado. Só leitura.
   async coachTests(userId: string) {
     const [assessments, legacy, plan] = await Promise.all([
-      this.prisma.physiologicalAssessment.findMany({ where: { userId }, orderBy: [{ performedAt: 'desc' }, { createdAt: 'desc' }] }),
+      this.prisma.physiologicalAssessment.findMany({ where: { userId }, include: { edits: { orderBy: { createdAt: 'desc' } } }, orderBy: [{ performedAt: 'desc' }, { createdAt: 'desc' }] }),
       this.prisma.fitnessTest.findMany({ where: { userId, assessment: null }, orderBy: LATEST_TEST_ORDER }),
       this.prisma.trainingPlan.findFirst({ where: { userId, status: 'active' }, orderBy: [{ startDate: 'desc' }, { createdAt: 'desc' }], select: { planCode: true, createdAt: true, inputSnapshot: true } }),
     ]);
@@ -244,7 +313,7 @@ export class PhysiologyService {
       : 'desconhecido';
     return {
       tests: [
-        ...assessments.map((a) => ({ id: a.id, methodLabel: a.methodLabel ?? METHOD_LABELS[a.method] ?? a.method, performedAt: dateKey(a.performedAt), registeredAt: a.createdAt, source: a.source, results: a.rawResults, notes: a.notes })),
+        ...assessments.map((a) => ({ id: a.id, method: a.method, methodLabel: a.methodLabel ?? METHOD_LABELS[a.method] ?? a.method, performedAt: dateKey(a.performedAt), registeredAt: a.createdAt, source: a.source, results: a.rawResults, notes: a.notes, weightKg: a.weightKg, editable: true, edits: a.edits.map((e) => ({ editedAt: e.createdAt, editedByRole: e.editedByRole, previous: e.previous })) })),
         ...legacy.map((t) => ({ id: t.id, methodLabel: 'Teste de 3 km (registro antigo)', performedAt: dateKey(t.performedAt ?? brtToday(t.createdAt)), registeredAt: t.createdAt, source: 'student', results: { totalSeconds: t.totalSeconds, avgHeartRate: t.avgHeartRate, maxHeartRate: t.maxHeartRate, environment: t.environment }, notes: t.notes })),
       ],
       program: plan ? { planCode: plan.planCode, createdAt: plan.createdAt, status: programStatus } : { planCode: null, createdAt: null, status: programStatus },
@@ -298,7 +367,7 @@ export class PhysiologyService {
     const built = await this.buildProfile(this.prisma, userId);
     const referenceId = built?.profile.reference.assessmentId ?? null;
     return rows.map((r) => ({
-      assessmentId: r.id, performedAt: dateKey(r.performedAt), method: r.method, methodLabel: r.methodLabel ?? METHOD_LABELS[r.method] ?? r.method, rawResults: r.rawResults,
+      assessmentId: r.id, performedAt: dateKey(r.performedAt), method: r.method, methodLabel: r.methodLabel ?? METHOD_LABELS[r.method] ?? r.method, rawResults: r.rawResults, weightKg: r.weightKg, notes: r.notes, hasFitnessTest: r.fitnessTestId != null,
       isReference: r.id === referenceId,
       indicators: r.indicators.map((i) => ({ key: i.key, value: i.value, unit: i.unit, origin: i.origin, confidence: confidenceFor(i.origin, i.confidence) })),
     }));

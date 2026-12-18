@@ -8,7 +8,7 @@ import { HOW_WE_USE, REPEAT_TESTS_BODY, REPEAT_TESTS_TITLE, THREE_KM_HOW_TO, THR
 import { ReferenceTableCard, type ReferenceTables } from './ReferenceTableCard';
 import { TestLearnMore } from './testWeek';
 import {
-  CONFIDENCE_LABELS, INDICATOR_LABELS, METHOD_OPTIONS, ORIGIN_LABELS, RAW_THREE_KM_TIME, brDateFromIso, buildSeries, describeRawResults, formatIndicatorValue, formatMinSec,
+  CONFIDENCE_LABELS, INDICATOR_LABELS, editFieldsFromRow, METHOD_OPTIONS, ORIGIN_LABELS, RAW_THREE_KM_TIME, brDateFromIso, buildSeries, describeRawResults, formatIndicatorValue, formatMinSec,
   formatSpeed, isoFromBrDate, maskBrDate, methodLabel, nextDueText, paceLabelFromKmh, parseDecimal, parseMinSec, parseMinSecParts, percentLabel, percentOfVvo2FromText, todayBrDate, xPositions,
   type HistoryRow, type SpeedUnit,
 } from './format';
@@ -17,7 +17,7 @@ import {
 // Os cálculos são do servidor (Daniels e Gilbert, Esteve-Lanao, Tanaka e Gulati); esta tela só informa o que o aluno fez e mostra o que volta,
 // sempre com origem (medido, informado, estimado), confiança e faixa. Nada aqui calcula treino.
 
-type View_ = 'home' | 'aerobic' | 'threeKm' | 'external' | 'results' | 'evolution' | 'how' | 'choose';
+type View_ = 'home' | 'aerobic' | 'threeKm' | 'external' | 'results' | 'evolution' | 'how' | 'choose' | 'myTests' | 'edit';
 interface Indicator { key: string; value: number; unit: string; origin: string; confidence: string; rangeLow?: number | null; rangeHigh?: number | null; pace?: string; from: { assessmentId: string; method: string; performedAt: string; fromReference: boolean } }
 interface Zone { id: string; label: string; speedKmh: [number, number]; paceSecondsPerKm: [number, number | null]; heartRate?: [number, number]; open?: 'fast' }
 interface Profile {
@@ -69,6 +69,7 @@ export function PhysicalTestsScreen({ accessToken, apiUrl, onBack, initialView }
   const [pending, setPending] = useState<{ previousId: string; newId: string } | null>(null);
   const [learnMore, setLearnMore] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [editing, setEditing] = useState<HistoryRow | null>(null); // 17/12/2026: teste que a aluna esta corrigindo
 
   const load = useCallback(async () => {
     setLoading(true); setLoadError(false);
@@ -149,6 +150,7 @@ export function PhysicalTestsScreen({ accessToken, apiUrl, onBack, initialView }
       {actionError ? <Text style={styles.problem}>{actionError}</Text> : null}
       <Pressable onPress={() => setLearnMore((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: learnMore }}><Text style={styles.link}>Saiba mais sobre os testes</Text></Pressable>
       {learnMore ? <TestLearnMore /> : null}
+      {hasData ? <Pressable onPress={() => setView('myTests')} accessibilityRole="button"><Text style={styles.link}>Meus testes e correções</Text></Pressable> : null}
       {hasData ? <Pressable onPress={() => setView('evolution')} accessibilityRole="button"><Text style={styles.link}>Evolução dos testes físicos</Text></Pressable> : null}
       <Pressable onPress={() => setView('how')} accessibilityRole="button"><Text style={styles.link}>Como utilizamos os resultados dos testes?</Text></Pressable>
       {hasData && profile?.nextReassessmentDueAt ? <Text style={styles.hint}>{nextDueText(profile.nextReassessmentDueAt, brToIso(todayBrDate()) ?? '')}</Text> : null}
@@ -157,6 +159,8 @@ export function PhysicalTestsScreen({ accessToken, apiUrl, onBack, initialView }
 
   if (view === 'threeKm') return <ThreeKmForm apiUrl={apiUrl} token={accessToken} onBack={() => setView('aerobic')} onSaved={afterSave} />;
   if (view === 'external') return <ExternalForm apiUrl={apiUrl} token={accessToken} onBack={() => setView('aerobic')} onSaved={afterSave} />;
+  if (view === 'myTests') return <MyTests rows={history} loading={loading} onBack={() => setView('aerobic')} onEdit={(row) => { setEditing(row); setView('edit'); }} />;
+  if (view === 'edit' && editing) return <ExternalForm key={editing.assessmentId} editing={editing} apiUrl={apiUrl} token={accessToken} onBack={() => setView('myTests')} onSaved={async () => { await load(); setEditing(null); setView('results'); }} />;
   if (view === 'choose' && pending) return <ChooseReference profile={profile} tables={tables} unit={unit} setUnit={setUnit} pending={pending} error={actionError} onChoose={(id) => void chooseReference(id)} />;
   if (view === 'results') return <Results onChoose={(id) => void chooseReference(id)} error={actionError} profile={profile} tables={tables} loading={loading} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} onEvolution={() => setView('evolution')} onHow={() => setView('how')} loadError={loadError} onRetry={() => void load()} onThreeKm={() => setView('threeKm')} onExternal={() => setView('external')} />;
   if (view === 'evolution') return <Evolution rows={history} tables={tables} unit={unit} setUnit={setUnit} onBack={() => setView('aerobic')} />;
@@ -253,12 +257,13 @@ function ThreeKmForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; token
 }
 
 // ---------------------------------------------------------------- outro teste
-function ExternalForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; token: string; onBack: () => void; onSaved: () => Promise<void> }) {
-  const [method, setMethod] = useState<string>('');
-  const [custom, setCustom] = useState('');
-  const [date, setDate] = useState('');
-  const [unit, setUnit] = useState<SpeedUnit>('kmh');
-  const [f, setF] = useState<Record<string, string>>({});
+function ExternalForm({ apiUrl, token, onBack, onSaved, editing }: { apiUrl: string; token: string; onBack: () => void; onSaved: () => Promise<void>; editing?: HistoryRow }) {
+  const initial = editing ? editFieldsFromRow(editing) : null;
+  const [method, setMethod] = useState<string>(editing?.method ?? '');
+  const [custom, setCustom] = useState(editing?.method === 'other' ? editing.methodLabel : '');
+  const [date, setDate] = useState(editing ? brDateFromIso(editing.performedAt) : '');
+  const [unit, setUnit] = useState<SpeedUnit>(initial?.unit ?? 'kmh');
+  const [f, setF] = useState<Record<string, string>>(initial?.fields ?? {});
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const set = (k: string, v: string) => setF((s) => ({ ...s, [k]: v }));
@@ -291,7 +296,7 @@ function ExternalForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; toke
     if (problems.length > 0) { setErrors(problems); return; }
     setErrors([]); setSaving(true);
     try {
-      await api(apiUrl, token, '/physiology/assessments', { method: 'POST', body: { method, ...(method === 'other' && custom.trim() ? { methodLabel: custom.trim() } : {}), performedAt: iso, results, ...(typeof weightKg === 'number' ? { weightKg } : {}) } });
+      await api(apiUrl, token, editing ? `/physiology/assessments/${editing.assessmentId}` : '/physiology/assessments', { method: editing ? 'PUT' : 'POST', body: { method, ...(method === 'other' && custom.trim() ? { methodLabel: custom.trim() } : {}), performedAt: iso, results, ...(typeof weightKg === 'number' ? { weightKg } : {}), ...(editing?.notes ? { notes: editing.notes } : {}) } });
       await onSaved();
     } catch (error) { setErrors([(error as Error).message]); } finally { setSaving(false); }
   }
@@ -320,15 +325,15 @@ function ExternalForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; toke
   return (
     <View style={styles.wrap}>
       <Pressable onPress={onBack} accessibilityRole="button"><Text style={styles.back}>← Voltar</Text></Pressable>
-      <Text style={styles.title}>Informar resultados de outro teste</Text>
-      <Text style={styles.intro}>Registre uma avaliação que você já fez, por exemplo no laboratório. Preencha só o que você tem: nós não inventamos os campos que ficarem em branco.</Text>
+      <Text style={styles.title}>{editing ? 'Corrigir teste' : 'Informar resultados de outro teste'}</Text>
+      <Text style={styles.intro}>{editing ? 'Corrija o que foi informado. O valor anterior fica guardado, as zonas e as tabelas são recalculadas e o seu programa de treino usa o resultado novo na próxima vez que for gerado.' : 'Registre uma avaliação que você já fez, por exemplo no laboratório. Preencha só o que você tem: nós não inventamos os campos que ficarem em branco.'}</Text>
 
       <Text style={styles.label}>Data da avaliação</Text>
       <TextInput placeholderTextColor={PLACEHOLDER} style={styles.input} value={date} onChangeText={(v) => setDate(maskBrDate(v))} keyboardType="numeric" placeholder="DD/MM/AAAA" accessibilityLabel="Data da avaliação" />
       <Text style={styles.hint}>Pode registrar testes antigos: informe o dia em que a avaliação foi feita.</Text>
 
       <Text style={styles.label}>Método utilizado</Text>
-      <View style={styles.chips}>{METHOD_OPTIONS.map((o) => <Chip key={o.id} label={o.label} active={method === o.id} onPress={() => setMethod(o.id)} />)}</View>
+      <View style={styles.chips}>{METHOD_OPTIONS.filter((o) => !editing?.hasFitnessTest || o.id === method).map((o) => <Chip key={o.id} label={o.label} active={method === o.id} onPress={() => setMethod(o.id)} />)}</View>
       {method === 'other' ? <TextInput placeholderTextColor={PLACEHOLDER} style={styles.input} value={custom} onChangeText={setCustom} placeholder="Nome do método" maxLength={80} accessibilityLabel="Nome do método" /> : null}
 
       {method === 'three_km' || method === 'five_km' ? field('time', `Tempo total dos ${method === 'three_km' ? '3' : '5'} km (min:seg)`, 'Ex.: 25:40') : null}
@@ -350,7 +355,28 @@ function ExternalForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; toke
       {field('l1speed', `Velocidade no L1 (${speedHint})`)}{percentBox('l1speed', 'L1')}{field('l1hr', "Frequência cardíaca no L1 (bpm)")}{field('l1vo2', "VO₂ no L1 (ml/kg/min), se disponível")}
 
       {errors.map((e) => <Text key={e} style={styles.problem}>{e}</Text>)}
-      <Pressable style={[styles.primary, saving && styles.disabled]} disabled={saving} onPress={() => void submit()} accessibilityRole="button"><Text style={styles.primaryText}>{saving ? 'Salvando...' : 'Salvar avaliação'}</Text></Pressable>
+      <Pressable style={[styles.primary, saving && styles.disabled]} disabled={saving} onPress={() => void submit()} accessibilityRole="button"><Text style={styles.primaryText}>{saving ? 'Salvando...' : editing ? 'Salvar correção' : 'Salvar avaliação'}</Text></Pressable>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- meus testes (corrigir)
+function MyTests({ rows, loading, onBack, onEdit }: { rows: HistoryRow[]; loading: boolean; onBack: () => void; onEdit: (row: HistoryRow) => void }) {
+  const ordered = [...rows].sort((a, b) => b.performedAt.localeCompare(a.performedAt));
+  return (
+    <View style={styles.wrap}>
+      <Pressable onPress={onBack} accessibilityRole="button"><Text style={styles.back}>← Voltar</Text></Pressable>
+      <Text style={styles.title}>Meus testes</Text>
+      <Text style={styles.intro}>Informou algo errado? Toque em corrigir. O valor anterior fica guardado e as suas zonas são recalculadas.</Text>
+      {loading ? <ActivityIndicator style={{ marginTop: 12 }} /> : null}
+      {ordered.map((row) => (
+        <View key={row.assessmentId} style={styles.card}>
+          <Text style={styles.cardTitle}>{row.methodLabel} · {brDateFromIso(row.performedAt)}</Text>
+          <Text style={styles.hint}>{describeRawResults(row.method, row.rawResults)}{row.isReference ? ' · referência em uso' : ''}</Text>
+          <Pressable style={styles.button} onPress={() => onEdit(row)} accessibilityRole="button" accessibilityLabel={`Corrigir o teste ${row.methodLabel} de ${brDateFromIso(row.performedAt)}`}><Text style={styles.buttonText}>Corrigir</Text></Pressable>
+        </View>
+      ))}
+      {!loading && ordered.length === 0 ? <Text style={styles.hint}>Você ainda não registrou nenhum teste.</Text> : null}
     </View>
   );
 }
