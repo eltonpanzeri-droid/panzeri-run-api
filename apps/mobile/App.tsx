@@ -31,6 +31,7 @@ import { ExportDataSection } from './src/dataExport/ExportDataSection';
 import { CycleReportSection } from './src/cycleReport/CycleReportSection';
 import { CYCLE_NOTES_MAX_CHARS, CYCLE_SYMPTOM_OPTIONS } from './src/cycleReport/cycleSymptoms';
 import { describeTargetRaceError, validateTargetTime } from './src/targetRace/messages';
+import { headerRaceLabel, pickHeaderRaces, HeaderRaceInput } from './src/targetRace/headerRaces';
 import { useHealthConnectAutoSync } from './src/healthConnect/useHealthConnect';
 import { isWeekInProgress } from './home/trendChannel';
 import { AppleWatchWorkoutsCard } from './src/appleWatchDelivery/AppleWatchWorkoutsCard';
@@ -1575,6 +1576,17 @@ function AppInner() {
   const [refreshToken, setRefreshToken] = useState('');
   const [anamneseRoutine, setAnamneseRoutine] = useState<RoutineDay[]>(cloneRoutine(defaultRoutineDays));
   const [savedMe, setSavedMe] = useState<MeResponse | null>(null);
+  // Provas alvo do cartao do topo (18/12/2026): recarrega ao trocar de aba, para refletir o que o aluno acabou de cadastrar.
+  const [headerRaces, setHeaderRaces] = useState<HeaderRaceInput[]>([]);
+  useEffect(() => {
+    if (screen !== 'app' || !accessToken) return;
+    let cancelled = false;
+    fetch(`${API_URL}/me/target-races`, { headers: { Authorization: `Bearer ${accessToken}` } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (!cancelled && Array.isArray(data)) setHeaderRaces(data as HeaderRaceInput[]); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [screen, accessToken, activeTab]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   // 09/09: controla se a aba 'routine' mostra a visão geral (false) ou a entrevista de configuração (true)
   const [routineSetupMode, setRoutineSetupMode] = useState(false);
@@ -1872,7 +1884,7 @@ function AppInner() {
       )}
       {screen === 'app' && (
         <View style={styles.appShell}>
-          <AppHeader userEmail={userEmail} userName={userName} photoUri={profilePhotoUri} objective={savedMe?.preferences?.mainGoal} onOpenMenu={() => setMenuOpen((open) => !open)} onHome={() => { setMenuOpen(false); setOpenZones(false); setActiveTab('home'); }} />
+          <AppHeader userEmail={userEmail} userName={userName} photoUri={profilePhotoUri} objective={savedMe?.preferences?.mainGoal} races={headerRaces} onOpenObjective={() => { setMenuOpen(false); setFixAnswersModule(null); setActiveTab('fixAnswers'); }} onOpenRaces={() => { setMenuOpen(false); setActiveTab('targetRace'); }} onOpenMenu={() => setMenuOpen((open) => !open)} onHome={() => { setMenuOpen(false); setOpenZones(false); setActiveTab('home'); }} />
           <AppMenu
             visible={menuOpen}
             activeTab={activeTab}
@@ -2763,7 +2775,7 @@ function ExerciseResponsibility({ accessToken, onAccepted }: { accessToken: stri
   );
 }
 
-function AppHeader({ userEmail, userName, photoUri, objective, onOpenMenu, onHome }: { userEmail: string; userName: string; photoUri: string | null; objective?: string | null; onOpenMenu: () => void; onHome: () => void }) {
+function AppHeader({ userEmail, userName, photoUri, objective, races, onOpenObjective, onOpenRaces, onOpenMenu, onHome }: { userEmail: string; userName: string; photoUri: string | null; objective?: string | null; races?: HeaderRaceInput[]; onOpenObjective?: () => void; onOpenRaces?: () => void; onOpenMenu: () => void; onHome: () => void }) {
   return (
     // 14/12/2026 (Elton): tocar no cartao do topo leva a pagina inicial (o botao do menu continua abrindo o menu). Sem papel de botao no cartao para nao aninhar botoes na web.
     <View style={styles.appHeader}>
@@ -2779,7 +2791,20 @@ function AppHeader({ userEmail, userName, photoUri, objective, onOpenMenu, onHom
         </View>
         <Text style={styles.headerTitle}>{userName || 'Programa inicial 10 km'}</Text>
         {userEmail ? <Text style={styles.headerEmail}>{userEmail}</Text> : null}
-        <Text style={styles.headerObjective}>Objetivo: {objective ? accentPt(shortGoalLabel(objective)) : 'ainda não foi assinalado'}</Text>
+        {/* 18/12/2026 (Elton): tocar no objetivo leva direto para onde o aluno o altera; embaixo, a prova alvo principal e a proxima (tocar leva as provas alvo). */}
+        <Pressable onPress={onOpenObjective} disabled={!onOpenObjective} accessibilityLabel="Alterar meu objetivo" hitSlop={6}>
+          <Text style={styles.headerObjective}>Objetivo: {objective ? accentPt(shortGoalLabel(objective)) : 'ainda não foi assinalado'}{onOpenObjective ? '  ✎' : ''}</Text>
+        </Pressable>
+        {(() => {
+          const { principal, next } = pickHeaderRaces(races ?? [], saoPauloDateString(new Date()));
+          if (!principal && !next) return null;
+          return (
+            <Pressable onPress={onOpenRaces} disabled={!onOpenRaces} accessibilityLabel="Ver minhas provas alvo" hitSlop={6}>
+              {principal ? <Text style={styles.headerRaceLine} numberOfLines={1}>Prova alvo principal: <Text style={styles.headerRaceValue}>{headerRaceLabel(principal)}</Text></Text> : null}
+              {next ? <Text style={styles.headerRaceLine} numberOfLines={1}>Próxima prova alvo: <Text style={styles.headerRaceValue}>{headerRaceLabel(next)}</Text></Text> : null}
+            </Pressable>
+          );
+        })()}
       </View>
       </Pressable>
       <Pressable style={styles.menuButton} onPress={onOpenMenu}>
@@ -12552,7 +12577,7 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
             <Text style={{ fontSize: 13, fontWeight: '700', color: '#132A54' }}>{submitting ? 'Abrindo...' : 'Registrar feedback'}</Text>
           </Pressable>
         )}
-        {activity.activityLogId ? <ActivityDetailButton activityLogId={activity.activityLogId} accessToken={accessToken} share={activity.bikeKind || activity.beachTennis || activity.modality === 'funcional' || activity.modality === 'natacao' || activity.modality === 'corrida' || activity.modality === 'esteira' ? { kind: 'run' } : null} /> : null}
+        {activity.activityLogId ? <ActivityDetailButton activityLogId={activity.activityLogId} accessToken={accessToken} share={activity.bikeKind || activity.beachTennis || activity.modality === 'funcional' || activity.modality === 'natacao' || activity.modality === 'corrida' || activity.modality === 'esteira' || (activity.distanceKm != null && activity.distanceKm > 0 && activity.modality !== 'forca' && activity.modality !== 'fortalecimento_corredores') ? { kind: 'run' } : null} /> : null}
         {activity.activityLogId ? <ActivityLinkControls activityLogId={activity.activityLogId} linked={false} accessToken={accessToken} onChanged={onMaterialized} /> : null}
         {error ? <Text style={{ fontSize: 12, color: '#b91c1c' }}>{error}</Text> : null}
       </View>
@@ -15236,6 +15261,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
+  headerRaceLine: { color: '#C9D3E6', fontSize: 11, fontWeight: '600', marginTop: 3 },
+  headerRaceValue: { color: '#FFFFFF', fontWeight: '800' },
   headerObjective: {
     color: PRColors.pulse,
     fontSize: 12,

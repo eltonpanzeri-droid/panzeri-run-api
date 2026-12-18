@@ -8,6 +8,9 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 ---
 
+## 18/12/2026 — Cartão do topo (objetivo tocável + provas alvo) e Compartilhar em mais atividades
+- `AppHeader` com objetivo tocável e linhas das provas alvo; `AlternativeActivityCard` com Compartilhar para atividades com distância. Conferir no aparelho.
+
 ## 18/12/2026 — Cartão das atividades importadas/extras redesenhado
 - Blocos com ícone por dado e botões menores coloridos (`AlternativeActivityCard`, `ActivityLinkControls`). Conferir na tela do aparelho. Ideia pendente: figurinhas para compartilhar nessas atividades.
 
