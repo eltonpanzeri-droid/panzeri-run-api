@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '../src/PtText';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeBorder, HomeColors, HomeRadius, HomeSpace, HomeTypography, MedalGrauColors, formatMetric } from './homeTheme';
-import { categoryLabel, formatShortDate, UnlockedMedalLite } from './homeLogic';
+import { categoryLabel, daysBefore, formatDateBr, formatShortDate, medalsInRange, medalsOfLastWeek, parseBrDateToIso, UnlockedMedalLite } from './homeLogic';
+import { saoPauloDateString } from '../src/weekWindow';
 
 // Tela "Todas as conquistas" (30/09/2026, ordem fechada, seção 14) — única tela secundária nova
 // autorizada nesta intervenção. Consumidora pura de GET /me/medals (unlocked + progress) — nenhuma
@@ -71,6 +72,8 @@ interface MedalsSummaryLite {
 }
 
 type FilterMode = 'all' | 'unlocked' | 'progress' | 'revoked';
+// Conquistas por periodo (18/12/2026, pedido de Elton): ultima semana, ultimo mes ou datas a escolher.
+type PeriodMode = 'none' | 'week' | 'month' | 'custom';
 
 function MedalBadge({ grau, size = 44, muted = false }: { grau: string; size?: number; muted?: boolean }) {
   const color = muted ? HomeColors.surfaceSecondary : MedalGrauColors[grau] ?? MedalGrauColors.bronze;
@@ -98,6 +101,13 @@ export function MedalsScreen({ accessToken, onBack }: { accessToken: string; onB
   const [history, setHistory] = useState<HistoryEntryLite[] | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [polls, setPolls] = useState(0);
+  const [period, setPeriod] = useState<PeriodMode>('none');
+  const [fromText, setFromText] = useState('');
+  const [toText, setToText] = useState('');
+  // Categorias recolhidas por padrao (a tela ficaria enorme) e a explicacao no fim, tambem recolhida.
+  const [openCategories, setOpenCategories] = useState<Set<string>>(new Set());
+  const [explainOpen, setExplainOpen] = useState(false);
+  const todayIso = useMemo(() => saoPauloDateString(new Date()), []);
 
   const load = useCallback(async (alive: () => boolean) => {
     try {
@@ -210,27 +220,47 @@ export function MedalsScreen({ accessToken, onBack }: { accessToken: string; onB
         </View>
       ) : null}
 
-      {/* Explicacao simples (04/10/2026): o que sao, como funcionam e o que representam. */}
-      <View style={styles.explainCard}>
-        <Text style={styles.explainTitle}>Como as conquistas funcionam</Text>
-        <Text style={styles.explainText}>
-          <Text style={styles.explainStrong}>O que são: </Text>
-          marcos reais da sua trajetória, reconhecidos automaticamente a partir do que você registra — treinos, distância, constância, feedbacks, retomadas e provas.
-        </Text>
-        <Text style={styles.explainText}>
-          <Text style={styles.explainStrong}>Como funcionam: </Text>
-          cada conquista tem um grau (bronze, prata, ouro, platina, diamante e lendária) que indica a dificuldade. Ao alcançar, ela fica registrada com a data e o valor que a gerou. As "em progresso" mostram quanto falta.
-        </Text>
-        <Text style={styles.explainText}>
-          <Text style={styles.explainStrong}>Se você corrigir uma atividade: </Text>
-          as conquistas são reavaliadas. Se o critério deixar de ser atendido, a conquista fica como "revogada", com o motivo; se voltar a ser atendido, ela é reativada. O histórico fica guardado.
-        </Text>
-        <Text style={styles.explainText}>
-          <Text style={styles.explainStrong}>O que representam: </Text>
-          um registro da sua própria história no Panzeri Run. Não são nota nem comparação com outras pessoas.
-        </Text>
+      {/* Conquistas por periodo, com a lista das que foram conquistadas nele. */}
+      <View style={styles.periodBlock}>
+        <Text style={styles.categoryTitle}>Conquistas por período</Text>
+        <View style={styles.filterRow}>
+          {([['week', 'Última semana'], ['month', 'Último mês'], ['custom', 'Escolher datas']] as Array<[PeriodMode, string]>).map(([key, label]) => (
+            <Pressable key={key} onPress={() => setPeriod(period === key ? 'none' : key)} style={[styles.filterPill, period === key && styles.filterPillActive]}>
+              <Text style={[styles.filterPillText, period === key && styles.filterPillTextActive]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {period === 'custom' ? (
+          <View style={styles.dateRow}>
+            <TextInput value={fromText} onChangeText={setFromText} placeholder="De (DD/MM/AAAA)" placeholderTextColor={HomeColors.textTertiary} style={styles.dateInput} keyboardType="numbers-and-punctuation" maxLength={10} accessibilityLabel="Data inicial" />
+            <TextInput value={toText} onChangeText={setToText} placeholder="Até (DD/MM/AAAA)" placeholderTextColor={HomeColors.textTertiary} style={styles.dateInput} keyboardType="numbers-and-punctuation" maxLength={10} accessibilityLabel="Data final" />
+          </View>
+        ) : null}
+        {period !== 'none' ? (() => {
+          const from = period === 'custom' ? parseBrDateToIso(fromText) : null;
+          const to = period === 'custom' ? parseBrDateToIso(toText) : null;
+          const invalid = period === 'custom' && (!from || !to || from > to);
+          const list = invalid ? [] : period === 'week' ? medalsOfLastWeek(data.unlocked, todayIso) : period === 'month' ? medalsInRange(data.unlocked, daysBefore(todayIso, 30), todayIso) : medalsInRange(data.unlocked, from as string, to as string);
+          return (
+            <View style={{ gap: HomeSpace.small }}>
+              <Text style={styles.medalMeta}>
+                {invalid ? 'Digite as duas datas no formato DD/MM/AAAA, a inicial antes da final.' : `${list.length} ${list.length === 1 ? 'conquista' : 'conquistas'} ${period === 'week' ? 'na última semana' : period === 'month' ? 'nos últimos 30 dias' : `de ${formatDateBr(from as string)} a ${formatDateBr(to as string)}`}`}
+              </Text>
+              {list.map((m) => (
+                <View key={m.code} style={[styles.medalRow, HomeBorder.card]}>
+                  <MedalBadge grau={m.grau} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.medalName}>{m.name}</Text>
+                    <Text style={styles.medalMeta}>Conquistada em {formatDateBr(m.unlockedAt)}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          );
+        })() : null}
       </View>
 
+      <Text style={styles.categoryTitle}>Todas as conquistas por categoria</Text>
       <View style={styles.filterRow}>
         {filters.map((f) => (
           <Pressable key={f} onPress={() => setFilter(f)} style={[styles.filterPill, filter === f && styles.filterPillActive]}>
@@ -250,14 +280,27 @@ export function MedalsScreen({ accessToken, onBack }: { accessToken: string; onB
 
         return (
           <View key={category} style={styles.categoryBlock}>
-            <Text style={styles.categoryTitle}>{categoryLabel(category)}</Text>
-            {items.map((item) =>
+            <Pressable
+              onPress={() => setOpenCategories((prev) => { const next = new Set(prev); if (next.has(category)) next.delete(category); else next.add(category); return next; })}
+              style={styles.categoryHeader}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: openCategories.has(category) }}
+              accessibilityLabel={`${categoryLabel(category)}: ${entry.unlocked.length} conquistadas`}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={styles.categoryTitle}>{categoryLabel(category)}</Text>
+                <Text style={styles.medalMeta}>{entry.unlocked.length} {entry.unlocked.length === 1 ? 'conquistada' : 'conquistadas'}{entry.progress.length > 0 ? ` · ${entry.progress.length} ${entry.progress.length === 1 ? 'próxima' : 'próximas'}` : ''}</Text>
+              </View>
+              <Ionicons name={openCategories.has(category) ? 'chevron-up' : 'chevron-down'} size={18} color={HomeColors.panzeriInteraction} />
+            </Pressable>
+            {openCategories.has(category) ? items.map((item) =>
               item.kind === 'unlocked' ? (
                 <View key={item.medal.code} style={[styles.medalRow, HomeBorder.card]}>
                   <MedalBadge grau={item.medal.grau} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.medalName}>{item.medal.name}</Text>
-                    <Text style={styles.medalMeta}>Conquistada em {formatShortDate(item.medal.unlockedAt)}</Text>
+                    <Text style={styles.medalMeta}>Conquistada em {formatDateBr(item.medal.unlockedAt)}{item.medal.unit === 'km' && item.medal.category === 'distancia_unica' && item.medal.value != null ? ` · ${formatMetric(item.medal.value)} km` : ''}</Text>
+                    {item.medal.beforeJoin ? <Text style={styles.medalMeta}>Treino do seu histórico, anterior à sua entrada no Panzeri Run.</Text> : null}
                     {item.medal.reactivatedAt ? <Text style={styles.medalMeta}>Reativada em {formatShortDate(item.medal.reactivatedAt)}</Text> : null}
                     {item.medal.provisional || item.medal.reactivatedAt ? (
                       <View style={styles.tagRow}>
@@ -283,7 +326,7 @@ export function MedalsScreen({ accessToken, onBack }: { accessToken: string; onB
                   </View>
                 </View>
               ),
-            )}
+            ) : null}
           </View>
         );
       })}
@@ -329,6 +372,33 @@ export function MedalsScreen({ accessToken, onBack }: { accessToken: string; onB
           ) : null}
         </View>
       ) : null}
+
+      {/* Explicacao simples (04/10/2026), agora no fim e recolhida (18/12/2026, pedido de Elton). */}
+      <Pressable onPress={() => setExplainOpen((o) => !o)} style={styles.historyToggle} accessibilityRole="button" accessibilityState={{ expanded: explainOpen }}>
+        <Text style={styles.historyToggleText}>{explainOpen ? 'Ocultar como as conquistas funcionam' : 'Como as conquistas funcionam'}</Text>
+        <Ionicons name={explainOpen ? 'chevron-up' : 'chevron-down'} size={16} color={HomeColors.panzeriInteraction} />
+      </Pressable>
+      {explainOpen ? (
+      <View style={styles.explainCard}>
+        <Text style={styles.explainTitle}>Como as conquistas funcionam</Text>
+        <Text style={styles.explainText}>
+          <Text style={styles.explainStrong}>O que são: </Text>
+          marcos reais da sua trajetória, reconhecidos automaticamente a partir do que você registra — treinos, distância, constância, feedbacks, retomadas e provas.
+        </Text>
+        <Text style={styles.explainText}>
+          <Text style={styles.explainStrong}>Como funcionam: </Text>
+          cada conquista tem um grau (bronze, prata, ouro, platina, diamante e lendária) que indica a dificuldade. Ao alcançar, ela fica registrada com a data e o valor que a gerou. As "em progresso" mostram quanto falta.
+        </Text>
+        <Text style={styles.explainText}>
+          <Text style={styles.explainStrong}>Se você corrigir uma atividade: </Text>
+          as conquistas são reavaliadas. Se o critério deixar de ser atendido, a conquista fica como "revogada", com o motivo; se voltar a ser atendido, ela é reativada. O histórico fica guardado.
+        </Text>
+        <Text style={styles.explainText}>
+          <Text style={styles.explainStrong}>O que representam: </Text>
+          um registro da sua própria história no Panzeri Run. Não são nota nem comparação com outras pessoas.
+        </Text>
+      </View>
+      ) : null}
     </ScrollView>
   );
 }
@@ -346,6 +416,10 @@ const styles = StyleSheet.create({
   updatingCard: { flexDirection: 'row', alignItems: 'center', gap: HomeSpace.related, backgroundColor: HomeColors.surfaceHighlight, borderRadius: HomeRadius.cardMedium, padding: HomeSpace.related },
   updatingText: { ...HomeTypography.body, color: HomeColors.textPrimary, flex: 1, lineHeight: 20 },
   explainCard: { backgroundColor: HomeColors.surfaceHighlight, borderRadius: HomeRadius.cardMedium, padding: HomeSpace.component, gap: 6, marginBottom: HomeSpace.component },
+  periodBlock: { gap: HomeSpace.small, marginBottom: HomeSpace.component },
+  dateRow: { flexDirection: 'row', gap: HomeSpace.small },
+  dateInput: { flex: 1, backgroundColor: HomeColors.surface, borderRadius: HomeRadius.cardMedium, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderColor: HomeColors.divider, color: HomeColors.textPrimary },
+  categoryHeader: { flexDirection: 'row', alignItems: 'center', gap: HomeSpace.small, backgroundColor: HomeColors.surface, borderRadius: HomeRadius.cardMedium, padding: HomeSpace.related },
   explainTitle: { ...HomeTypography.sectionTitle, color: HomeColors.textPrimary },
   explainText: { ...HomeTypography.body, color: HomeColors.textPrimary, lineHeight: 21 },
   explainStrong: { fontWeight: '700' },

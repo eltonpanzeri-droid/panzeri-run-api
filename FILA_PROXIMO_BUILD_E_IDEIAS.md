@@ -8,6 +8,9 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 ---
 
+## 18/12/2026 — Tela de medalhas por período e categoria
+- Períodos (última semana/último mês/datas), categorias recolhidas, explicação no fim, aviso de histórico importado. Pendente: figurinhas das conquistas por período e medalhas/figurinha de RP.
+
 ## 18/12/2026 — Cartão do topo (objetivo tocável + provas alvo) e Compartilhar em mais atividades
 - `AppHeader` com objetivo tocável e linhas das provas alvo; `AlternativeActivityCard` com Compartilhar para atividades com distância. Conferir no aparelho.
 

@@ -147,7 +147,7 @@ describe('MedalsService.getUnlocked', () => {
       { achievement: { code: 'volume_semanal_corrida_100km', category: 'volume_semanal', name: '100km', description: '', grau: 'ouro', unit: 'km' },
         unlockedAt: new Date('2026-10-01T00:00:00Z'), value: 100, periodStart: period, periodEnd: period, modality: 'corrida',
         evidence: { weekStart: '2026-09-07', _volumeReconciliation: { status: 'retracted' } } },
-    ]) }, userAchievementTransition: { findMany: jest.fn().mockResolvedValue([]) } };
+    ]) }, userAchievementTransition: { findMany: jest.fn().mockResolvedValue([]) }, user: { findUnique: jest.fn().mockResolvedValue({ createdAt: new Date('2026-06-22T00:00:00Z') }) } };
     const service = new MedalsService(prisma as never, {} as never, {} as never);
     const unlocked = await service.getUnlocked('aluno-1');
     expect(unlocked).toHaveLength(1);
@@ -171,11 +171,43 @@ describe('MedalsService.getUnlocked', () => {
         ]),
       },
       userAchievementTransition: { findMany: jest.fn().mockResolvedValue([]) },
+      user: { findUnique: jest.fn().mockResolvedValue({ createdAt: new Date('2026-06-22T00:00:00Z') }) },
     };
     const service = new MedalsService(prisma as never, {} as never, { evaluateForUser: jest.fn() } as never);
     const unlocked = await service.getUnlocked('aluno-1');
     expect(unlocked).toEqual([
       expect.objectContaining({ code: 'distancia_unica_corrida_10km', value: 10.4, grau: 'prata' }),
     ]);
+  });
+});
+
+describe('MedalsService.getUnlocked: data real da conquista (18/12/2026)', () => {
+  const award = (code: string, category: string, periodStart: Date | null, periodEnd: Date | null) => ({
+    achievement: { code, category, name: code, description: '', grau: 'ouro', unit: 'km' },
+    unlockedAt: new Date('2026-12-16T12:00:00Z'), value: 36.1, periodStart, periodEnd, modality: 'corrida', evidence: {},
+  });
+  it('medalha de distancia vale o dia do treino, nao o do processamento, e avisa quando e anterior a entrada no Panzeri Run', async () => {
+    const run = new Date('2026-03-21T00:00:00Z');
+    const prisma = {
+      userAchievement: { findMany: jest.fn().mockResolvedValue([award('distancia_unica_corrida_35km', 'distancia_unica', run, run)]) },
+      userAchievementTransition: { findMany: jest.fn().mockResolvedValue([]) },
+      user: { findUnique: jest.fn().mockResolvedValue({ createdAt: new Date('2026-06-22T00:00:00Z') }) },
+    };
+    const [medal] = await new MedalsService(prisma as never, {} as never, {} as never).getUnlocked('aluno-1');
+    expect(medal.unlockedAt.toISOString()).toBe('2026-03-21T00:00:00.000Z');
+    expect(medal.processedAt.toISOString()).toBe('2026-12-16T12:00:00.000Z');
+    expect(medal.beforeJoin).toBe(true);
+  });
+  it('constancia e aderencia valem o dia em que a semana fechou; treino depois da entrada nao e historico', async () => {
+    const monday = new Date('2026-11-30T00:00:00Z');
+    const prisma = {
+      userAchievement: { findMany: jest.fn().mockResolvedValue([award('constancia_semanas_16', 'constancia', null, monday), award('distancia_unica_corrida_30km', 'distancia_unica', new Date('2026-09-30T00:00:00Z'), new Date('2026-09-30T00:00:00Z'))]) },
+      userAchievementTransition: { findMany: jest.fn().mockResolvedValue([]) },
+      user: { findUnique: jest.fn().mockResolvedValue({ createdAt: new Date('2026-06-22T00:00:00Z') }) },
+    };
+    const unlocked = await new MedalsService(prisma as never, {} as never, {} as never).getUnlocked('aluno-1');
+    const byCode = Object.fromEntries(unlocked.map((m) => [m.code, m]));
+    expect(byCode.constancia_semanas_16.unlockedAt.toISOString()).toBe('2026-12-07T00:00:00.000Z');
+    expect(byCode.distancia_unica_corrida_30km.beforeJoin).toBe(false);
   });
 });

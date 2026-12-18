@@ -1,4 +1,4 @@
-import { buildWeekDayCells, pickTodaySession, medalsOfLastWeek, weekSummarySentence, HomeSessionLite } from '../../mobile/home/homeLogic';
+import { buildWeekDayCells, pickTodaySession, medalsOfLastWeek, medalsInRange, parseBrDateToIso, formatDateBr, daysBefore, weekSummarySentence, HomeSessionLite } from '../../mobile/home/homeLogic';
 
 // "Sua semana" (04/10/2026): as bolinhas diarias liam so' WorkoutCompletion, enquanto os agregados
 // (7/8 treinos, km) ja' reconheciam a execucao objetiva (ActivityLog + vinculo ativo). Caso real:
@@ -118,5 +118,22 @@ describe('medalsOfLastWeek (card da tela inicial, 18/12/2026)', () => {
   });
   it('sem medalhas na semana passada devolve lista vazia (o card some)', () => {
     expect(medalsOfLastWeek([medal('a', '2026-10-01T10:00:00Z')], '2026-12-18')).toEqual([]);
+  });
+});
+
+describe('medalsInRange / parseBrDateToIso / formatDateBr (tela de medalhas por periodo, 18/12/2026)', () => {
+  const medal = (code: string, unlockedAt: string) => ({ code, category: 'constancia', name: code, description: '', grau: 'bronze', unit: null, unlockedAt, value: null });
+  it('filtra pelo periodo, inclusive nas pontas, mais recentes primeiro', () => {
+    const list = [medal('a', '2026-12-01T10:00:00Z'), medal('b', '2026-12-10T10:00:00Z'), medal('c', '2026-12-18T23:00:00Z'), medal('d', '2026-11-30T10:00:00Z')];
+    expect(medalsInRange(list, '2026-12-01', '2026-12-18').map((m) => m.code)).toEqual(['c', 'b', 'a']);
+  });
+  it('le datas digitadas e recusa as impossiveis', () => {
+    expect(parseBrDateToIso('21/03/2026')).toBe('2026-03-21');
+    expect(parseBrDateToIso('31/02/2026')).toBeNull();
+    expect(parseBrDateToIso('2026-03-21')).toBeNull();
+  });
+  it('formata a data completa e calcula dias antes', () => {
+    expect(formatDateBr('2026-03-21T12:00:00Z')).toBe('21/03/2026');
+    expect(daysBefore('2026-12-18', 30)).toBe('2026-11-18');
   });
 });

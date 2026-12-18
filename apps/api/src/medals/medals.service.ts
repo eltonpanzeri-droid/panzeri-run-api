@@ -34,6 +34,8 @@ export interface UnlockedMedalView {
   status: 'active';
   reactivatedAt: Date | null;
   provisional: boolean;
+  // 18/12/2026: o treino que gerou a conquista e' anterior a entrada da pessoa no Panzeri Run (historico importado): a tela avisa, para nao parecer que foi conquistada agora.
+  beforeJoin: boolean;
 }
 
 export interface RevokedMedalView {
@@ -119,6 +121,7 @@ export class MedalsService {
     const reactivatedAt = new Map<string, Date>();
     for (const t of reactivations) if (!reactivatedAt.has(t.userAchievementId)) reactivatedAt.set(t.userAchievementId, t.at);
     const updating = new Set(pending.medalCategories);
+    const joined = active.length === 0 ? null : (await this.prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } }))?.createdAt ?? null;
     return active.map((r) => ({
       code: r.achievement.code,
       category: r.achievement.category,
@@ -126,7 +129,7 @@ export class MedalsService {
       description: r.achievement.description,
       grau: r.achievement.grau,
       unit: r.achievement.unit,
-      unlockedAt: this.earnedAt(r.achievement.category, r.periodStart, r.periodEnd) ?? r.unlockedAt,
+      unlockedAt: this.earnedAt(r.achievement.category, r.achievement.code, r.periodStart, r.periodEnd) ?? r.unlockedAt,
       processedAt: r.unlockedAt,
       value: r.value,
       periodStart: r.periodStart,
@@ -135,6 +138,7 @@ export class MedalsService {
       status: 'active' as const,
       reactivatedAt: reactivatedAt.get(r.id) ?? null,
       provisional: updating.has(r.achievement.category),
+      beforeJoin: joined != null && (this.earnedAt(r.achievement.category, r.achievement.code, r.periodStart, r.periodEnd) ?? r.unlockedAt).getTime() < joined.getTime(),
     })).sort((a, b) => b.unlockedAt.getTime() - a.unlockedAt.getTime());
   }
 
@@ -179,9 +183,14 @@ export class MedalsService {
     }));
   }
 
-  private earnedAt(category: string, periodStart: Date | null, periodEnd: Date | null): Date | null {
-    if (category === 'volume_semanal' && periodStart) return new Date(periodStart.getTime() + 7 * 86_400_000);
-    if (category === 'sustentacao_volume' && periodEnd) return new Date(periodEnd.getTime() + 7 * 86_400_000);
+  // Data em que a conquista de fato aconteceu (18/12/2026, pedido de Elton): a do treino/semana que a gerou, nunca a do processamento (importar historico processava tudo no dia da importacao).
+  // Semana: vale o dia em que a semana fechou (a segunda seguinte). Categorias por contagem (treinos, feedbacks, check-ins, reavaliacoes) ainda nao guardam a data: seguem pela do processamento.
+  private earnedAt(category: string, code: string, periodStart: Date | null, periodEnd: Date | null): Date | null {
+    const weekClosed = (monday: Date) => new Date(monday.getTime() + 7 * 86_400_000);
+    if (category === 'volume_semanal' && periodStart) return weekClosed(periodStart);
+    if ((category === 'sustentacao_volume' || category === 'constancia' || category === 'aderencia') && periodEnd) return weekClosed(periodEnd);
+    if ((category === 'distancia_unica' || category === 'acumulado') && periodEnd) return periodEnd;
+    if (category === 'retomada' && code === 'retomada_voltei' && periodEnd) return periodEnd;
     if (category === 'volume_mensal' && periodStart) {
       return new Date(Date.UTC(periodStart.getUTCFullYear(), periodStart.getUTCMonth() + 1, 1));
     }

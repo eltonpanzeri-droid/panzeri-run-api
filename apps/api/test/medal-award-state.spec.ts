@@ -36,7 +36,7 @@ describe('MedalsService.getUnlocked usa a leitura unica', () => {
   });
 
   it('medalha retraida nao aparece em "conquistadas"; as demais continuam', async () => {
-    const prisma = { userAchievement: { findMany: jest.fn(async () => [row('A', {}), row('B', retracted as Prisma.JsonValue), row('C', reactivated as Prisma.JsonValue)]) }, userAchievementTransition: { findMany: jest.fn(async () => []) } };
+    const prisma = { userAchievement: { findMany: jest.fn(async () => [row('A', {}), row('B', retracted as Prisma.JsonValue), row('C', reactivated as Prisma.JsonValue)]) }, userAchievementTransition: { findMany: jest.fn(async () => []) }, user: { findUnique: jest.fn(async () => ({ createdAt: new Date('2026-06-22T00:00:00Z') })) } };
     const service = new MedalsService(prisma as never, {} as never, {} as never);
     const unlocked = await service.getUnlocked('u1');
     expect(unlocked.map((u) => u.code).sort()).toEqual(['A', 'C']);

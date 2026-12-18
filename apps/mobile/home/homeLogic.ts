@@ -184,6 +184,8 @@ export interface UnlockedMedalLite {
   status?: 'active';
   reactivatedAt?: string | null;
   provisional?: boolean;
+  // 18/12/2026: o treino que gerou a medalha e' anterior a entrada no Panzeri Run (historico importado).
+  beforeJoin?: boolean;
 }
 
 export interface TrajectoryEvent {
@@ -250,4 +252,31 @@ export function medalsOfLastWeek(unlocked: UnlockedMedalLite[], todayIso: string
   return unlocked
     .filter((m) => m.unlockedAt.slice(0, 10) >= from && m.unlockedAt.slice(0, 10) <= to)
     .sort((a, b) => b.unlockedAt.localeCompare(a.unlockedAt));
+}
+
+/** Medalhas conquistadas entre duas datas (YYYY-MM-DD, inclusive), mais recentes primeiro. */
+export function medalsInRange(unlocked: UnlockedMedalLite[], fromIso: string, toIso: string): UnlockedMedalLite[] {
+  return unlocked
+    .filter((m) => m.unlockedAt.slice(0, 10) >= fromIso && m.unlockedAt.slice(0, 10) <= toIso)
+    .sort((a, b) => b.unlockedAt.localeCompare(a.unlockedAt));
+}
+
+/** "DD/MM/AAAA" digitado pela pessoa -> "AAAA-MM-DD"; null se nao for uma data real. */
+export function parseBrDateToIso(text: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.trim());
+  if (!m) return null;
+  const iso = `${m[3]}-${m[2]}-${m[1]}`;
+  const d = new Date(`${iso}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso ? null : iso;
+}
+
+/** Data completa para a tela de medalhas: "21/03/2026". */
+export function formatDateBr(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
+}
+
+/** Dia (YYYY-MM-DD) `days` antes de `todayIso`. */
+export function daysBefore(todayIso: string, days: number): string {
+  return new Date(new Date(`${todayIso}T12:00:00Z`).getTime() - days * 86_400_000).toISOString().slice(0, 10);
 }
