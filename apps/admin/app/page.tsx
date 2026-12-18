@@ -13,6 +13,7 @@ import NotificationsLog from './notifications-log';
 import ProblemReports from './problem-reports';
 import StudentCalendar from './student-calendar';
 import HistoryPreview from './history-preview';
+import ImportAudit from './import-audit';
 import StudentIntegrations from './student-integrations';
 import GarminMeasures from './garmin-measures';
 import { WatchBadges, WatchDetails } from './watch-summary';
@@ -4584,6 +4585,7 @@ function StudentPanel({
       ) : null}
 
       {detailTab === 'semanas' ? <HistoryPreview apiUrl={API_URL} token={token} studentId={student.id} /> : null}
+      {detailTab === 'semanas' ? <ImportAudit apiUrl={API_URL} token={token} studentId={student.id} /> : null}
       {detailTab === 'semanas' ? (
         <StudentCalendar
           apiUrl={API_URL}

@@ -475,6 +475,12 @@ export class CoachController {
     return this.studentHealthRecovery.forStudent(studentId, query);
   }
 
+  // Conferencia dos treinos importados por arquivo: quantos entraram, como foram classificados, quais ficaram fora do volume. So' leitura (18/12/2026).
+  @Get('students/:studentId/import-audit')
+  importAudit(@Param('studentId') studentId: string) {
+    return this.coachService.importAudit(studentId);
+  }
+
   @Get('students/:studentId/external-activities')
   listExternalActivities(@Param('studentId') studentId: string) {
     return this.coachService.listExternalActivities(studentId);

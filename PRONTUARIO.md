@@ -5386,6 +5386,12 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Ressalva: o commit 3ba0db3 (atividade vinculada vale pela modalidade do treino) tinha deixado 3 suítes de teste sem a nova consulta no banco de mentira; corrigido junto, só nos testes.
 - Rollback: reverter o commit; a tabela nova pode ficar sem uso (ou `DROP TABLE "PhysiologicalAssessmentEdit"`).
 
+### 18/12/2026 — Conferência dos treinos importados por arquivo no painel (ordem de Elton; active, aguarda Deploy da API e atualizar o painel pelo bat)
+- **Regra de Elton:** a integração com o Strava fica no código, mas NÃO é usada para nada (limite de 10 alunos). O histórico que veio "do Strava" foi o ARQUIVO importado pelo aluno (provedor `file_import`): dado do aluno, sem vínculo com o Strava, usado normalmente.
+- **O que existe:** `GET /coach/students/:id/import-audit` (só leitura) + botão "Conferir treinos importados por arquivo" na aba Semanas do aluno no painel. Mostra total, quantos entram no volume (cumpriu programa / extra / a confirmar), quantos ficam de fora e por quê (sem classificação, excluído, possível duplicidade), por ano e km de corrida, e a lista dos 100 mais recentes fora do volume.
+- **Auditoria dos números de Elton (18/12):** 214 semanas de histórico, 194 com km; no Panzeri Run 25 semanas, média 43 km. O longo prazo de 28 semanas (42,8 km) é coerente; não há defeito conhecido nas médias. Semana sem corrida não entra como zero na série (só semanas com km).
+- Arquivos: `apps/api/src/coach/import-audit.ts` (+ método em `coach.service.ts`, rota em `coach.controller.ts`), `apps/admin/app/import-audit.tsx`, teste `apps/api/test/import-audit.spec.ts`. Nada é gravado. Rollback: reverter o commit.
+
 ### 18/12/2026 — Gravação com treino escolhido liga ao treino e o treino vai para o dia feito (relato da aluna Roberta; ordem de Elton; active, aguarda Deploy e build)
 - Sintoma: aluna escolheu o treino de quarta, gravou na quinta pelo Panzeri Run; saiu na quinta como extra, o treino de quarta ficou "sem registro" e o compartilhar não achou. Causa: o celular envia `prescribedSessionId`, o servidor só guardava em `providerMetrics`; o vínculo (`planClassification`) olhava apenas o dia real da atividade.
 - Regra de Elton (inegociável): vale SEMPRE o dia feito, em qualquer semana; o treino prescrito sai do dia prescrito para o dia feito; o dia prescrito continua em `TrainingSession.prescribedDate`. Treino feito em dia diferente do prescrito ≠ treino extra (coisas diferentes).

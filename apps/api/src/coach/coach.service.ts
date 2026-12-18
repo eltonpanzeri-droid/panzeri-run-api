@@ -3,6 +3,7 @@ import { calculateThreeKmMetrics, LATEST_TEST_ORDER, testDate } from '../fitness
 ﻿import { completedMetrics, objectiveExecutionOf } from './objective-execution';
 import { requestZeppWorkoutSync } from '../zepp/zepp-workout-trigger';
 import { ActivityDetailService } from '../activity-execution/activity-detail.service';
+import { buildImportAudit } from './import-audit';
 import { buildStudentCalendar, mondayOf, normalizeCalendarRange, CalendarLinkedActivity } from './student-calendar';
 import { pickCanonicalPerEvent } from '../activity-execution/canonical-observation';
 import { mapHistorySession } from './history-session';
@@ -161,6 +162,15 @@ export class CoachService {
     await this.assertStudent(studentId);
     if (!this.activityDetail) throw new NotFoundException('Detalhe de atividade indisponivel.');
     return this.activityDetail.getDetail(studentId, activityLogId);
+  }
+
+  // Conferencia dos treinos importados por arquivo (18/12/2026). So' leitura.
+  async importAudit(studentId: string) {
+    const rows = await this.prisma.activityLog.findMany({
+      where: { userId: studentId, provider: 'file_import' },
+      select: { id: true, startedAt: true, sport: true, distanceMeters: true, executionClassification: true, exclusionMode: true, physicalIdentityStatus: true },
+    });
+    return buildImportAudit(rows);
   }
 
   async listExternalActivities(studentId: string) {
