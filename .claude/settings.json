@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node scripts/verificar-ao-parar.cjs", "timeout": 600 }
+        ]
+      }
+    ]
+  }
+}
