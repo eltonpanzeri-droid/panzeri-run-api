@@ -284,8 +284,9 @@ describe('AthleteStateSnapshotService', () => {
   it('dor presente: dominio painHealth fica available com o relato real, sem diagnostico inventado', async () => {
     const { service } = buildDeps({
       painReports: [
-        { createdAt: new Date('2026-09-20'), regions: ['joelho'], intensity: 6, onsetPattern: 'gradual', persistencePattern: 'intermitente', worseningTrend: 'piorando', dailyLifeImpact: 'leve' },
-        { createdAt: new Date('2026-09-01'), regions: ['joelho'], intensity: 3, onsetPattern: 'gradual', persistencePattern: 'intermitente', worseningTrend: 'estavel', dailyLifeImpact: null },
+        // Datas relativas a hoje: a recorrencia olha os ultimos 90 dias, entao datas fixas de setembro/2026 quebravam o teste com o passar do tempo.
+        { createdAt: new Date(Date.now() - 10 * 86_400_000), regions: ['joelho'], intensity: 6, onsetPattern: 'gradual', persistencePattern: 'intermitente', worseningTrend: 'piorando', dailyLifeImpact: 'leve' },
+        { createdAt: new Date(Date.now() - 30 * 86_400_000), regions: ['joelho'], intensity: 3, onsetPattern: 'gradual', persistencePattern: 'intermitente', worseningTrend: 'estavel', dailyLifeImpact: null },
       ],
     });
     const snapshot = await service.getSnapshot('aluno-1');

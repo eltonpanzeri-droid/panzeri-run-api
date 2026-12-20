@@ -60,6 +60,8 @@ function runLanding(opts: { search: string; referrer?: string; local: Stored; se
     addEventListener: () => undefined,
     scrollY: 0,
     dataLayer,
+    // A landing dispara eventos por gtag('event', ...) (gtag.js ignora dataLayer.push direto); o ambiente falso registra como o dataLayer registraria.
+    gtag: (_command: string, event: string, params?: Record<string, unknown>) => { dataLayer.push({ event, ...(params ?? {}) }); },
   };
   sandbox.window = sandbox;
   // O modulo exporta o codigo como string de template: `(()=>{...})();`

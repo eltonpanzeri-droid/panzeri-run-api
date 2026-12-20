@@ -69,6 +69,10 @@ Software determinístico pode garantir integridade técnica, consistência de da
 - **Cadastros de teste** (`User.isTestAccount`: contas de revisão Apple/Google e cadastros de teste) ficam fora de todas as contas; aparecem só em "Cadastros de teste".
 - **Semanas somadas entre alunas**: nenhum cartão ou tabela soma semanas de alunas diferentes ("participantes-semanas", "semanas geradas"); mostrar alunas, sessões ou a semana do calendário. Cartões semanais da Visão geral usam a última semana corrida ENCERRADA (a semana atual fica de fora).
 - Elton avisou que provavelmente há erros nos cálculos: antes de afirmar que um número está certo, conferir a fonte e a definição de população/semana.
+- **O DIA FEITO VALE SEMPRE (Elton, 18/12/2026 — inegociável).** A execução (treino feito, km realizados, extras, figurinhas, medalhas) conta no dia e na semana em que aconteceu, em qualquer semana, mesmo que o treino seja de 3 semanas atrás. A **prescrição** fica no dia e na semana programados (`prescribedDate`): volume prescrito, número de treinos prescritos e aderência contam nesse dia. O card do treino segue o dia feito. "Feito em dia diferente do prescrito" e "treino extra" são coisas diferentes e nunca se misturam.
+- **Semana sem programa** é excluída das contas de prescrição e aderência (não vira zero) e a IA precisa ser informada de que não houve programa. **Semana sem registro nenhum (relógio, importação ou registro à mão) vale zero** no realizado: não se tenta adivinhar.
+- **Strava não é usado para NADA** (limite de 10 alunos): fica no código, mas nenhuma conta, tela ou IA depende dele. Treino que veio de arquivo importado pelo aluno (`file_import`) é dado do aluno, usado normalmente em tudo; nunca citar o Strava como "fonte" desse histórico.
+- **Quatro grupos de modalidade, sempre os mesmos:** corrida (inclui esteira), fortalecimento para corredores, musculação e outras. Qualquer indicador separável por modalidade usa essa mesma definição (`modalityGroup` em `apps/api/src/coach/training-load.ts`), nunca uma lista própria.
 
 ## Antes de mudar código
 
@@ -222,6 +226,9 @@ Ler antes de qualquer trabalho de design, marketing, texto ao aluno ou ícone.
 - **NUNCA mandar o Elton abrir documento/arquivo com passos para ele executar** (regra repetida em 22/11/2026). Todo passo dele vai escrito no chat, um de cada vez, em ordem. Arquivos no repositório são só registro meu.
 
 **Postura técnica:**
+- **Pergunta NÃO é ordem (Elton, 20/12/2026).** "Concorda?", "o que acha?", "é possível?" pedem só a opinião e a análise: não editar, não commitar. "Pode fazer", "faça", "pode seguir" é a ordem. Em dúvida, responder e perguntar.
+- **Formato curto das respostas (Elton é uma pessoa só e não técnica):** o que mudou; o que eu NÃO consegui verificar (dizer claramente quando só vi com dados de exemplo ou só compilei); o que Elton precisa fazer. Detalhe técnico só quando ele pedir.
+- **Ao ligar um recurso, usar o que já existe.** Se Elton pede "coloque o botão X" para um caso, ligar ao que já existe (figurinhas, telas); nunca remover ou recriar sem ordem.
 - Discordar com evidência quando a solução pedida comprometer o objetivo.
 - Não atribuir ao usuário validação técnica que ele não tem como realizar.
 - Antes de mudança relevante, informar diagnóstico, arquivos, solução, alternativas, riscos e testes.
@@ -346,6 +353,8 @@ Se alguma resposta importante foi perdida → recuperar dos registros permanente
 - **Nível 4** (pós-compactação): confirmar que o estado operacional necessário foi preservado.
 
 ## Comandos de validação
+
+- **Base de testes (20/12/2026):** a suíte completa da API (`pnpm exec jest --maxWorkers=2`, uns 8 minutos) deve passar inteira, com UMA exceção conhecida: `physiology-di.spec.ts` (estouro de pilha dentro do Nest ao montar os módulos de fisiologia; investigar, não ignorar). Falha nova = bug novo, não "teste antigo". Suíte que cai só com `EBUSY` é trava do OneDrive em `node_modules`: repetir só a suíte afetada; se passar, não é regressão.
 
 - Rápido: typecheck e testes focalizados da superfície tocada.
 - Completo: lint, typecheck, testes de todos os apps e builds aplicáveis.

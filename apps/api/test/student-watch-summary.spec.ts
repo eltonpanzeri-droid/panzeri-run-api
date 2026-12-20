@@ -101,8 +101,9 @@ describe('ligacoes (estatico)', () => {
   it('rota e tela do painel', () => {
     expect(read('src', 'coach', 'coach.controller.ts')).toContain("@Get('students/:studentId/watch-summary')");
     const page = read('..', 'admin', 'app', 'page.tsx');
-    expect(page).toContain('<WatchSummary studentId={student.id} accessToken={token} apiUrl={API_URL} />');
-    expect(page.indexOf('<WatchSummary ')).toBeGreaterThan(page.indexOf("detailTab === 'treinos'"));
+    // 20/12/2026: o resumo do relogio (WatchDetails) fica na aba Integracoes do aluno, e os selos (WatchBadges) no cabecalho.
+    expect(page).toContain('<WatchDetails studentId={student.id} accessToken={token} apiUrl={API_URL} />');
+    expect(page.indexOf('<WatchDetails ')).toBeGreaterThan(page.indexOf("detailTab === 'integracoes'"));
   });
 });
 

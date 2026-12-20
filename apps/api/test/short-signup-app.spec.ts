@@ -31,8 +31,8 @@ describe('cadastro curto (app × servidor)', () => {
     expect(app).toContain('shortSignupProblem({ name, phone, cpf })');
     expect(app).toContain('cpf: onlyDigits(cpf),');
     expect(app).toContain('phone: onlyDigits(phone),');
-    expect(app).toContain("{ ...QUICK_BARRIER_QUESTION, condition: (a) => a.quick_main_barrier === undefined },");
-    expect(app).toContain("{ ...QUICK_EXPECTATIONS_QUESTION, condition: (a) => a.quick_expectations === undefined },");
+    // 20/12/2026: a entrevista completa nao repete mais a barreira e a expectativa com `condition` (isso fazia a entrevista pular perguntas, commit a6d5772); elas vivem so' no cadastro curto.
+    expect(app).not.toContain('{ ...QUICK_BARRIER_QUESTION, condition');
     // o fluxo antigo (apps publicados) segue completo e o resumo pre-pagamento continua encontrando as duas perguntas
     const quick = app.slice(app.indexOf('const quickIntakeQuestions'));
     expect(quick.slice(0, 6000)).toContain('QUICK_BARRIER_QUESTION,');
