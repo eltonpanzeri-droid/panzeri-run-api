@@ -1,3 +1,4 @@
+import { earnedDateOfAward } from './earned-date';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EvolutionMetricService } from '../evolution/evolution-metric.service';
@@ -124,7 +125,7 @@ export class MedalsService {
     const updating = new Set(pending.medalCategories);
     const joined = active.length === 0 ? null : (await this.prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } }))?.createdAt ?? null;
     const countDates = await this.countEventDates(userId, new Set(active.map((r) => r.achievement.category)));
-    const earned = (r: (typeof active)[number]) => this.earnedAt(r.achievement.category, r.achievement.code, r.periodStart, r.periodEnd) ?? nthEventDate(countDates.get(r.achievement.category) ?? [], r.achievement.threshold) ?? r.unlockedAt;
+    const earned = (r: (typeof active)[number]) => earnedDateOfAward(r.achievement.category, r.achievement.code, r.periodStart, r.periodEnd) ?? nthEventDate(countDates.get(r.achievement.category) ?? [], r.achievement.threshold) ?? r.unlockedAt;
     return active.map((r) => ({
       code: r.achievement.code,
       category: r.achievement.category,
@@ -210,20 +211,6 @@ export class MedalsService {
       reason: t.reason,
       reasonText: transitionReasonText(t.type, t.reason),
     }));
-  }
-
-  // Data em que a conquista de fato aconteceu (18/12/2026, pedido de Elton): a do treino/semana que a gerou, nunca a do processamento (importar historico processava tudo no dia da importacao).
-  // Semana: vale o dia em que a semana fechou (a segunda seguinte). Categorias por contagem (treinos, feedbacks, check-ins, reavaliacoes) ainda nao guardam a data: seguem pela do processamento.
-  private earnedAt(category: string, code: string, periodStart: Date | null, periodEnd: Date | null): Date | null {
-    const weekClosed = (monday: Date) => new Date(monday.getTime() + 7 * 86_400_000);
-    if (category === 'volume_semanal' && periodStart) return weekClosed(periodStart);
-    if ((category === 'sustentacao_volume' || category === 'constancia' || category === 'aderencia') && periodEnd) return weekClosed(periodEnd);
-    if ((category === 'distancia_unica' || category === 'acumulado') && periodEnd) return periodEnd;
-    if (category === 'retomada' && code === 'retomada_voltei' && periodEnd) return periodEnd;
-    if (category === 'volume_mensal' && periodStart) {
-      return new Date(Date.UTC(periodStart.getUTCFullYear(), periodStart.getUTCMonth() + 1, 1));
-    }
-    return null;
   }
 
   async getProgress(userId: string): Promise<NextUpMedalView[]> {

@@ -10,6 +10,7 @@ export interface WeeklyEmailLastWeek {
   previousKm: number | null; // semana retrasada, so' para comparar
   kmByWeekday: number[]; // 7 posicoes, segunda..domingo
   unregistered: number;
+  extras?: number; // treinos feitos fora do programa
   medals: string[];
 }
 export interface WeeklyEmailData { goal: string | null; weekLabel: string; lastWeek: WeeklyEmailLastWeek | null; days: WeeklyEmailDay[]; appUrl: string; logoUrl?: string }
@@ -66,17 +67,14 @@ function weekChart(kmByWeekday: number[]): string {
 
 const chip = (text: string) => `<span style="display:inline-block;background:#f1f5f9;color:#334155;border-radius:999px;padding:3px 10px;font-size:12px;margin:0 6px 4px 0;">${esc(text)}</span>`;
 
-export function weeklyEmailHtml(input: { firstName: string; data: WeeklyEmailData; baseMessage: string; appleWatchNote: string | null }): string {
-  const { firstName, data, baseMessage, appleWatchNote } = input;
-  const last = data.lastWeek;
+function lastWeekCard(last: WeeklyEmailLastWeek | null, baseMessage: string, line?: string): string {
   const percent = last && last.prescribed > 0 ? (last.done / last.prescribed) * 100 : 0;
   const comparison = last ? kmComparison(last) : null;
-
-  const lastCard = last && last.prescribed + last.km > 0 ? `
+  return last && last.prescribed + last.km + (last.extras ?? 0) > 0 ? `
     <tr><td style="padding:0 20px 16px 20px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;"><tr><td style="padding:18px;">
         ${sectionLabel('COMO FOI A SUA SEMANA', 'calendar')}
-        <div style="font-size:30px;font-weight:800;color:${NAVY};margin-top:10px;font-style:italic;"><span style="display:inline-block;vertical-align:middle;margin-right:8px;">${emailIcon('check', 32)}</span>${last.done} <span style="font-size:16px;font-weight:600;color:#64748b;">de ${last.prescribed} treinos</span></div>
+        <div style="font-size:30px;font-weight:800;color:${NAVY};margin-top:10px;font-style:italic;"><span style="display:inline-block;vertical-align:middle;margin-right:8px;">${emailIcon('check', 32)}</span>${last.done} <span style="font-size:16px;font-weight:600;color:#64748b;">de ${last.prescribed} treinos${last.extras ? ` · ${last.extras} extra${last.extras > 1 ? 's' : ''}` : ''}</span></div>
         <div style="margin:10px 0 14px 0;">${bar(percent)}</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
           <td width="33%" style="padding-right:6px;"><div style="padding-bottom:6px;">${emailIcon('run', 28)}</div><div style="font-size:20px;font-weight:700;color:#06122B;">${last.km > 0 ? `${num(last.km)} km` : '—'}</div><div style="font-size:12px;color:#64748b;">distância</div></td>
@@ -86,11 +84,17 @@ export function weeklyEmailHtml(input: { firstName: string; data: WeeklyEmailDat
         ${weekChart(last.kmByWeekday)}
         ${comparison ? `<div style="margin-top:12px;font-size:13px;color:${NAVY};font-weight:700;">${esc(comparison)}</div>` : ''}
         ${last.medals.length > 0 ? `<div style="margin-top:12px;">${last.medals.map((m) => `<span style="display:inline-block;background:${NAVY};color:${LIME};border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;margin:0 6px 4px 0;">${esc(m)}</span>`).join('')}</div>` : ''}
-        <div style="margin-top:12px;font-size:14px;color:#334155;line-height:1.5;">${esc(recognitionLine(last))}</div>
-        ${last.unregistered > 0 ? `<div style="margin-top:8px;font-size:12px;color:#92400e;line-height:1.5;">${esc(baseMessage)}</div>` : ''}
+        <div style="margin-top:12px;font-size:14px;color:#334155;line-height:1.5;">${esc(line ?? recognitionLine(last))}</div>
+        ${last.unregistered > 0 && baseMessage ? `<div style="margin-top:8px;font-size:12px;color:#92400e;line-height:1.5;">${esc(baseMessage)}</div>` : ''}
       </td></tr></table>
     </td></tr>` : `
-    <tr><td style="padding:0 20px 16px 20px;"><div style="background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;padding:18px;font-size:14px;color:#334155;line-height:1.5;">${esc(recognitionLine(last))}</div></td></tr>`;
+    <tr><td style="padding:0 20px 16px 20px;"><div style="background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;padding:18px;font-size:14px;color:#334155;line-height:1.5;">${esc(line ?? recognitionLine(last))}</div></td></tr>`;
+}
+
+export function weeklyEmailHtml(input: { firstName: string; data: WeeklyEmailData; baseMessage: string; appleWatchNote: string | null }): string {
+  const { firstName, data, baseMessage, appleWatchNote } = input;
+  const last = data.lastWeek;
+  const lastCard = lastWeekCard(last, baseMessage);
 
   const dayCards = data.days.map((day) => `
         <tr><td style="padding:0 0 10px 0;">
@@ -146,5 +150,51 @@ export function weeklyEmailText(input: { firstName: string; data: WeeklyEmailDat
   lines.push(`Abra o Panzeri Run: ${data.appUrl}`);
   if (appleWatchNote) lines.push(appleWatchNote);
   lines.push('Panzeri Run');
+  return lines.join('\n\n');
+}
+
+// Aviso de domingo ao meio-dia (21/12/2026, ordem de Elton): a geracao do programa da proxima semana abriu, com o resumo da semana que esta terminando.
+export interface WeekReadyData { weekLabel: string; week: WeeklyEmailLastWeek | null; appUrl: string; logoUrl?: string }
+
+export function weekReadyLine(week: WeeklyEmailLastWeek | null): string {
+  const trained = week ? week.done + (week.extras ?? 0) : 0;
+  if (!week || trained === 0) return 'Esta semana ficou sem treinos registrados, e tudo bem: a próxima é uma boa hora para recomeçar. Gere o seu programa e dê o primeiro passo.';
+  if (week.prescribed > 0 && week.done >= week.prescribed) return 'Você fez todos os treinos do programa. Que consistência!';
+  if (week.prescribed > 0) return `Você fez ${week.done} dos ${week.prescribed} treinos do programa. Cada treino conta.`;
+  return `Você registrou ${trained} treino${trained > 1 ? 's' : ''} nesta semana. Com um programa, fica mais fácil manter o ritmo.`;
+}
+
+const PENDING_NOTE = 'Os números vão até este domingo ao meio-dia. Se você treinar hoje ou tiver algum treino sem registro, registre antes de gerar: o programa novo leva isso em conta.';
+
+export function weekReadyHtml(input: { firstName: string; data: WeekReadyData }): string {
+  const { firstName, data } = input;
+  const has = data.week && data.week.prescribed + data.week.km + (data.week.extras ?? 0) > 0;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Já dá para gerar o seu programa da semana</title></head>
+<body style="margin:0;padding:0;background:${NAVY};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY};"><tr><td align="center" style="padding:16px 0;">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;">
+    <tr><td style="padding:0 20px 16px 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0B1A38;border-radius:16px;border-bottom:4px solid ${LIME};"><tr><td style="padding:24px;">
+      <img src="${esc(data.logoUrl ?? DEFAULT_LOGO)}" width="96" alt="Panzeri Run" style="display:block;border:0;height:auto;margin:0 0 12px 0;">
+      <div style="font-size:24px;font-weight:800;font-style:italic;color:#ffffff;margin-top:8px;">Olá, ${esc(firstName)}! Já dá para gerar o seu programa da semana.</div>
+      <div style="font-size:14px;color:#cbd5e1;margin-top:6px;">Semana de ${esc(data.weekLabel)}</div>
+    </td></tr></table></td></tr>
+    ${lastWeekCard(has ? data.week : null, '', weekReadyLine(data.week))}
+    <tr><td align="center" style="padding:8px 20px 16px 20px;"><a href="${esc(data.appUrl)}" style="display:inline-block;background:${LIME};color:${NAVY};font-weight:800;font-style:italic;font-size:16px;text-decoration:none;border-radius:12px;padding:14px 28px;">Gerar meu programa da semana</a></td></tr>
+    <tr><td style="padding:0 20px 16px 20px;"><div style="background:#EEF1F6;color:${NAVY};border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.5;">${esc(PENDING_NOTE)}</div></td></tr>
+    <tr><td align="center" style="padding:0 20px 8px 20px;font-size:12px;color:#AEB8CC;">Panzeri Run · seu treinamento, sua evolução</td></tr>
+  </table>
+</td></tr></table></body></html>`;
+}
+
+export function weekReadyText(input: { firstName: string; data: WeekReadyData }): string {
+  const { firstName, data } = input;
+  const week = data.week;
+  const lines = [`Olá ${firstName},`, `Já dá para gerar o seu programa de treino da semana de ${data.weekLabel}.`];
+  if (week && week.done + (week.extras ?? 0) > 0) {
+    const parts = [week.prescribed > 0 ? `${week.done} de ${week.prescribed} treinos` : null, week.extras ? `${week.extras} extra(s)` : null, week.km > 0 ? `${num(week.km)} km` : null, week.minutes > 0 ? durationLabel(week.minutes) : null].filter(Boolean);
+    lines.push(`Como foi a sua semana: ${parts.join(' · ')}.`);
+    if (week.medals.length > 0) lines.push(`Conquistas: ${week.medals.join(', ')}.`);
+  }
+  lines.push(weekReadyLine(week), PENDING_NOTE, `Gerar meu programa: ${data.appUrl}`, 'Panzeri Run');
   return lines.join('\n\n');
 }

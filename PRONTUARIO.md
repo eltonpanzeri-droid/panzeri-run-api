@@ -5464,3 +5464,10 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - **Fato (código):** as três tendências são médias móveis calculadas pelo servidor em cada semana (`weekly-terms.ts`, 3/7/28 semanas) a partir da mesma série das barras (que já inclui as semanas importadas). O valor da legenda é o do ponto em foco (a última semana completa), por isso não depende do período escolhido. Não confirmei com os dados reais do Elton se as 28 semanas incluem as importadas.
 - **Feito:** `TermChart.tsx` mostra a linha "Média do período selecionado": média aritmética dos valores do período visível, sem a semana em andamento. Vale para todos os gráficos do padrão (semanas e registros). Não vi a tela rodando.
 - **Pendente:** conferir com os dados reais do Elton o valor do longo prazo (28) na semana de 07/12/2026.
+
+### 21/12/2026 — E-mail da semana corrigido e aviso de domingo 12h
+- Erro: o e-mail escolhia as medalhas pela data do PROCESSAMENTO (importar histórico fazia "Maratona" e "35km numa corrida" antigos aparecerem como da semana). Agora usa a data do treino (`medals/earned-date.ts`); medalha sem data de evento (contagem) não entra no e-mail.
+- Números do e-mail agora vêm da conta única (`loadWeeklyRealizedTotals`): inclui extras do relógio/importados.
+- Novo: `WeekReadyEmailService`, domingo 12h (Brasília), para quem tem acesso, concluiu a entrevista e ainda não tem o programa da semana seguinte; um por semana (`MessageLog` `week_ready:<segunda>`). Vale após o Deploy da API (primeiro: 27/12).
+- Pendente: não há opção de descadastro neste e-mail.
+- Testes: suíte completa passa, exceto `physiology-di` (conhecido). Não visto em caixa de e-mail real.

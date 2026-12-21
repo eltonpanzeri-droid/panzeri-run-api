@@ -1,6 +1,10 @@
 import { planGeneratedEmail } from '../src/training-plans/plan-generated-notice';
 import { kmComparison, recognitionLine, shortObjective, weeklyEmailHtml, weeklyEmailText, type WeeklyEmailData, type WeeklyEmailLastWeek } from '../src/training-plans/weekly-email';
+import { loadWeeklyRealizedTotals } from '../src/activity-execution/weekly-realized-totals.loader';
 import { collectWeeklyEmailData } from '../src/training-plans/weekly-email-data';
+
+// Os totais vem da conta unica do Panzeri Run (testada em weekly-realized-totals); aqui ela e' simulada.
+jest.mock('../src/activity-execution/weekly-realized-totals.loader', () => ({ loadWeeklyRealizedTotals: jest.fn() }));
 
 // 22/11/2026 — e-mail do programa da semana: cartoes e barras em HTML, com resumo da semana passada e o objetivo de cada treino.
 const last = (over: Partial<WeeklyEmailLastWeek> = {}): WeeklyEmailLastWeek => ({ prescribed: 4, done: 3, km: 31.4, minutes: 205, longestKm: 16, previousKm: 27.2, kmByWeekday: [0, 8, 0, 7.4, 0, 16, 0], unregistered: 1, medals: ['10 km em um treino'], ...over });
@@ -88,52 +92,39 @@ describe('planGeneratedEmail com e sem dados da semana', () => {
 
 describe('coleta dos numeros', () => {
   const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
-  const prisma = (opts: { prev: any[]; prev2: any[]; links?: any[]; medals?: any[] }) => ({
-    trainingSession: { findMany: jest.fn(async ({ where }: any) => (where.scheduledDate.gte.getTime() === d('2026-11-16').getTime() ? opts.prev : opts.prev2)) },
-    sessionExecutionLink: { findMany: jest.fn(async () => opts.links ?? []) },
-    userAchievement: { findMany: jest.fn(async () => opts.medals ?? []) },
-  }) as never;
+  const load = loadWeeklyRealizedTotals as jest.Mock;
+  const event = (date: string, km: number | null, modality = 'corrida') => ({ date, distanceKm: km, modality });
+  const totals = (start: string, over: { prescribed?: number; done?: number; noRecord?: number; executed?: unknown[]; extras?: unknown[]; km?: number; minutes?: number }) => ({
+    weekStartDate: start, weekEndDate: new Date(d(start).getTime() + 6 * 86_400_000).toISOString().slice(0, 10),
+    prescription: { prescribedSessions: over.prescribed ?? 0, performedSessions: over.done ?? 0, noRecordSessions: over.noRecord ?? 0, executedEvents: over.executed ?? [] },
+    extras: { events: over.extras ?? [] }, pendingConfirmation: { events: [] },
+    total: { events: (over.executed?.length ?? 0) + (over.extras?.length ?? 0), run: { km: over.km ?? null }, byModality: { corrida: { minutes: over.minutes ?? 0 } } },
+  });
+  const prisma = (medals: unknown[] = []) => ({ trainingSession: { findMany: jest.fn(async () => []) }, userAchievement: { findMany: jest.fn(async () => medals) } }) as never;
   const planned = [{ scheduledDate: d('2026-11-24'), weekday: 2, title: 'Corrida leve', durationMin: 40, distanceKm: 6, intensityZone: 'Z2', notes: 'Base aeróbica. Fácil.' }];
+  const input = { userId: 'u1', weekStart: d('2026-11-23'), sessions: planned, goal: null, appUrl: 'https://x' };
 
-  it('soma o que foi feito (atividade vinculada vale mais que o feedback), conta so os prescritos e junta o treino extra no volume', async () => {
-    const prev = [
-      { id: 'a', origin: 'agent', weekday: 6, completion: { status: 'done', distanceKm: 15, durationMin: 95 } },
-      { id: 'b', origin: 'agent', weekday: 1, completion: { status: 'missed', distanceKm: null, durationMin: null } },
-      { id: 'c', origin: 'agent', weekday: 3, completion: null },
-      { id: 'x', origin: 'device_extra', weekday: 6, completion: null },
-    ];
-    const links = [{ trainingSessionId: 'a', activityLog: { distanceMeters: 16000, durationSec: 6000 } }, { trainingSessionId: 'x', activityLog: { distanceMeters: 14000, durationSec: 5400 } }];
-    const out = await collectWeeklyEmailData(prisma({ prev, prev2: [{ id: 'z', origin: 'agent', weekday: 2, completion: { status: 'done', distanceKm: 20, durationMin: 120 } }], links, medals: [{ achievement: { name: 'Constância' } }] }),
-      { userId: 'u1', weekStart: d('2026-11-23'), sessions: planned, goal: 'Correr 10 km', appUrl: 'https://x' });
-    expect(out!.lastWeek).toMatchObject({ prescribed: 3, done: 1, unregistered: 1, km: 30, minutes: 190, longestKm: 16, previousKm: 20, medals: ['Constância'] });
-    expect(out!.lastWeek!.kmByWeekday[5]).toBe(30); // sabado: 16 km do treino + 14 km do extra
+  it('usa a conta unica: extras entram no volume, o grafico vai de segunda a domingo e a medalha antiga nao aparece', async () => {
+    load.mockImplementation(async (_p: unknown, _u: string, start: Date) => (start.getTime() === d('2026-11-16').getTime()
+      ? totals('2026-11-16', { prescribed: 3, done: 1, noRecord: 1, executed: [event('2026-11-21', 16)], extras: [event('2026-11-21', 14), event('2026-11-22', 5)], km: 35, minutes: 190 })
+      : totals('2026-11-09', { executed: [event('2026-11-10', 20)], km: 20 })));
+    const award = (name: string, periodEnd: string) => ({ periodStart: null, periodEnd: d(periodEnd), achievement: { name, code: name, category: 'distancia_unica' } });
+    const out = await collectWeeklyEmailData(prisma([award('15 km', '2026-11-21'), award('Maratona', '2026-03-21')]), input);
+    expect(out!.lastWeek).toMatchObject({ prescribed: 3, done: 1, extras: 2, unregistered: 1, km: 35, minutes: 190, longestKm: 16, previousKm: 20, medals: ['15 km'] });
+    expect(out!.lastWeek!.kmByWeekday).toEqual([0, 0, 0, 0, 0, 30, 5]);
     expect(out!.days).toEqual([{ weekdayLabel: 'Ter', dateLabel: '24/11', title: 'Corrida leve', durationMin: 40, distanceKm: 6, zone: 'Z2', objective: 'Base aeróbica.' }]);
     expect(out!.weekLabel).toBe('23/11 a 29/11');
   });
-  it('semana passada sem treinos: lastWeek nulo; falha no banco: devolve null (o e-mail simples sai)', async () => {
-    const ok = await collectWeeklyEmailData(prisma({ prev: [], prev2: [] }), { userId: 'u1', weekStart: d('2026-11-23'), sessions: planned, goal: null, appUrl: 'https://x' });
-    expect(ok!.lastWeek).toBeNull();
-    const broken = { trainingSession: { findMany: jest.fn(async () => { throw new Error('banco fora'); }) }, sessionExecutionLink: { findMany: jest.fn() }, userAchievement: { findMany: jest.fn() } } as never;
-    expect(await collectWeeklyEmailData(broken, { userId: 'u1', weekStart: d('2026-11-23'), sessions: planned, goal: null, appUrl: 'https://x' })).toBeNull();
+  it('semana sem treinos: lastWeek nulo; falha no banco: devolve null (o e-mail simples sai)', async () => {
+    load.mockImplementation(async () => totals('2026-11-16', {}));
+    expect((await collectWeeklyEmailData(prisma(), input))!.lastWeek).toBeNull();
+    load.mockImplementation(async () => { throw new Error('banco fora'); });
+    expect(await collectWeeklyEmailData(prisma(), input)).toBeNull();
   });
-});
-
-describe('dia da semana do e-mail (bug de 30/11/2026: 0 = domingo, nao segunda)', () => {
-  const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
-  const noPrisma = { trainingSession: { findMany: jest.fn(async () => []) }, sessionExecutionLink: { findMany: jest.fn(async () => []) }, userAchievement: { findMany: jest.fn(async () => []) } } as never;
-  it('o rotulo vem do dia real: segunda 30/11 = Seg, terca 01/12 = Ter, sabado 05/12 = Sáb, domingo 06/12 = Dom', async () => {
+  it('o rotulo do dia vem do dia real (0 = domingo)', async () => {
+    load.mockImplementation(async () => totals('2026-11-23', {}));
     const sessions = ['2026-11-30', '2026-12-01', '2026-12-05', '2026-12-06'].map((iso) => ({ scheduledDate: d(iso), weekday: d(iso).getUTCDay(), title: 'Treino' }));
-    const out = await collectWeeklyEmailData(noPrisma, { userId: 'u', weekStart: d('2026-11-30'), sessions, goal: null, appUrl: 'https://x' });
+    const out = await collectWeeklyEmailData(prisma(), { ...input, weekStart: d('2026-11-30'), sessions });
     expect(out!.days.map((day) => `${day.weekdayLabel} ${day.dateLabel}`)).toEqual(['Seg 30/11', 'Ter 01/12', 'Sáb 05/12', 'Dom 06/12']);
-  });
-  it('o grafico fica segunda..domingo: treino de sabado (weekday 6) cai na barra do sabado e o de domingo (0) na ultima', async () => {
-    const prev = [
-      { id: 's', origin: 'agent', weekday: 6, completion: { status: 'done', distanceKm: 16, durationMin: 90 } },
-      { id: 'u', origin: 'agent', weekday: 0, completion: { status: 'done', distanceKm: 5, durationMin: 30 } },
-      { id: 'm', origin: 'agent', weekday: 1, completion: { status: 'done', distanceKm: 8, durationMin: 50 } },
-    ];
-    const prisma = { trainingSession: { findMany: jest.fn(async ({ where }: any) => (where.scheduledDate.gte.getTime() === d('2026-11-23').getTime() ? prev : [])) }, sessionExecutionLink: { findMany: jest.fn(async () => []) }, userAchievement: { findMany: jest.fn(async () => []) } } as never;
-    const out = await collectWeeklyEmailData(prisma, { userId: 'u', weekStart: d('2026-11-30'), sessions: [], goal: null, appUrl: 'https://x' });
-    expect(out!.lastWeek!.kmByWeekday).toEqual([8, 0, 0, 0, 0, 16, 5]); // seg 8, sab 16, dom 5
   });
 });
