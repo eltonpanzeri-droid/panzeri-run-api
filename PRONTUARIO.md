@@ -5491,3 +5491,10 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Efeito: textos novos de autorização, períodos máximos de histórico e aviso "Revise a autorização do seu relógio" (quem está com o texto antigo para de sincronizar até confirmar).
 - Não verificado: se o aviso já saiu para os alunos conectados e se algum aluno ficou sem sincronizar. Voltar atrás: apagar a variável e reiniciar a API.
 - Lembrete agendado `lembrete-extended-history` apagado.
+
+### 21/12/2026 — Aviso de entrevista concluída mostrava código em vez da experiência (ordem de Elton)
+- Problema: o aviso do Telegram (e a linha do prontuário do aluno) mostrava `currently_lt_6m` em "Experiência com corrida". Só as 4 opções "Corro atualmente..." são gravadas como código; as outras já eram texto.
+- Correção: `apps/api/src/me/running-experience-label.ts` traduz o código para a frase que a aluna escolheu; usado em `me.service.ts` (aviso do Telegram e evento ONBOARDING_COMPLETED, que alimenta o resumo do perfil lido pela IA). O valor gravado em `preferences.experienceLevel` e nas respostas NÃO mudou.
+- Painel do treinador: a aba da entrevista já traduzia esse campo (`INTERVIEW_CHOICE_LABELS.running_experience`); não encontrei outro lugar do painel que mostre o código. Não vi o painel ao vivo.
+- Pendente (não feito, mexe em dado que a IA lê): `preferences.experienceLevel` continua indo como código para a geração do programa e para o gerente técnico.
+- Verificado: tipos e testes novos. Eventos antigos já gravados com código continuam como estão. Voltar atrás: reverter o commit.

@@ -11,6 +11,7 @@ import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { normalizeCpf } from '../billing/billing.service';
 import { TelegramService, formatStudentCode } from '../billing/telegram.service';
+import { runningExperienceText } from './running-experience-label';
 import { TrainingPlansService, hasSubscriptionAccess } from '../training-plans/training-plans.service';
 import { StudentProfileService, ProfileEventCode } from '../training-plans/student-profile.service';
 import { ONBOARDING_INTERVIEW_VERSION } from '../reassessment/reassessment-trajectory';
@@ -421,7 +422,7 @@ export class MeService {
     void this.studentProfile.recordEvent(
       userId,
       ProfileEventCode.ONBOARDING_COMPLETED,
-      `Entrevista inicial concluida. Objetivo: ${stringValue(answers.objective)}. Experiencia com corrida: ${stringValue(answers.running_experience)}. Modalidades praticadas: ${preferredModalities.join(', ') || 'nenhuma informada'}.${describeSelfReportedRuns(answers)}`,
+      `Entrevista inicial concluida. Objetivo: ${stringValue(answers.objective)}. Experiencia com corrida: ${runningExperienceText(answers.running_experience)}. Modalidades praticadas: ${preferredModalities.join(', ') || 'nenhuma informada'}.${describeSelfReportedRuns(answers)}`,
     ).catch((error) => {
       this.logger.warn(`recordEvent(ONBOARDING_COMPLETED) falhou para ${userId} (nao bloqueante): ${(error as Error).message}`);
     });
@@ -433,7 +434,7 @@ export class MeService {
       select: { name: true, studentCode: true },
     });
     void this.telegram.notifyCoach(
-      `✅ Aluno concluiu a entrevista inicial no Panzeri Run\n\nAluno: ${studentForTelegram?.name ?? stringValue(answers.personal_name) ?? 'desconhecido'} (Cod. ${formatStudentCode(studentForTelegram?.studentCode)})\nObjetivo: ${stringValue(answers.objective)}\nExperiência com corrida: ${stringValue(answers.running_experience)}`,
+      `✅ Aluno concluiu a entrevista inicial no Panzeri Run\n\nAluno: ${studentForTelegram?.name ?? stringValue(answers.personal_name) ?? 'desconhecido'} (Cod. ${formatStudentCode(studentForTelegram?.studentCode)})\nObjetivo: ${stringValue(answers.objective)}\nExperiência com corrida: ${runningExperienceText(answers.running_experience)}`,
     ).catch(() => undefined);
 
     // Linha do Tempo de Relatos (28/09/2026) — texto livre REAL dentro da entrevista (nunca os
