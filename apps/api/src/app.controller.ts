@@ -115,6 +115,8 @@ export class AppController {
     'mockup-treinos-semana.jpg',
     'mockup-treino-completo.jpg',
     'hero-aluna.jpg',
+    'selo-google-play.png',
+    'selo-app-store.svg',
     'relato-humanizada.jpg',
     'relato-luiza-atualizacao.jpg',
     'relato-silvia-programa.jpg',
@@ -160,7 +162,7 @@ export class AppController {
     if (!AppController.LANDING2_IMAGES.has(filename)) return response.status(404).send('Arquivo não encontrado');
     const filePath = join(process.cwd(), 'public', 'landing2', filename);
     if (!existsSync(filePath)) return response.status(404).send('Arquivo não encontrado');
-    response.setHeader('Content-Type', filename.endsWith('.png') ? 'image/png' : 'image/jpeg');
+    response.setHeader('Content-Type', filename.endsWith('.svg') ? 'image/svg+xml' : filename.endsWith('.png') ? 'image/png' : 'image/jpeg');
     response.setHeader('Cache-Control', 'public, max-age=3600');
     return createReadStream(filePath).pipe(response);
   }

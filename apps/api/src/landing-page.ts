@@ -6,9 +6,10 @@ import { script } from './landing/script';
 // com as lojas ao fim de cada bloco. Relatos em public/landing2 com telefones e e-mail borrados. Strava nao e' citado no texto da pagina (ordem de Elton); so' aparece dentro de relato de aluna.
 const config = JSON.stringify({ checkoutUrl: CHECKOUT_URL }).replace(/</g, '\\u003c');
 
+// Selos OFICIAIS em portugues (Apple Marketing Tools e pagina de selos do Google Play), sem nenhuma alteracao; nao redesenhar nem trocar por icones proprios.
 const storeButtons = () => `<div class="store-actions">
-  <a class="store-button store-play" href="https://play.google.com/store/apps/details?id=com.panzerirun.app" data-store="play" data-track="store_play_click" target="_blank" rel="noopener" aria-label="Baixar Panzeri Run na Google Play"><span class="store-icon">▶</span><span><small>DISPONÍVEL NO</small><strong>Google Play</strong></span></a>
-  <a class="store-button store-apple" href="https://apps.apple.com/br/app/panzeri-run/id6805618958" data-store="apple" data-track="store_apple_click" target="_blank" rel="noopener" aria-label="Baixar Panzeri Run na App Store"><span class="store-icon apple">●</span><span><small>BAIXE NA</small><strong>App Store</strong></span></a>
+  <a class="store-badge store-play" href="https://play.google.com/store/apps/details?id=com.panzerirun.app" data-store="play" data-track="store_play_click" target="_blank" rel="noopener" aria-label="Baixar Panzeri Run na Google Play"><img src="/landing2-assets/selo-google-play.png" alt="Disponível no Google Play" width="646" height="250"></a>
+  <a class="store-badge store-apple" href="https://apps.apple.com/br/app/panzeri-run/id6805618958" data-store="apple" data-track="store_apple_click" target="_blank" rel="noopener" aria-label="Baixar Panzeri Run na App Store"><img src="/landing2-assets/selo-app-store.svg" alt="Baixe na App Store" width="120" height="40"></a>
 </div>`;
 
 const priceLine = `<small class="cta-price">${WEB_PRICE} por mês. Cancele quando quiser.</small>`;

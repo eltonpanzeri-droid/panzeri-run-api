@@ -43,11 +43,11 @@ blockquote.big{font-size:clamp(1.2rem,2.6vw,1.7rem);margin:32px auto}
 .store-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .hero .store-actions{justify-content:flex-start}
 .ios .store-apple{order:-1}
-.store-button{display:flex;align-items:center;justify-content:center;gap:11px;flex:1 1 190px;max-width:260px;min-height:62px;padding:9px 16px;background:#000;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:14px}
-.store-button>span:last-child{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;text-align:left}
-.store-button small{font-size:.56rem;letter-spacing:.08em}
-.store-button strong{font-size:1.08rem}
-.store-icon{font-size:1.3rem;color:var(--green)}.store-icon.apple{color:#fff}
+.store-actions{align-items:center}
+.store-badge{display:block;line-height:0}
+.store-badge img{width:auto}
+.store-apple img{height:56px}
+.store-play img{height:73px;margin:-8.5px 0}
 .rail-wrap{margin-top:34px}
 .rail{display:flex;gap:16px;align-items:flex-start;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:inline mandatory;padding-bottom:12px;scrollbar-color:var(--green) transparent}
 .rail-hint{display:block;font-size:.74rem;opacity:.6}
