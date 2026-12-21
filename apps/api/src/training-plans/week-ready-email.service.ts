@@ -4,7 +4,7 @@ import { Cron } from '@nestjs/schedule';
 import { CONFIRMED_STATUSES, COURTESY_STATUS, STUDENT_METRICS_POPULATION } from '../coach/subscription-groups.util';
 import { MessagingService } from '../messaging/messaging.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { weekReadyHtml, weekReadyText, type WeekReadyData } from './weekly-email';
+import { STREAK_LIMIT, weekReadyHtml, weekReadyText, weekTrend, type WeekReadyData } from './weekly-email';
 import { weekMedalNames, weekTotals } from './weekly-email-data';
 import { weekReadyToken } from './week-ready-optout';
 
@@ -65,8 +65,8 @@ export class WeekReadyEmailService {
         const already = await this.prisma.messageLog.findFirst({ where: { userId: student.id, trigger, status: 'sent' }, select: { id: true } });
         if (already) { result.skipped += 1; continue; }
         // sem resumo (falha de leitura) o aviso sai assim mesmo
-        const week = await this.summary(student.id, weekStart).catch(() => null);
-        const data: WeekReadyData = { weekLabel: `${dm(nextStart)} a ${dm(new Date(nextStart.getTime() + 6 * DAY_MS))}`, week, appUrl: APP_URL, unsubscribeUrl: this.unsubscribeUrl(student.id) };
+        const { week, trend } = await this.summary(student.id, weekStart).catch(() => ({ week: null, trend: null }));
+        const data: WeekReadyData = { weekLabel: `${dm(nextStart)} a ${dm(new Date(nextStart.getTime() + 6 * DAY_MS))}`, week, trend, appUrl: APP_URL, unsubscribeUrl: this.unsubscribeUrl(student.id) };
         const args = { firstName: (student.name ?? '').trim().split(/\s+/)[0] || 'tudo bem', data };
         const outcome = await this.messaging.sendEmail(student.id, { trigger, subject: 'Já dá para gerar o seu programa da semana', content: weekReadyText(args), html: weekReadyHtml(args), headers: { 'List-Unsubscribe': `<${data.unsubscribeUrl}>` } });
         if (outcome.ok) result.sent += 1; else result.failed += 1;
@@ -80,11 +80,15 @@ export class WeekReadyEmailService {
   }
 
   private async summary(userId: string, weekStart: Date) {
-    const [week, previous, medals] = await Promise.all([
-      weekTotals(this.prisma, userId, weekStart),
-      weekTotals(this.prisma, userId, new Date(weekStart.getTime() - 7 * DAY_MS)),
-      weekMedalNames(this.prisma, userId, weekStart),
-    ]);
-    return week ? { ...week, previousKm: previous && previous.km > 0 ? previous.km : null, medals } : null;
+    const totalsOf = (back: number) => weekTotals(this.prisma, userId, new Date(weekStart.getTime() - back * 7 * DAY_MS));
+    const weeks: Awaited<ReturnType<typeof weekTotals>>[] = [];
+    // as 5 primeiras para a media; depois so' continua enquanto a sequencia de semanas treinadas nao quebrar
+    for (let back = 0; back < STREAK_LIMIT; back += 1) {
+      if (back >= 5 && weeks.some((item) => !item || item.done + (item.extras ?? 0) === 0)) break;
+      weeks.push(await totalsOf(back));
+    }
+    const medals = await weekMedalNames(this.prisma, userId, weekStart);
+    const [week, previous] = weeks;
+    return { week: week ? { ...week, previousKm: previous && previous.km > 0 ? previous.km : null, medals } : null, trend: weekTrend(weeks) };
   }
 }

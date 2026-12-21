@@ -156,9 +156,33 @@ export function weeklyEmailText(input: { firstName: string; data: WeeklyEmailDat
 }
 
 // Aviso de domingo ao meio-dia (21/12/2026, ordem de Elton): a geracao do programa da proxima semana abriu, com o resumo da semana que esta terminando.
-export interface WeekReadyData { weekLabel: string; week: WeeklyEmailLastWeek | null; appUrl: string; logoUrl?: string; unsubscribeUrl?: string }
+export interface WeekReadyData { weekLabel: string; week: WeeklyEmailLastWeek | null; appUrl: string; logoUrl?: string; unsubscribeUrl?: string; trend?: WeekTrend | null }
 
 const IMPORTANT_NOTE = 'Este aviso é importante: é ele que lembra você de gerar o programa de treino da semana. Sem o programa, os treinos da semana não aparecem.';
+
+// Ritmo do aluno (21/12/2026): so' treinos e km; nenhum dado de saude vai no e-mail.
+export interface WeekTrend { weeks: number; avgWorkouts: number; avgKm: number; streak: number; streakCapped: boolean }
+export const STREAK_LIMIT = 12;
+
+/** `weeks` da mais recente (a que esta terminando) para a mais antiga; null = semana sem nada registrado. */
+export function weekTrend(weeks: Array<{ done: number; extras?: number; km: number } | null>): WeekTrend | null {
+  const workouts = (week: { done: number; extras?: number } | null) => (week ? week.done + (week.extras ?? 0) : 0);
+  const previous = weeks.slice(1, 5);
+  while (previous.length > 0 && !previous[previous.length - 1]) previous.pop(); // antes do primeiro registro nao conta
+  let streak = 0;
+  while (streak < weeks.length && workouts(weeks[streak]) > 0) streak += 1;
+  if (previous.length === 0 && streak < 2) return null;
+  const average = (values: number[]) => (values.length === 0 ? 0 : Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10);
+  return { weeks: previous.length, avgWorkouts: average(previous.map(workouts)), avgKm: average(previous.map((week) => week?.km ?? 0)), streak, streakCapped: streak >= STREAK_LIMIT };
+}
+
+export function trendLines(trend: WeekTrend | null | undefined): string[] {
+  if (!trend) return [];
+  const lines: string[] = [];
+  if (trend.streak >= 2) lines.push(`${trend.streak}${trend.streakCapped ? ' ou mais' : ''} semanas seguidas treinando.`);
+  if (trend.weeks >= 2) lines.push(`Média das ${trend.weeks} semanas anteriores: ${num(trend.avgWorkouts)} treinos por semana${trend.avgKm > 0 ? ` e ${num(trend.avgKm)} km` : ''}.`);
+  return lines;
+}
 
 export function weekReadyLine(week: WeeklyEmailLastWeek | null): string {
   const trained = week ? week.done + (week.extras ?? 0) : 0;
@@ -183,6 +207,7 @@ export function weekReadyHtml(input: { firstName: string; data: WeekReadyData })
       <div style="font-size:14px;color:#cbd5e1;margin-top:6px;">Semana de ${esc(data.weekLabel)}</div>
     </td></tr></table></td></tr>
     ${lastWeekCard(has ? data.week : null, '', weekReadyLine(data.week))}
+    ${trendLines(data.trend).length > 0 ? `<tr><td style="padding:0 20px 16px 20px;"><div style="background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;padding:18px;">${sectionLabel('SEU RITMO', 'flag')}${trendLines(data.trend).map((line) => `<div style="margin-top:10px;font-size:14px;color:#334155;line-height:1.5;">${esc(line)}</div>`).join('')}</div></td></tr>` : ''}
     <tr><td align="center" style="padding:8px 20px 16px 20px;"><a href="${esc(data.appUrl)}" style="display:inline-block;background:${LIME};color:${NAVY};font-weight:800;font-style:italic;font-size:16px;text-decoration:none;border-radius:12px;padding:14px 28px;">Gerar meu programa da semana</a></td></tr>
     <tr><td style="padding:0 20px 16px 20px;"><div style="background:#EEF1F6;color:${NAVY};border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.5;">${esc(PENDING_NOTE)}</div></td></tr>
     <tr><td align="center" style="padding:0 20px 8px 20px;font-size:12px;color:#AEB8CC;">Panzeri Run · seu treinamento, sua evolução</td></tr>
@@ -200,6 +225,7 @@ export function weekReadyText(input: { firstName: string; data: WeekReadyData })
     lines.push(`Como foi a sua semana: ${parts.join(' · ')}.`);
     if (week.medals.length > 0) lines.push(`Conquistas: ${week.medals.join(', ')}.`);
   }
+  lines.push(...trendLines(data.trend));
   lines.push(weekReadyLine(week), PENDING_NOTE, `Gerar meu programa: ${data.appUrl}`, 'Panzeri Run');
   if (data.unsubscribeUrl) lines.push(IMPORTANT_NOTE, `Não quero mais receber este aviso: ${data.unsubscribeUrl}`);
   return lines.join('\n\n');

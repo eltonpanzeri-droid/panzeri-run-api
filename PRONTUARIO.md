@@ -5475,4 +5475,4 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 ### 21/12/2026 — Descadastro do aviso de domingo e orientação da semana no e-mail
 - Aviso de domingo: rodapé diz que é um aviso importante e tem link para parar. Abrir o link só mostra a confirmação; desliga no segundo toque. Campo `User.weekReadyEmailOptOut` (migração `20261221120000_week_ready_email_opt_out`; rollback: DROP COLUMN). Isso resolve a pendência de descadastro.
 - E-mail que entrega o programa: novo cartão "Orientação da semana" com o texto que a IA já escreve (sem custo novo).
-- Aberto, sem ordem: resumo do aluno no aviso de domingo; aumentar em 30% o texto da IA.
+- Feito depois, por ordem de Elton: cartão "Seu ritmo" no aviso de domingo (semanas seguidas treinando e média das últimas 4), sem dados de saúde. Não aumentar o texto da IA (decisão de Elton, 21/12).

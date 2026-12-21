@@ -2,7 +2,7 @@ import { earnedInWeek } from '../src/medals/earned-date';
 import { mondayOfSaoPaulo, WeekReadyEmailService } from '../src/training-plans/week-ready-email.service';
 import { verifyWeekReadyToken, weekReadyToken } from '../src/training-plans/week-ready-optout';
 import { WeekReadyOptOutController } from '../src/training-plans/week-ready-optout.controller';
-import { weekReadyHtml, weekReadyLine } from '../src/training-plans/weekly-email';
+import { trendLines, weekReadyHtml, weekReadyLine, weekTrend } from '../src/training-plans/weekly-email';
 
 // 21/12/2026 — e-mail de domingo 12h e medalhas do e-mail pela data do treino (caso: "Maratona" de um treino antigo, importado, listada como da semana).
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -67,3 +67,16 @@ describe('descadastro do aviso de domingo', () => {
     expect(verifyWeekReadyToken('s', 'u2', good)).toBe(false);
   });
 });
+
+describe('ritmo no aviso de domingo', () => {
+  const week = (done: number, km: number) => ({ done, km });
+  it('semana sem registro conta zero; antes do primeiro registro nao entra na media', () => {
+    expect(weekTrend([week(3, 20), week(2, 10), null, week(4, 30), null])).toMatchObject({ weeks: 3, avgWorkouts: 2, avgKm: 13.3, streak: 2 });
+    expect(trendLines(weekTrend([week(1, 5), week(2, 10), week(2, 12)]))).toEqual(['3 semanas seguidas treinando.', 'Média das 2 semanas anteriores: 2 treinos por semana e 11 km.']);
+  });
+  it('aluno novo ou parado: nada a mostrar, sem cobranca', () => {
+    expect(weekTrend([null, null, null, null, null])).toBeNull();
+    expect(trendLines(weekTrend([week(1, 5), null]))).toEqual([]);
+  });
+});
+
