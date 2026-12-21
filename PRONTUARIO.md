@@ -5485,3 +5485,9 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Vazamento lateral no celular corrigido (375 px = largura da página em prévia local). Saíram os números "507 km" e "94% aderência".
 - Verificado: tipos, 23 testes da landing, prévia local em 375 px e computador, 17 vídeos e todas as imagens carregando. Não verificado: falas e áudios dos vídeos, iPhone/Android reais, produção. `Fotos do iCloud (1).zip` não usado.
 - Voltar atrás: reverter o commit.
+
+### 21/12/2026 — `EXTENDED_HISTORY_ENABLED=true` ligada em produção (status: active)
+- Elton informou: chave criada no EasyPanel (serviço da API) e as duas lojas aprovadas (Google 1.0.8 e Apple 1.0.8 build 26).
+- Efeito: textos novos de autorização, períodos máximos de histórico e aviso "Revise a autorização do seu relógio" (quem está com o texto antigo para de sincronizar até confirmar).
+- Não verificado: se o aviso já saiu para os alunos conectados e se algum aluno ficou sem sincronizar. Voltar atrás: apagar a variável e reiniciar a API.
+- Lembrete agendado `lembrete-extended-history` apagado.
