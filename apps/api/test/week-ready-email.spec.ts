@@ -1,5 +1,7 @@
 import { earnedInWeek } from '../src/medals/earned-date';
 import { mondayOfSaoPaulo, WeekReadyEmailService } from '../src/training-plans/week-ready-email.service';
+import { verifyWeekReadyToken, weekReadyToken } from '../src/training-plans/week-ready-optout';
+import { WeekReadyOptOutController } from '../src/training-plans/week-ready-optout.controller';
 import { weekReadyHtml, weekReadyLine } from '../src/training-plans/weekly-email';
 
 // 21/12/2026 — e-mail de domingo 12h e medalhas do e-mail pela data do treino (caso: "Maratona" de um treino antigo, importado, listada como da semana).
@@ -36,8 +38,32 @@ describe('e-mail de domingo', () => {
       messageLog: { findFirst: async ({ where }: { where: { userId: string } }) => (where.userId === 'b' ? { id: 'm' } : null) },
     };
     const messaging = { sendEmail: async (userId: string, params: { trigger: string }) => { sent.push(`${userId}:${params.trigger}`); return { ok: true }; } };
-    const result = await new WeekReadyEmailService(prisma as never, messaging as never).run(new Date('2026-12-27T15:00:00Z'), 0);
+    const result = await new WeekReadyEmailService(prisma as never, messaging as never, { get: () => undefined } as never).run(new Date('2026-12-27T15:00:00Z'), 0);
     expect(result).toEqual({ sent: 1, skipped: 1, failed: 0 });
     expect(sent).toEqual(['a:week_ready:2026-12-28']);
+  });
+});
+
+describe('descadastro do aviso de domingo', () => {
+  const run = async (token: string, action?: string) => {
+    const update = jest.fn(async () => ({}));
+    let html = '';
+    const controller = new WeekReadyOptOutController({ user: { update } } as never, { get: () => 's' } as never);
+    await controller.unsubscribe('u1', token, action, { type: () => ({ send: (value: string) => { html = value; } }) });
+    return { update, html };
+  };
+  it('o e-mail diz que o aviso e importante e tem o link', () => {
+    const html = weekReadyHtml({ firstName: 'Ana', data: { weekLabel: 'x', week: null, appUrl: 'https://x', unsubscribeUrl: 'https://api/sair' } });
+    expect(html).toContain('Este aviso é importante');
+    expect(html).toContain('https://api/sair');
+  });
+  it('abrir o link nao muda nada; so o segundo toque desliga; codigo errado nao faz nada', async () => {
+    const good = weekReadyToken('s', 'u1');
+    const open = await run(good);
+    expect(open.html).toContain('Este aviso é importante');
+    expect(open.update).not.toHaveBeenCalled();
+    expect((await run(good, 'stop')).update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { weekReadyEmailOptOut: true } });
+    expect((await run('ab', 'stop')).update).not.toHaveBeenCalled();
+    expect(verifyWeekReadyToken('s', 'u2', good)).toBe(false);
   });
 });

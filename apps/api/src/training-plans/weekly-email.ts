@@ -13,7 +13,7 @@ export interface WeeklyEmailLastWeek {
   extras?: number; // treinos feitos fora do programa
   medals: string[];
 }
-export interface WeeklyEmailData { goal: string | null; weekLabel: string; lastWeek: WeeklyEmailLastWeek | null; days: WeeklyEmailDay[]; appUrl: string; logoUrl?: string }
+export interface WeeklyEmailData { goal: string | null; weekLabel: string; lastWeek: WeeklyEmailLastWeek | null; days: WeeklyEmailDay[]; appUrl: string; logoUrl?: string; guidance?: string | null }
 
 // Identidade visual oficial (15/12/2026): azul-marinho #06122B e verde-limao #B1F700 (unico verde); logo = arquivo oficial (PNG de 480 px servido pela API).
 const NAVY = '#06122B';
@@ -118,6 +118,7 @@ export function weeklyEmailHtml(input: { firstName: string; data: WeeklyEmailDat
       <div style="font-size:14px;color:#cbd5e1;margin-top:6px;">${esc(data.weekLabel)}${data.goal ? ` · Objetivo: ${esc(data.goal)}` : ''}</div>
     </td></tr></table></td></tr>
     ${lastCard}
+    ${data.guidance ? `<tr><td style="padding:0 20px 16px 20px;"><div style="background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;padding:18px;">${sectionLabel('ORIENTAÇÃO DA SEMANA', 'flag')}<div style="margin-top:10px;font-size:14px;color:#334155;line-height:1.6;white-space:pre-line;">${esc(data.guidance)}</div></div></td></tr>` : ''}
     <tr><td style="padding:0 20px;"><div style="margin:4px 0 12px 0;">${sectionLabel('O QUE VEM NESTA SEMANA', 'flag')}</div>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${dayCards}</table>
     </td></tr>
@@ -142,6 +143,7 @@ export function weeklyEmailText(input: { firstName: string; data: WeeklyEmailDat
   }
   lines.push(recognitionLine(last));
   if (last && last.unregistered > 0) lines.push(baseMessage);
+  if (data.guidance) lines.push(`Orientação da semana: ${data.guidance}`);
   lines.push('O que vem nesta semana:');
   for (const day of data.days) {
     const info = [day.durationMin ? durationLabel(day.durationMin) : null, day.distanceKm ? `${num(day.distanceKm)} km` : null, day.zone].filter(Boolean).join(' · ');
@@ -154,7 +156,9 @@ export function weeklyEmailText(input: { firstName: string; data: WeeklyEmailDat
 }
 
 // Aviso de domingo ao meio-dia (21/12/2026, ordem de Elton): a geracao do programa da proxima semana abriu, com o resumo da semana que esta terminando.
-export interface WeekReadyData { weekLabel: string; week: WeeklyEmailLastWeek | null; appUrl: string; logoUrl?: string }
+export interface WeekReadyData { weekLabel: string; week: WeeklyEmailLastWeek | null; appUrl: string; logoUrl?: string; unsubscribeUrl?: string }
+
+const IMPORTANT_NOTE = 'Este aviso é importante: é ele que lembra você de gerar o programa de treino da semana. Sem o programa, os treinos da semana não aparecem.';
 
 export function weekReadyLine(week: WeeklyEmailLastWeek | null): string {
   const trained = week ? week.done + (week.extras ?? 0) : 0;
@@ -182,6 +186,7 @@ export function weekReadyHtml(input: { firstName: string; data: WeekReadyData })
     <tr><td align="center" style="padding:8px 20px 16px 20px;"><a href="${esc(data.appUrl)}" style="display:inline-block;background:${LIME};color:${NAVY};font-weight:800;font-style:italic;font-size:16px;text-decoration:none;border-radius:12px;padding:14px 28px;">Gerar meu programa da semana</a></td></tr>
     <tr><td style="padding:0 20px 16px 20px;"><div style="background:#EEF1F6;color:${NAVY};border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.5;">${esc(PENDING_NOTE)}</div></td></tr>
     <tr><td align="center" style="padding:0 20px 8px 20px;font-size:12px;color:#AEB8CC;">Panzeri Run · seu treinamento, sua evolução</td></tr>
+    ${data.unsubscribeUrl ? `<tr><td align="center" style="padding:0 20px 8px 20px;font-size:12px;line-height:1.5;color:#AEB8CC;">${esc(IMPORTANT_NOTE)}<br><a href="${esc(data.unsubscribeUrl)}" style="color:#AEB8CC;">Não quero mais receber este aviso</a></td></tr>` : ''}
   </table>
 </td></tr></table></body></html>`;
 }
@@ -196,5 +201,6 @@ export function weekReadyText(input: { firstName: string; data: WeekReadyData })
     if (week.medals.length > 0) lines.push(`Conquistas: ${week.medals.join(', ')}.`);
   }
   lines.push(weekReadyLine(week), PENDING_NOTE, `Gerar meu programa: ${data.appUrl}`, 'Panzeri Run');
+  if (data.unsubscribeUrl) lines.push(IMPORTANT_NOTE, `Não quero mais receber este aviso: ${data.unsubscribeUrl}`);
   return lines.join('\n\n');
 }

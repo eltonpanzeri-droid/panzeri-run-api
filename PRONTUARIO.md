@@ -5471,3 +5471,8 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Novo: `WeekReadyEmailService`, domingo 12h (Brasília), para quem tem acesso, concluiu a entrevista e ainda não tem o programa da semana seguinte; um por semana (`MessageLog` `week_ready:<segunda>`). Vale após o Deploy da API (primeiro: 27/12).
 - Pendente: não há opção de descadastro neste e-mail.
 - Testes: suíte completa passa, exceto `physiology-di` (conhecido). Não visto em caixa de e-mail real.
+
+### 21/12/2026 — Descadastro do aviso de domingo e orientação da semana no e-mail
+- Aviso de domingo: rodapé diz que é um aviso importante e tem link para parar. Abrir o link só mostra a confirmação; desliga no segundo toque. Campo `User.weekReadyEmailOptOut` (migração `20261221120000_week_ready_email_opt_out`; rollback: DROP COLUMN). Isso resolve a pendência de descadastro.
+- E-mail que entrega o programa: novo cartão "Orientação da semana" com o texto que a IA já escreve (sem custo novo).
+- Aberto, sem ordem: resumo do aluno no aviso de domingo; aumentar em 30% o texto da IA.

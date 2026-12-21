@@ -52,7 +52,7 @@ export async function weekMedalNames(prisma: PrismaService, userId: string, star
 }
 
 // Nunca lanca: qualquer falha devolve null e o e-mail sai no formato simples (a geracao do programa nao depende disto).
-export async function collectWeeklyEmailData(prisma: PrismaService, input: { userId: string; weekStart: Date; sessions: PlannedSessionForEmail[]; goal: string | null; appUrl: string }): Promise<WeeklyEmailData | null> {
+export async function collectWeeklyEmailData(prisma: PrismaService, input: { userId: string; weekStart: Date; sessions: PlannedSessionForEmail[]; goal: string | null; appUrl: string; guidance?: string | null }): Promise<WeeklyEmailData | null> {
   try {
     const { userId, weekStart } = input;
     const prevStart = new Date(weekStart.getTime() - 7 * DAY_MS);
@@ -66,7 +66,7 @@ export async function collectWeeklyEmailData(prisma: PrismaService, input: { use
       weekdayLabel: WEEKDAYS[session.weekday] ?? '', dateLabel: dm(session.scheduledDate), title: session.title,
       durationMin: session.durationMin ?? null, distanceKm: session.distanceKm ?? null, zone: session.intensityZone ?? null, objective: shortObjective(session.notes),
     }));
-    return { goal: input.goal, weekLabel: `${dm(weekStart)} a ${dm(new Date(weekStart.getTime() + 6 * DAY_MS))}`, lastWeek, days, appUrl: input.appUrl };
+    return { goal: input.goal, weekLabel: `${dm(weekStart)} a ${dm(new Date(weekStart.getTime() + 6 * DAY_MS))}`, lastWeek, days, appUrl: input.appUrl, guidance: input.guidance?.trim() || null };
   } catch {
     return null;
   }

@@ -1941,7 +1941,7 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       await this.notifications.notifyUser(userId, { title: push.title, message: push.message, type: 'info' });
       // 18/11/2026 (Elton): todo programa gerado tambem vai por e-mail, qualquer que seja a marca do relogio. Melhor esforco: falha do e-mail nunca derruba a geracao.
       // 22/11/2026 (Elton): e-mail rico (resumo da semana passada + o que vem, em cartoes e barras). Se os dados falharem, sai o texto simples de antes.
-      const weekly = await collectWeeklyEmailData(this.prisma, { userId, weekStart, sessions: sessionsToCreate, goal: user.preferences?.mainGoal ?? null, appUrl: 'https://panzerirun.eltonpanzeripersonal.com.br' });
+      const weekly = await collectWeeklyEmailData(this.prisma, { userId, weekStart, sessions: sessionsToCreate, goal: user.preferences?.mainGoal ?? null, appUrl: 'https://panzerirun.eltonpanzeripersonal.com.br', guidance: composeRecommendation(paceSource, methodology.recommendation, painWalk) });
       try {
         const email = planGeneratedEmail({ name: user.name, baseMessage: notifMessage, usesAppleWatch, weekly });
         await this.messaging?.sendEmail(userId, { trigger: 'plan_generated', subject: email.subject, content: email.content, ...(email.html ? { html: email.html } : {}) });
