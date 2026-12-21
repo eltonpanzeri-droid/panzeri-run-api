@@ -5476,3 +5476,12 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Aviso de domingo: rodapé diz que é um aviso importante e tem link para parar. Abrir o link só mostra a confirmação; desliga no segundo toque. Campo `User.weekReadyEmailOptOut` (migração `20261221120000_week_ready_email_opt_out`; rollback: DROP COLUMN). Isso resolve a pendência de descadastro.
 - E-mail que entrega o programa: novo cartão "Orientação da semana" com o texto que a IA já escreve (sem custo novo).
 - Feito depois, por ordem de Elton: cartão "Seu ritmo" no aviso de domingo (semanas seguidas treinando e média das últimas 4), sem dados de saúde. Não aumentar o texto da IA (decisão de Elton, 21/12).
+
+### 21/12/2026 — Landing Page reestruturada (status: active; falta Push + Deploy)
+- Pedido de Elton: a página conta o que a aluna recebe (não ficar de fora, pertencer, ser reconhecida, inspirar), com lojas sempre à mão e destaque para treinar sem relógio. Plano: `PLANO_LANDING_PAGE_2026-12-21.md`.
+- Decisões de Elton: usar todos os relatos, com nomes; borrar só telefone e e-mail; vídeo da Sílvia (imagens de terceiros) fora, só o texto; Strava fora do texto da página, permitido dentro de relato de aluna; 1.0.8 funcionando nas lojas.
+- Risco informado e assumido por Elton: publicar nome, rosto, voz e mensagens sem autorização por escrito; nomes de concorrentes aparecem em relatos.
+- Arquivos: `apps/api/src/landing-page.ts`, `landing/styles.ts`, `landing/script.ts`, `app.controller.ts` (lista de arquivos liberados) e novos `relato-*`/`tela-*`/`hero-aluna` em `apps/api/public/landing2`. Arquivos antigos mantidos.
+- Vazamento lateral no celular corrigido (375 px = largura da página em prévia local). Saíram os números "507 km" e "94% aderência".
+- Verificado: tipos, 23 testes da landing, prévia local em 375 px e computador, 17 vídeos e todas as imagens carregando. Não verificado: falas e áudios dos vídeos, iPhone/Android reais, produção. `Fotos do iCloud (1).zip` não usado.
+- Voltar atrás: reverter o commit.

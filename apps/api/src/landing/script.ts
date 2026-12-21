@@ -1,6 +1,6 @@
 // Landing redesign 03/11/2026 — junta o rastreamento que já existia (atribuição UTM, journeyId,
 // landing_view/landing_cta_click pro Leo, dataLayer pro GA4/Meta) com o comportamento visual novo
-// (abas do "aplicativo por dentro", animação de entrada ao rolar) que veio do design do ChatGPT.
+// (barra do topo, escolha de loja, visualização de seção).
 export const script = `
 (()=>{'use strict';
 const config=JSON.parse(document.getElementById('landing-config').textContent);
@@ -45,31 +45,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeStoreModal()});
 
 trackEvent('landing_view');internal('landing_view');
 
+// No iPhone/iPad a App Store aparece primeiro.
+try{if(/iPhone|iPad|iPod/.test(navigator.userAgent))document.documentElement.classList.add('ios')}catch{}
+
 // Topbar
 const topbar=document.querySelector('.topbar');
 if(topbar){const updateTopbar=()=>topbar.classList.toggle('is-scrolled',scrollY>12);updateTopbar();addEventListener('scroll',updateTopbar,{passive:true})}
-
-// Abas "O aplicativo por dentro"
-const screenData={
-  inicio:{src:'/landing2-assets/app-inicio.jpg',alt:'Tela Minha semana do aplicativo Panzeri Run',note:'Acompanhe o que foi feito, o que está previsto e como a semana está avançando.'},
-  treino:{src:'/landing2-assets/app-treino.jpg',alt:'Tela de treino detalhado do aplicativo Panzeri Run',note:'Veja distância, duração, ritmo e orientações organizadas para cada parte do treino.'},
-  historico:{src:'/landing2-assets/app-historico.jpg',alt:'Histórico de treinos do aplicativo Panzeri Run',note:'Semanas, sessões realizadas e registros ficam organizados para que o contexto não dependa apenas da memória.'},
-  evolucao:{src:'/landing2-assets/app-evolucao.jpg',alt:'Tela de evolução do aplicativo Panzeri Run',note:'Aderência, sequência, volume e histórico ajudam a mostrar como o processo está sendo construído.'},
-  volume:{src:'/landing2-assets/app-volume.jpg',alt:'Gráfico de volume semanal do aplicativo Panzeri Run',note:'O volume semanal é acompanhado ao longo do tempo e comparado ao padrão recente do corredor.'},
-  integracoes:{src:'/landing2-assets/app-integracoes.jpg',alt:'Tela de integrações do aplicativo Panzeri Run',note:'Conecte os serviços disponíveis e mantenha as informações do seu treinamento reunidas.'}
-};
-document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{
-  document.querySelectorAll('.tab').forEach(t=>{t.classList.remove('active');t.setAttribute('aria-selected','false')});
-  tab.classList.add('active');tab.setAttribute('aria-selected','true');
-  const data=screenData[tab.dataset.screen],img=document.querySelector('#product-screen');
-  img.style.opacity='0';setTimeout(()=>{img.src=data.src;img.alt=data.alt;img.style.opacity='1'},160);
-  document.querySelector('#tab-note').textContent=data.note;
-  trackEvent('product_tab_view',{screen:tab.dataset.screen});
-}));
-
-// Animação de entrada ao rolar
-const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');reveal.unobserve(e.target)}}),{threshold:.12});
-document.querySelectorAll('.reveal').forEach(el=>reveal.observe(el));
 
 // Visualização de seção (GA4) — mesma lógica do site antigo, agora sobre as seções novas.
 if('IntersectionObserver'in window){const sectionView=new IntersectionObserver(entries=>entries.forEach(entry=>{if(!entry.isIntersecting)return;if(entry.target.dataset.trackView)trackEvent(entry.target.dataset.trackView);sectionView.unobserve(entry.target)}),{threshold:.15});document.querySelectorAll('[data-track-view]').forEach(section=>sectionView.observe(section))}
@@ -78,6 +59,8 @@ if('IntersectionObserver'in window){const sectionView=new IntersectionObserver(e
 document.querySelectorAll('.faq details').forEach(details=>details.addEventListener('toggle',()=>{if(details.open)trackEvent('faq_open',{question:details.querySelector('summary').textContent.trim()})}));
 
 // Vídeos de depoimento: só carregam quando a pessoa clica em play (preload="none" no HTML).
-document.querySelectorAll('.video-card video').forEach(video=>video.addEventListener('play',()=>{trackEvent('testimonial_video_play',{video:video.dataset.name});internal('landing_cta_click','testimonial_video_play',{cta:'testimonial_video_play',video:video.dataset.name})},{once:true}));
+// Um vídeo por vez.
+document.querySelectorAll('.card-video video').forEach(video=>video.addEventListener('play',()=>document.querySelectorAll('.card-video video').forEach(other=>{if(other!==video)other.pause()})));
+document.querySelectorAll('.card-video video').forEach(video=>video.addEventListener('play',()=>{trackEvent('testimonial_video_play',{video:video.dataset.name});internal('landing_cta_click','testimonial_video_play',{cta:'testimonial_video_play',video:video.dataset.name})},{once:true}));
 })();
 `;

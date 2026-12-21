@@ -670,3 +670,8 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 
 ### 18/12/2026 — Linha "Média do período selecionado" nos gráficos (padrão TermChart)
 - Depende de build para as lojas (PWA com o Deploy do web). Registrado também no PRONTUARIO.
+
+### 21/12/2026 — Landing Page: retirar toda menção ao Strava (ordem de Elton; FEITO em 21/12 na reestruturação; falta Deploy)
+- Retirar da página todas as menções ao Strava, **exceto em relato de alunas**.
+- Visto na página em 21/12: nome "STRAVA" na lista de marcas e tela de integrações com "Strava — Conectado". Conferir também os demais textos, imagens e vídeos.
+- Não depende de build das lojas (é a página pública; sai com o Deploy).
