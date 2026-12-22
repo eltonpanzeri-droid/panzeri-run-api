@@ -5498,3 +5498,8 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Painel do treinador: a aba da entrevista já traduzia esse campo (`INTERVIEW_CHOICE_LABELS.running_experience`); não encontrei outro lugar do painel que mostre o código. Não vi o painel ao vivo.
 - Pendente (não feito, mexe em dado que a IA lê): `preferences.experienceLevel` continua indo como código para a geração do programa e para o gerente técnico.
 - Verificado: tipos e testes novos. Eventos antigos já gravados com código continuam como estão. Voltar atrás: reverter o commit.
+
+### 21/12/2026 — Auditoria de marketing e tráfego para o Agente Central (ordem do ELTON², só leitura)
+- Relatório: `AUDITORIA_MARKETING_PANZERI_RUN_CLAUDE.md` (raiz do repositório). Nada foi alterado em código, infraestrutura ou contas; nenhum painel de plataforma foi aberto; nenhum segredo no texto.
+- Conclusões principais: não existe nenhuma operação de anúncios (criar, alterar, pausar ou consultar) em nenhuma plataforma; o conector Meta Ads do Panzeri Intelligence é só um esqueleto; não há MCP nem SDK de atribuição de instalação; compras das lojas (RevenueCat) não geram `Purchase` na Meta; MRR do painel é estimativa (pagantes x R$ 19,90).
+- Não consegui verificar: contas e permissões nas plataformas, estado do Intelligence em produção, conversa Codex "Ted Gestor de Tráfego", pasta antiga `LEO\`.
