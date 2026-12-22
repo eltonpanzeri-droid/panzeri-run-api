@@ -5528,3 +5528,5 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - **Painel:** botao "Ver historico de pagamentos" (aluno da loja e do Asaas) mostra data, loja, valor e ate quando a mensalidade cobre. Painel e local: atualiza rodando o bat.
 - **Arquivos:** apps/api/src/billing/store-payments.ts (novo), billing.service.ts, prisma/schema.prisma, migration, test/store-payments.spec.ts, apps/admin/app/page.tsx.
 - **Status:** commitado; deploy da API aplica a migration (alto risco: aprovacao de Elton antes do deploy).
+
+- **Deploy 21/12/2026 (noite):** API com os commits 77fcd39 e 51d1827 (inclui as migrations `week_ready_email_opt_out` e `store_payments`), feito por Elton no EasyPanel; `/health` respondeu 200 depois. Regra ajustada no CLAUDE.md: o deploy continua sendo do Elton; eu nao uso chave de API do EasyPanel.

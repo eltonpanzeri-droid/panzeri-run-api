@@ -113,7 +113,7 @@ Regra permanente, nascida de problemas reais do projeto (06/10/2026: Polar legad
 - Baixo: documentação, texto e estilo sem implicação legal. Pode implementar e testar.
 - Médio: UX, estado local e consultas. Apresente plano curto; implemente de forma reversível.
 - Alto: autenticação, autorização, pagamento, dados de saúde, prescrição, IA, schema/migração, backup, privacidade e concorrência. Diagnóstico e aprovação antes de editar; Gauntlet Loop obrigatório.
-- Externo/irreversível: deploy, publicação, push, cobrança, exclusão, rotação de segredo e acesso a produção. Push e deploy da API/web estão **liberados de forma permanente por Elton (21/12/2026)** — ver "Autonomia de push, deploy e EasyPanel". Cobrança, exclusão de dados/serviços, rotação de segredo, build das lojas e escrita no banco continuam exigindo autorização explícita no momento.
+- Externo/irreversível: deploy, publicação, push, cobrança, exclusão, rotação de segredo e acesso a produção. Push está **liberado de forma permanente por Elton (21/12/2026)**; o deploy da API/web **é feito por Elton** (ajuste de 21/12/2026, noite) — ver "Autonomia de push, deploy e EasyPanel". Cobrança, exclusão de dados/serviços, rotação de segredo, build das lojas e escrita no banco continuam exigindo autorização explícita no momento.
 
 ## Implementação
 
@@ -274,14 +274,15 @@ Ler antes de qualquer trabalho de design, marketing, texto ao aluno ou ícone.
 **Checklist ao terminar QUALQUER mudança — PADRÃO ÚNICO (ordem de Elton, 18/11/2026, repetida 10+ vezes; NUNCA variar):**
 1. **EU FAÇO o `git add` + `git commit -m "título"` pelo git** (só os arquivos da tarefa; sem corpo, sem trailer). Antes, `git status`: se houver arquivo que não é da tarefa (o agente de tráfego Léo e o Codex usam o mesmo repositório), não incluir e avisar Elton.
 2. **EU FAÇO o push**: `git push` pelo terminal; se o git do terminal não tiver autenticação, pelo botão "Push origin" do GitHub Desktop (abrir com `Start-Process "C:\Users\elton\AppData\Local\GitHubDesktop\GitHubDesktop.exe"`). Conferir que o push terminou (último commit no remoto).
-3. **EU FAÇO o deploy** dos serviços que a mudança exige (só API? API + web?), pelo EasyPanel no navegador do aplicativo, e conferir que subiu (estado do deploy e `GET /health`). Build nativo das lojas NÃO: só com ordem explícita.
+3. **ELTON FAZ o deploy** no EasyPanel (ajuste de 21/12/2026, noite: ele prefere por enquanto). Eu aviso quais serviços a mudança exige (só API? API + web?), se há migração, e depois confiro que subiu com `GET /health`. Build nativo das lojas NÃO: só com ordem explícita.
 4. Dizer no chat, curto: o que foi feito, o que NÃO foi verificado, o que o Elton ainda precisa fazer (se algo).
 **Título SEMPRE rastreável (ordem de Elton, 18/11/2026):** formato `dd/mm Área: o que mudou` (ex.: `18/11 Wear OS: libera cartão no PWA`), com a área/função afetada no início (Wear OS, Asaas, Apple Watch, Catálogo, Admin…) e, quando o caso nasceu de uma aluna ou incidente, o código dela (ex.: `Cod. 0000075`). Um título que permita achar o commit no histórico sem abrir o diff; nunca genérico ("ajustes", "correções").
 Em toda resposta que deixa algo pronto: commit, push e deploy feitos por mim (quando se aplicam), e dito o que ficou de fora. O título descreve só os arquivos do commit.
 
 **Autonomia de push, deploy e EasyPanel (ordem de Elton, 21/12/2026 — substitui "Nunca push, nunca deploy" e "Elton faz dois cliques"):**
-- **Liberado sem pedir a cada vez:** push para a `main`; deploy da API e da web no EasyPanel; ler o EasyPanel (serviços, logs, estado de deploy, NOMES das variáveis); ler o painel do treinador para responder perguntas sobre alunos.
-- **Como acesso o EasyPanel:** pelo navegador do aplicativo, na sessão que Elton abriu. Eu nunca digito senha, código ou chave; se a sessão estiver deslogada, peço que ele entre e espero.
+- **Liberado sem pedir a cada vez:** push para a `main`; ler o EasyPanel (serviços, logs, estado de deploy, NOMES das variáveis); ler o painel do treinador para responder perguntas sobre alunos.
+- **Deploy: por enquanto é do Elton (21/12/2026, noite).** Não uso chave de API do EasyPanel e não gero nenhuma; só mudo isso se ele mandar. O deploy pelo navegador do aplicativo só se ele pedir de novo.
+- **Como acesso o EasyPanel (leitura):** pelo navegador do aplicativo, na sessão que Elton abriu. Eu nunca digito senha, código ou chave; se a sessão estiver deslogada, peço que ele entre e espero.
 - **Condições:** só para trabalho ordenado; gates verdes (typecheck e testes da superfície tocada); nada que Elton tenha mandado segurar. Mudança de schema/migração segue como alto risco: aprovação ANTES de editar (o deploy da API roda a migração).
 - **Pedir confirmação a cada vez:** criar/editar/apagar variável de ambiente (nunca copiar, repetir ou registrar o VALOR); qualquer coisa que apague serviço, volume ou domínio; reiniciar ou desligar serviço de produção fora de um deploy.
 - **Fora de alcance (continua proibido):** escrever no banco de produção e abrir terminal/console do servidor ou do banco; rodar a API local contra o `DATABASE_URL` real; ação financeira (cobrança, reembolso, transferência); gerar build das lojas sem ordem explícita.
