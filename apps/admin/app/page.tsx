@@ -10215,16 +10215,6 @@ const keyNumStyle: React.CSSProperties = {
 };
 const keyNumLabel: React.CSSProperties = { fontSize: 10, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.04em' };
 
-type CalSession = {
-  status: string;
-  modality: string;
-  distanceKm: number | null | undefined;
-  perceivedEffort: number | null | undefined;
-  satisfaction: string | null | undefined;
-  title: string;
-  isExtra: boolean;
-};
-
 
 // ─── EVOLUÇÃO: COMPONENTES BASE ─────────────────────────────────────────────
 
