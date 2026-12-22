@@ -325,6 +325,8 @@ Base: tudo o que mudou em `apps/mobile` depois do build 1.0.7 (commit 9d25e3b, 0
 
 ## B. Ideias e decisões ainda NÃO implementadas
 
+- **(22/12/2026, ordem de Elton) PENDÊNCIA: publicar o Panzeri Run também na GALAXY STORE (loja da Samsung).** Hoje o Android está só na Google Play. Origem: newsletter Samsung Developer de 22/12 (Galaxy Store GitHub Action / Content Publish API). O que falta: (1) criar conta de vendedor no Seller Portal da Samsung (passo de Elton; criar conta é ação dele); (2) preparar ficha, imagens e textos no formato da loja; (3) enviar o `.aab`/APK do mesmo build da Play e passar pela revisão; (4) conferir se o aplicativo funciona sem os serviços do Google no aparelho Samsung (Health Connect, login, notificações push) e se a loja pede declaração de privacidade/saúde própria; (5) só depois pensar em automatizar os envios pela API (hoje os builds saem pelo EAS). Custo e exigências da Samsung NÃO verificados. Não depende de build novo: pode usar o mesmo `.aab`; o ideal é começar junto com o 1.0.9.
+
 - **(13/12/2026, Elton) TRAZER TODO O HISTÓRICO DE TREINOS do aluno.** FEITO na versão web (14/12): "Importar histórico" em Dispositivos e integrações (FIT, GPX, TCX, .gz e ZIP; arquivo de qualquer origem, decisão de Elton). Falta: (1) DEPENDE DE BUILD: o mesmo no aplicativo das lojas (precisa de seletor de arquivos, `expo-document-picker`); (2) aumentar o período automático onde a plataforma permitir (hoje: Apple Saúde até 3 anos; Health Connect 1 ano com permissão de histórico; COROS e Zepp 30 dias; Wahoo 7 dias; Polar só treinos novos); (3) testar com exportações reais de Strava, Garmin, Polar e COROS; (4) advogado revisar o texto de autorização da importação.
 
 ## C. Já foi em build (histórico)
