@@ -6,6 +6,7 @@ import { TestAccountsController } from './test-accounts.controller';
 import { CoachService } from './coach.service';
 import { BusinessIntelligenceService } from './business-intelligence.service';
 import { StudentIntegrationsService } from './student-integrations.service';
+import { ProviderEventHealthService } from './provider-event-health.service';
 import { StudentHealthRecoveryService } from './student-health-recovery.service';
 import { StudentTrainingLoadService } from './student-training-load.service';
 import { MeTrainingLoadController } from './me-training-load.controller';
@@ -28,6 +29,6 @@ import { HistorySummaryModule } from '../history-summary/history-summary.module'
 @Module({
   imports: [TrainingPlansModule, MessagingModule, BackupModule, MeModule, BillingModule, MenstrualCycleModule, TrainingIntelligenceModule, ContextEventsModule, ReassessmentModule, EvolutionModule, ActivityExecutionModule, AccountDeletionModule, HistorySummaryModule],
   controllers: [CoachController, CoachToolingController, MeTrainingLoadController, MeEvolutionSummaryController, TestAccountsController],
-  providers: [CoachService, BusinessIntelligenceService, StudentIntegrationsService, StudentHealthRecoveryService, StudentTrainingLoadService, TestAccountsService],
+  providers: [CoachService, BusinessIntelligenceService, StudentIntegrationsService, ProviderEventHealthService, StudentHealthRecoveryService, StudentTrainingLoadService, TestAccountsService],
 })
 export class CoachModule {}

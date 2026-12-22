@@ -17,6 +17,7 @@ import ImportAudit from './import-audit';
 import { TrainingDotsCalendar } from './training-dots-calendar';
 import StudentIntegrations from './student-integrations';
 import GarminMeasures from './garmin-measures';
+import ProviderEvents from './provider-events';
 import { WatchBadges, WatchDetails } from './watch-summary';
 import BestMarks from './best-marks';
 import MonthlyReport from './monthly-report';
@@ -4635,7 +4636,7 @@ function StudentPanel({
       ) : null}
 
       {detailTab === 'integracoes' ? (
-        <div className="detailFull"><WatchDetails studentId={student.id} accessToken={token} apiUrl={API_URL} /><StudentIntegrations studentId={student.id} accessToken={token} apiUrl={API_URL} extraCards={<GarminMeasures studentId={student.id} accessToken={token} apiUrl={API_URL} />} /></div>
+        <div className="detailFull"><WatchDetails studentId={student.id} accessToken={token} apiUrl={API_URL} /><StudentIntegrations studentId={student.id} accessToken={token} apiUrl={API_URL} extraCards={<><GarminMeasures studentId={student.id} accessToken={token} apiUrl={API_URL} /><ProviderEvents studentId={student.id} accessToken={token} apiUrl={API_URL} /></>} /></div>
       ) : null}
       {/* 01/11/2026: a antiga aba "Carga (própria)" foi consolidada em Evolução > Explorar > Treinos > "Carga acumulada e semanas" (uma só implementação da métrica). */}
       {detailTab === 'atividadesExternas' ? (

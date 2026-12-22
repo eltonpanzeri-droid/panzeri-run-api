@@ -9,6 +9,7 @@ import { RolesGuard } from '../common/roles.guard';
 import { CoachService } from './coach.service';
 import { BusinessIntelligenceService } from './business-intelligence.service';
 import { StudentIntegrationsService } from './student-integrations.service';
+import { ProviderEventHealthService } from './provider-event-health.service';
 import { StudentHealthRecoveryService, type HealthRecoveryQuery } from './student-health-recovery.service';
 import { StudentTrainingLoadService } from './student-training-load.service';
 import { TrainingIntelligenceQueryService } from '../training-intelligence/training-intelligence-query.service';
@@ -44,6 +45,7 @@ export class CoachController {
     private readonly contextEvents: ContextEventsService,
     private readonly reassessmentService: ReassessmentService,
     private readonly studentIntegrations: StudentIntegrationsService,
+    private readonly providerEventHealth: ProviderEventHealthService,
     private readonly studentHealthRecovery: StudentHealthRecoveryService,
     private readonly studentTrainingLoad: StudentTrainingLoadService,
   ) {}
@@ -460,6 +462,12 @@ export class CoachController {
   @Get('students/:studentId/integrations')
   integrations(@Param('studentId') studentId: string) {
     return this.studentIntegrations.forStudent(studentId);
+  }
+
+  // 22/12/2026 — Aluno > Integracoes: saude dos avisos recebidos das plataformas (7 dias): o que virou dado, o que foi descartado ou falhou e por que. Somente leitura.
+  @Get('students/:studentId/provider-events')
+  providerEvents(@Param('studentId') studentId: string) {
+    return this.providerEventHealth.forStudent(studentId);
   }
 
   // 17/11/2026 — Aluno > Treino da semana: resumo, por integracao, de quem recebe treino no relogio, quantos da semana ja' foram enviados e quantas atividades a aluna devolveu. Somente leitura.
