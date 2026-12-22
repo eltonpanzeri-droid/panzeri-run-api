@@ -48,16 +48,34 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 - Texto da tela de testes físicos: "O Panzeri Run usa esse resultado..." (838b557).
 - Sininho de avisos no cartão do topo, com o número de avisos não lidos (594e1c9).
 
-### Parte 2 — NÃO feito em lugar nenhum, fica para o próximo build
-- **Figurinhas e medalhas:** figurinhas das conquistas por período, medalha/figurinha de recorde pessoal (RP) e figurinhas para compartilhar nas atividades importadas (18/12).
-- **Gravação com treino escolhido:** falta o indicador "treinos feitos em dia diferente do prescrito" e as contas de volume e aderência prescritos pelo dia prescrito (18/12).
-- **Importar histórico no aplicativo (15/12):** texto e telas indicando sempre o computador, passo a passo aberto, "não descompacte, escolha o .zip" e tela de conferência ("encontrei N treinos, enviar?"). Só o aviso de duplicação foi feito; **não conferi se o resto já está no código**.
-- **Musculação digitada à mão** segue sem cartão para compartilhar.
-- **Imagens dos exercícios** (`artifacts/exercicios-musculacao/`): só entram no aplicativo depois que Elton corrigir.
-- **Decisão de Elton pendente (Android):** o Mapbox do replay 3D elevou o OpenGL ES exigido de 2.0 para 3.0 e tirou 653 aparelhos do 1.0.8. Só se corrige trocando ou removendo o Mapbox.
-- **Para acompanhar:** quem está com relógio e o texto antigo de autorização precisa do aviso "Revise a autorização"; ele vem do servidor, mas a tela de confirmação precisa estar no aplicativo instalado. **Não conferi se a 1.0.8 já tem essa tela em todas as marcas.**
+### Parte 1b — Feito em 22/12 (tarde), por ordem de Elton, também fora das lojas (PWA com o Deploy do web)
+Tudo no commit `5b9818d` (e `bf91dd6` para as duas primeiras). **Nada visto em aparelho nem em tela.**
+- **Musculação/fortalecimento, figurinhas discretas:** MINI EM LINHA, EM LISTA, EM PÍLULAS e NÚMEROS GRANDES, com a marca do Panzeri Run (`StrengthShareScreen.tsx`). Sem exercícios (importado ou digitado à mão) a tela abre por elas. "Esforço relativo" ficou de fora: não temos o dado.
+- **Gráfico feito × prescrito:** COMPLETO (exemplo de Elton), MÉDIO, MINI e EM BARRAS por bloco (`PaceGraphStickers.tsx`, ligado em `ShareActivityScreen.tsx`). Só aparecem em treino com faixa prescrita e curva do ritmo. A faixa-alvo usa os ritmos prescritos de cada bloco; os nomes L2/VO₂máx do exemplo não vêm no dado.
+- **Conquistas por período e recorde pessoal:** COM FUNDO, SEM FUNDO e MINI (`AchievementShareScreen.tsx`). Atividades importadas usam os modelos pequenos acima.
+- **Importar histórico no aplicativo:** passo a passo aberto, "peça pelo computador", "não descompacte o ZIP" e conferência "encontrei N arquivos, enviar?" antes do envio (`FileImportCard.tsx`).
+- **Indicador "treinos do programa feitos em dia diferente do prescrito"** no cartão "Esta semana" (`feitosEmOutroDia`) e **aderência de 30 dias do painel de dados do treinador pelo dia prescrito** (`coach.service.ts`). **Exige Deploy da API (sem migração).**
+- **Compartilhar para musculação/fortalecimento digitado à mão** (`sessionShareFor` em `App.tsx`).
 
-**Antes de gerar o build:** igualar o iPhone ao Android (o iPhone 27 da fila de 15/12 vira a compilação do 1.0.9, se Elton mandar um só build), e conferir esta lista contra o Git de novo, porque outros itens podem entrar até lá. Pedido de build só com ordem de Elton.
+### Parte 2 — O QUE CONTINUA PENDENTE (não feito em lugar nenhum)
+1. **Imagens dos exercícios** (`artifacts/exercicios-musculacao/`): NÃO entram no aplicativo até Elton corrigir as imagens (ou mandar usar as de 03/12).
+2. **Decisão de Elton (Android): Mapbox × OpenGL ES.** O replay 3D elevou o OpenGL ES exigido de 2.0 para 3.0 e tirou 653 aparelhos do 1.0.8. Só se resolve trocando ou removendo o Mapbox. Decidir ANTES do build.
+3. **Pendências do indicador/gravação (18/12):** o texto do resumo da gravação já existe; falta apenas conferir em aparelho.
+4. **Importação do histórico antigo das LOJAS (pagamentos Apple/Google)** — NÃO é build: plano em `PLANO_IMPORTACAO_HISTORICO_LOJAS.md`; Elton disse "1 sim 2 sim 3 sim" (consulta só de leitura no Volnei; conta de serviço do Google Play só de leitura se o RevenueCat não resolver; estornos antes da importação). Nada executado ainda.
+5. **Importar histórico do aplicativo:** a conferência foi feita, mas o texto/telas completos da importação por arquivo ainda precisam de teste real com ZIP do Strava, Garmin, Polar e COROS (conferir que "Enviar" funciona e que o ZIP não é descompactado).
+6. **Músculos/exercícios:** musculação digitada à mão agora tem cartão, mas só com os modelos que não dependem de lista de exercícios.
+
+### CHECKLIST ANTES DE GERAR O BUILD (para não esquecer nada)
+- [ ] Elton manda o build (ordem expressa). Perguntar: um build só para iPhone e Android, igual ao Android 25 (o iPhone 26 está um pouco atrás: faltam a confirmação ao excluir atividade e a lista de treinos que voltaram).
+- [ ] Decidir o Mapbox/OpenGL ES (item 2).
+- [ ] Subir a versão no `app.json` (1.0.9) e o versionCode/buildNumber; conferir o Android pelo script de 16 KB do `.aab`.
+- [ ] Conferir esta lista contra o Git: `git log ea5a456..HEAD -- apps/mobile apps/wearos` (hoje são cerca de 30 mudanças; qualquer commit novo em `apps/mobile` entra).
+- [ ] `EXPO_PUBLIC_MAPBOX_TOKEN` no EAS (production), se o replay 3D continuar.
+- [ ] Rodar `tsc` do mobile e da API e a suíte completa antes do build.
+- [ ] Deploy da API e do web ANTES, para o aplicativo novo encontrar o servidor novo.
+- [ ] Testar em aparelho: sininho, mensagens de quem não pagou, pergunta de origem na entrevista, figurinhas de musculação, gráfico feito × prescrito (completo, médio, mini, barras), conquistas com fundo/sem fundo/mini, importação com conferência, treino movido de dia, musculação digitada à mão com Compartilhar.
+- [ ] Textos das lojas: "O que há de novo" em português; declarações de privacidade (arquivo de treino) e classificação etária da Apple já estavam abertas desde 15/12.
+- [ ] Depois de aprovado nas duas lojas: mover os itens para a parte C com o número do build e registrar no PRONTUARIO.
 
 ## 18/12/2026 — Recordes pessoais e compartilhar conquistas
 - Cartão compartilhável das conquistas do período e do recorde pessoal (`AchievementShareScreen`), medalhas de recorde por distância na tela de conquistas, "Compartilhar recorde" em Melhores marcas e no compartilhar treino. Só chega ao celular com o próximo build (ou Deploy do web no PWA). A abertura de semanas antigas (limite de 52 semanas) é correção da API e vale já com o Deploy da API.
