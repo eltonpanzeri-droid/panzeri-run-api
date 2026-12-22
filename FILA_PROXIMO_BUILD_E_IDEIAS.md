@@ -51,7 +51,7 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 ### Parte 2 — NÃO feito em lugar nenhum, fica para o próximo build
 - **Figurinhas e medalhas:** figurinhas das conquistas por período, medalha/figurinha de recorde pessoal (RP) e figurinhas para compartilhar nas atividades importadas (18/12).
 - **Gravação com treino escolhido:** falta o indicador "treinos feitos em dia diferente do prescrito" e as contas de volume e aderência prescritos pelo dia prescrito (18/12).
-- **Importar histórico no aplicativo (15/12):** texto e telas indicando sempre o computador, passo a passo aberto, "não descompacte, escolha o .zip" e tela de conferência ("encontrei N treinos, enviar?"). Só a aviso de duplicação foi feito; **não conferi se o resto já está no código**.
+- **Importar histórico no aplicativo (15/12):** texto e telas indicando sempre o computador, passo a passo aberto, "não descompacte, escolha o .zip" e tela de conferência ("encontrei N treinos, enviar?"). Só o aviso de duplicação foi feito; **não conferi se o resto já está no código**.
 - **Musculação digitada à mão** segue sem cartão para compartilhar.
 - **Imagens dos exercícios** (`artifacts/exercicios-musculacao/`): só entram no aplicativo depois que Elton corrigir.
 - **Decisão de Elton pendente (Android):** o Mapbox do replay 3D elevou o OpenGL ES exigido de 2.0 para 3.0 e tirou 653 aparelhos do 1.0.8. Só se corrige trocando ou removendo o Mapbox.
