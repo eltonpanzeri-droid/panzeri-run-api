@@ -8,6 +8,57 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 
 ---
 
+## PRÓXIMO BUILD (1.0.9) — LISTA CONSOLIDADA, conferida em 22/12/2026 (ordem de Elton: "atualize a lista para o próximo build")
+
+**Base dos aplicativos das lojas hoje:** Android 1.0.8 (versionCode 25, commit ea5a456, 15/12) e iPhone 1.0.8 (compilação 26, commit b940612, 15/12). O iPhone 26 está um pouco mais atrás que o Android 25: também não tem a confirmação ao excluir atividade nem a lista de treinos que voltaram (ad28190, fc55a2a), pendência já aberta de igualar o iPhone. Conferi pelo histórico do Git: **23 mudanças em `apps/mobile` vieram depois do Android 25**; nenhuma em `apps/wearos`. Não conferi no aparelho nenhuma das mudanças abaixo.
+
+**Como ler:** a parte 1 é o que já está no código, vale no PWA com o Deploy do web e NÃO está nos aplicativos das lojas. Não conferi quais Deploys do web foram feitos desde 15/12: os itens de 21 e 22/12 dependem de um Deploy do web novo. A parte 2 não existe em lugar nenhum (nem no PWA) e ficou para o próximo build.
+
+### Parte 1 — Feito, no PWA (com o Deploy do web) e fora dos aplicativos das lojas
+**15/12**
+- Confirmação ao excluir atividade; importar arquivo de treino excluído e lista dos que voltaram; restaurar feedbacks cancelados e proteção da exclusão (ad28190, fc55a2a). Já está no Android 25, **não** no iPhone 26.
+- Calendário, painel e gráfico passam a usar todo o histórico (24cb079).
+
+**16/12**
+- Resumo com "Todo o histórico" × "No Panzeri Run", ponto de milhar nos km e zona 5 "Muito intenso (VO2máx)" (9abb650).
+- Continuar na semana aberta depois de identificar ou registrar uma atividade (f13ac5b).
+- Cartão da atividade extra com os números em destaque; figurinhas com foto opcional e só com o símbolo (82a4fba).
+- Não mostrar o mesmo treino duas vezes; aviso de duplicação na importação; frase "Recente × hábito" em dias (6e50624).
+- Convite ao teste físico para quem ainda não tem zonas (812818f).
+- Gráficos com tendências de curto, médio e longo prazo (fd4da36) e gráficos de monotonia e strain semanal (012ea3f).
+
+**17/12**
+- Quatro grupos de modalidade na Evolução (983b366).
+- Editar teste físico guardando o valor anterior (33a3081).
+
+**18/12**
+- Gravação ligada ao treino escolhido; treino movido para o dia feito, com texto na tela de resumo da gravação (75640df).
+- Linha "Média do período selecionado" nos gráficos (0bb2642).
+- Card "Medalhas da semana" na tela inicial (91728dd).
+- Cartão do topo com objetivo tocável e provas alvo; a linha da próxima prova aparece sempre (cbadf18, 6eb6947).
+- Cartão das atividades importadas e extras redesenhado (3fcb2d7); Compartilhar liberado na musculação e no fortalecimento importados (28ebede).
+- Tela de medalhas por período e categoria, com a data certa (8b10c97).
+- Recordes pessoais compartilháveis, datas por contagem e abertura de semanas antigas (c9d9b2f).
+
+**21/12**
+- Mensagens da tela Semana para quem ainda não pagou: "Já temos os dados para montar seu treino" e "Falta o pagamento e a entrevista" (c02cac1).
+- Pergunta "Como você conheceu o Panzeri Run?" como primeira da entrevista, 13 opções (0b67b8c).
+
+**22/12**
+- Texto da tela de testes físicos: "O Panzeri Run usa esse resultado..." (838b557).
+- Sininho de avisos no cartão do topo, com o número de avisos não lidos (594e1c9).
+
+### Parte 2 — NÃO feito em lugar nenhum, fica para o próximo build
+- **Figurinhas e medalhas:** figurinhas das conquistas por período, medalha/figurinha de recorde pessoal (RP) e figurinhas para compartilhar nas atividades importadas (18/12).
+- **Gravação com treino escolhido:** falta o indicador "treinos feitos em dia diferente do prescrito" e as contas de volume e aderência prescritos pelo dia prescrito (18/12).
+- **Importar histórico no aplicativo (15/12):** texto e telas indicando sempre o computador, passo a passo aberto, "não descompacte, escolha o .zip" e tela de conferência ("encontrei N treinos, enviar?"). Só a aviso de duplicação foi feito; **não conferi se o resto já está no código**.
+- **Musculação digitada à mão** segue sem cartão para compartilhar.
+- **Imagens dos exercícios** (`artifacts/exercicios-musculacao/`): só entram no aplicativo depois que Elton corrigir.
+- **Decisão de Elton pendente (Android):** o Mapbox do replay 3D elevou o OpenGL ES exigido de 2.0 para 3.0 e tirou 653 aparelhos do 1.0.8. Só se corrige trocando ou removendo o Mapbox.
+- **Para acompanhar:** quem está com relógio e o texto antigo de autorização precisa do aviso "Revise a autorização"; ele vem do servidor, mas a tela de confirmação precisa estar no aplicativo instalado. **Não conferi se a 1.0.8 já tem essa tela em todas as marcas.**
+
+**Antes de gerar o build:** igualar o iPhone ao Android (o iPhone 27 da fila de 15/12 vira a compilação do 1.0.9, se Elton mandar um só build), e conferir esta lista contra o Git de novo, porque outros itens podem entrar até lá. Pedido de build só com ordem de Elton.
+
 ## 18/12/2026 — Recordes pessoais e compartilhar conquistas
 - Cartão compartilhável das conquistas do período e do recorde pessoal (`AchievementShareScreen`), medalhas de recorde por distância na tela de conquistas, "Compartilhar recorde" em Melhores marcas e no compartilhar treino. Só chega ao celular com o próximo build (ou Deploy do web no PWA). A abertura de semanas antigas (limite de 52 semanas) é correção da API e vale já com o Deploy da API.
 
@@ -23,7 +74,7 @@ Como saber se precisa de build: o PWA (iPhone pelo Safari e navegador) recebe a 
 ## 18/12/2026 — Card "Medalhas da semana" na tela inicial e média de km por semana com semanas paradas
 - Card compacto no topo da tela inicial (`LastWeekMedalsCard`) e subtítulo da média de km ("N semanas no período, M com km"). Dependem de build/PWA; a API (zeros no volume realizado) vai no Deploy.
 
-## PRÓXIMO BUILD (1.0.8) — LISTA CONSOLIDADA, conferida em 14/12/2026
+## BUILD 1.0.8 (JÁ ENVIADO às lojas em 15/12) — lista consolidada de 14/12/2026, agora só histórico
 
 **13/12/2026 (noite): Elton mandou incluir o que ficara de fora. Os builds versionCode 23 (Android) e 25 (iPhone) NÃO devem ser enviados às lojas. Feito depois deles (entra no próximo build 1.0.8):** nome e ícone do esporte do relógio e reconhecimento da atividade declarada (etapas 2 e 3; servidor no Deploy); intensidade das corridas por zona (Evolução do treinamento); replay "RELEVO 3D" com Mapbox (só aparece com a variável `EXPO_PUBLIC_MAPBOX_TOKEN` cadastrada no EAS; Política `2026-12-13.1`). Ciclista feminina recebida e incluída (com e sem fundo). Chave do Mapbox cadastrada por Elton no EAS (production, texto simples) em 13/12. Aguardam Elton: imagens dos exercícios (corrigidas, ou ordem de usar as de 03/12).
 
