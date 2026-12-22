@@ -4063,14 +4063,14 @@ function StudentPanel({
           storeBillingPayments.length ? (
             <>
               <h4 className="formHintText"><strong>Mensalidades pagas pela loja (Apple/Google)</strong></h4>
-              <div className="interviewAnswerGrid">
+              <div>
                 {storeBillingPayments.map((payment) => (
-                  <div className="interviewAnswerRow" key={payment.id}>
-                    <span className="interviewAnswerLabel">{storeDateLabel(payment.purchasedAt)} · {payment.storeLabel}</span>
-                    <span className="interviewAnswerValue">
+                  <div key={payment.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--border, #e5e7eb)' }}>
+                    <strong>{storeDateLabel(payment.purchasedAt)} · {payment.storeLabel}</strong>
+                    <div className="formHintText">
                       {payment.freeTrial ? 'Periodo gratuito (sem cobranca)' : payment.amount != null ? `Pago · ${payment.currency === 'BRL' || !payment.currency ? 'R$' : payment.currency} ${payment.amount.toFixed(2).replace('.', ',')}` : 'Pago · valor nao informado pela loja'}
                       {payment.coversUntil ? ` · cobre ate ${storeDateLabel(payment.coversUntil)}` : ''}
-                    </span>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -4091,7 +4091,7 @@ function StudentPanel({
               ))}
             </div>
           ) : (
-            <p className="formHintText">Nenhuma fatura encontrada pra esse aluno.</p>
+            student.billing?.paidByStore ? null : <p className="formHintText">Nenhuma fatura encontrada pra esse aluno.</p>
           )
         ) : null}
         <label className="adminFieldLabel">CPF (para pagamento)
