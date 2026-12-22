@@ -681,3 +681,5 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Arquivo: `apps/mobile/App.tsx`. PWA sai com o Deploy do web; nas lojas só no próximo build.
 
 - **(21/12/2026) Pergunta "Como voce conheceu o Panzeri Run?"** como primeira pergunta da entrevista (13 opcoes; `acquisition_source`). PWA recebe com o deploy web; **nas lojas so no proximo build.**
+
+- **(22/12/2026) Texto da tela de testes fisicos** ("O Panzeri Run usa esse resultado...") em vez de "A inteligencia artificial usa...". PWA com o deploy web; **nas lojas so no proximo build.** Avisos do Telegram e e-mail dos testes sao so do servidor (deploy da API).

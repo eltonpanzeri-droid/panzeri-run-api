@@ -251,7 +251,7 @@ function ThreeKmForm({ apiUrl, token, onBack, onSaved }: { apiUrl: string; token
 
       {message ? <Text style={styles.problem}>{message}</Text> : null}
       <Pressable style={[styles.primary, saving && styles.disabled]} disabled={saving} onPress={() => void submit()} accessibilityRole="button"><Text style={styles.primaryText}>{saving ? 'Calculando...' : 'Salvar e ver meus indicadores'}</Text></Pressable>
-      <Text style={styles.hint}>A inteligência artificial usa esse resultado na próxima vez que montar o seu programa de treino.</Text>
+      <Text style={styles.hint}>O Panzeri Run usa esse resultado na próxima vez que montar o seu programa de treino.</Text>
     </View>
   );
 }

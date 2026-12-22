@@ -8,6 +8,7 @@ import { CoachModule } from './coach/coach.module';
 import { AiCostModule } from './ai-cost/ai-cost.module';
 import { FitnessTestsModule } from './fitness-tests/fitness-tests.module';
 import { PhysiologyModule } from './physiology/physiology.module';
+import { PhysicalTestNoticesModule } from './physiology/physical-test-notices.module';
 import { MeModule } from './me/me.module';
 import { WearModule } from './wear/wear.module';
 import { RunRecordingModule } from './run-recording/run-recording.module';
@@ -75,6 +76,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     NotificationsModule,
     FitnessTestsModule,
     PhysiologyModule,
+    PhysicalTestNoticesModule,
     StravaModule,
     PolarModule,
     WahooModule,

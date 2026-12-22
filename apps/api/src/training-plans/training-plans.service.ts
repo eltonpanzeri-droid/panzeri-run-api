@@ -9,6 +9,7 @@ import { sanitizeStructuredExtra } from './structured-extra';
 import { estimateStrengthMinutes } from './strength-entry';
 import { isRunModality } from '../activity-execution/canonical-modality';
 import { TEST_MARKER, TEST_SESSION_NOTES, TEST_SESSION_TITLE, toThreeKmTest } from './physical-test';
+import { threeKmInPlanTelegramText } from '../physiology/physical-test-notices';
 import { hasMainRaceInWeek, lastTestDate, testIsStale } from './test-offer';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -1875,6 +1876,15 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       await this.telegram.notifyCoach(
         `⚠️ Programa gerado com dor forte relatada: caminhada curta no lugar da corrida. Revise pelo painel.\nAluno: ${user.name} (Cod. ${formatStudentCode(user.studentCode)})${heldForPain.length ? `\nRetido(s) por nao ser caminhada: ${heldForPain.map((day) => weekdayLabel(day)).join(', ')}.` : ''}`,
       );
+    }
+
+    // 22/12/2026 (Elton): todo teste de 3 km colocado no programa avisa o treinador. Best-effort: falha do aviso nunca desfaz a semana gerada.
+    const threeKmInPlan = includeTest ? sessionsToCreate.find((item) => (item.structure as { physicalTest?: string } | undefined)?.physicalTest) : undefined;
+    if (threeKmInPlan) {
+      const dayLabel = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(threeKmInPlan.scheduledDate);
+      await this.telegram
+        .notifyCoach(threeKmInPlanTelegramText({ studentName: user.name, studentCode: formatStudentCode(user.studentCode), dayLabel, origin: accessUser.testRequestedAt ? 'pedido' : 'aceito' }))
+        .catch(() => undefined);
     }
 
     // Prova alvo da semana: entra no calendario (substitui so' a corrida do dia) e nunca duplica em regeneracoes. Best-effort: falha aqui nao desfaz a semana gerada.

@@ -17,6 +17,7 @@ import { LATEST_TEST_ORDER } from '../fitness-tests/performance-calculations';
 type Tx = Prisma.TransactionClient;
 export interface Actor { id: string; role: string }
 export interface ThreeKmInput { totalSeconds: number; avgHeartRate?: number | null; maxHeartRate?: number | null; environment: string; notes?: string | null; performedAt?: string | null; weightKg?: number | null }
+export interface TestRecordedEvent { userId: string; method: string; assessmentId: string | null; fitnessTestId: string | null; source: 'student' | 'coach' }
 export interface ExternalInput { method: string; methodLabel?: string | null; performedAt: string; results: ExternalResultsInput; notes?: string | null; weightKg?: number | null }
 
 const MEASURED_BY_PROFESSIONAL = new Set(['ergospirometry', 'lactate']);
@@ -28,6 +29,19 @@ const brDate = (d: Date) => `${dateKey(d).slice(8, 10)}/${dateKey(d).slice(5, 7)
 export class PhysiologyService {
   private readonly logger = new Logger(PhysiologyService.name);
   constructor(private readonly prisma: PrismaService) {}
+
+  // 22/12/2026: ouvintes avisados DEPOIS de um teste novo ser gravado (avisos ao treinador e e-mail da aluna; ver physical-test-notices.service.ts). Falha de ouvinte nunca afeta o registro.
+  private readonly recordedListeners: Array<(event: TestRecordedEvent) => unknown> = [];
+  onRecorded(listener: (event: TestRecordedEvent) => unknown) {
+    this.recordedListeners.push(listener);
+  }
+  private emitRecorded(event: TestRecordedEvent) {
+    for (const listener of this.recordedListeners) {
+      void Promise.resolve()
+        .then(() => listener(event))
+        .catch((error) => this.logger.warn(`Ouvinte do teste registrado falhou (nao bloqueia): ${(error as Error).message?.slice(0, 120)}`));
+    }
+  }
 
   private async userFacts(db: Pick<PrismaService, 'user'> | Tx, userId: string) {
     const user = await db.user.findUnique({ where: { id: userId }, select: { birthDate: true, sex: true } });
@@ -45,11 +59,13 @@ export class PhysiologyService {
       if (!existing) throw new NotFoundException('Teste não encontrado.');
     }
     const facts = await this.userFacts(this.prisma, userId);
-    return this.prisma.$transaction(async (tx) => {
+    const saved = await this.prisma.$transaction(async (tx) => {
       const test = await this.applyThreeKm(tx, userId, facts, { ...input, performedAt, ...(testId ? { editedBy: { id: userId, role: 'student' } } : {}) }, testId);
       await this.refreshReference(tx, userId);
       return test;
     });
+    if (!testId) this.emitRecorded({ userId, method: 'three_km', assessmentId: null, fitnessTestId: saved.id, source: 'student' });
+    return saved;
   }
 
   private async applyThreeKm(tx: Tx, userId: string, facts: { sex: ReturnType<typeof normalizeSex>; birthDate: Date | null }, input: Omit<ThreeKmInput, 'performedAt'> & { performedAt: Date; source?: string; assessmentCreatedAt?: Date; editedBy?: Actor }, testId?: string) {
@@ -117,7 +133,7 @@ export class PhysiologyService {
   async recordExternal(userId: string, input: ExternalInput, actor: Actor) {
     const professional = actor.role === 'coach' || actor.role === 'admin';
     const { performedAt, indicators, limitations, label } = await this.prepareExternal(userId, input, professional);
-    return this.prisma.$transaction(async (tx) => {
+    const saved = await this.prisma.$transaction(async (tx) => {
       const assessment = await this.persistAssessment(tx, {
         userId, method: input.method, methodLabel: input.method === 'other' ? label : null, performedAt, source: professional ? 'coach' : 'student', enteredByUserId: actor.id,
         rawResults: input.results as unknown as Prisma.InputJsonValue, limitations, notes: input.notes?.trim() || null, weightKg: input.weightKg, fitnessTestId: null, indicators,
@@ -125,6 +141,8 @@ export class PhysiologyService {
       await this.refreshReference(tx, userId);
       return { id: assessment.id };
     });
+    this.emitRecorded({ userId, method: input.method, assessmentId: saved.id, fitnessTestId: null, source: professional ? 'coach' : 'student' });
+    return saved;
   }
 
   // ---- edição de um teste já registrado (17/12/2026, ordem de Elton: aluna e treinador) ----
