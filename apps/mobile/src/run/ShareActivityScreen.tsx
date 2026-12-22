@@ -12,6 +12,7 @@ import { RouteMap, ROUTE_COLOR, hasNativeMap } from './RouteMap';
 import { TerrainMap, terrainMapReady } from './TerrainMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityDetail, DetailChart, formatPace, paceChartData } from '../activityDetail';
+import { PaceGraphCard, PaceGraphLevel } from './PaceGraphStickers';
 import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayCameraAltitude, replayPosition, replayStats, splitsFromRoute } from './route';
 import { SportArt, sportArt } from './sportArt';
 import { BodySexContext } from './bodySex';
@@ -34,13 +35,13 @@ export const sourceLine = (route: Pick<RouteData, 'sourceLabel' | 'attribution'>
 export type ShareSource = { activityLogId: string; route?: undefined } | { route: RouteData; activityLogId?: undefined };
 type Variant = 'map' | 'clear';
 // Modelos de cartao (01/12/2026, ordem de Elton: varios modelos ORIGINAIS do Panzeri Run). 'map' = mapa do percurso; 'pace' = ritmo de cada km; 'plan' = prescrito x realizado (so' quando o treino esta ligado a um prescrito).
-type Template = 'map' | 'pace' | 'plan' | 'chart' | 'report' | RunCardTemplate;
+type Template = 'map' | 'pace' | 'plan' | 'chart' | 'report' | 'graphFull' | 'graphMedium' | 'graphMini' | 'graphBlocks' | RunCardTemplate;
 type PlanSummary = {
   distance?: { prescribedKm: number | null; realizedKm: number | null; deltaKm: number | null };
   duration?: { prescribedSec: number | null; realizedSec: number | null; deltaSec: number | null };
   pace?: { prescribedFastSecondsKm: number | null; prescribedSlowSecondsKm: number | null; realizedSecondsKm: number | null };
 };
-type ActivityDetailLite = Pick<ActivityDetail, 'chart' | 'chartAxis' | 'prescribedSegments' | 'paceSource'> & { executionSummary: PlanSummary | null; report: { lines: string[] } | null; summary?: { caloriesKcal: number | null; avgHeartRateBpm: number | null; maxHeartRateBpm: number | null } | null };
+type ActivityDetailLite = Pick<ActivityDetail, 'chart' | 'chartAxis' | 'prescribedSegments' | 'paceSource'> & { prescribed?: { title: string } | null } & { executionSummary: PlanSummary | null; report: { lines: string[] } | null; summary?: { caloriesKcal: number | null; avgHeartRateBpm: number | null; maxHeartRateBpm: number | null } | null };
 const paceText = (sec: number | null | undefined) => (sec == null || !Number.isFinite(sec) ? '--' : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`);
 const CARD_WIDTH = 340;
 // Modelos que desenham o percurso: sem GPS (esteira, treino sem rota) ficam de fora; os demais funcionam so' com os numeros do treino.
@@ -218,6 +219,9 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         {hasPath && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'pace' && styles.chipOn]} onPress={() => setTemplate('pace')}><Text style={[styles.chipText, tpl === 'pace' && styles.chipTextOn]}>RITMO POR KM</Text></Pressable> : null}
         {sportTemplates ? null : <Pressable style={[styles.chip, tpl === 'plan' && styles.chipOn, !planAvailable && styles.disabled]} disabled={!planAvailable} onPress={() => setTemplate('plan')}><Text style={[styles.chipText, tpl === 'plan' && styles.chipTextOn]}>PRESCRITO × REALIZADO</Text></Pressable>}
         {chartAvailable && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'chart' && styles.chipOn]} onPress={() => setTemplate('chart')}><Text style={[styles.chipText, tpl === 'chart' && styles.chipTextOn]}>GRÁFICO DO RITMO</Text></Pressable> : null}
+        {chartAvailable && !sportTemplates ? ([['graphFull', 'GRÁFICO COMPLETO'], ['graphMedium', 'GRÁFICO MÉDIO'], ['graphMini', 'GRÁFICO MINI'], ['graphBlocks', 'FEITO × PRESCRITO EM BARRAS']] as const).map(([id, label]) => (
+          <Pressable key={id} style={[styles.chip, tpl === id && styles.chipOn]} onPress={() => setTemplate(id)}><Text style={[styles.chipText, tpl === id && styles.chipTextOn]}>{label}</Text></Pressable>
+        )) : null}
         {reportAvailable && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'report' && styles.chipOn]} onPress={() => setTemplate('report')}><Text style={[styles.chipText, tpl === 'report' && styles.chipTextOn]}>RELATÓRIO DO TREINO</Text></Pressable> : null}
         {RUN_CARD_TEMPLATES.filter((item) => (sportTemplates ? sportTemplates.includes(item.id) : !SPORT_ONLY_TEMPLATES.includes(item.id) && (hasPath ? item.id !== 'treadmill' : !NEEDS_PATH.has(item.id))) && (hasEffort || !EFFORT_ONLY_TEMPLATES.includes(item.id))).map((item) => (
           <Pressable key={item.id} style={[styles.chip, tpl === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, tpl === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
@@ -236,6 +240,14 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         {tpl === 'pace' ? <PaceCard ref={cardRef} route={route} variant={variant} effort={shownEffort} band={detail?.executionSummary?.pace ?? null} /> : null}
         {tpl === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} effort={shownEffort} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
         {tpl === 'chart' && chart && chartAvailable ? <ChartCard ref={cardRef} route={route} variant={variant} chart={chart} estimated={detail?.paceSource === 'gps_estimated'} /> : null}
+        {(tpl === 'graphFull' || tpl === 'graphMedium' || tpl === 'graphMini' || tpl === 'graphBlocks') && chart && chartAvailable ? (
+          <PaceGraphCard
+            ref={cardRef}
+            level={({ graphFull: 'full', graphMedium: 'medium', graphMini: 'mini', graphBlocks: 'blocks' } as Record<string, PaceGraphLevel>)[tpl]}
+            clear={variant === 'clear'}
+            data={{ chart, segments: detail?.prescribedSegments ?? [], title: detail?.prescribed?.title ?? null, distanceKm: route.distanceKm, durationSec: route.durationSec, avgPaceSec: route.avgPaceSecondsKm, avgHeartRate: effort?.avgHeartRateBpm ?? null, estimated: detail?.paceSource === 'gps_estimated' }}
+          />
+        ) : null}
         {tpl === 'report' && detail?.report ? <ReportCard ref={cardRef} route={route} variant={variant} lines={detail.report.lines} /> : null}
         {RUN_CARD_TEMPLATES.some((item) => item.id === tpl) ? <ExtraRunCard ref={cardRef} template={tpl as RunCardTemplate} route={cardRoute} clear={variant === 'clear'} photoUri={photoUri} place={showPlace ? place : null} effort={shownEffort} symbol={showSymbol} athlete={athlete} /> : null}
       </View>

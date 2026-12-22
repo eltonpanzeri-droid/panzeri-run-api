@@ -21,8 +21,13 @@ const NAVY = '#071827';
 const CARD_WIDTH = 340;
 type Variant = 'dark' | 'clear';
 // Modelos do cartao de forca (01/12/2026, ordem de Elton: todos disponiveis, a aluna escolhe): corpo + dados; lista de exercicios; series em destaque; so' o corpo.
-type Template = 'body' | 'list' | 'sets' | 'bodyOnly' | 'photo' | 'symbol';
-const TEMPLATES: Array<{ id: Template; label: string }> = [{ id: 'body', label: 'CORPO + DADOS' }, { id: 'symbol', label: 'SÓ O SÍMBOLO' }, { id: 'list', label: 'LISTA DE EXERCÍCIOS' }, { id: 'sets', label: 'SÉRIES EM DESTAQUE' }, { id: 'bodyOnly', label: 'SÓ O CORPO' }, { id: 'photo', label: 'FOTO + NÚMEROS' }];
+type Template = 'body' | 'list' | 'sets' | 'bodyOnly' | 'photo' | 'symbol' | 'miniRow' | 'miniStack' | 'miniPills' | 'miniBig';
+const TEMPLATES: Array<{ id: Template; label: string }> = [{ id: 'body', label: 'CORPO + DADOS' }, { id: 'symbol', label: 'SÓ O SÍMBOLO' }, { id: 'list', label: 'LISTA DE EXERCÍCIOS' }, { id: 'sets', label: 'SÉRIES EM DESTAQUE' }, { id: 'bodyOnly', label: 'SÓ O CORPO' }, { id: 'photo', label: 'FOTO + NÚMEROS' }, { id: 'miniRow', label: 'MINI EM LINHA' }, { id: 'miniStack', label: 'MINI EM LISTA' }, { id: 'miniPills', label: 'MINI EM PÍLULAS' }, { id: 'miniBig', label: 'MINI NÚMEROS GRANDES' }];
+// 22/12/2026 (Elton): figurinhas pequenas e discretas para musculação (modelo dos exemplos que ele mandou), com a marca do Panzeri Run, para pôr sobre a foto sem ocupar a tela.
+type MiniTemplate = 'miniRow' | 'miniStack' | 'miniPills' | 'miniBig';
+const isMini = (value: Template): value is MiniTemplate => value === 'miniRow' || value === 'miniStack' || value === 'miniPills' || value === 'miniBig';
+type MiniStat = { label: string; value: string };
+const minutesLabel = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`);
 
 // kind 'gym' = musculacao (corpo com os musculos do treino); 'runner' = Fortalecimento para corredores (silhueta de um corredor e a lista dos exercicios).
 // activityLogId = treino do relogio ligado a este treino (null quando ainda nao sincronizou). durationMin = tempo do PROGRAMA; informedMin = tempo que a aluna informou no registro.
@@ -70,6 +75,15 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
   const effort = bodyEffortStats(device);
   const heart = heartRateSummary(device);
   const source = device ? watch?.source ?? null : null;
+  // Numeros da figurinha pequena: so' o que existe. Com relogio entram FC e calorias; sem ele, exercicios e series do programa.
+  const miniStats: MiniStat[] = [
+    ...(durationMin ? [{ label: doneMin ? 'Tempo' : 'Programado', value: minutesLabel(durationMin) }] : []),
+    ...(device?.avgHeartRateBpm != null ? [{ label: 'FC méd', value: `${device.avgHeartRateBpm} bpm` }] : []),
+    ...(device?.caloriesKcal != null ? [{ label: 'Cal', value: `${device.caloriesKcal} kcal` }] : []),
+    ...(device?.maxHeartRateBpm != null ? [{ label: 'FC máx.', value: `${device.maxHeartRateBpm} bpm` }] : []),
+    ...(!device && data.exerciseCount > 0 ? [{ label: 'Exercícios', value: String(data.exerciseCount) }] : []),
+    ...(!device && data.totalSets > 0 ? [{ label: 'Séries', value: String(data.totalSets) }] : []),
+  ];
 
   // Modelo "Foto + numeros" (arte de Elton, 02/12/2026): a foto e' da aluna, escolhida na galeria (seletor do sistema; nada e' enviado a lugar nenhum).
   const pickPhoto = async () => {
@@ -132,6 +146,8 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
             source={source}
             footer={kind === 'runner' ? exercises.slice(0, 3).map((exercise) => exercise.name).join(' · ').toUpperCase() : data.labels.join(' · ').toUpperCase()}
           />
+        ) : isMini(template) ? (
+          <MiniStrengthCard ref={cardRef} template={template} clear={clear} stats={miniStats} kind={kind} dateLabel={dateLabel} />
         ) : (
         <View ref={cardRef} collapsable={false} style={[styles.card, clear ? styles.cardClear : styles.cardDark]}>
           <View style={styles.cardHead}>
@@ -206,7 +222,77 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
   );
 }
 
+// Figurinhas pequenas da musculacao: quatro jeitos de mostrar os mesmos numeros, todos curtos e sem a figura do corpo.
+const MiniStrengthCard = React.forwardRef<View, { template: MiniTemplate; clear: boolean; stats: MiniStat[]; kind: 'gym' | 'runner'; dateLabel: string }>(function MiniStrengthCard({ template, clear, stats, kind, dateLabel }, ref) {
+  const shadow = clear ? styles.onClearShadow : undefined;
+  const muted = clear ? styles.onClearMuted : undefined;
+  const icon = kind === 'runner' ? 'fitness' : 'barbell';
+  const brand = (
+    <View style={styles.miniBrand}>
+      <Image source={require('../../assets/brand/oficial/simbolo.png')} style={{ width: 22, height: 20 }} resizeMode="contain" />
+      <Text style={[styles.miniBrandText, shadow]}>PANZERI <Text style={styles.brandLime}>RUN</Text></Text>
+    </View>
+  );
+  const frame = [styles.miniCard, clear ? styles.miniClear : styles.miniDark];
+  if (template === 'miniRow') {
+    return (
+      <View ref={ref} collapsable={false} style={frame}>
+        <View style={styles.miniHeadRow}><Ionicons name={icon} size={26} color="#FFFFFF" />{brand}</View>
+        <View style={styles.miniWrapRow}>
+          {stats.map((stat) => <View key={stat.label}><Text style={[styles.miniLabel, muted]}>{stat.label}</Text><Text style={[styles.miniValue, shadow]}>{stat.value}</Text></View>)}
+        </View>
+      </View>
+    );
+  }
+  if (template === 'miniStack') {
+    return (
+      <View ref={ref} collapsable={false} style={[frame, { alignItems: 'center', gap: 12 }]}>
+        {brand}
+        {stats.map((stat) => <View key={stat.label} style={{ alignItems: 'center' }}><Text style={[styles.miniLabel, muted]}>{stat.label}</Text><Text style={[styles.miniValueBig, shadow]}>{stat.value}</Text></View>)}
+      </View>
+    );
+  }
+  if (template === 'miniPills') {
+    const pills = [dateLabel, ...stats.map((stat) => `${stat.label} ${stat.value}`)];
+    return (
+      <View ref={ref} collapsable={false} style={[styles.miniPillsBox]}>
+        <View style={styles.miniPillsRow}>
+          <View style={[styles.miniPill, clear ? styles.miniPillClear : styles.miniPillDark]}>{brand}</View>
+          <View style={[styles.miniPill, clear ? styles.miniPillClear : styles.miniPillDark]}><Ionicons name={icon} size={18} color="#FFFFFF" /></View>
+          {pills.map((text) => <View key={text} style={[styles.miniPill, clear ? styles.miniPillClear : styles.miniPillDark]}><Text style={[styles.miniPillText, shadow]}>{text.toUpperCase()}</Text></View>)}
+        </View>
+      </View>
+    );
+  }
+  // miniBig: ate tres numeros grandes, o halter em verde-limao e a marca
+  return (
+    <View ref={ref} collapsable={false} style={[frame, { alignItems: 'center', gap: 6, paddingVertical: 22, paddingHorizontal: 30 }]}>
+      {stats.slice(0, 3).map((stat) => <View key={stat.label} style={{ alignItems: 'center' }}><Text style={[styles.miniLabelBig, muted]}>{stat.label}</Text><Text style={[styles.miniValueHuge, shadow]}>{stat.value}</Text></View>)}
+      <Ionicons name={icon} size={54} color={LIME} style={{ marginTop: 8 }} />
+      {brand}
+    </View>
+  );
+});
+
 const styles = StyleSheet.create({
+  miniCard: { alignSelf: 'center', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 18, gap: 8, maxWidth: CARD_WIDTH },
+  miniDark: { backgroundColor: NAVY, borderWidth: 1, borderColor: '#1E3A5F' },
+  miniClear: { backgroundColor: 'transparent' },
+  miniBrand: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  miniBrandText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800', fontStyle: 'italic', letterSpacing: 1 },
+  miniHeadRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  miniWrapRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 8 },
+  miniLabel: { color: '#CBD5E1', fontSize: 11, fontWeight: '700' },
+  miniLabelBig: { color: '#E2E8F0', fontSize: 15, fontWeight: '700' },
+  miniValue: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
+  miniValueBig: { color: '#FFFFFF', fontSize: 24, fontWeight: '800' },
+  miniValueHuge: { color: '#FFFFFF', fontSize: 40, fontWeight: '800' },
+  miniPillsBox: { alignSelf: 'center', maxWidth: CARD_WIDTH, padding: 4 },
+  miniPillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },
+  miniPill: { borderRadius: 20, paddingVertical: 6, paddingHorizontal: 12, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  miniPillDark: { backgroundColor: NAVY },
+  miniPillClear: { backgroundColor: 'rgba(6,18,43,0.55)' },
+  miniPillText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
   page: { flex: 1, backgroundColor: NAVY },
   pageContent: { padding: 16, gap: 14, alignItems: 'center' },
   hint: { color: '#94A3B8', fontSize: 12, textAlign: 'center' },
