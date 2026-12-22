@@ -434,7 +434,7 @@ export class MeService {
       select: { name: true, studentCode: true },
     });
     void this.telegram.notifyCoach(
-      `✅ Aluno concluiu a entrevista inicial no Panzeri Run\n\nAluno: ${studentForTelegram?.name ?? stringValue(answers.personal_name) ?? 'desconhecido'} (Cod. ${formatStudentCode(studentForTelegram?.studentCode)})\nObjetivo: ${stringValue(answers.objective)}\nExperiência com corrida: ${runningExperienceText(answers.running_experience)}`,
+      `✅ Aluno concluiu a entrevista completa no Panzeri Run\n\nAluno: ${studentForTelegram?.name ?? stringValue(answers.personal_name) ?? 'desconhecido'} (Cod. ${formatStudentCode(studentForTelegram?.studentCode)})\nObjetivo: ${stringValue(answers.objective)}\nExperiência com corrida: ${runningExperienceText(answers.running_experience)}`,
     ).catch(() => undefined);
 
     // Linha do Tempo de Relatos (28/09/2026) — texto livre REAL dentro da entrevista (nunca os
