@@ -1289,6 +1289,23 @@ const QUICK_EXPECTATIONS_QUESTION: InterviewQuestion = { key: 'quick_expectation
   ] };
 
 const interviewQuestions: InterviewQuestion[] = [
+  // 21/12/2026: primeira pergunta da entrevista — de onde a pessoa veio. So' marketing (o treinador ve no aviso e no painel); NAO entra no contexto da IA
+  // de prescricao (ver stripRoutineKeysFromAnswers). Os codigos estao em apps/api/src/me/student-intake-info.ts.
+  { key: 'acquisition_source', module: 'Origem', prompt: 'Como você conheceu o Panzeri Run?', type: 'dropdown_single', help: 'Isso nos ajuda a saber onde estamos sendo encontrados. Não muda em nada o seu programa de treino.', options: [
+    option('Indicação de alguém (amigo, aluno ou treinador)', 'indicacao'),
+    option('Busca na App Store ou Google Play', 'busca_loja'),
+    option('Pesquisa no Google', 'busca_google'),
+    option('Instagram (conteúdo orgânico)', 'instagram_organico'),
+    option('TikTok (conteúdo orgânico)', 'tiktok_organico'),
+    option('YouTube (conteúdo orgânico)', 'youtube_organico'),
+    option('Outra rede social (conteúdo orgânico)', 'outras_redes_organico'),
+    option('Anúncio no Instagram ou Facebook', 'anuncio_instagram_facebook'),
+    option('Anúncio no TikTok', 'anuncio_tiktok'),
+    option('Anúncio no Google ou YouTube', 'anuncio_google_youtube'),
+    option('Outro anúncio patrocinado', 'anuncio_outro'),
+    option('Evento, prova ou assessoria esportiva', 'evento_assessoria'),
+    option('Outro', 'outro'),
+  ] },
   // Quem ja respondeu nas antigas 5 perguntas rapidas nao ve de novo (ver src/interviewSkip.ts). Sao as 5 perguntas
   // rapidas pre-pagamento (mesma chave 'objective', mesmo JSON de respostas — ver
   // quickIntakeQuestions). Quem veio do fluxo classico (legado, sem ter passado pelas perguntas

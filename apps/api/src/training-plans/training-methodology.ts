@@ -78,6 +78,8 @@ for (const day of INTERVIEW_WEEK_DAY_PREFIXES) {
 export function stripRoutineKeysFromAnswers(answers: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(answers)) {
+    // 21/12/2026: 'acquisition_source' (como a pessoa conheceu o Panzeri Run) e' dado de marketing; nunca entra no contexto da IA de prescricao.
+    if (key === 'acquisition_source') continue;
     if (!ROUTINE_STATIC_KEYS.has(key) && !ROUTINE_PER_DAY_KEYS.has(key)) {
       result[key] = value;
     }

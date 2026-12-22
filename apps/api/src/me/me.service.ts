@@ -12,6 +12,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { normalizeCpf } from '../billing/billing.service';
 import { TelegramService, formatStudentCode } from '../billing/telegram.service';
 import { runningExperienceText } from './running-experience-label';
+import { ageInYears, studentIntakeInfoLines } from './student-intake-info';
 import { TrainingPlansService, hasSubscriptionAccess } from '../training-plans/training-plans.service';
 import { StudentProfileService, ProfileEventCode } from '../training-plans/student-profile.service';
 import { ONBOARDING_INTERVIEW_VERSION } from '../reassessment/reassessment-trajectory';
@@ -431,10 +432,17 @@ export class MeService {
     // Nome ja esta disponivel nas respostas (personal_name); busca no banco so pra ter studentCode.
     const studentForTelegram = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { name: true, studentCode: true },
+      select: { name: true, studentCode: true, email: true, subscriptionStatus: true },
     });
+    let birthForAge: Date | null = null;
+    try { birthForAge = answers.personal_birth_date ? parseInterviewDate(String(answers.personal_birth_date)) : null; } catch { birthForAge = null; }
+    const intakeInfo = studentIntakeInfoLines({
+      email: studentForTelegram?.email, phone: answers.personal_phone, age: ageInYears(birthForAge, new Date()),
+      city: answers.personal_address_city, state: answers.personal_address_state,
+      hasAccess: hasSubscriptionAccess(studentForTelegram?.subscriptionStatus ?? ''), acquisitionSource: answers.acquisition_source,
+    }).join('\n');
     void this.telegram.notifyCoach(
-      `✅ Aluno concluiu a entrevista completa no Panzeri Run\n\nAluno: ${studentForTelegram?.name ?? stringValue(answers.personal_name) ?? 'desconhecido'} (Cod. ${formatStudentCode(studentForTelegram?.studentCode)})\nObjetivo: ${stringValue(answers.objective)}\nExperiência com corrida: ${runningExperienceText(answers.running_experience)}`,
+      `✅ Aluno concluiu a entrevista completa no Panzeri Run\n\nAluno: ${studentForTelegram?.name ?? stringValue(answers.personal_name) ?? 'desconhecido'} (Cod. ${formatStudentCode(studentForTelegram?.studentCode)})\nObjetivo: ${stringValue(answers.objective)}\nExperiência com corrida: ${runningExperienceText(answers.running_experience)}\n${intakeInfo}`,
     ).catch(() => undefined);
 
     // Linha do Tempo de Relatos (28/09/2026) — texto livre REAL dentro da entrevista (nunca os

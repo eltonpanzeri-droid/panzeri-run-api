@@ -8812,6 +8812,7 @@ function groupInterviewAnswers(answers: Record<string, unknown>) {
 
 function interviewGroup(key: string) {
   if (key === 'objective') return 'Objetivo';
+  if (key === 'acquisition_source') return 'Origem';
   if (key === 'additional_info') return 'Informacoes adicionais';
   if (key.startsWith('rating_')) return 'Autoavaliacao';
   if (/^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)_/.test(key)) return 'Rotina semanal';
@@ -8826,7 +8827,7 @@ function interviewGroup(key: string) {
 
 function interviewLabel(key: string) {
   const labels: Record<string, string> = {
-    objective: 'Objetivo principal', running_experience: 'Experiencia com corrida', longest_distance: 'Maior distancia', best_comfortable_pace: 'Melhor pace confortavel',
+    acquisition_source: 'Como conheceu o Panzeri Run', objective: 'Objetivo principal', running_experience: 'Experiencia com corrida', longest_distance: 'Maior distancia', best_comfortable_pace: 'Melhor pace confortavel',
     current_continuous_run: 'Corrida continua atual', races_last_12_months: 'Provas nos ultimos 12 meses', current_activities: 'Atividades atuais', favorite_activities: 'Atividades preferidas',
     ran_5k_recently: 'Correu 5km+ nos ultimos 6 meses', longest_distance_recent: 'Maior distancia no ultimo ano', longest_distance_recent_count: 'Vezes na maior distancia',
     second_longest_distance_recent: 'Segunda maior distancia', second_longest_distance_recent_count: 'Vezes na segunda maior distancia',
@@ -8911,6 +8912,13 @@ const INTERVIEW_CHOICE_LABELS: Record<string, Record<string, string>> = {
     muito_insatisfeito: 'Muito insatisfeito', insatisfeito: 'Insatisfeito', neutro: 'Neutro', satisfeito: 'Satisfeito', muito_satisfeito: 'Muito satisfeito',
   },
   // 10/09: valores codificados das perguntas do quick-intake que chegavam crus no painel.
+  acquisition_source: {
+    indicacao: 'Indicacao de alguem (amigo, aluno ou treinador)', busca_loja: 'Busca na App Store ou Google Play', busca_google: 'Pesquisa no Google',
+    instagram_organico: 'Instagram (conteudo organico)', tiktok_organico: 'TikTok (conteudo organico)', youtube_organico: 'YouTube (conteudo organico)',
+    outras_redes_organico: 'Outra rede social (conteudo organico)', anuncio_instagram_facebook: 'Anuncio no Instagram ou Facebook',
+    anuncio_tiktok: 'Anuncio no TikTok', anuncio_google_youtube: 'Anuncio no Google ou YouTube', anuncio_outro: 'Outro anuncio patrocinado',
+    evento_assessoria: 'Evento, prova ou assessoria esportiva', outro: 'Outro',
+  },
   running_experience: {
     currently_lt_3m: 'Corro atualmente, comecei ha menos de 3 meses.',
     currently_lt_6m: 'Corro atualmente, comecei ha menos de 6 meses.',
@@ -9021,6 +9029,7 @@ const ANSWER_GROUP_TITLE_PT: Record<string, string> = {
   'Treinamento de forca': 'Treinamento de força',
   'Dados pessoais': 'Dados pessoais',
   'Objetivo': 'Objetivo',
+  'Origem': 'Como conheceu o Panzeri Run',
 };
 const ANSWER_UNITS: Record<string, string> = {
   personal_weight: 'kg', muscle_mass: 'kg', lean_mass: 'kg', fat_mass: 'kg', basal_metabolism: 'kcal', body_fat_percentage: '%',

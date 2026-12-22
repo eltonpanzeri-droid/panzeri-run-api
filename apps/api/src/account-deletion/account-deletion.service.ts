@@ -40,8 +40,9 @@ export const ACCOUNT_DELETE_ORDER = [
 // ── B: preservar anonimizado (so' o necessario para registro financeiro/auditoria; nenhum dado de identificacao) ─────
 //   User (linha tecnica anonimizada), BillingEvent (valor/datas/refs de pagamento), BillingSubscription (ids e datas
 //   do pagamento; URLs, cliente externo e proxima cobranca anulados), CouponRedemption (qual beneficio foi concedido;
-//   Coupon.usageCount e' contador separado), ProviderConnectionEvent (auditoria sem PII).
-export const ACCOUNT_PRESERVED = ['user', 'billingEvent', 'billingSubscription', 'couponRedemption', 'providerConnectionEvent'] as const;
+//   Coupon.usageCount e' contador separado), ProviderConnectionEvent (auditoria sem PII), StorePayment (21/12/2026: mensalidades pagas pela loja — id da
+//   transacao, loja, datas e valor; registro financeiro como o BillingEvent, sem dado de identificacao).
+export const ACCOUNT_PRESERVED = ['user', 'billingEvent', 'billingSubscription', 'couponRedemption', 'providerConnectionEvent', 'storePayment'] as const;
 
 export interface AccountDeletionResult {
   status: 'deleted' | 'already_deleted' | 'user_not_found';

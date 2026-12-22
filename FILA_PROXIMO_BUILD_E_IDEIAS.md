@@ -679,3 +679,5 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 ### 21/12/2026 — Mensagens para quem ainda não pagou (tela Semana) — FEITO no código; depende de build para as lojas
 - Ordem de Elton: quem não pagou pode ver o aplicativo todo, fazer a entrevista e a rotina; só o programa de treino fica bloqueado, com mensagem clara. Interview feita e sem pagamento: "Já temos os dados para montar seu treino... falta a confirmação do pagamento". Sem entrevista e sem pagamento: "Falta o pagamento e a entrevista". Botão de gerar sem acesso: mesma mensagem de pagamento.
 - Arquivo: `apps/mobile/App.tsx`. PWA sai com o Deploy do web; nas lojas só no próximo build.
+
+- **(21/12/2026) Pergunta "Como voce conheceu o Panzeri Run?"** como primeira pergunta da entrevista (13 opcoes; `acquisition_source`). PWA recebe com o deploy web; **nas lojas so no proximo build.**
