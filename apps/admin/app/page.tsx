@@ -3379,6 +3379,7 @@ function StudentPanel({
   const [directives, setDirectives] = useState<Array<{ id: string; content: string; createdAt: string; expiresAt?: string | null }>>([]);
   const [checkoutLinkUrl, setCheckoutLinkUrl] = useState('');
   const [manualCpf, setManualCpf] = useState('');
+  const [storeBillingPayments, setStoreBillingPayments] = useState<Array<{ id: string; storeLabel: string; purchasedAt: string; coversUntil: string | null; amount: number | null; currency: string | null; freeTrial: boolean }> | null>(null);
   const [billingHistory, setBillingHistory] = useState<Array<{ id: string; dueDate: string | null; value: number | null; status: string; paidAt: string | null; invoiceUrl: string | null }> | null>(null);
   // 01/09: o painel virou abas em vez de uma pagina so' com tudo empilhado (pedido do treinador —
   // ver studentViewMode no componente pai pro contexto completo dessa mudanca). "Treinos" e' a aba
@@ -3425,6 +3426,7 @@ function StudentPanel({
     setCheckoutLinkUrl('');
     setManualCpf(student?.cpf ?? '');
     setBillingHistory(null);
+    setStoreBillingPayments(null);
     setDetailTab('treinos');
   }, [student?.id, student?.name, student?.email, student?.accountStatus, student?.subscriptionStatus, student?.cpf]);
 
@@ -3856,8 +3858,9 @@ function StudentPanel({
         onStatus('Nao consegui carregar o historico de faturas.');
         return;
       }
-      const data = await response.json().catch(() => ({} as { payments?: typeof billingHistory }));
+      const data = await response.json().catch(() => ({} as { payments?: typeof billingHistory; storePayments?: typeof storeBillingPayments }));
       setBillingHistory(Array.isArray(data.payments) ? data.payments : []);
+      setStoreBillingPayments(Array.isArray(data.storePayments) ? data.storePayments : []);
       onStatus('Historico de faturas carregado.');
     } catch {
       onStatus('Nao consegui conectar com a API.');
@@ -4055,8 +4058,28 @@ function StudentPanel({
         ) : (
           <p className="formHintText">Este aluno ainda nao tem assinatura Asaas vinculada.</p>
         )}
-        <button className="secondaryButton" type="button" onClick={loadBillingHistory}>{student.billing?.paidByStore ? 'Ver faturas antigas do Asaas' : 'Ver historico de faturas'}</button>
-        {student.billing?.paidByStore ? <p className="formHintText">Os pagamentos feitos pela loja nao aparecem nesta lista.</p> : null}
+        <button className="secondaryButton" type="button" onClick={loadBillingHistory}>Ver historico de pagamentos</button>
+        {storeBillingPayments ? (
+          storeBillingPayments.length ? (
+            <>
+              <h4 className="formHintText"><strong>Mensalidades pagas pela loja (Apple/Google)</strong></h4>
+              <div className="interviewAnswerGrid">
+                {storeBillingPayments.map((payment) => (
+                  <div className="interviewAnswerRow" key={payment.id}>
+                    <span className="interviewAnswerLabel">{storeDateLabel(payment.purchasedAt)} · {payment.storeLabel}</span>
+                    <span className="interviewAnswerValue">
+                      {payment.freeTrial ? 'Periodo gratuito (sem cobranca)' : payment.amount != null ? `Pago · ${payment.currency === 'BRL' || !payment.currency ? 'R$' : payment.currency} ${payment.amount.toFixed(2).replace('.', ',')}` : 'Pago · valor nao informado pela loja'}
+                      {payment.coversUntil ? ` · cobre ate ${storeDateLabel(payment.coversUntil)}` : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="formHintText">So aparecem as mensalidades registradas a partir de 21/12/2026 e o periodo atual consultado na loja; meses anteriores a isso nao foram gravados.</p>
+            </>
+          ) : student.billing?.paidByStore ? (
+            <p className="formHintText">Nenhuma mensalidade da loja registrada ainda para esse aluno. O periodo atual aparece assim que a loja responder; as proximas renovacoes entram sozinhas.</p>
+          ) : null
+        ) : null}
         {billingHistory ? (
           billingHistory.length ? (
             <div className="interviewAnswerGrid">
@@ -8306,6 +8329,13 @@ function dateForWeekday(planStartDate: string, weekday: number) {
   const offset = weekday === 0 ? 6 : weekday - 1;
   const target = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + offset));
   return `${target.getUTCFullYear()}-${String(target.getUTCMonth() + 1).padStart(2, '0')}-${String(target.getUTCDate()).padStart(2, '0')}`;
+}
+
+/** Data completa (dd/mm/aaaa) no horario de Brasilia: usada na lista de mensalidades da loja, onde o ano e o dia exato importam. */
+function storeDateLabel(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
 }
 
 function dateLabel(value: string) {

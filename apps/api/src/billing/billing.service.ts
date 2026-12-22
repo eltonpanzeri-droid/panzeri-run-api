@@ -6,6 +6,7 @@ import { MessagingService } from '../messaging/messaging.service';
 import { TrainingPlansService } from '../training-plans/training-plans.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MetaCapiService } from '../meta/meta-capi.service';
+import { storePaymentFromEvent, storePaymentFromSubscription, storePaymentsView, type StorePaymentView } from './store-payments';
 import { ReportTimelineService } from '../reporter/report-timeline.service';
 import { STUDENT_REPORT_SOURCE_TYPES } from '../reporter/report-timeline.constants';
 import { fetchAppleSubscriptionVerdict, readAppleCredentials } from './apple-store-status';
@@ -42,6 +43,11 @@ type RevenueCatEvent = {
   transaction_id?: string;
   original_transaction_id?: string;
   purchased_at_ms?: number;
+  // 21/12/2026: usados so' para registrar a mensalidade paga pela loja (StorePayment).
+  expiration_at_ms?: number;
+  period_type?: string;
+  price_in_purchased_currency?: number;
+  currency?: string;
   // 09/11/2026 (caso Tiago): ambiente da compra no RevenueCat — 'SANDBOX' (teste: licenca de teste do Google, sandbox da Apple) ou 'PRODUCTION'. Ausente = desconhecido (comportamento antigo).
   environment?: string;
   // 09/11/2026: loja da compra no RevenueCat ('APP_STORE', 'PLAY_STORE', 'MAC_APP_STORE'...). Usada so' no texto do aviso ao treinador.
@@ -55,6 +61,9 @@ type RevenueCatEvent = {
 type RevenueCatSubscription = {
   expires_date?: string | null;
   original_purchase_date?: string | null;
+  purchase_date?: string | null;
+  period_type?: string | null;
+  original_transaction_id?: string | null;
   store?: string;
   product_identifier?: string;
   // Renovacao automatica desligada na loja (acesso segue ate expires_date) e periodo de tolerancia de cobranca da Apple/Google.
@@ -447,7 +456,50 @@ export class BillingService {
   // de "Historico de contas" da Cemig: mes, valor, status). Usado tanto pelo proprio aluno
   // quanto pelo treinador no painel — mesma lista, dois lugares. So leitura, nunca cria/altera
   // nada no Asaas.
+  private async recordStorePayment(userId: string, event: RevenueCatEvent | undefined) {
+    const row = storePaymentFromEvent(userId, event);
+    if (!row) return;
+    try {
+      await this.prisma.storePayment.create({ data: row });
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'P2002') return; // aviso repetido: ja registrado
+      this.logger.warn(`Nao consegui registrar a mensalidade da loja (nao bloqueia o aviso): ${(error as Error).message?.slice(0, 120)}`);
+    }
+  }
+
+  // Mensalidades pagas pela loja para o painel. Antes de listar, registra o periodo VIGENTE consultado no RevenueCat (a consulta so' traz o ultimo periodo;
+  // meses anteriores so' existem aqui a partir de quando os avisos passaram a ser gravados). Qualquer falha de rede apenas deixa a lista como esta'.
+  async storePaymentsFor(userId: string): Promise<StorePaymentView[]> {
+    try {
+      const owner = await this.prisma.user.findUnique({ where: { id: userId }, select: { subscriptionProvider: true } });
+      if (owner?.subscriptionProvider === 'revenuecat' && this.config.get<string>('REVENUECAT_SECRET_API_KEY')) {
+        const subscriptions = await this.fetchStoreSubscriptions(userId);
+        const rows = subscriptions.map((subscription) => storePaymentFromSubscription(userId, subscription)).filter((row): row is NonNullable<typeof row> => row !== null);
+        if (rows.length) await this.prisma.storePayment.createMany({ data: rows, skipDuplicates: true });
+      }
+    } catch (error) {
+      this.logger.warn(`Periodo vigente da loja nao consultado agora (a lista usa o que ja esta gravado): ${(error as Error).message?.slice(0, 120)}`);
+    }
+    try {
+      return storePaymentsView(await this.prisma.storePayment.findMany({ where: { userId }, orderBy: { purchasedAt: 'desc' }, take: 120 }));
+    } catch (error) {
+      this.logger.warn(`Nao consegui ler as mensalidades da loja: ${(error as Error).message?.slice(0, 120)}`);
+      return [];
+    }
+  }
+
   async paymentHistory(userId: string) {
+    const storePayments = await this.storePaymentsFor(userId);
+    try {
+      return { ...(await this.asaasPaymentHistory(userId)), storePayments };
+    } catch (error) {
+      // Quem paga pela loja nao pode perder a lista de mensalidades so' porque o Asaas esta fora do ar ou nao configurado.
+      if (storePayments.length > 0) return { payments: [], storePayments };
+      throw error;
+    }
+  }
+
+  private async asaasPaymentHistory(userId: string) {
     this.assertConfigured();
     const billing = await this.prisma.billingSubscription.findUnique({ where: { userId } });
     if (!billing?.externalSubscriptionId) return { payments: [] };
@@ -1463,6 +1515,9 @@ export class BillingService {
       this.logger.warn('Evento RevenueCat recebido para conta excluida: ignorado (sem alteracao).');
       return { received: true };
     }
+
+    // 21/12/2026: cada mensalidade/compra da loja vira uma linha em StorePayment (idempotente por transacao). Falha aqui NUNCA atrapalha o aviso. Recuperacao por reconciliacao nao e' pagamento novo.
+    if (owner && !event?.reconciliation_recovery) await this.recordStorePayment(userId, event);
 
     // 09/11/2026 (caso Tiago): compra de TESTE (SANDBOX) libera o acesso — revisores da Apple/Google e testadores precisam disso — mas a conta passa a ser marcada como teste
     // automaticamente (fora das contagens, de Ex-alunos e de cancelamentos), sem "primeira compra paga" e sem aviso/e-mail de pagamento real. A primeira compra de PRODUCAO de uma

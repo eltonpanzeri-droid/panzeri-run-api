@@ -130,6 +130,7 @@ model User {
   evolutionReports      EvolutionReport[]
   contextEvents         ContextEvent[]
   billingEvents         BillingEvent[]
+  storePayments         StorePayment[]
   aiGenerationCosts     AiGenerationCost[]
   onboardingInterview   OnboardingInterview?
   billingSubscription   BillingSubscription?
@@ -2483,6 +2484,31 @@ model CoachMilestone {
   key       String   @id
   reachedAt DateTime @default(now())
   detail    Json?
+}
+
+// Mensalidades pagas pela LOJA (Apple/Google), uma linha por transacao (21/12/2026, ordem de Elton: ver no painel quais mensalidades o aluno pagou de verdade).
+// Fonte: aviso do RevenueCat (INITIAL_PURCHASE, RENEWAL...) e, para o periodo vigente, a consulta ao RevenueCat ao abrir o historico. So' registra; nao concede nem tira acesso.
+// Periodos anteriores a esta tabela nao existem aqui (a Apple/Google nao foram consultadas para tras). Valor so' quando a loja informa; nunca estimado.
+model StorePayment {
+  id                    String    @id @default(uuid())
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  // Id da transacao na loja (Apple transaction_id / Google order id). Unico: aviso repetido ou consulta nao duplicam.
+  transactionId         String    @unique
+  originalTransactionId String?
+  store                 String?   // APP_STORE | PLAY_STORE | ...
+  productId             String?
+  eventType             String    // INITIAL_PURCHASE | RENEWAL | NON_RENEWING_PURCHASE | PRODUCT_CHANGE | SYNC
+  periodType            String?   // NORMAL | TRIAL | INTRO (TRIAL = periodo gratuito, nao e' pagamento)
+  environment           String    // PRODUCTION | SANDBOX
+  purchasedAt           DateTime
+  expiresAt             DateTime?
+  amount                Decimal?  // valor informado pela loja na moeda da compra (nulo = nao informado)
+  currency              String?
+  source                String    // webhook | sync
+  createdAt             DateTime  @default(now())
+
+  @@index([userId, purchasedAt])
 }
 
 model BillingEvent {
