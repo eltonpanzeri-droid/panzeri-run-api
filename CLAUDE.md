@@ -113,7 +113,7 @@ Regra permanente, nascida de problemas reais do projeto (06/10/2026: Polar legad
 - Baixo: documentação, texto e estilo sem implicação legal. Pode implementar e testar.
 - Médio: UX, estado local e consultas. Apresente plano curto; implemente de forma reversível.
 - Alto: autenticação, autorização, pagamento, dados de saúde, prescrição, IA, schema/migração, backup, privacidade e concorrência. Diagnóstico e aprovação antes de editar; Gauntlet Loop obrigatório.
-- Externo/irreversível: deploy, publicação, push, cobrança, exclusão, rotação de segredo e acesso a produção. Prepare tudo; execute somente com autorização explícita no momento.
+- Externo/irreversível: deploy, publicação, push, cobrança, exclusão, rotação de segredo e acesso a produção. Push e deploy da API/web estão **liberados de forma permanente por Elton (21/12/2026)** — ver "Autonomia de push, deploy e EasyPanel". Cobrança, exclusão de dados/serviços, rotação de segredo, build das lojas e escrita no banco continuam exigindo autorização explícita no momento.
 
 ## Implementação
 
@@ -218,7 +218,7 @@ Ler antes de qualquer trabalho de design, marketing, texto ao aluno ou ícone.
 
 **Linguagem e formato:**
 - Sempre responder em português (pt-BR), incluindo sugestões de mensagem de commit.
-- Mensagem de commit: **título único, curto, imperativo, em português** — sem corpo, sem parágrafo, sem trailer. **REGRA FINAL (Elton, 20/12/2026, substitui a de 01/12): ao terminar um trabalho ordenado com os gates verdes, EU NÃO commito pelo git. Deixo os arquivos alterados sem commit, abro o GitHub Desktop e DIGITO o título na caixa "Summary" (controlando a tela). Elton dá 2 cliques: "Commit to main" e "Push origin". Nunca deixar a caixa vazia e nunca pedir que ele escreva o título. Vale só para trabalho ordenado (pergunta não gera edição). Gate vermelho: não preencher, avisar.**
+- Mensagem de commit: **título único, curto, imperativo, em português** — sem corpo, sem parágrafo, sem trailer. **REGRA FINAL (Elton, 21/12/2026, substitui as de 01/12 e 20/12): ao terminar um trabalho ordenado com os gates verdes, EU faço `git add` (só os arquivos da tarefa) + `git commit -m "título"` + push + deploy, conforme "Autonomia de push, deploy e EasyPanel". Elton não precisa mais clicar em nada. Gate vermelho: não commitar, avisar. Vale só para trabalho ordenado (pergunta não gera edição).**
 - Nunca usar "plano de treino" em texto visível para o usuário — usar sempre **"programa de treino"**. (O código interno pode manter `plan`/`trainingPlan`; só o texto que o aluno ou treinador lê precisa dizer "programa".)
 - Nunca chamar o produto de **"app"** ou "aplicativo" em texto visível ao Elton ou à aluna quando se referir ao que ele construiu — dizer **"Panzeri Run"** (regra de Elton, 05/11/2026). "App" só para falar de outro aplicativo (Apple Saúde, Garmin Connect, Polar etc.) ou de loja (App Store).
 - Nunca descrever o sistema de IA como **"motor"** — usar "a IA", "o agente de IA" ou o nome do serviço específico (`PrescriptionAgentService`). A palavra "motor" evoca o antigo fallback determinístico e causa alarme falso sobre a arquitetura.
@@ -256,7 +256,7 @@ Ler antes de qualquer trabalho de design, marketing, texto ao aluno ou ícone.
 - **Todo arquivo criado em qualquer sessão (código, planilha, relatório, documento) é salvo na pasta GitHub `panzeri-run-api` — nunca em `Aplicativo Panzeri Run`, mesmo que o diretório de trabalho da sessão seja ele. Confirmar o caminho de destino ANTES de gravar.**
 - A fonte canônica é `C:\Users\elton\OneDrive\Documentos\GitHub\panzeri-run-api`; confirme que o diretório de trabalho da sessão é ele antes de qualquer edição.
 - Verifique `git status`, branch e último commit antes de build/commit.
-- Não faça commit, push, deploy ou publicação automaticamente.
+- Commit, push e deploy: só para trabalho ordenado, com gates verdes e dentro dos limites de "Autonomia de push, deploy e EasyPanel". Publicação em lojas, cobrança e escrita no banco de produção continuam proibidas sem ordem explícita.
 - Não commite quando qualquer gate aplicável estiver vermelho.
 - Todo arquivo novo deve aparecer no diff final.
 
@@ -272,20 +272,27 @@ Ler antes de qualquer trabalho de design, marketing, texto ao aluno ou ícone.
 2. Rodar `tsc --noEmit` em cada app tocada (api, admin, mobile) e os testes aplicáveis — não commitar com typecheck vermelho.
 
 **Checklist ao terminar QUALQUER mudança — PADRÃO ÚNICO (ordem de Elton, 18/11/2026, repetida 10+ vezes; NUNCA variar):**
-1. **EU FAÇO o `git add` + `git commit -m "título"` pelo git (só os arquivos da tarefa; sem corpo, sem trailer). NÃO usar computer-use/controle de tela para o GitHub Desktop** (ordem final de Elton, 01/12/2026, que reafirma a de 18/11 e substitui a de 30/11 de "deixar digitado no Summary"). Elton só dá o Push origin. Nunca deixar sem commit.
-2. **Abrir o GitHub Desktop eu mesmo** via PowerShell: `Start-Process "C:\Users\elton\AppData\Local\GitHubDesktop\GitHubDesktop.exe"`. Nunca escrever "abra o GitHub Desktop".
-3. Não repetir o título no chat. Se Elton perguntar onde está o título: último commit, aba History do GitHub Desktop.
-4. Dizer quais serviços precisam de Deploy (só API? API + web? build nativo?).
+1. **EU FAÇO o `git add` + `git commit -m "título"` pelo git** (só os arquivos da tarefa; sem corpo, sem trailer). Antes, `git status`: se houver arquivo que não é da tarefa (o agente de tráfego Léo e o Codex usam o mesmo repositório), não incluir e avisar Elton.
+2. **EU FAÇO o push**: `git push` pelo terminal; se o git do terminal não tiver autenticação, pelo botão "Push origin" do GitHub Desktop (abrir com `Start-Process "C:\Users\elton\AppData\Local\GitHubDesktop\GitHubDesktop.exe"`). Conferir que o push terminou (último commit no remoto).
+3. **EU FAÇO o deploy** dos serviços que a mudança exige (só API? API + web?), pelo EasyPanel no navegador do aplicativo, e conferir que subiu (estado do deploy e `GET /health`). Build nativo das lojas NÃO: só com ordem explícita.
+4. Dizer no chat, curto: o que foi feito, o que NÃO foi verificado, o que o Elton ainda precisa fazer (se algo).
 **Título SEMPRE rastreável (ordem de Elton, 18/11/2026):** formato `dd/mm Área: o que mudou` (ex.: `18/11 Wear OS: libera cartão no PWA`), com a área/função afetada no início (Wear OS, Asaas, Apple Watch, Catálogo, Admin…) e, quando o caso nasceu de uma aluna ou incidente, o código dela (ex.: `Cod. 0000075`). Um título que permita achar o commit no histórico sem abrir o diff; nunca genérico ("ajustes", "correções").
-Sempre os três (commit feito por mim pelo git com o título, GitHub Desktop aberto, Deploys necessários), em toda resposta que deixa algo pronto, mesmo sem ele pedir. Nunca push, nunca deploy. O título descreve só os arquivos do commit.
+Em toda resposta que deixa algo pronto: commit, push e deploy feitos por mim (quando se aplicam), e dito o que ficou de fora. O título descreve só os arquivos do commit.
 
-**O Elton faz: Push origin → Deploy no EasyPanel (manual, não automático).**
+**Autonomia de push, deploy e EasyPanel (ordem de Elton, 21/12/2026 — substitui "Nunca push, nunca deploy" e "Elton faz dois cliques"):**
+- **Liberado sem pedir a cada vez:** push para a `main`; deploy da API e da web no EasyPanel; ler o EasyPanel (serviços, logs, estado de deploy, NOMES das variáveis); ler o painel do treinador para responder perguntas sobre alunos.
+- **Como acesso o EasyPanel:** pelo navegador do aplicativo, na sessão que Elton abriu. Eu nunca digito senha, código ou chave; se a sessão estiver deslogada, peço que ele entre e espero.
+- **Condições:** só para trabalho ordenado; gates verdes (typecheck e testes da superfície tocada); nada que Elton tenha mandado segurar. Mudança de schema/migração segue como alto risco: aprovação ANTES de editar (o deploy da API roda a migração).
+- **Pedir confirmação a cada vez:** criar/editar/apagar variável de ambiente (nunca copiar, repetir ou registrar o VALOR); qualquer coisa que apague serviço, volume ou domínio; reiniciar ou desligar serviço de produção fora de um deploy.
+- **Fora de alcance (continua proibido):** escrever no banco de produção e abrir terminal/console do servidor ou do banco; rodar a API local contra o `DATABASE_URL` real; ação financeira (cobrança, reembolso, transferência); gerar build das lojas sem ordem explícita.
+- **Se o deploy falhar ou a API não responder em `/health`:** parar, avisar Elton com o erro, NÃO tentar de novo às cegas; propor o retorno ao deploy anterior e só executá-lo se ele mandar.
+- **Registro:** cada deploy feito por mim vai no PRONTUARIO (data, serviço, commit).
 
 **Regras de segurança inamovíveis:**
 - Nunca logar em nenhum lugar, nunca inserir senha/credencial/chave de API/token em nenhum campo.
 - Nunca rodar a API local contra o `DATABASE_URL` real — é produção.
 - Nunca executar ação financeira diretamente (cobrança, reembolso, transferência) — apresentar achado e deixar o Elton agir via Asaas.
-- Nunca fazer commit, push ou deploy automaticamente.
+- Commit, push e deploy: ver "Autonomia de push, deploy e EasyPanel" (liberados por Elton em 21/12/2026, com limites).
 
 ## Regra de build (ordem de Elton, 06/11/2026 — OBRIGATÓRIA)
 
