@@ -5530,3 +5530,4 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - **Status:** commitado; deploy da API aplica a migration (alto risco: aprovacao de Elton antes do deploy).
 
 - **Deploy 21/12/2026 (noite):** API com os commits 77fcd39 e 51d1827 (inclui as migrations `week_ready_email_opt_out` e `store_payments`), feito por Elton no EasyPanel; `/health` respondeu 200 depois. Regra ajustada no CLAUDE.md: o deploy continua sendo do Elton; eu nao uso chave de API do EasyPanel.
+- **Painel nao atualizava (21/12, 22h17):** o .bat falhava em `next build` por `CalSession` sem uso em apps/admin/app/page.tsx (sobra do calendario de 18/12 que foi para `training-dots-calendar.tsx`). Tipo removido; tsc e lint dos dois arquivos verdes. Nao rodei o build completo.
