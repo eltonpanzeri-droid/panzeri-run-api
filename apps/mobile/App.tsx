@@ -1901,7 +1901,7 @@ function AppInner() {
       )}
       {screen === 'app' && (
         <View style={styles.appShell}>
-          <AppHeader userEmail={userEmail} userName={userName} photoUri={profilePhotoUri} objective={savedMe?.preferences?.mainGoal} races={headerRaces} onOpenObjective={() => { setMenuOpen(false); setFixAnswersModule(null); setActiveTab('fixAnswers'); }} onOpenRaces={() => { setMenuOpen(false); setActiveTab('targetRace'); }} onOpenMenu={() => setMenuOpen((open) => !open)} onHome={() => { setMenuOpen(false); setOpenZones(false); setActiveTab('home'); }} />
+          <AppHeader userEmail={userEmail} userName={userName} photoUri={profilePhotoUri} objective={savedMe?.preferences?.mainGoal} races={headerRaces} onOpenObjective={() => { setMenuOpen(false); setFixAnswersModule(null); setActiveTab('fixAnswers'); }} onOpenRaces={() => { setMenuOpen(false); setActiveTab('targetRace'); }} onOpenMenu={() => setMenuOpen((open) => !open)} notificationsCount={notifications.length} onOpenNotifications={() => { setMenuOpen(false); setOpenZones(false); setActiveTab('notifications'); }} onHome={() => { setMenuOpen(false); setOpenZones(false); setActiveTab('home'); }} />
           <AppMenu
             visible={menuOpen}
             activeTab={activeTab}
@@ -2792,7 +2792,7 @@ function ExerciseResponsibility({ accessToken, onAccepted }: { accessToken: stri
   );
 }
 
-function AppHeader({ userEmail, userName, photoUri, objective, races, onOpenObjective, onOpenRaces, onOpenMenu, onHome }: { userEmail: string; userName: string; photoUri: string | null; objective?: string | null; races?: HeaderRaceInput[]; onOpenObjective?: () => void; onOpenRaces?: () => void; onOpenMenu: () => void; onHome: () => void }) {
+function AppHeader({ userEmail, userName, photoUri, objective, races, onOpenObjective, onOpenRaces, onOpenMenu, notificationsCount, onOpenNotifications, onHome }: { userEmail: string; userName: string; photoUri: string | null; objective?: string | null; races?: HeaderRaceInput[]; onOpenObjective?: () => void; onOpenRaces?: () => void; onOpenMenu: () => void; notificationsCount: number; onOpenNotifications: () => void; onHome: () => void }) {
   return (
     // 14/12/2026 (Elton): tocar no cartao do topo leva a pagina inicial (o botao do menu continua abrindo o menu). Sem papel de botao no cartao para nao aninhar botoes na web.
     <View style={styles.appHeader}>
@@ -2824,9 +2824,25 @@ function AppHeader({ userEmail, userName, photoUri, objective, races, onOpenObje
         })()}
       </View>
       </Pressable>
-      <Pressable style={styles.menuButton} onPress={onOpenMenu}>
-        <Ionicons name="menu" size={24} color={PRColors.mineral} />
-      </Pressable>
+      {/* 22/12/2026 (Elton): sininho no cartao do topo, com o numero de avisos ainda nao lidos, para o aluno querer ler. */}
+      <View style={styles.headerActions}>
+        <Pressable
+          style={styles.menuButton}
+          onPress={onOpenNotifications}
+          accessibilityRole="button"
+          accessibilityLabel={notificationsCount > 0 ? `Avisos: ${notificationsCount} não ${notificationsCount === 1 ? 'lido' : 'lidos'}` : 'Avisos: nenhum não lido'}
+        >
+          <Ionicons name={notificationsCount > 0 ? 'notifications' : 'notifications-outline'} size={22} color={PRColors.mineral} />
+          {notificationsCount > 0 ? (
+            <View style={styles.bellBadge} pointerEvents="none">
+              <Text style={styles.bellBadgeText}>{notificationsCount > 99 ? '99+' : notificationsCount}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+        <Pressable style={styles.menuButton} onPress={onOpenMenu} accessibilityRole="button" accessibilityLabel="Abrir menu">
+          <Ionicons name="menu" size={24} color={PRColors.mineral} />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -15301,6 +15317,29 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  headerActions: {
+    gap: 8,
+    marginLeft: 8,
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    backgroundColor: PRColors.pulse,
+    borderWidth: 2,
+    borderColor: PRColors.mineral,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellBadgeText: {
+    color: PRColors.mineral,
+    fontSize: 11,
+    fontWeight: '800',
   },
   appMenuOverlay: {
     flex: 1,
