@@ -675,3 +675,7 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Retirar da página todas as menções ao Strava, **exceto em relato de alunas**.
 - Visto na página em 21/12: nome "STRAVA" na lista de marcas e tela de integrações com "Strava — Conectado". Conferir também os demais textos, imagens e vídeos.
 - Não depende de build das lojas (é a página pública; sai com o Deploy).
+
+### 21/12/2026 — Mensagens para quem ainda não pagou (tela Semana) — FEITO no código; depende de build para as lojas
+- Ordem de Elton: quem não pagou pode ver o aplicativo todo, fazer a entrevista e a rotina; só o programa de treino fica bloqueado, com mensagem clara. Interview feita e sem pagamento: "Já temos os dados para montar seu treino... falta a confirmação do pagamento". Sem entrevista e sem pagamento: "Falta o pagamento e a entrevista". Botão de gerar sem acesso: mesma mensagem de pagamento.
+- Arquivo: `apps/mobile/App.tsx`. PWA sai com o Deploy do web; nas lojas só no próximo build.

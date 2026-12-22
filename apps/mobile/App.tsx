@@ -5017,6 +5017,8 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
             // 01/11/2026: a rotina mudou depois do programa, mas ja' ha treino registrado ou a semana comecou: o programa existente fica como esta'.
             setStatus('Não dá para refazer este programa sozinha: a semana já começou ou há treino registrado nela. A rotina nova vale na próxima geração. Se precisar, fale com seu treinador.');
             await loadPlan();
+          } else if (data.reason === 'sem_acesso_pagamento') {
+            setStatus('Já temos os dados para montar seu treino. Falta só a confirmação do pagamento; assim que ela chegar, o seu programa de treino é gerado.');
           } else if (data.reason === 'aguardar_intervalo') {
             setStatus('Espera só um instante, sua última tentativa ainda pode estar em andamento. Tente novamente após 10 minutos.');
           } else if (data.reason === 'falha_pode_tentar_de_novo') {
@@ -6103,11 +6105,11 @@ ${message}`)) void runCancelCompletion(session);
     return (
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>Treino da semana</Text>
-        <Text style={styles.titleSmall}>Seu acesso esta quase pronto</Text>
+        <Text style={styles.titleSmall}>Seu programa de treino está quase pronto</Text>
         <View style={styles.coachBox}>
-          <Text style={styles.coachTitle}>Ative seu plano para começar</Text>
+          <Text style={styles.coachTitle}>Já temos os dados para montar seu treino</Text>
           <Text style={styles.coachText}>
-            Depois da confirmacao do pagamento, liberaremos seu acesso e montaremos sua semana personalizada com base nas suas respostas e avaliacao.
+            Você já respondeu tudo o que precisamos. Falta só a confirmação do pagamento: assim que ela chegar, montamos o seu programa de treino.
           </Text>
         </View>
         {subscriptionOffer}
@@ -6148,7 +6150,7 @@ ${message}`)) void runCancelCompletion(session);
   }
 
   if (plan?.requiresOnboarding) {
-    return <View style={styles.section}><Text style={styles.sectionLabel}>Treino da semana</Text><Text style={styles.titleSmall}>Vamos preparar seu plano</Text><View style={styles.coachBox}><Text style={styles.coachTitle}>Entrevista inicial pendente</Text><Text style={styles.coachText}>Conclua a entrevista para que seu treino respeite seu objetivo, sua rotina e seu histórico.</Text></View><Pressable style={styles.primaryButton} onPress={onOpenInterview}><Text style={styles.primaryButtonText}>Continuar entrevista</Text><Ionicons name="chatbubbles" size={18} color={PRColors.mineral} /></Pressable>{plan.hasSubscriptionAccess ? null : subscriptionOffer}</View>;
+    return <View style={styles.section}><Text style={styles.sectionLabel}>Treino da semana</Text><Text style={styles.titleSmall}>Vamos preparar seu plano</Text><View style={styles.coachBox}><Text style={styles.coachTitle}>{plan.hasSubscriptionAccess ? 'Entrevista inicial pendente' : 'Falta o pagamento e a entrevista'}</Text><Text style={styles.coachText}>{plan.hasSubscriptionAccess ? 'Conclua a entrevista para que seu treino respeite seu objetivo, sua rotina e seu histórico.' : 'Para receber seu programa de treino, confirme o pagamento e conclua a entrevista. Você já pode responder a entrevista agora; o treino só é montado depois do pagamento.'}</Text></View><Pressable style={styles.primaryButton} onPress={onOpenInterview}><Text style={styles.primaryButtonText}>Continuar entrevista</Text><Ionicons name="chatbubbles" size={18} color={PRColors.mineral} /></Pressable>{plan.hasSubscriptionAccess ? null : subscriptionOffer}</View>;
   }
   if (plan?.locked) {
     return (
