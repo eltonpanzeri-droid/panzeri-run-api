@@ -25,6 +25,8 @@ export interface CurrentWeek {
   prescritosFeitos: number;
   treinosFaltam: number;
   extrasFeitos: number;
+  /** Treinos DO PROGRAMA feitos em dia diferente do prescrito (22/12/2026, ordem de Elton). Separado de extra: o treino era do programa, so' mudou de dia. */
+  feitosEmOutroDia: number;
   kmRealizados: number;
   kmPrescritos: number | null;
   /** Null quando a semana não tem km prescrito. Zero quando já passou do prescrito. */
@@ -121,6 +123,7 @@ export function buildCurrentWeek(sessions: RawSessionData[], activities: RawReal
     prescritosFeitos: prescribedDone.length,
     treinosFaltam: Math.max(0, prescribed.length - prescribedDone.length),
     extrasFeitos: doneWeek.filter((s) => !s.isPrescribed).length,
+    feitosEmOutroDia: doneWeek.filter((s) => s.isPrescribed && s.prescribedDate != null && s.prescribedDate !== s.scheduledDate).length,
     kmRealizados: round1(kmDone),
     kmPrescritos: kmPlanned != null ? round1(kmPlanned) : null,
     kmFaltam: kmPlanned != null ? round1(Math.max(0, kmPlanned - kmDone)) : null,

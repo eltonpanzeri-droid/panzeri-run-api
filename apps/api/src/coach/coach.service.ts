@@ -2365,7 +2365,8 @@ export class CoachService {
         select: { id: true, name: true, subscriptionStatus: true },
       }),
       this.prisma.trainingSession.findMany({
-        where: { scheduledDate: { gte: since30 } },
+        // 22/12/2026: a aderencia conta o treino pelo dia PRESCRITO (o card vai para o dia feito, mas a prescricao ficou no dia original).
+        where: { OR: [{ prescribedDate: { gte: since30 } }, { prescribedDate: null, scheduledDate: { gte: since30 } }] },
         select: { id: true, userId: true },
       }),
       this.prisma.workoutCompletion.findMany({

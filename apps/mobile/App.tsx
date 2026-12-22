@@ -12425,6 +12425,10 @@ function sessionShareFor(session: WeekPlanSession): SessionShare | null {
     const route = manualRunRoute({ isoDate: session.isoDate ?? null, completedAt: done.completedAt, distanceKm: done.distanceKm, durationMin: done.durationMin, avgPaceSecondsKm: done.avgPaceSecondsKm, sport: session.modality === 'bike' ? 'bike' : 'corrida' });
     if (route) return { kind: 'run', route };
   }
+  // Musculacao ou fortalecimento digitado a mao (22/12/2026, Elton): sem lista de exercicios, o cartao usa o tempo informado e os modelos que nao dependem de exercicios.
+  if (done && (session.modality === 'forca' || session.modality === 'fortalecimento_corredores') && session.structure?.type !== 'strength') {
+    return { kind: 'strength', title: session.title, dateLabel: session.date, durationMin: session.durationMin ?? null, informedMin: done.durationMin ?? null, exercises: [], runner: session.modality === 'fortalecimento_corredores' };
+  }
   return null;
 }
 

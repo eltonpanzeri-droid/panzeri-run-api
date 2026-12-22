@@ -69,7 +69,7 @@ export function queryFor(range: PanelRange): string {
 export interface CurrentWeekDto {
   weekStart: string; weekEnd: string; diasRestantes: number;
   treinosFeitos: number; porModalidade: Array<{ modality: string; count: number }>;
-  treinosPrescritos: number; prescritosFeitos: number; treinosFaltam: number; extrasFeitos: number;
+  treinosPrescritos: number; prescritosFeitos: number; treinosFaltam: number; extrasFeitos: number; feitosEmOutroDia?: number;
   kmRealizados: number; kmPrescritos: number | null; kmFaltam: number | null; kmAlemDoPrescrito: number;
 }
 

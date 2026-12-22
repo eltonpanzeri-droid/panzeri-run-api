@@ -29,7 +29,9 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; apiUrl: string }) {
   const [open, setOpen] = useState(false);
-  const [help, setHelp] = useState(false);
+  // 22/12/2026 (Elton): o passo a passo de como pedir o arquivo fica ABERTO, e antes de enviar o aluno confere quantos treinos foram encontrados.
+  const [help, setHelp] = useState(true);
+  const [pending, setPending] = useState<{ files: InputFile[]; picked: PickedFile[]; rejected: string[] } | null>(null);
   const [allowed, setAllowed] = useState(false);
   const [fallback, setFallback] = useState('corrida');
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -38,20 +40,13 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
   const cancel = useRef(false);
   const auth = { Authorization: `Bearer ${accessToken}` };
 
-  const send = async (files: InputFile[]) => {
+  const send = async (files: InputFile[], picked: PickedFile[], rejected: string[]) => {
     cancel.current = false;
     setBusy(true);
-    const state: Summary = { total: 0, done: 0, imported: 0, already: 0, notWorkout: 0, failed: [], finished: false, stopped: null, returned: [] };
+    const state: Summary = { total: 0, done: 0, imported: 0, already: 0, notWorkout: 0, failed: [...rejected], finished: false, stopped: null, returned: [] };
     const dates: string[] = [];
     const publish = () => setSummary({ ...state, failed: [...state.failed] });
     try {
-      const picked: PickedFile[] = [];
-      for (const file of files) {
-        if (/\.zip$/i.test(file.name)) {
-          try { picked.push(...(await listZipActivities(file.source, MAX_INNER_ZIP_BYTES))); } catch (error) { state.failed.push(`${file.name}: ${(error as Error).message}`); }
-        } else if (isActivityName(file.name) || isSummaryName(file.name)) picked.push({ name: file.name, read: file.source.whole });
-        else state.failed.push(`${file.name}: formato não aceito.`);
-      }
       // a planilha do Strava vai por ultimo: ela completa os treinos que os arquivos acabaram de criar
       const sheets = picked.filter((item) => isSummaryName(item.name));
       const activities = picked.filter((item) => !isSummaryName(item.name));
@@ -113,13 +108,42 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
     }
   };
 
+  // Le os arquivos (e os ZIPs por dentro) SEM enviar nada; o envio so' comeca quando a pessoa confirma a conferencia.
   const choose = async () => {
     try {
       const files = await pickFiles();
-      if (files.length > 0) await send(files);
+      if (files.length === 0) return;
+      setBusy(true);
+      const picked: PickedFile[] = [];
+      const rejected: string[] = [];
+      for (const file of files) {
+        if (/\.zip$/i.test(file.name)) {
+          try { picked.push(...(await listZipActivities(file.source, MAX_INNER_ZIP_BYTES))); } catch (error) { rejected.push(`${file.name}: ${(error as Error).message}`); }
+        } else if (isActivityName(file.name) || isSummaryName(file.name)) picked.push({ name: file.name, read: file.source.whole });
+        else rejected.push(`${file.name}: formato não aceito.`);
+      }
+      setBusy(false);
+      if (picked.length === 0) {
+        for (const file of files) file.release();
+        setSummary({ total: 0, done: 0, imported: 0, already: 0, notWorkout: 0, failed: rejected, returned: [], finished: true, stopped: 'Não encontrei nenhum treino nesses arquivos.' });
+        return;
+      }
+      setSummary(null);
+      setPending({ files, picked, rejected });
     } catch {
+      setBusy(false);
       setSummary({ total: 0, done: 0, imported: 0, already: 0, notWorkout: 0, failed: [], returned: [], finished: true, stopped: 'Não foi possível abrir os arquivos. Tente de novo.' });
     }
+  };
+  const confirmSend = async () => {
+    if (!pending) return;
+    const { files, picked, rejected } = pending;
+    setPending(null);
+    await send(files, picked, rejected);
+  };
+  const cancelSend = () => {
+    if (pending) for (const file of pending.files) file.release();
+    setPending(null);
   };
 
   const remove = async () => {
@@ -136,7 +160,7 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
     <View style={styles.card}>
       <Text style={styles.title}>Importar histórico de treinos</Text>
       <Text style={styles.text}>Traga seus treinos antigos para o Panzeri Run por arquivo (FIT, GPX, TCX, o ZIP exportado pelo aplicativo do seu relógio ou o ZIP do Strava, com a planilha).</Text>
-      <Text style={styles.text}>A sincronização do relógio traz o período que cada empresa permite. O que for mais antigo, peça o arquivo à empresa e envie aqui. Vale arquivo de qualquer empresa, mesmo sem ligação com o Panzeri Run.</Text>
+      <Text style={styles.text}>A sincronização do relógio traz o período que cada empresa permite. O que for mais antigo, peça o arquivo à empresa e envie aqui. Faça o pedido sempre pelo computador, no navegador: é lá que as empresas liberam a exportação completa. Vale arquivo de qualquer empresa, mesmo sem ligação com o Panzeri Run.</Text>
       <Pressable onPress={() => setHelp((v) => !v)} accessibilityRole="button"><Text style={styles.link}>{help ? 'Fechar o passo a passo' : 'Como pedir o arquivo'}</Text></Pressable>
       {help ? HOW_TO_ASK.map((item) => (
         <Text key={item.company} style={styles.hint}>{item.company}: {item.steps}</Text>
@@ -155,13 +179,25 @@ export function FileImportCard({ accessToken, apiUrl }: { accessToken: string; a
                   </Pressable>
                 ))}
               </View>
+              <Text style={styles.hint}>Se a empresa mandar um arquivo ZIP, não descompacte: escolha o próprio ZIP.</Text>
               <Text style={styles.hint}>Prefira o arquivo FIT quando puder escolher: é o mais completo. Treinos que já estão no Panzeri Run não entram de novo.</Text>
-              <Pressable style={[styles.button, busy && styles.disabled]} disabled={busy} onPress={() => void choose()} accessibilityRole="button">
+              <Pressable style={[styles.button, (busy || pending != null) && styles.disabled]} disabled={busy || pending != null} onPress={() => void choose()} accessibilityRole="button">
                 {busy ? <ActivityIndicator size="small" color="#06122B" /> : null}
-                <Text style={styles.buttonText}>{busy ? 'Enviando…' : 'Escolher arquivos'}</Text>
+                <Text style={styles.buttonText}>{busy ? (summary && !summary.finished ? 'Enviando…' : 'Lendo os arquivos…') : 'Escolher arquivos'}</Text>
               </Pressable>
               {busy ? (
                 <Pressable onPress={() => { cancel.current = true; }} accessibilityRole="button"><Text style={styles.link}>Interromper</Text></Pressable>
+              ) : null}
+              {pending ? (
+                <View style={styles.body}>
+                  <Text style={styles.text}>
+                    Encontrei {pending.picked.filter((item) => !isSummaryName(item.name)).length} {pending.picked.filter((item) => !isSummaryName(item.name)).length === 1 ? 'arquivo de atividade' : 'arquivos de atividade'}
+                    {pending.picked.some((item) => isSummaryName(item.name)) ? ' e a planilha do Strava' : ''}. Alguns arquivos de uma exportação podem não ser treinos; esses são ignorados no envio. Enviar para o Panzeri Run?
+                  </Text>
+                  {pending.rejected.slice(0, 5).map((line, index) => <Text key={index} style={styles.hint}>{line}</Text>)}
+                  <Pressable style={styles.button} onPress={() => void confirmSend()} accessibilityRole="button"><Text style={styles.buttonText}>Enviar</Text></Pressable>
+                  <Pressable onPress={cancelSend} accessibilityRole="button"><Text style={styles.link}>Cancelar</Text></Pressable>
+                </View>
               ) : null}
             </View>
           ) : null}

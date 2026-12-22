@@ -34,7 +34,7 @@ const minutesLabel = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes
 // Ordem do tempo no cartao (10/12/2026, Elton): relogio; sem ele, o informado; o programado so' quando nenhum dos dois existe.
 export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: plannedMin, informedMin, kind = 'gym', activityLogId, apiUrl, accessToken, onClose }: { title: string; dateLabel: string; exercises: ShareExercise[]; durationMin?: number | null; informedMin?: number | null; kind?: 'gym' | 'runner'; activityLogId: string | null; apiUrl: string; accessToken: string; onClose: () => void }) {
   const [variant, setVariant] = useState<Variant>('dark');
-  const [template, setTemplate] = useState<Template>('body');
+  const [template, setTemplate] = useState<Template>(exercises.length > 0 ? 'body' : 'miniRow'); // sem exercicios (atividade importada ou digitada a mao) o corpo nao tem o que mostrar: abre pela figurinha pequena
   const [canShare, setCanShare] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -119,7 +119,7 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
       </View>
       <View style={[styles.row, { flexWrap: 'wrap', gap: 8, alignSelf: 'stretch' }]}>
         {/* Atividade importada/extra nao tem lista de exercicios: some a lista e as series em destaque (18/12/2026). */}
-        {TEMPLATES.filter((item) => exercises.length > 0 || (item.id !== 'list' && item.id !== 'sets')).map((item) => (
+        {TEMPLATES.filter((item) => exercises.length > 0 || (item.id !== 'list' && item.id !== 'sets' && item.id !== 'bodyOnly')).map((item) => (
           <Pressable key={item.id} style={[styles.chip, template === item.id && styles.chipOn]} onPress={() => setTemplate(item.id)}><Text style={[styles.chipText, template === item.id && styles.chipTextOn]}>{item.label}</Text></Pressable>
         ))}
       </View>

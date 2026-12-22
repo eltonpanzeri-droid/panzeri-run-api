@@ -118,6 +118,16 @@ describe('semana atual (seção própria)', () => {
     expect(w.kmAlemDoPrescrito).toBe(0);
   });
 
+  it('feitos em dia diferente do prescrito: conta so o treino do programa movido de dia, separado do extra (22/12/2026)', () => {
+    const w = buildCurrentWeek([
+      session('2026-10-07', { prescribedDate: '2026-10-05' }), // do programa, prescrito segunda, feito quarta
+      session('2026-10-06'), // do programa, feito no dia
+      session('2026-10-08', { isExtra: true, isPrescribed: false, plannedDistanceKm: null, distanceKm: 5, prescribedDate: '2026-10-01' }), // extra nunca entra
+      session('2026-10-09', { completionStatus: null, prescribedDate: '2026-10-08' }), // movido mas ainda nao feito: nao entra
+    ], [], TODAY, statusOf);
+    expect(w.feitosEmOutroDia).toBe(1);
+  });
+
   it('passou do prescrito: km que faltam = 0 e mostra o quanto passou; semana sem km prescrito: km que faltam nulo; semana sem nada: zeros', () => {
     const over = buildCurrentWeek([session('2026-10-05', { plannedDistanceKm: 10, distanceKm: 14 })], [], TODAY, statusOf);
     expect(over).toMatchObject({ kmFaltam: 0, kmAlemDoPrescrito: 4, treinosFaltam: 0 });
