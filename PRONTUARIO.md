@@ -5576,3 +5576,5 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - **E-mails já enviados** pelo envio de 22/12 não têm como ser desfeitos.
 - **Testes:** extended-history e consent-review-email atualizados; 232 suítes relacionadas: só `physiology-di` (já falhava) falhou; `billing-commercial-history` falhou uma vez na rodada e passou isolada (instável, não relacionado). `zepp-oauth` pegou o serviço do indicador (22/12) fora da lista de leitura da tabela de conexões: ele lê só provider e id externo, nunca token; adicionado à lista com justificativa.
 - **Deploy:** da API (sem migração) — de Elton. Depois do deploy, quem estava parado volta a receber treinos novos sem abrir o aplicativo.
+
+- **23/12/2026 — Deploy da API (Elton), commit dff5089:** correção da chave EXTENDED_HISTORY_ENABLED (texto anterior de autorização continua valendo). /health respondeu 200 depois do deploy. Efeito real só confirmável olhando os cartões "Avisos das plataformas" (Viviane, Juçiana, Juliana, Andreia) depois do próximo treino de cada uma.
