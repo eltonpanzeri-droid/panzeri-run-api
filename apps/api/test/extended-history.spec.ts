@@ -36,11 +36,28 @@ describe('periodo ampliado', () => {
       jest.isolateModules(() => { service = require('../src/notifications/consent-review-notice.service').ConsentReviewNoticeService; });
       const notify = jest.fn().mockResolvedValue(true);
       const consent = { activeConnections: jest.fn().mockResolvedValue([
-        { userId: 'antigo', provider: 'coros', consentVersion: '1.0' }, { userId: 'antigo', provider: 'garmin', consentVersion: '1.2' }, { userId: 'novo', provider: 'coros', consentVersion: '1.1' },
+        { userId: 'antigo', provider: 'coros', consentVersion: '0.9' }, { userId: 'antigo', provider: 'garmin', consentVersion: '1.1' }, { userId: 'novo', provider: 'coros', consentVersion: '1.1' },
+        { userId: 'anterior', provider: 'coros', consentVersion: '1.0' }, { userId: 'anterior', provider: 'garmin', consentVersion: '1.2' }, // texto anterior vale: nao recebe aviso
       ]) };
       return { sent: await new service(consent, { notifyUserIfNotRecent: notify }).send(), ids: notify.mock.calls.map((call) => call[0]) };
     };
     expect(await run(false)).toEqual({ sent: 0, ids: [] });
     expect(await run(true)).toEqual({ sent: 1, ids: ['antigo'] });
+  });
+
+  it('texto anterior continua valendo: o envio dos dados nao para e ninguem precisa reconfirmar (ordem de Elton, 23/12)', () => {
+    const { isConnectionConsentCurrent, isConsentVersionAccepted } = require('../src/provider-hub/provider-consent.service');
+    for (const on of [true, false]) {
+      const set = load(on);
+      for (const [doc, other] of [[set.garmin, on ? '1.2' : '1.3'], [set.apple, on ? '2.3' : '2.4'], [set.coros, on ? '1.0' : '1.1'], [set.zepp, on ? '2.1' : '2.2']] as const) {
+        expect(doc.compatibleVersions).toEqual([other]);
+        expect(isConnectionConsentCurrent(doc, { consentVersion: other, consentTextHash: 'hash-do-texto-anterior' })).toBe(true); // o hash do texto anterior nao e' exigido
+        expect(isConnectionConsentCurrent(doc, { consentVersion: doc.version })).toBe(true);
+        expect(isConnectionConsentCurrent(doc, { consentVersion: '0.1', consentTextHash: null })).toBe(false); // versao mais antiga ainda exige reconfirmar
+        expect(isConsentVersionAccepted(doc, other)).toBe(true);
+        expect(isConsentVersionAccepted(doc, '0.1')).toBe(false);
+        expect(isConsentVersionAccepted(doc, null)).toBe(false);
+      }
+    }
   });
 });

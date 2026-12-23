@@ -25,8 +25,14 @@ export function purposeTextHash(option: { id: string; label: string; description
 // (conexao anterior ao campo) e' tratada como vigente.
 export function isConnectionConsentCurrent(consent: ConsentCapability | undefined, row: { consentVersion?: string | null; consentTextHash?: string | null }): boolean {
   if (!consent || typeof row.consentVersion !== 'string') return true;
+  if (consent.compatibleVersions?.includes(row.consentVersion)) return true;
   if (row.consentVersion !== consent.version) return false;
   return !row.consentTextHash || row.consentTextHash === consentTextHash(consent);
+}
+
+// Versao registrada que NAO exige reconfirmacao: e' a vigente ou uma das compativeis (usado pelos avisos de revisao).
+export function isConsentVersionAccepted(consent: ConsentCapability, version: string | null | undefined): boolean {
+  return version === consent.version || (typeof version === 'string' && Boolean(consent.compatibleVersions?.includes(version)));
 }
 
 // Registro da autorizacao de UMA finalidade: versao e hash do texto que o aluno viu, e quando.

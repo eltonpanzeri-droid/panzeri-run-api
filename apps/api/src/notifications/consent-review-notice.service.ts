@@ -4,7 +4,8 @@ import { APPLE_HEALTH_CONSENT } from '../apple-health/apple-health-consent';
 import { extendedHistory } from '../common/extended-history';
 import { COROS_CONSENT } from '../coros/coros-consent';
 import { GARMIN_CONSENT } from '../garmin/garmin-consent';
-import { ProviderConsentService } from '../provider-hub/provider-consent.service';
+import { ConsentCapability } from '../provider-hub/provider-connector';
+import { isConsentVersionAccepted, ProviderConsentService } from '../provider-hub/provider-consent.service';
 import { ZEPP_CONSENT } from '../zepp/zepp-consent';
 import { NotificationsService } from './notifications.service';
 
@@ -20,11 +21,11 @@ export class ConsentReviewNoticeService {
   @Cron(CronExpression.EVERY_HOUR)
   async send(): Promise<number> {
     if (!extendedHistory()) return 0;
-    const current: Record<string, string> = { apple_health: APPLE_HEALTH_CONSENT.version, coros: COROS_CONSENT.version, zepp: ZEPP_CONSENT.version, garmin: GARMIN_CONSENT.version };
+    const current: Record<string, ConsentCapability> = { apple_health: APPLE_HEALTH_CONSENT, coros: COROS_CONSENT, zepp: ZEPP_CONSENT, garmin: GARMIN_CONSENT };
     let sent = 0;
     try {
       const rows = await this.consent.activeConnections(Object.keys(current));
-      for (const userId of new Set(rows.filter((row) => row.consentVersion !== current[row.provider]).map((row) => row.userId))) {
+      for (const userId of new Set(rows.filter((row) => !isConsentVersionAccepted(current[row.provider], row.consentVersion)).map((row) => row.userId))) {
         const done = await this.notifications.notifyUserIfNotRecent(userId, {
           type: CONSENT_REVIEW_TYPE,
           title: 'Revise a autorização do seu relógio',

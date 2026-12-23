@@ -63,6 +63,7 @@ describe('envio do e-mail de revisao (servico)', () => {
       { userId: 'u2', provider: 'garmin', consentVersion: GARMIN_CONSENT.version }, // ja' confirmou
       { userId: 'u3', provider: 'coros', consentVersion: null }, // sem versao registrada: diferente da atual, igual ao aviso do aplicativo
       { userId: 'u4', provider: 'garmin', consentVersion: 'antiga' }, // ja' recebeu
+      { userId: 'u5', provider: 'garmin', consentVersion: '1.2' }, // texto anterior continua valendo: nao recebe
     ], ['u4']);
     expect(await service.send()).toBe(2);
     const targets = sendEmail.mock.calls.map((call) => call[0]);

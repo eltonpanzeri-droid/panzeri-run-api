@@ -62,6 +62,9 @@ export interface ConsentCapability {
   optionalPurposes: readonly ConsentPurposeOption[];
   acknowledgementText: string;
   confirmButtonLabel: string;
+  // 23/12/2026 (ordem de Elton): versoes ANTERIORES do texto cuja autorizacao continua valendo para o envio continuo de dados. A chave EXTENDED_HISTORY_ENABLED troca a versao do
+  // texto so' para trazer mais historico; quem ja' autorizou nao fica sem sincronizar nem precisa reconfirmar. Vale nos dois sentidos (ligar e desligar a chave).
+  compatibleVersions?: readonly string[];
 }
 
 // Evento ja' autenticado e filtrado, pronto para entrar na fila.

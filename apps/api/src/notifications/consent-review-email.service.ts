@@ -6,7 +6,8 @@ import { COROS_CONSENT } from '../coros/coros-consent';
 import { GARMIN_CONSENT } from '../garmin/garmin-consent';
 import { MessagingService } from '../messaging/messaging.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ProviderConsentService } from '../provider-hub/provider-consent.service';
+import { ConsentCapability } from '../provider-hub/provider-connector';
+import { isConsentVersionAccepted, ProviderConsentService } from '../provider-hub/provider-consent.service';
 import { ZEPP_CONSENT } from '../zepp/zepp-consent';
 import { CONSENT_REVIEW_EMAIL_TRIGGER, consentReviewEmail } from './consent-review-email';
 
@@ -32,11 +33,11 @@ export class ConsentReviewEmailService {
     this.running = true;
     let sent = 0;
     try {
-      const current: Record<string, string> = { apple_health: APPLE_HEALTH_CONSENT.version, coros: COROS_CONSENT.version, zepp: ZEPP_CONSENT.version, garmin: GARMIN_CONSENT.version };
+      const current: Record<string, ConsentCapability> = { apple_health: APPLE_HEALTH_CONSENT, coros: COROS_CONSENT, zepp: ZEPP_CONSENT, garmin: GARMIN_CONSENT };
       const rows = await this.consent.activeConnections(Object.keys(current));
       const byUser = new Map<string, string[]>();
       for (const row of rows) {
-        if (row.consentVersion === current[row.provider]) continue;
+        if (isConsentVersionAccepted(current[row.provider], row.consentVersion)) continue;
         byUser.set(row.userId, [...(byUser.get(row.userId) ?? []), row.provider]);
       }
       for (const [userId, providers] of byUser) {
