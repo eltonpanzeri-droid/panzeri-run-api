@@ -1,3 +1,4 @@
+import { ProviderEventAlertService } from './provider-event-alert.service';
 import { Module } from '@nestjs/common';
 import { CoachController } from './coach.controller';
 import { CoachToolingController } from './coach-tooling.controller';
@@ -29,6 +30,6 @@ import { HistorySummaryModule } from '../history-summary/history-summary.module'
 @Module({
   imports: [TrainingPlansModule, MessagingModule, BackupModule, MeModule, BillingModule, MenstrualCycleModule, TrainingIntelligenceModule, ContextEventsModule, ReassessmentModule, EvolutionModule, ActivityExecutionModule, AccountDeletionModule, HistorySummaryModule],
   controllers: [CoachController, CoachToolingController, MeTrainingLoadController, MeEvolutionSummaryController, TestAccountsController],
-  providers: [CoachService, BusinessIntelligenceService, StudentIntegrationsService, ProviderEventHealthService, StudentHealthRecoveryService, StudentTrainingLoadService, TestAccountsService],
+  providers: [CoachService, BusinessIntelligenceService, StudentIntegrationsService, ProviderEventHealthService, ProviderEventAlertService, StudentHealthRecoveryService, StudentTrainingLoadService, TestAccountsService],
 })
 export class CoachModule {}

@@ -1,0 +1,68 @@
+import { buildProviderEventAlert, shouldAlert, isWorkoutEvent, AlertEventRow } from '../src/coach/provider-event-alert';
+import { ProviderEventAlertService, PROVIDER_EVENT_ALERT_CURSOR_KEY } from '../src/coach/provider-event-alert.service';
+
+const row = (over: Partial<AlertEventRow> = {}): AlertEventRow => ({ provider: 'garmin', eventType: 'activities', status: 'discarded', lastError: 'categoria nao autorizada', receivedAt: new Date('2026-12-23T12:00:00Z'), studentCode: 80, ...over });
+
+describe('aviso de treino descartado (Telegram)', () => {
+  it('so avisa treino; resumo do dia/sono/HRV descartado e ruido', () => {
+    expect(isWorkoutEvent('activities')).toBe(true);
+    expect(isWorkoutEvent('activity_file')).toBe(true);
+    expect(shouldAlert(row())).toBe(true);
+    expect(shouldAlert(row({ eventType: 'dailies' }))).toBe(false);
+    expect(shouldAlert(row({ eventType: 'sleeps' }))).toBe(false);
+  });
+  it('descartes esperados nao avisam; falha definitiva (dead) sempre avisa', () => {
+    for (const lastError of ['conexao revogada', 'treino excluida', 'anterior ao periodo autorizado', 'atividade manual']) expect(shouldAlert(row({ lastError }))).toBe(false);
+    expect(shouldAlert(row({ status: 'dead', eventType: 'dailies', lastError: 'x' }))).toBe(true);
+  });
+  it('mensagem agrupa por aluna/marca/motivo, mostra codigo e nao vaza nada tecnico', () => {
+    const text = buildProviderEventAlert([row(), row(), row({ studentCode: 12, provider: 'coros', lastError: 'arquivo expirado' }), row({ eventType: 'dailies' })])!;
+    expect(text).toContain('Aluna 0000080');
+    expect(text).toContain('(2x)');
+    expect(text).toContain('COROS');
+    expect(text).toContain('Garmin');
+    expect(text).not.toMatch(/token|payload|@/i);
+  });
+  it('sem nada relevante, nao ha mensagem', () => {
+    expect(buildProviderEventAlert([row({ eventType: 'dailies' })])).toBeNull();
+    expect(buildProviderEventAlert([])).toBeNull();
+  });
+});
+
+describe('ProviderEventAlertService', () => {
+  const build = (cursorAt: string | null, events: unknown[]) => {
+    const upsert = jest.fn();
+    const notifyCoach = jest.fn().mockResolvedValue(undefined);
+    const prisma: any = {
+      coachMilestone: { findUnique: jest.fn().mockResolvedValue(cursorAt ? { key: PROVIDER_EVENT_ALERT_CURSOR_KEY, detail: { at: cursorAt } } : null), upsert },
+      providerInboundEvent: { findMany: jest.fn().mockResolvedValue(events) },
+      user: { findMany: jest.fn().mockResolvedValue([{ id: 'u1', studentCode: 80 }]) },
+    };
+    return { service: new ProviderEventAlertService(prisma, { notifyCoach } as any), upsert, notifyCoach, prisma };
+  };
+  const ev = { provider: 'garmin', eventType: 'activities', status: 'discarded', lastError: 'categoria nao autorizada', receivedAt: new Date(), userId: 'u1', updatedAt: new Date('2026-12-23T12:05:00Z') };
+
+  it('primeira execucao so grava o ponto de partida e nao avisa nem consulta o passado', async () => {
+    const { service, upsert, notifyCoach, prisma } = build(null, [ev]);
+    const result = await service.run(new Date('2026-12-23T12:10:00Z'));
+    expect(result).toEqual({ checked: 0, alerted: false });
+    expect(upsert).toHaveBeenCalledTimes(1);
+    expect(notifyCoach).not.toHaveBeenCalled();
+    expect(prisma.providerInboundEvent.findMany).not.toHaveBeenCalled();
+  });
+  it('avisa e avanca o ponto quando ha treino descartado', async () => {
+    const { service, upsert, notifyCoach } = build('2026-12-23T12:00:00.000Z', [ev]);
+    const result = await service.run(new Date('2026-12-23T12:10:00Z'));
+    expect(result.alerted).toBe(true);
+    expect(notifyCoach).toHaveBeenCalledTimes(1);
+    expect(notifyCoach.mock.calls[0][0]).toContain('Aluna 0000080');
+    expect(upsert).toHaveBeenCalledTimes(1);
+  });
+  it('sem treino relevante nao avisa, mas avanca o ponto', async () => {
+    const { service, upsert, notifyCoach } = build('2026-12-23T12:00:00.000Z', [{ ...ev, eventType: 'dailies' }]);
+    const result = await service.run(new Date('2026-12-23T12:10:00Z'));
+    expect(result.alerted).toBe(false);
+    expect(notifyCoach).not.toHaveBeenCalled();
+    expect(upsert).toHaveBeenCalledTimes(1);
+  });
+});
