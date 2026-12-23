@@ -5609,3 +5609,7 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Mudou: se o treino (atividade/workout) for barrado SO porque a autorizacao esta desatualizada (grupo marcado, versao/texto velho), o evento nao e destruido: vira "failed" com o payload, tenta de novo com espera e sera processado quando a regra permitir. Grupo realmente nao marcado/retirado continua descartado (nada guardado). Arquivos: provider-consent.service.ts (isStaleOnly) e provider-inbound-event.service.ts; teste novo em test/provider-hub.spec.ts.
 - Fato: o limite de tamanho do FIT (too_large) existe desde 10/11 (10a40b0); nao foi criado pela chave. Treino longo (Thalita) era recusado desde entao; corrigido em 748ae6e.
 - PENDENTE: nada disso vale ate o Deploy da API (commits 7f65da7, 2dc941d, 748ae6e, 00ee973, 8b05b7e e este).
+
+### 23/12/2026 (18:58) - Deploy da API feito por Elton (panzeri-run-api)
+- Confirmado na tela do EasyPanel: ultimo deploy "23/12 Fila: treino barrado por autorizacao desatualizada fica retido, nao perdido" (commit 1f39932) ~18:50, sucesso; deploys anteriores do dia tambem verdes (FIT, e-mail 21-23/12, autorizacao). Como cada deploy compila o HEAD da main, o ultimo inclui tudo: Polar 10 min + webhook, FIT longo, aviso Telegram com motivo, e-mail dos treinos perdidos, texto anterior valido, rede de seguranca.
+- A verificar (nao confirmado): linhas "Webhook Polar registrado" e "Fallback Polar" nos logs; e-mail de 21-23/12 saindo (Resend); treino novo da Carolina entrando.
