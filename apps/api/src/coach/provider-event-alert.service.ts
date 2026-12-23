@@ -45,9 +45,9 @@ export class ProviderEventAlertService {
     // Descarte de resumo do dia/sono/HRV nao interessa: filtra cedo para nao gastar consulta de aluna.
     const relevant = events.filter((event) => event.status === 'dead' || isWorkoutEvent(event.eventType));
     const userIds = [...new Set(relevant.map((event) => event.userId).filter((id): id is string => !!id))];
-    const users = userIds.length ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, studentCode: true } }) : [];
-    const codeById = new Map(users.map((user) => [user.id, user.studentCode]));
-    const rows: AlertEventRow[] = relevant.map((event) => ({ provider: event.provider, eventType: event.eventType, status: event.status, lastError: event.lastError, receivedAt: event.receivedAt, studentCode: event.userId ? codeById.get(event.userId) ?? null : null }));
+    const users = userIds.length ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, studentCode: true, name: true } }) : [];
+    const userById = new Map(users.map((user) => [user.id, user]));
+    const rows: AlertEventRow[] = relevant.map((event) => ({ provider: event.provider, eventType: event.eventType, status: event.status, lastError: event.lastError, receivedAt: event.receivedAt, studentCode: event.userId ? userById.get(event.userId)?.studentCode ?? null : null, studentName: event.userId ? userById.get(event.userId)?.name ?? null : null }));
     const message = buildProviderEventAlert(rows);
     // Se veio o limite de linhas, avanca so' ate o ultimo evento lido; o resto sai na proxima rodada.
     const nextCursor = events.length >= MAX_ROWS ? events[events.length - 1].updatedAt : now;

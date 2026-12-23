@@ -9,6 +9,7 @@ export interface AlertEventRow {
   lastError: string | null;
   receivedAt: Date;
   studentCode: number | null;
+  studentName?: string | null;
 }
 
 // So' treino. Resumo do dia, sono e HRV descartados em massa sao ruido e nao entram.
@@ -32,16 +33,17 @@ const MAX_LINES = 15;
 export function buildProviderEventAlert(rows: AlertEventRow[]): string | null {
   const worthy = rows.filter(shouldAlert);
   if (worthy.length === 0) return null;
-  const groups = new Map<string, { code: number | null; provider: string; message: string; count: number; last: Date }>();
+  const groups = new Map<string, { code: number | null; name: string | null; provider: string; message: string; count: number; last: Date }>();
   for (const row of worthy) {
     const message = describeEventReason(row.eventType, row.status, row.lastError);
-    const key = `${row.studentCode ?? 'sem'}|${row.provider}|${message}`;
+    const key = `${row.studentCode ?? row.studentName ?? 'sem'}|${row.provider}|${message}`;
     const existing = groups.get(key);
-    if (existing) { existing.count++; if (row.receivedAt > existing.last) existing.last = row.receivedAt; } else groups.set(key, { code: row.studentCode, provider: row.provider, message, count: 1, last: row.receivedAt });
+    if (existing) { existing.count++; if (row.receivedAt > existing.last) existing.last = row.receivedAt; } else groups.set(key, { code: row.studentCode, name: row.studentName?.trim() || null, provider: row.provider, message, count: 1, last: row.receivedAt });
   }
   const sorted = [...groups.values()].sort((a, b) => b.last.getTime() - a.last.getTime());
   const lines = sorted.slice(0, MAX_LINES).map((g) => {
-    const who = g.code != null ? `Aluna ${String(g.code).padStart(7, '0')}` : 'Aluna não identificada';
+    const code = g.code != null ? String(g.code).padStart(7, '0') : null;
+    const who = g.name ? `${g.name}${code ? ` (Cód. ${code})` : ''}` : code ? `Aluna ${code}` : 'Aluna não identificada';
     const hora = g.last.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     return `• ${who} · ${PROVIDER_EVENT_LABEL[g.provider] ?? g.provider}${g.count > 1 ? ` (${g.count}x)` : ''}\n  ${g.message}\n  Último: ${hora}`;
   });

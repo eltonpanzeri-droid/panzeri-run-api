@@ -129,7 +129,10 @@ describe('falhas de sincronizacao: mensagens compreensiveis, sem texto tecnico b
   it('traducao por causa: renovacao de autorizacao, arquivo expirado, formato ilegivel', () => {
     expect(describeFailure('activity_file', 'token indisponivel: erro')).toContain('A aluna pode precisar reconectar');
     expect(describeFailure('activity_file', 'arquivo indisponivel (expired)')).toContain('expirou na plataforma');
-    expect(describeFailure('activity_file', 'FIT nao aproveitavel (corrupt)')).toContain('formato que não pôde ser lido');
+    expect(describeFailure('activity_file', 'FIT nao aproveitavel (corrupt)')).toContain('corrompido');
+    expect(describeFailure('activity_file', 'FIT nao aproveitavel (multiple_sessions)')).toContain('multiesporte');
+    expect(describeFailure('activity_file', 'FIT nao aproveitavel (no_session)')).toContain('sessão');
+    expect(describeFailure('activity_file', 'FIT nao aproveitavel (algo novo)')).toContain('formato que não pôde ser lido');
   });
 
   it('falha no envio de treino ao relogio entra na lista, traduzida', () => {

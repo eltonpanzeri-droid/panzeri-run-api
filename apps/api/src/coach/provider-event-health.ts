@@ -39,6 +39,17 @@ const KIND_LABEL: Record<string, string> = {
   dailies: 'um resumo do dia', daily_summary: 'um resumo do dia', hrv: 'um registro de HRV', hrv_summary: 'um registro de HRV', metric_summary: 'um indicador de saúde',
 };
 
+// Arquivo FIT que nao pode ser lido: o codigo interno (controlado pelo servidor) vira uma frase que diz QUAL e' o problema. null = nao e' caso de FIT ilegivel.
+export function describeUnreadableFit(reasonLower: string, what: string): string | null {
+  if (!reasonLower.includes('nao aproveitavel')) return null;
+  if (reasonLower.includes('multiple_sessions')) return `Descartado: ${what} é um treino multiesporte (mais de uma modalidade no mesmo arquivo), que o Panzeri Run ainda não lê.`;
+  if (reasonLower.includes('no_session')) return `Descartado: ${what} veio sem o resumo do treino dentro do arquivo (sem a "sessão" do relógio).`;
+  if (reasonLower.includes('no_start_time')) return `Descartado: ${what} veio sem o horário de início do treino.`;
+  if (reasonLower.includes('too_large')) return `Descartado: ${what} é grande demais para ser lido.`;
+  if (reasonLower.includes('invalid_fit') || reasonLower.includes('corrupt')) return `Descartado: ${what} veio vazio ou corrompido.`;
+  return null;
+}
+
 // Traducao do motivo interno (texto controlado pelo servidor, sem dado pessoal) para o que o treinador entende. Motivo desconhecido nunca e' exibido cru.
 export function describeEventReason(eventType: string, status: string, rawReason: string | null): string {
   const what = KIND_LABEL[eventType] ?? 'um aviso';
@@ -51,6 +62,8 @@ export function describeEventReason(eventType: string, status: string, rawReason
   if (reason.includes('excluida')) return `Descartado: ${what} foi excluída pela aluna ou pelo treinador.`;
   if (reason.includes('manual')) return `Descartado: atividade lançada à mão no relógio, que não conta como execução medida.`;
   if (reason.includes('arquivo ja baixado') || reason.includes('expirado') || reason.includes('arquivo indisponivel')) return `Descartado: o arquivo de ${what} expirou na plataforma antes de ser baixado.`;
+  const fitReason = describeUnreadableFit(reason, what);
+  if (fitReason) return fitReason;
   if (reason.includes('invalido') || reason.includes('nao aproveitavel')) return `${failedPrefix}: ${what} veio num formato que não pôde ser lido.`;
   if (reason.includes('desconhecido')) return `Descartado: ${what} é de um tipo que o Panzeri Run ainda não trata.`;
   if (reason.includes('token')) return `${failedPrefix}: ${what}, porque a autorização com a plataforma precisa ser renovada. A aluna pode precisar reconectar.`;

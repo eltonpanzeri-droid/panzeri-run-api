@@ -23,6 +23,12 @@ describe('aviso de treino descartado (Telegram)', () => {
     expect(text).toContain('Garmin');
     expect(text).not.toMatch(/token|payload|@/i);
   });
+  it('mostra o NOME da aluna junto do codigo e o motivo especifico do arquivo ilegivel', () => {
+    const text = buildProviderEventAlert([row({ provider: 'zepp', eventType: 'activity_file', lastError: 'FIT nao aproveitavel (no_session)', studentName: 'Maria Souza', studentCode: 57 })])!;
+    expect(text).toContain('Maria Souza (Cód. 0000057)');
+    expect(text).toContain('Zepp / Amazfit');
+    expect(text).toContain('sem o resumo do treino');
+  });
   it('sem nada relevante, nao ha mensagem', () => {
     expect(buildProviderEventAlert([row({ eventType: 'dailies' })])).toBeNull();
     expect(buildProviderEventAlert([])).toBeNull();

@@ -1,3 +1,4 @@
+import { describeUnreadableFit } from './provider-event-health';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
@@ -153,6 +154,8 @@ export function describeFailure(eventType: string, lastError: string | null): st
   if (reason.includes('token')) return `Não foi possível renovar a autorização com a plataforma ao processar ${what}. A aluna pode precisar reconectar.`;
   if (reason.includes('download falhou')) return `Falha temporária ao baixar o arquivo de ${what} na plataforma.`;
   if (reason.includes('arquivo indisponivel') || reason.includes('expired') || reason.includes('not_found')) return `O arquivo de ${what} expirou na plataforma antes de ser baixado.`;
+  const fitReason = describeUnreadableFit(reason, what);
+  if (fitReason) return fitReason;
   if (reason.includes('fit nao aproveitavel')) return `O arquivo de ${what} veio num formato que não pôde ser lido.`;
   if (reason.includes('recuperacao pelo backfill')) return `O arquivo de ${what} expirou e a recuperação pela plataforma não pôde ser concluída agora.`;
   if (reason.includes('nenhum conector')) return `Não há processamento disponível para ${what}.`;
