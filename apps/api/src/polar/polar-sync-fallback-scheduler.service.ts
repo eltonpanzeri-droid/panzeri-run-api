@@ -1,20 +1,16 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
-import { Interval } from '@nestjs/schedule';
+import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { PolarActivityIngestionService } from './polar-activity-ingestion.service';
 import { PolarHealthIngestionService } from './polar-health-ingestion.service';
 
-// Fallback de recuperacao (03/10/2026). Webhook e' o caminho principal; este intervalo cobre
-// atividades que nao entrarem pelo webhook e, enquanto o webhook nao estiver ativo em producao,
-// funciona como sincronizacao automatica temporaria. Reaproveita o sync() existente (idempotente).
-// Configuravel por POLAR_FALLBACK_INTERVAL_MINUTES: aumentar quando o webhook estiver ativo.
-// Padrao 60 min — conservador frente aos limites oficiais (500 + usuarios*20 por 15min, 5000 +
-// usuarios*100 por 24h, RateLimit-* headers da AccessLink).
-const DEFAULT_FALLBACK_INTERVAL_MINUTES = 60;
-const FALLBACK_INTERVAL_MINUTES = Number(process.env.POLAR_FALLBACK_INTERVAL_MINUTES) > 0
-  ? Number(process.env.POLAR_FALLBACK_INTERVAL_MINUTES)
-  : DEFAULT_FALLBACK_INTERVAL_MINUTES;
-const FALLBACK_INTERVAL_MS = FALLBACK_INTERVAL_MINUTES * 60_000;
+// Sincronizacao automatica da Polar (03/10/2026; corrigida em 23/12/2026). O webhook da Polar nunca foi registrado (register() nao e' chamado), entao ESTA rotina e' o que faz o treino
+// aparecer sozinho. Defeito corrigido em 23/12: ela usava @Interval de 60 min, que (1) reinicia a contagem a cada deploy/reinicio da API e (2) tinha o corte de "defasada" igual ao proprio
+// intervalo, de modo que quem sincronizou na rodada anterior parecia "recente" na rodada seguinte e era pulado (na pratica 2 h ou nunca). Agora e' um agendamento no relogio (a cada 10 min,
+// independe de reinicio) e o corte e' MENOR que o intervalo, entao toda conexao ativa e' conferida a cada rodada. Reaproveita o sync() existente (idempotente, com trava por aluna).
+// Limites oficiais da AccessLink (500 + usuarios*20 por 15 min): com no maximo 50 conexoes por rodada, folga grande.
+const CHECK_EVERY_CRON = '*/10 * * * *';
+const STALE_AFTER_MS = 8 * 60_000;
 const MAX_CONNECTIONS_PER_RUN = 50;
 
 @Injectable()
@@ -31,7 +27,7 @@ export class PolarSyncFallbackSchedulerService {
     @Optional() private readonly health?: PolarHealthIngestionService,
   ) {}
 
-  @Interval(FALLBACK_INTERVAL_MS)
+  @Cron(CHECK_EVERY_CRON)
   async syncStaleConnections(now: Date = new Date()) {
     if (this.isRunning) {
       this.logger.warn('Fallback de sincronizacao Polar ainda estava rodando — pulando esta execucao.');
@@ -39,9 +35,10 @@ export class PolarSyncFallbackSchedulerService {
     }
     this.isRunning = true;
     try {
-      const cutoff = new Date(now.getTime() - FALLBACK_INTERVAL_MS);
+      const cutoff = new Date(now.getTime() - STALE_AFTER_MS);
       const stale = await this.prisma.polarConnection.findMany({
         where: { disconnectedAt: null, OR: [{ lastSyncCompletedAt: null }, { lastSyncCompletedAt: { lt: cutoff } }] },
+        orderBy: { lastSyncCompletedAt: { sort: 'asc', nulls: 'first' } },
         select: { userId: true },
         take: MAX_CONNECTIONS_PER_RUN,
       });
