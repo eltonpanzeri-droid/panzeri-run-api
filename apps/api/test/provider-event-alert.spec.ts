@@ -18,7 +18,7 @@ describe('aviso de treino descartado (Telegram)', () => {
   it('mensagem agrupa por aluna/marca/motivo, mostra codigo e nao vaza nada tecnico', () => {
     const text = buildProviderEventAlert([row(), row(), row({ studentCode: 12, provider: 'coros', lastError: 'arquivo expirado' }), row({ eventType: 'dailies' })])!;
     expect(text).toContain('Aluna 0000080');
-    expect(text).toContain('(2x)');
+    expect(text).toContain('2 avisos');
     expect(text).toContain('COROS');
     expect(text).toContain('Garmin');
     expect(text).not.toMatch(/token|payload|@/i);
@@ -43,10 +43,11 @@ describe('ProviderEventAlertService', () => {
       coachMilestone: { findUnique: jest.fn().mockResolvedValue(cursorAt ? { key: PROVIDER_EVENT_ALERT_CURSOR_KEY, detail: { at: cursorAt } } : null), upsert },
       providerInboundEvent: { findMany: jest.fn().mockResolvedValue(events) },
       user: { findMany: jest.fn().mockResolvedValue([{ id: 'u1', studentCode: 80 }]) },
+      providerConnection: { findMany: jest.fn().mockResolvedValue([{ userId: 'u1', provider: 'garmin', grantedCategories: ['daily'], consentVersion: '1.1', disconnectedAt: null }]) },
     };
     return { service: new ProviderEventAlertService(prisma, { notifyCoach } as any), upsert, notifyCoach, prisma };
   };
-  const ev = { provider: 'garmin', eventType: 'activities', status: 'discarded', lastError: 'categoria nao autorizada', receivedAt: new Date(), userId: 'u1', updatedAt: new Date('2026-12-23T12:05:00Z') };
+  const ev = { provider: 'garmin', eventType: 'activities', status: 'discarded', lastError: 'categoria nao autorizada', category: 'activity', receivedAt: new Date(), userId: 'u1', updatedAt: new Date('2026-12-23T12:05:00Z') };
 
   it('primeira execucao so grava o ponto de partida e nao avisa nem consulta o passado', async () => {
     const { service, upsert, notifyCoach, prisma } = build(null, [ev]);
@@ -62,6 +63,7 @@ describe('ProviderEventAlertService', () => {
     expect(result.alerted).toBe(true);
     expect(notifyCoach).toHaveBeenCalledTimes(1);
     expect(notifyCoach.mock.calls[0][0]).toContain('Aluna 0000080');
+    expect(notifyCoach.mock.calls[0][0]).toContain('NÃO marcou');
     expect(upsert).toHaveBeenCalledTimes(1);
   });
   it('sem treino relevante nao avisa, mas avanca o ponto', async () => {
@@ -70,5 +72,27 @@ describe('ProviderEventAlertService', () => {
     expect(result.alerted).toBe(false);
     expect(notifyCoach).not.toHaveBeenCalled();
     expect(upsert).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('aviso de descarte por autorizacao: diz o que barrou e o que fazer', () => {
+  const denied = (over: Partial<AlertEventRow> = {}) => row({ studentName: 'Carolina Diniz', studentCode: 34, category: 'activity', ...over });
+  it('junta o aviso e o arquivo do mesmo treino numa entrada so', () => {
+    const text = buildProviderEventAlert([denied({ eventType: 'activities' }), denied({ eventType: 'activity_file' })])!;
+    expect(text.match(/Carolina Diniz/g)).toHaveLength(1);
+    expect(text).toContain('2 avisos');
+  });
+  it('grupo NAO marcado: diz que ela nao marcou Atividades', () => {
+    const text = buildProviderEventAlert([denied({ connection: { categories: ['daily', 'sleep'], consentVersion: '1.2', disconnected: false } })])!;
+    expect(text).toContain('NÃO marcou "Atividades"');
+    expect(text).toContain('O que fazer');
+  });
+  it('grupo marcado mas autorizacao sem validade: mostra a versao do texto', () => {
+    const text = buildProviderEventAlert([denied({ connection: { categories: ['activity'], consentVersion: '1.1', disconnected: false } })])!;
+    expect(text).toContain('está marcada, mas a autorização dela não vale mais');
+    expect(text).toContain('versão 1.1');
+  });
+  it('sem conexao lida, nao inventa motivo', () => {
+    expect(buildProviderEventAlert([denied({ connection: null })])!).toContain('Não consegui ler a conexão');
   });
 });

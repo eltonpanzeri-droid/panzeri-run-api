@@ -40,14 +40,18 @@ export class ProviderEventAlertService {
       where: { status: { in: ['discarded', 'dead'] }, updatedAt: { gt: since, lte: now } },
       orderBy: { updatedAt: 'asc' },
       take: MAX_ROWS,
-      select: { provider: true, eventType: true, status: true, lastError: true, receivedAt: true, userId: true, updatedAt: true },
+      select: { provider: true, eventType: true, status: true, lastError: true, receivedAt: true, userId: true, updatedAt: true, category: true },
     });
     // Descarte de resumo do dia/sono/HRV nao interessa: filtra cedo para nao gastar consulta de aluna.
     const relevant = events.filter((event) => event.status === 'dead' || isWorkoutEvent(event.eventType));
     const userIds = [...new Set(relevant.map((event) => event.userId).filter((id): id is string => !!id))];
     const users = userIds.length ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, studentCode: true, name: true } }) : [];
     const userById = new Map(users.map((user) => [user.id, user]));
-    const rows: AlertEventRow[] = relevant.map((event) => ({ provider: event.provider, eventType: event.eventType, status: event.status, lastError: event.lastError, receivedAt: event.receivedAt, studentCode: event.userId ? userById.get(event.userId)?.studentCode ?? null : null, studentName: event.userId ? userById.get(event.userId)?.name ?? null : null }));
+    // Estado da conexao so' de quem teve descarte por autorizacao (grupos marcados e versao do texto; nada de token).
+    const deniedUserIds = [...new Set(relevant.filter((event) => /categoria (nao autorizada|retirada)/i.test(event.lastError ?? '') && event.userId).map((event) => event.userId as string))];
+    const connections = deniedUserIds.length ? await this.prisma.providerConnection.findMany({ where: { userId: { in: deniedUserIds } }, select: { userId: true, provider: true, grantedCategories: true, consentVersion: true, disconnectedAt: true } }) : [];
+    const connectionByKey = new Map(connections.map((c) => [`${c.userId}|${c.provider}`, { categories: Array.isArray(c.grantedCategories) ? (c.grantedCategories as string[]) : [], consentVersion: c.consentVersion ?? null, disconnected: !!c.disconnectedAt }]));
+    const rows: AlertEventRow[] = relevant.map((event) => ({ provider: event.provider, eventType: event.eventType, status: event.status, lastError: event.lastError, receivedAt: event.receivedAt, studentCode: event.userId ? userById.get(event.userId)?.studentCode ?? null : null, studentName: event.userId ? userById.get(event.userId)?.name ?? null : null, category: event.category, connection: event.userId ? connectionByKey.get(`${event.userId}|${event.provider}`) ?? null : null }));
     const message = buildProviderEventAlert(rows);
     // Se veio o limite de linhas, avanca so' ate o ultimo evento lido; o resto sai na proxima rodada.
     const nextCursor = events.length >= MAX_ROWS ? events[events.length - 1].updatedAt : now;
