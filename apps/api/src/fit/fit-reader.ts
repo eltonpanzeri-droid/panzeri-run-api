@@ -62,6 +62,8 @@ export class FitReadError extends Error {
 
 const MAX_BYTES = 25 * 1024 * 1024;
 const MAX_POINTS = 50_000;
+// Teto de seguranca de memoria: acima disto o arquivo e' recusado. Entre MAX_POINTS e este valor a serie e' AFINADA (nunca recusada): totais, ritmo medio, FC media etc. vem do resumo da sessao, nao da serie.
+const MAX_RAW_RECORDS = 1_000_000;
 const SECONDS_PER_HOUR = 3600;
 
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
@@ -114,8 +116,16 @@ export async function readFitActivity(buffer: Buffer, profile: FitProfile = DEFA
     if (minutes >= -14 * 60 && minutes <= 14 * 60) utcOffsetMinutes = minutes;
   }
   if (utcOffsetMinutes === null) notes.push('utc_offset_unknown: o FIT nao informa o fuso do relogio.');
-  const rawRecords = (data.records ?? []) as Array<Record<string, unknown>>;
-  if (rawRecords.length > MAX_POINTS) throw new FitReadError('too_large', 'FIT com registros demais.');
+  let rawRecords = (data.records ?? []) as Array<Record<string, unknown>>;
+  if (rawRecords.length > MAX_RAW_RECORDS) throw new FitReadError('too_large', 'FIT com registros demais.');
+  // 23/12/2026 (aluna 0000057, Zepp, treino longo recusado como "grande demais"): treino com muitos registros nao e' erro. Mantem 1 registro a cada N (inclui o ultimo) ate caber no limite da serie.
+  if (rawRecords.length > MAX_POINTS) {
+    const step = Math.ceil(rawRecords.length / MAX_POINTS);
+    const thinned = rawRecords.filter((_, index) => index % step === 0);
+    if (thinned[thinned.length - 1] !== rawRecords[rawRecords.length - 1]) thinned.push(rawRecords[rawRecords.length - 1]);
+    notes.push(`series_thinned: ${rawRecords.length} registros reduzidos para ${thinned.length} (1 a cada ${step}); totais vem do resumo da sessao.`);
+    rawRecords = thinned;
+  }
 
   const multiplier = profile.runningCadenceMultiplier;
   const sport = typeof session.sport === 'string' ? session.sport : null;
