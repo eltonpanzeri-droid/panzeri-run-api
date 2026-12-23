@@ -20,7 +20,7 @@ export const APPLE_HEALTH_PROVIDER_ID = 'apple_health';
 export const APPLE_HEALTH_CONSENT: ConsentCapability = {
   version: extendedHistory() ? '2.4' : '2.3',
   dateLabel: extendedHistory() ? '14/12/2026' : '19/11/2026',
-  compatibleVersions: [extendedHistory() ? '2.3' : '2.4'],
+  compatibleVersions: [extendedHistory() ? '2.3' : '2.4'], // Apple fica so' com o texto anterior: grupos clinicos/ciclo so' valem em texto que os oferecia
   title: 'Compartilhe seus dados do app Saúde (iPhone)',
   intro: 'O app Saúde do iPhone guarda os treinos e as medições do Apple Watch, do iPhone e de outros aplicativos. Escolha o que você quer compartilhar com o Panzeri Run.',
   sections: [

@@ -12,7 +12,7 @@ import { ConsentCapability } from '../provider-hub/provider-connector';
 export const COROS_CONSENT: ConsentCapability = {
   version: extendedHistory() ? '1.1' : '1.0',
   dateLabel: extendedHistory() ? '14/12/2026' : '30/10/2026',
-  compatibleVersions: [extendedHistory() ? '1.0' : '1.1'],
+  compatibleVersions: ['1.0', '1.1'].filter((v) => v !== (extendedHistory() ? '1.1' : '1.0')),
   title: 'Conecte sua COROS ao Panzeri Run',
   intro: 'Conecte sua conta COROS ao Panzeri Run para acompanhar seus treinos em um só lugar.',
   sections: [

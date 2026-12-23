@@ -22,7 +22,7 @@ import { ConsentCapability } from '../provider-hub/provider-connector';
 export const ZEPP_CONSENT: ConsentCapability = {
   version: extendedHistory() ? '2.2' : '2.1',
   dateLabel: extendedHistory() ? '14/12/2026' : '21/10/2026',
-  compatibleVersions: [extendedHistory() ? '2.1' : '2.2'],
+  compatibleVersions: ['1.0', '1.1', '1.2', '2.0', '2.1', '2.2'].filter((v) => v !== (extendedHistory() ? '2.2' : '2.1')),
   title: 'Conecte seu Amazfit ao Panzeri Run',
   intro: 'Conecte sua conta Zepp ao Panzeri Run para acompanhar seus treinos em um só lugar.',
   sections: [

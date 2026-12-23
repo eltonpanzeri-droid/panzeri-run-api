@@ -50,7 +50,8 @@ describe('periodo ampliado', () => {
     for (const on of [true, false]) {
       const set = load(on);
       for (const [doc, other] of [[set.garmin, on ? '1.2' : '1.3'], [set.apple, on ? '2.3' : '2.4'], [set.coros, on ? '1.0' : '1.1'], [set.zepp, on ? '2.1' : '2.2']] as const) {
-        expect(doc.compatibleVersions).toEqual([other]);
+        expect(doc.compatibleVersions).toContain(other);
+        expect(doc.compatibleVersions).not.toContain(doc.version);
         expect(isConnectionConsentCurrent(doc, { consentVersion: other, consentTextHash: 'hash-do-texto-anterior' })).toBe(true); // o hash do texto anterior nao e' exigido
         expect(isConnectionConsentCurrent(doc, { consentVersion: doc.version })).toBe(true);
         expect(isConnectionConsentCurrent(doc, { consentVersion: '0.1', consentTextHash: null })).toBe(false); // versao mais antiga ainda exige reconfirmar

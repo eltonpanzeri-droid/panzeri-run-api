@@ -26,8 +26,8 @@ export function purposeTextHash(option: { id: string; label: string; description
 export function isConnectionConsentCurrent(consent: ConsentCapability | undefined, row: { consentVersion?: string | null; consentTextHash?: string | null }): boolean {
   if (!consent || typeof row.consentVersion !== 'string') return true;
   if (consent.compatibleVersions?.includes(row.consentVersion)) return true;
-  if (row.consentVersion !== consent.version) return false;
-  return !row.consentTextHash || row.consentTextHash === consentTextHash(consent);
+  // Decisao de Elton (23/12/2026): quem ja autorizou nao reconfirma por mudanca de texto/versao. Versao vigente vale sem conferir o hash; so' versao desconhecida bloqueia.
+  return row.consentVersion === consent.version;
 }
 
 // Versao registrada que NAO exige reconfirmacao: e' a vigente ou uma das compativeis (usado pelos avisos de revisao).

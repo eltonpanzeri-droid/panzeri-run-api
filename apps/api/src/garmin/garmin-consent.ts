@@ -12,7 +12,7 @@ import { ConsentCapability } from '../provider-hub/provider-connector';
 export const GARMIN_CONSENT: ConsentCapability = {
   version: extendedHistory() ? '1.3' : '1.2',
   dateLabel: extendedHistory() ? '14/12/2026' : '19/11/2026',
-  compatibleVersions: [extendedHistory() ? '1.2' : '1.3'],
+  compatibleVersions: ['1.0', '1.1', '1.2', '1.3'].filter((v) => v !== (extendedHistory() ? '1.3' : '1.2')),
   title: 'Conecte sua Garmin ao Panzeri Run',
   intro: 'Conecte sua conta Garmin ao Panzeri Run para acompanhar seus treinos e sua recuperação em um só lugar.',
   sections: [
