@@ -336,6 +336,21 @@ describe('fila: eventos so chegam ao conector com a categoria AUTORIZADA', () =>
     expect(s.prisma.providerInboundEvent.rows[0]).toMatchObject({ status: 'discarded', lastError: 'categoria nao autorizada pelo aluno', payload: {} });
   });
 
+  it('treino barrado SO porque a autorizacao esta desatualizada (grupo marcado) fica RETIDO com o payload, nao destruido; grupo nao marcado continua descartado', async () => {
+    const base = setupConsent(); base.connect();
+    const stub = (stale: boolean) => ({ isAllowed: async () => false, isStaleOnly: async () => stale, resolveActiveUserId: async () => 'u1' }) as any;
+    const held = new ProviderInboundEventService(base.prisma, (base.service as any).registry, stub(true));
+    await held.record('novo', ev('activity', { eventType: 'activities' }));
+    const result = await held.processDue(20, T0);
+    expect(result.discarded).toBe(0);
+    expect(base.prisma.providerInboundEvent.rows[0]).toMatchObject({ status: 'failed', payload: { gps: 'secreto' } });
+    const dropped = setupConsent(); dropped.connect();
+    const gone = new ProviderInboundEventService(dropped.prisma, (dropped.service as any).registry, stub(false));
+    await gone.record('novo', ev('activity', { eventType: 'activities' }));
+    expect((await gone.processDue(20, T0)).discarded).toBe(1);
+    expect(dropped.prisma.providerInboundEvent.rows[0]).toMatchObject({ status: 'discarded', payload: {} });
+  });
+
   it('conta desconectada, desconhecida ou usuario sem conexao: descartado (consentimento revogado vale na hora)', async () => {
     const a = setupConsent(); a.connect({ disconnectedAt: new Date() });
     await a.service.record('novo', ev('activity'));

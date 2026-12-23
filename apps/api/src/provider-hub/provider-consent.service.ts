@@ -83,6 +83,15 @@ export class ProviderConsentService {
     return true;
   }
 
+  // true = a aluna MARCOU o grupo, mas a autorizacao esta desatualizada (versao/texto). Nesse caso o evento NAO deve ser destruido: fica retido para reprocessar quando
+  // a regra for ajustada. Grupo realmente nao marcado/retirado retorna false (o dado e' descartado, nada e' guardado).
+  async isStaleOnly(provider: string, userId: string, category: string): Promise<boolean> {
+    const c = await this.load(provider, userId);
+    if (!c || c.disconnectedAt) return false;
+    const categories = Array.isArray(c.grantedCategories) ? (c.grantedCategories as unknown[]) : [];
+    return categories.includes(category) && category !== 'profile' && !this.connectionCurrent(provider, c);
+  }
+
   async assertAllowed(provider: string, userId: string, category: string, purpose?: string): Promise<void> {
     const c = await this.load(provider, userId);
     if (!c || c.disconnectedAt) throw new ConflictException('A integracao nao esta conectada.');

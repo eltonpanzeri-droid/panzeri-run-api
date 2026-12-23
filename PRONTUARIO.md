@@ -5603,3 +5603,9 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Mudou: compatibleVersions de Garmin (1.0-1.3), COROS (1.0-1.1) e Zepp (1.0-2.2) = todas as versoes ja publicadas menos a vigente; isConnectionConsentCurrent passou a aceitar a versao vigente sem conferir o hash do texto (so' versao desconhecida bloqueia). Apple Saude ficou so' com o texto anterior (grupos clinicos/ciclo so' valem em texto que os oferecia; teste de elegibilidade de IA).
 - Fato: nao consegui ler a conexao da Carolina; a causa exata (versao antiga x hash x grupo desmarcado) nao foi confirmada. Se continuar descartando depois do deploy, o aviso do Telegram (00ee973) mostra se ela NAO marcou Atividades.
 - Decisao de Elton (23/12): ninguem reconfirma por mudanca de texto; aluno ja autorizou.
+
+### 23/12/2026 (noite) - Rede de seguranca: treino barrado por autorizacao desatualizada fica retido
+- Problema: descarte por consentimento ZERA o payload; o treino perdido nao volta. Elton: "as alunas continuam perdendo treino".
+- Mudou: se o treino (atividade/workout) for barrado SO porque a autorizacao esta desatualizada (grupo marcado, versao/texto velho), o evento nao e destruido: vira "failed" com o payload, tenta de novo com espera e sera processado quando a regra permitir. Grupo realmente nao marcado/retirado continua descartado (nada guardado). Arquivos: provider-consent.service.ts (isStaleOnly) e provider-inbound-event.service.ts; teste novo em test/provider-hub.spec.ts.
+- Fato: o limite de tamanho do FIT (too_large) existe desde 10/11 (10a40b0); nao foi criado pela chave. Treino longo (Thalita) era recusado desde entao; corrigido em 748ae6e.
+- PENDENTE: nada disso vale ate o Deploy da API (commits 7f65da7, 2dc941d, 748ae6e, 00ee973, 8b05b7e e este).
