@@ -198,6 +198,12 @@ export class PolarService {
     }
   }
 
+  /** Credenciais do APLICATIVO (Basic) e URL publica do webhook, derivada do redirect ja configurado. So' para uso interno do servidor; nunca sai em resposta. */
+  appCredentials(): { basic: string; webhookUrl: string } {
+    const s = this.settings();
+    return { basic: `Basic ${Buffer.from(`${s.clientId}:${s.clientSecret}`).toString('base64')}`, webhookUrl: `${new URL(s.redirectUri).origin}/polar/webhook` };
+  }
+
   private settings() {
     const clientId = this.config.get<string>('POLAR_CLIENT_ID')?.trim();
     const clientSecret = this.config.get<string>('POLAR_CLIENT_SECRET')?.trim();

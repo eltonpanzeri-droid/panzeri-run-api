@@ -1,4 +1,5 @@
-import { BadGatewayException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap, UnauthorizedException } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { PolarService } from './polar.service';
@@ -53,33 +54,77 @@ export class PolarWebhookService {
     }
   }
 
-  // Registro na API oficial (POST /v3/webhooks). FRONTEIRA DE ATIVACAO: o token que deve autenticar
-  // esta chamada (Bearer) e o tipo de credencial ainda nao foram confirmados no contrato — por isso
-  // este metodo nao e' chamado em lugar nenhum. Quem chamar precisa fornecer o token.
-  async register(url: string, accessToken: string): Promise<void> {
-    let response: Response;
+  // Registro AUTOMATICO do webhook na Polar (23/12/2026, ordem de Elton: o treino tem que aparecer assim que sai do relogio e vai para o Polar Flow). Ate aqui o registro nunca era feito,
+  // entao so' a rotina de varredura trazia o treino. Contrato oficial (documentacao AccessLink v3): POST /v3/webhooks com autenticacao Basic (client id e secret), resposta 201
+  // { data: { id, events, url, signature_secret_key } }; so' UM webhook por aplicativo (409 se ja existe); a chave de assinatura so' vem na criacao; a Polar desativa o webhook apos 7 dias de falha
+  // (por isso a conferencia periodica reativa). Idempotente e seguro com varias execucoes: so' cria quando falta ou quando a URL mudou. Nunca loga segredo.
+  private ensuring = false;
+
+  onApplicationBootstrap(): void {
+    // Espera o servidor subir: a Polar manda um PING na criacao e ele precisa ser respondido com 200.
+    setTimeout(() => { void this.ensureRegistered(); }, 45_000).unref?.();
+  }
+
+  @Cron('*/30 * * * *')
+  async scheduledEnsure(): Promise<void> {
+    await this.ensureRegistered();
+  }
+
+  async ensureRegistered(): Promise<'skipped' | 'already' | 'reactivated' | 'registered' | 'failed'> {
+    if (this.ensuring) return 'skipped';
+    this.ensuring = true;
     try {
-      response = await fetch(`${ACCESSLINK_BASE}/v3/webhooks`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ url, events: ['EXERCISE'] }),
-      });
-    } catch {
-      throw new BadGatewayException('Nao foi possivel contatar a Polar para registrar o webhook.');
+      let credentials: { basic: string; webhookUrl: string };
+      try { credentials = this.polar.appCredentials(); } catch { return 'skipped'; } // Polar nao configurada neste ambiente
+      const headers = { Authorization: credentials.basic, Accept: 'application/json' };
+      const info = await this.fetchWebhookInfo(headers);
+      if (info === undefined) return 'failed';
+      const stored = await this.prisma.polarWebhookSubscription.findFirst({ orderBy: { createdAt: 'desc' } });
+      if (stored && info && info.url === credentials.webhookUrl) {
+        if (info.active === false) {
+          const activated = await fetch(`${ACCESSLINK_BASE}/v3/webhooks/activate`, { method: 'POST', headers }).catch(() => null);
+          if (!activated || !activated.ok) { this.logger.warn(`Polar: nao foi possivel reativar o webhook (status ${activated?.status ?? 'sem resposta'}).`); return 'failed'; }
+          this.logger.log('Webhook Polar reativado.');
+          return 'reactivated';
+        }
+        return 'already';
+      }
+      // A chave de assinatura so' existe na criacao. Se a Polar ja tem um webhook que nao conhecemos (ou de outra URL), remove e recria para obter a chave.
+      if (info) {
+        const removed = await fetch(`${ACCESSLINK_BASE}/v3/webhooks/${encodeURIComponent(info.id)}`, { method: 'DELETE', headers }).catch(() => null);
+        if (!removed || (!removed.ok && removed.status !== 404)) { this.logger.warn(`Polar: nao foi possivel remover o webhook antigo (status ${removed?.status ?? 'sem resposta'}).`); return 'failed'; }
+      }
+      await this.create(credentials.webhookUrl, headers);
+      return 'registered';
+    } catch (error) {
+      this.logger.warn(`Registro automatico do webhook Polar falhou: ${error instanceof Error ? error.message.slice(0, 120) : 'erro'}`);
+      return 'failed';
+    } finally {
+      this.ensuring = false;
     }
-    if (!response.ok) throw new BadGatewayException(`A Polar recusou o registro do webhook (status ${response.status}).`);
-    const body = (await response.json()) as { signature_secret_key?: unknown; id?: unknown };
-    if (typeof body.signature_secret_key !== 'string' || !body.signature_secret_key) {
-      throw new BadGatewayException('Resposta da Polar sem signature_secret_key.');
-    }
-    const polarWebhookId = typeof body.id === 'string' || typeof body.id === 'number' ? String(body.id) : null;
-    await this.prisma.polarWebhookSubscription.create({
-      data: {
-        url,
-        polarWebhookId,
-        signatureSecretEncrypted: this.polar.encryptSecret(body.signature_secret_key),
-      },
-    });
+  }
+
+  // undefined = erro ao consultar; null = a Polar nao tem webhook; objeto = o que existe la.
+  private async fetchWebhookInfo(headers: Record<string, string>): Promise<{ id: string; url: string; active: boolean } | null | undefined> {
+    let response: Response;
+    try { response = await fetch(`${ACCESSLINK_BASE}/v3/webhooks`, { headers }); } catch { return undefined; }
+    if (response.status === 204) return null;
+    if (!response.ok) { this.logger.warn(`Polar: consulta do webhook falhou (status ${response.status}).`); return undefined; }
+    const body = (await response.json().catch(() => null)) as { data?: Array<{ id?: unknown; url?: unknown; active?: unknown }> } | null;
+    const first = body?.data?.[0];
+    if (!first || first.id == null || typeof first.url !== 'string') return null;
+    return { id: String(first.id), url: first.url, active: first.active !== false };
+  }
+
+  private async create(url: string, headers: Record<string, string>): Promise<void> {
+    const response = await fetch(`${ACCESSLINK_BASE}/v3/webhooks`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ url, events: ['EXERCISE'] }) });
+    if (!response.ok) throw new Error(`a Polar recusou o registro do webhook (status ${response.status})`);
+    const parsed = (await response.json().catch(() => null)) as { data?: { id?: unknown; signature_secret_key?: unknown }; id?: unknown; signature_secret_key?: unknown } | null;
+    const payload = parsed?.data ?? parsed;
+    const secret = payload?.signature_secret_key;
+    if (typeof secret !== 'string' || !secret) throw new Error('resposta da Polar sem a chave de assinatura');
+    const polarWebhookId = typeof payload?.id === 'string' || typeof payload?.id === 'number' ? String(payload.id) : null;
+    await this.prisma.polarWebhookSubscription.create({ data: { url, polarWebhookId, signatureSecretEncrypted: this.polar.encryptSecret(secret) } });
     this.logger.log('Webhook Polar registrado.');
   }
 }

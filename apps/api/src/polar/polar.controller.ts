@@ -28,7 +28,9 @@ export class PolarController {
   // Responde 200 logo apos validar — o processamento (sync) roda em background, nunca no request.
   @Post('webhook')
   @HttpCode(200)
-  async webhook(@Req() req: RawBodyReq, @Headers('polar-webhook-signature') signature?: string) {
+  async webhook(@Req() req: RawBodyReq, @Headers('polar-webhook-signature') signature?: string, @Headers('polar-webhook-event') eventName?: string) {
+    // PING de criacao: a Polar o envia ANTES de entregar a chave de assinatura, entao nao da' para verificar. Nao processa nada, so' responde 200 (sem isso o webhook nao e' criado).
+    if (eventName === 'PING') return { ok: true };
     await this.webhookService.verifySignature(req.rawBody, signature);
     this.webhookService.handleEvent(req.body as { event?: unknown; user_id?: unknown })
       .catch((error: unknown) => this.logger.warn(`Falha ao processar evento de webhook Polar: ${error instanceof Error ? error.message : String(error)}`));

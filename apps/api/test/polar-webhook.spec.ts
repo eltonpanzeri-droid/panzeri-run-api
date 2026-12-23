@@ -1,5 +1,5 @@
 import { createHmac } from 'crypto';
-import { BadGatewayException, UnauthorizedException } from '@nestjs/common';
+import { UnauthorizedException } from '@nestjs/common';
 import { PolarWebhookService } from '../src/polar/polar-webhook.service';
 
 // Webhook Polar (03/10/2026). Assinatura oficial: HMAC-SHA256 hex do corpo bruto, chave =
@@ -87,38 +87,7 @@ describe('PolarWebhookService.handleEvent', () => {
   });
 });
 
-describe('PolarWebhookService.register (fronteira de ativacao)', () => {
-  const originalFetch = global.fetch;
-  afterEach(() => { global.fetch = originalFetch; });
-
-  it('POST /v3/webhooks com url e events EXERCISE, e guarda signature_secret_key CIFRADA', async () => {
-    const fetchMock = jest.fn(async () => ({
-      ok: true,
-      status: 201,
-      json: async () => ({ id: 'wh-1', signature_secret_key: 'chave-nova' }),
-    }) as unknown as Response);
-    global.fetch = fetchMock as unknown as typeof fetch;
-    const { service, prisma, polar } = build({});
-
-    await service.register('https://api.exemplo/polar/webhook', 'token-x');
-
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://www.polaraccesslink.com/v3/webhooks');
-    expect(init.method).toBe('POST');
-    expect(JSON.parse(init.body as string)).toEqual({ url: 'https://api.exemplo/polar/webhook', events: ['EXERCISE'] });
-    expect(polar.encryptSecret).toHaveBeenCalledWith('chave-nova');
-    expect(prisma.polarWebhookSubscription.create).toHaveBeenCalledWith({
-      data: { url: 'https://api.exemplo/polar/webhook', polarWebhookId: 'wh-1', signatureSecretEncrypted: 'enc:chave-nova' },
-    });
-  });
-
-  it('resposta sem signature_secret_key e erro — nunca grava assinatura vazia', async () => {
-    global.fetch = (jest.fn(async () => ({ ok: true, status: 201, json: async () => ({ id: 'wh-2' }) })) as unknown) as typeof fetch;
-    const { service, prisma } = build({});
-    await expect(service.register('https://api.exemplo/polar/webhook', 'token-x')).rejects.toBeInstanceOf(BadGatewayException);
-    expect(prisma.polarWebhookSubscription.create).not.toHaveBeenCalled();
-  });
-});
+// Registro do webhook: cobertura em test/polar-webhook-register.spec.ts (23/12/2026: passou a ser automatico, com Basic e resposta { data }).
 
 describe('PolarWebhookService.handleEvent — sync em andamento (revisao 03/10/2026)', () => {
   it('se o sync devolve in_progress, agenda UMA nova tentativa para o mesmo aluno', async () => {
