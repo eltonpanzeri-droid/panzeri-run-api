@@ -5625,3 +5625,5 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - Armadilha registrada: `inspectService` devolve variáveis de ambiente; só usar com filtro. Em 24/12 uma consulta sem filtro expôs a senha do banco e os segredos JWT no registro da conversa; a troca fica por decisão de Elton.
 
 - **24/12/2026 — Painel: distância do treino realizado arredondada.** O cartão "Realizado pelo aluno" mostrava a distância crua (ex.: 3.01296 km, 6.60999 km) em treinos vindos da Garmin; agora duas casas (3.01 km). Só exibição no painel local (apps/admin/app/page.tsx, SessionExecutionPanel); nenhum dado mudou. Vale ao rodar o .bat do painel.
+
+- **24/12/2026 — Figurinha "Prescrito x realizado": ritmo pedido aparecia "--".** Causa: a faixa única de ritmo do resumo (`execution-summary.ts`) só existe quando o treino tem UM bloco; com vários blocos vem nula de propósito (teste `activity-segments.spec` proíbe inventar faixa combinada). A figurinha (`ShareActivityScreen.tsx`, PlanCard) agora lista a faixa de cada bloco (sem repetir iguais; até 2 e "+N"). API intacta. Vale no PWA com o deploy do web; nativos só no próximo build.

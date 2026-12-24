@@ -768,3 +768,5 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
   6. Musculação/fortalecimento digitado à mão agora tem Compartilhar (`App.tsx`, `sessionShareFor`).
   - Continuam FORA: imagens dos exercícios (esperam a correção de Elton) e a decisão do Mapbox/OpenGL ES no Android.
   - Verificado: tsc API e mobile; 171 suítes relacionadas (só falha o `physiology-di`, antigo); teste novo do indicador. NÃO verificado: aparência real das figurinhas, o "Enviar" da conferência da importação, o indicador com dados reais.
+
+- [24/12/2026] Figurinha "Prescrito x realizado": ritmo pedido agora aparece em treinos com vários blocos (faixa de cada bloco). Está no PWA após o deploy do web; **entra nos apps nativos só no próximo build**.

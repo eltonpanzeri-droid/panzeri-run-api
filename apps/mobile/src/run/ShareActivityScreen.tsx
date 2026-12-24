@@ -40,6 +40,8 @@ type PlanSummary = {
   distance?: { prescribedKm: number | null; realizedKm: number | null; deltaKm: number | null };
   duration?: { prescribedSec: number | null; realizedSec: number | null; deltaSec: number | null };
   pace?: { prescribedFastSecondsKm: number | null; prescribedSlowSecondsKm: number | null; realizedSecondsKm: number | null };
+  // Blocos do programa (24/12/2026): quando o treino tem mais de um bloco, a faixa unica de ritmo vem vazia de proposito; a figurinha lista a faixa de cada bloco.
+  segments?: Array<{ prescribedPaceFastSecondsKm: number | null; prescribedPaceSlowSecondsKm: number | null }>;
 };
 type ActivityDetailLite = Pick<ActivityDetail, 'chart' | 'chartAxis' | 'prescribedSegments' | 'paceSource'> & { prescribed?: { title: string } | null } & { executionSummary: PlanSummary | null; report: { lines: string[] } | null; summary?: { caloriesKcal: number | null; avgHeartRateBpm: number | null; maxHeartRateBpm: number | null } | null };
 const paceText = (sec: number | null | undefined) => (sec == null || !Number.isFinite(sec) ? '--' : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`);
@@ -386,7 +388,11 @@ const PlanCard = React.forwardRef<View, { route: RouteData; variant: Variant; ef
   const km = (value: number | null | undefined) => (value == null ? '--' : `${value.toFixed(2).replace('.', ',')} km`);
   const dur = (value: number | null | undefined) => (value == null ? '--' : formatDurationSec(value));
   const signed = (value: number | null | undefined, unit: string, format: (n: number) => string) => (value == null || Math.abs(value) < 0.005 ? '' : ` (${value > 0 ? '+' : '−'}${format(Math.abs(value))}${unit})`);
-  const prescribedPace = summary.pace?.prescribedFastSecondsKm != null && summary.pace?.prescribedSlowSecondsKm != null ? `${paceText(summary.pace.prescribedFastSecondsKm)}–${paceText(summary.pace.prescribedSlowSecondsKm)}/km` : null;
+  // Ritmo pedido: faixa unica quando o treino tem um bloco so'; com varios blocos, a faixa de cada bloco (sem repetir iguais), nunca uma faixa combinada inventada.
+  const blockPaces = Array.from(new Set((summary.segments ?? []).filter((seg) => seg.prescribedPaceFastSecondsKm != null && seg.prescribedPaceSlowSecondsKm != null).map((seg) => `${paceText(seg.prescribedPaceFastSecondsKm)}–${paceText(seg.prescribedPaceSlowSecondsKm)}`)));
+  const prescribedPace = summary.pace?.prescribedFastSecondsKm != null && summary.pace?.prescribedSlowSecondsKm != null
+    ? `${paceText(summary.pace.prescribedFastSecondsKm)}–${paceText(summary.pace.prescribedSlowSecondsKm)}/km`
+    : blockPaces.length > 0 ? `${blockPaces.slice(0, 2).join(' · ')}${blockPaces.length > 2 ? ` +${blockPaces.length - 2}` : ''}/km` : null;
   const rows: Array<{ label: string; asked: string; done: string }> = [
     { label: 'DISTÂNCIA', asked: km(summary.distance?.prescribedKm), done: `${km(summary.distance?.realizedKm)}${signed(summary.distance?.deltaKm, ' km', (n) => n.toFixed(2).replace('.', ','))}` },
     { label: 'TEMPO', asked: dur(summary.duration?.prescribedSec), done: `${dur(summary.duration?.realizedSec)}${signed(summary.duration?.deltaSec, '', (n) => formatDurationSec(n))}` },
