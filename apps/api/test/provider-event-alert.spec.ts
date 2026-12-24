@@ -29,6 +29,15 @@ describe('aviso de treino descartado (Telegram)', () => {
     expect(text).toContain('Zepp / Amazfit');
     expect(text).toContain('sem o resumo do treino');
   });
+  it('Garmin: arquivo FIT (detalhe extra) descartado por motivo tecnico NAO avisa, pois o treino ja entrou; mas negado por autorizacao ainda avisa', () => {
+    for (const lastError of ['invalid_fit: Arquivo FIT vazio.', 'no_session: FIT sem mensagem de sessao.', 'too_large: Arquivo FIT grande demais.', 'Garmin respondeu 404', 'arquivo ja baixado ou expirado (24 h, download unico)']) {
+      expect(buildProviderEventAlert([row({ eventType: 'activity_file', lastError })])).toBeNull();
+    }
+    expect(buildProviderEventAlert([row({ eventType: 'activity_file', lastError: 'categoria nao autorizada pela aluna' })])).not.toBeNull();
+    // COROS/Zepp: o arquivo E o treino; continua avisando.
+    expect(buildProviderEventAlert([row({ provider: 'coros', eventType: 'activity_file', lastError: 'invalid_fit: Arquivo FIT vazio.' })])).not.toBeNull();
+  });
+
   it('sem nada relevante, nao ha mensagem', () => {
     expect(buildProviderEventAlert([row({ eventType: 'dailies' })])).toBeNull();
     expect(buildProviderEventAlert([])).toBeNull();

@@ -336,6 +336,16 @@ describe('fila: eventos so chegam ao conector com a categoria AUTORIZADA', () =>
     expect(s.prisma.providerInboundEvent.rows[0]).toMatchObject({ status: 'discarded', lastError: 'categoria nao autorizada pelo aluno', payload: {} });
   });
 
+  it('dado de SAUDE (sono) barrado so por autorizacao desatualizada tambem fica retido com o payload, nunca destruido', async () => {
+    const base = setupConsent(); base.connect();
+    const stub = { isAllowed: async () => false, isStaleOnly: async () => true, resolveActiveUserId: async () => 'u1' } as any;
+    const held = new ProviderInboundEventService(base.prisma, (base.service as any).registry, stub);
+    await held.record('novo', ev('sleep'));
+    expect((await held.processDue(20, T0)).discarded).toBe(0);
+    expect(base.prisma.providerInboundEvent.rows[0]).toMatchObject({ status: 'failed' });
+    expect(base.prisma.providerInboundEvent.rows[0].payload).not.toEqual({});
+  });
+
   it('treino barrado SO porque a autorizacao esta desatualizada (grupo marcado) fica RETIDO com o payload, nao destruido; grupo nao marcado continua descartado', async () => {
     const base = setupConsent(); base.connect();
     const stub = (stale: boolean) => ({ isAllowed: async () => false, isStaleOnly: async () => stale, resolveActiveUserId: async () => 'u1' }) as any;

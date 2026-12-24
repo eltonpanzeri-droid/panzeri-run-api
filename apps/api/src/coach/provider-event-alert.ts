@@ -29,10 +29,12 @@ export function isWorkoutEvent(eventType: string): boolean {
 // Descartes esperados e sem acao (conexao ja encerrada, treino excluido, antes do periodo autorizado, tipo ainda nao tratado, lancamento manual): nao avisam.
 const BENIGN_REASONS = ['conexao encerrada', 'conexao revogada', 'conta desconhecida', 'evento sem conta', 'excluida', 'anterior ao periodo', 'desconhecido', 'manual'];
 
-export function shouldAlert(row: Pick<AlertEventRow, 'eventType' | 'status' | 'lastError'>): boolean {
+export function shouldAlert(row: Pick<AlertEventRow, 'eventType' | 'status' | 'lastError'> & { provider?: string }): boolean {
   if (row.status === 'dead') return true;
   if (row.status !== 'discarded' || !isWorkoutEvent(row.eventType)) return false;
   const reason = (row.lastError ?? '').toLowerCase();
+  // Garmin: o ARQUIVO FIT so' traz detalhes extras (voltas, dinamica de corrida). O treino em si ja' entrou pelo resumo; arquivo ilegivel/expirado nao e' treino perdido e nao avisa.
+  if (row.provider === 'garmin' && row.eventType === 'activity_file' && !/categoria (nao autorizada|retirada)/.test(reason)) return false;
   return !BENIGN_REASONS.some((benign) => reason.includes(benign));
 }
 

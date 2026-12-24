@@ -62,6 +62,8 @@ export function describeEventReason(eventType: string, status: string, rawReason
   if (reason.includes('excluida')) return `Descartado: ${what} foi excluída pela aluna ou pelo treinador.`;
   if (reason.includes('manual')) return `Descartado: atividade lançada à mão no relógio, que não conta como execução medida.`;
   if (reason.includes('arquivo ja baixado') || reason.includes('expirado') || reason.includes('arquivo indisponivel')) return `Descartado: o arquivo de ${what} expirou na plataforma antes de ser baixado.`;
+  // Garmin: o arquivo FIT e' so' o detalhe extra do treino (o treino ja' entrou pelo resumo). Codigos internos do leitor da Garmin, sem a palavra "nao aproveitavel".
+  if (eventType === 'activity_file' && !reason.includes('nao aproveitavel') && /invalid_fit|no_session|too_large|garmin respondeu/.test(reason)) return `Descartado: o arquivo de detalhes do treino (voltas e dinâmica) não pôde ser lido. O treino em si já entrou; só faltou esse detalhe.`;
   const fitReason = describeUnreadableFit(reason, what);
   if (fitReason) return fitReason;
   if (reason.includes('invalido') || reason.includes('nao aproveitavel')) return `${failedPrefix}: ${what} veio num formato que não pôde ser lido.`;

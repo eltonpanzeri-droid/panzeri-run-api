@@ -119,11 +119,11 @@ export class ProviderInboundEventService {
         else if (!(await this.consent.isAllowed(event.provider, resolvedUserId, event.category))) denied = 'categoria nao autorizada pelo aluno';
       }
     }
-    // Rede de seguranca (23/12/2026): treino barrado SO' porque a autorizacao esta desatualizada (a aluna marcou o grupo) nao e' destruido; fica retido e tenta de novo.
-    const holdStale = denied === 'categoria nao autorizada pelo aluno' && resolvedUserId && event.category && /activit|workout/i.test(event.eventType)
+    // Rede de seguranca (23/12/2026, ampliada 24/12 para todo dado, inclusive saude): dado barrado SO' porque a autorizacao esta desatualizada (a aluna marcou o grupo) nao e' destruido; fica retido e tenta de novo.
+    const holdStale = denied === 'categoria nao autorizada pelo aluno' && resolvedUserId && event.category
       && (await this.consent?.isStaleOnly(event.provider, resolvedUserId, event.category).catch(() => false));
     if (denied && holdStale) {
-      outcome = { status: 'retry', reason: 'autorizacao desatualizada: treino retido para reprocessar' };
+      outcome = { status: 'retry', reason: 'autorizacao desatualizada: dado retido para reprocessar' };
     } else if (denied) {
       outcome = { status: 'discard', reason: denied };
     } else if (!handler) {

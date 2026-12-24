@@ -88,8 +88,10 @@ describe('Aluno > Integracoes: so mostra o que existe e separa conexao de dado r
     expect(z.atlas.authorized).toBe(false);
   });
 
-  it('texto da conexao mudou depois da autorizacao: a importacao esta suspensa e nada vale como autorizado ate a aluna confirmar', () => {
-    const z = find(buildStudentIntegrations('a1', raw({ zepp: zepp({ consentVersion: '1.0', consentTextHash: 'antigo' }) }), NOW, false), 'zepp')!;
+  it('versao de texto DESCONHECIDA: a importacao esta suspensa; qualquer versao ja publicada continua valendo (decisao de Elton, 24/12)', () => {
+    const old = find(buildStudentIntegrations('a1', raw({ zepp: zepp({ consentVersion: '1.0', consentTextHash: 'antigo' }) }), NOW, false), 'zepp')!;
+    expect(old.warnings.join(' ')).not.toContain('importação está suspensa');
+    const z = find(buildStudentIntegrations('a1', raw({ zepp: zepp({ consentVersion: '0.1', consentTextHash: 'antigo' }) }), NOW, false), 'zepp')!;
     expect(z.state).toBe('connected');
     expect(z.categories.filter((c) => c.direction === 'recebe').every((c) => c.authorized === false)).toBe(true);
     expect(z.warnings.join(' ')).toContain('importação está suspensa');
