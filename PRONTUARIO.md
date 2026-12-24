@@ -5619,3 +5619,7 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - **Correção:** (1) arquivo FIT da Garmin descartado por motivo técnico não avisa mais no Telegram (COROS/Zepp continuam avisando, porque lá o arquivo é o treino); descarte por autorização ainda avisa. (2) O cartão de Avisos descreve o motivo (arquivo ilegível/expirado) e diz que o treino entrou. (3) A retenção de 23/12 (dado barrado só por autorização desatualizada fica retido, não destruído) passou a valer para TODO dado, inclusive saúde (sono, HRV, indicadores), não só treino. Grupo realmente não marcado pela aluna continua descartado.
 - **Teste antigo ajustado:** a Zepp com versão antiga publicada deixou de suspender a importação (decisão de Elton de 23/12); só versão desconhecida suspende.
 - **Não verificado:** o motivo exato do FIT da Brenda (a causa técnica real fica no banco de produção, que não leio).
+
+### 24/12/2026 — Deploy da API (commit 84cd196) disparado por mim com a chave do EasyPanel
+- Elton liberou a chave em 24/12 ("pode dar deploy sozinho"; uso para log/banco em modo leitura; o Léo usa a mesma chave). A chamada `deployService` terminou sem resposta (`http=000`), mas o EasyPanel passou a mostrar o commit `84cd196` na `panzeri-run-api` e `/health` responde 200. Conferência feita só por leitura filtrada (campo `commit`).
+- Armadilha registrada: `inspectService` devolve variáveis de ambiente; só usar com filtro. Em 24/12 uma consulta sem filtro expôs a senha do banco e os segredos JWT no registro da conversa; a troca fica por decisão de Elton.
