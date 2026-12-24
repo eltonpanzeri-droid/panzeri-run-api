@@ -5623,3 +5623,5 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 ### 24/12/2026 — Deploy da API (commit 84cd196) disparado por mim com a chave do EasyPanel
 - Elton liberou a chave em 24/12 ("pode dar deploy sozinho"; uso para log/banco em modo leitura; o Léo usa a mesma chave). A chamada `deployService` terminou sem resposta (`http=000`), mas o EasyPanel passou a mostrar o commit `84cd196` na `panzeri-run-api` e `/health` responde 200. Conferência feita só por leitura filtrada (campo `commit`).
 - Armadilha registrada: `inspectService` devolve variáveis de ambiente; só usar com filtro. Em 24/12 uma consulta sem filtro expôs a senha do banco e os segredos JWT no registro da conversa; a troca fica por decisão de Elton.
+
+- **24/12/2026 — Painel: distância do treino realizado arredondada.** O cartão "Realizado pelo aluno" mostrava a distância crua (ex.: 3.01296 km, 6.60999 km) em treinos vindos da Garmin; agora duas casas (3.01 km). Só exibição no painel local (apps/admin/app/page.tsx, SessionExecutionPanel); nenhum dado mudou. Vale ao rodar o .bat do painel.

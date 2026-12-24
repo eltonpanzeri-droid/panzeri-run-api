@@ -6934,7 +6934,7 @@ function SessionExecutionPanel({ session }: { session: NonNullable<StudentDetail
         {session.completedSources?.length ? <span><strong>Origem:</strong> {session.completedSources.join(' + ')}</span> : null}
         <span>
           {session.completedDurationMin ? exactDurationLabel(session.completedDurationMin) : 'Tempo nao informado'}
-          {session.completedDistanceKm ? ` | ${session.completedDistanceKm} km` : ''}
+          {session.completedDistanceKm ? ` | ${Number(session.completedDistanceKm.toFixed(2))} km` : ''}
           {session.completedPaceSecondsKm ? ` | ${paceLabel(session.completedPaceSecondsKm)}` : ''}
         </span>
         {/* Bloco SONO — pergunta 1 (v1/v2) + perguntas 2-5 (v2, 24/09/2026) */}
