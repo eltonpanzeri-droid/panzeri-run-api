@@ -56,12 +56,12 @@ export const LANDING_PAGE_HTML = `<!doctype html>
 <link rel="icon" href="/landing-assets/panzeri-run-logo.png">
 <link rel="canonical" href="https://eltonpanzeripersonal.com.br/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Panzeri Run — há um lugar para você na corrida">
+<meta property="og:title" content="Panzeri Run: há um lugar para você na corrida">
 <meta property="og:description" content="Comece de onde está. O Panzeri Run monta seu programa de treino e acompanha como você se sente a cada semana.">
 <meta property="og:url" content="https://eltonpanzeripersonal.com.br/">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary">
-<title>Panzeri Run — Há um lugar para você na corrida</title>
+<title>Panzeri Run: Há um lugar para você na corrida</title>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Panzeri Run","applicationCategory":"HealthApplication","description":"Programa de treino de corrida individualizado."}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -153,7 +153,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </section>
 
     <section class="dark" id="como-funciona" data-track-view="flow_view">
-      ${heading('AQUI VOCÊ NÃO É SÓ UM NÚMERO', 'Você conta como está, e isso muda o treino.', 'Esforço, dor, sono, disposição, ciclo menstrual, check-in da semana e o que você quiser escrever. Tudo isso é cruzado com o que você treinou para montar a próxima semana, buscando evolução com segurança.')}
+      ${heading('AQUI VOCÊ NÃO É SÓ UM NÚMERO', 'Você conta como está e isso muda o treino.', 'Esforço, dor, sono, disposição, ciclo menstrual, check-in da semana e o que você quiser escrever. Tudo isso é cruzado com o que você treinou para montar a próxima semana, buscando evolução com segurança.')}
       <ol class="steps">
         <li><b>1</b><div><h3>Entrevista</h3><p>Conhecemos você, seus objetivos e sua rotina.</p></div></li>
         <li><b>2</b><div><h3>Programa de treino</h3><p>Sua semana organizada para o seu momento.</p></div></li>
