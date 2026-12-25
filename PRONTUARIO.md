@@ -5631,3 +5631,6 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 ### 25/12/2026 - Mensagem de Feliz Natal no Panzeri Run (agendada)
 - Ordem de Elton: sem e-mail e sem build; so' mensagem/notificacao no app, as 09:00 de 25/12, tambem para inativas. `ChristmasGreetingService` (apps/api/src/notifications): item no sininho + push (notifyUserIfNotRecent, externalRef natal-2026, uma vez por aluna). Roda a cada 10 min das 09:00 as 12:50 de 25/12 (Sao Paulo). Quem recebe: role student, conta ativa, nao teste, subscriptionStatus != pending (inclui inativa e ex-aluna). Teste: test/christmas-greeting.spec.ts (4 passaram); tsc=0.
 - 25/12 02:18: deploy da API feito por mim (EasyPanel, commit ae72654 confirmado; /health 200). A mensagem de Natal sai sozinha a partir das 09:00.
+
+### 25/12/2026 - Links de conteúdo do Instagram gravados
+- Elton passou 19 links de posts/reels do Instagram para o carrossel "Conhecimento para evoluir". Só gravados na FILA_PROXIMO_BUILD_E_IDEIAS.md (seção 25/12); nada cadastrado. Pendente: ler as legendas, montar a tabela para aprovação e criar a importação em lote no painel.

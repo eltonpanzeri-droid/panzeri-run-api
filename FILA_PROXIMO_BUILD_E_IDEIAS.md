@@ -770,3 +770,28 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
   - Verificado: tsc API e mobile; 171 suítes relacionadas (só falha o `physiology-di`, antigo); teste novo do indicador. NÃO verificado: aparência real das figurinhas, o "Enviar" da conferência da importação, o indicador com dados reais.
 
 - [24/12/2026] Figurinha "Prescrito x realizado": ritmo pedido agora aparece em treinos com vários blocos (faixa de cada bloco). Está no PWA após o deploy do web; **entra nos apps nativos só no próximo build**.
+
+## 25/12/2026 — Conteúdos do Elton para o carrossel "Conhecimento para evoluir" (PENDENTE, só gravado)
+- Elton mandou 19 links do Instagram (os 21 colados tinham 2 repetidos) para entrar na tela **Conteúdos** do painel. **Ainda NÃO cadastrados.** Ordem de Elton: "apenas grave isso".
+- Para cadastrar: categoria + título + 1 link bastam; imagem só com endereço próprio do Elton (a miniatura do Instagram expira); limite de 30 ativos. Cadastro é pelo painel, um a um (não há importação em lote).
+- Próximo passo proposto (aguarda ordem): (1) abrir os 19 posts, ler a legenda e montar a tabela categoria/título/subtítulo/link para Elton aprovar; (2) criar no painel a tela de colar vários links de uma vez (só admin; sem migração e sem build).
+- Links:
+  - https://www.instagram.com/p/Dd-_10ZkQLN/
+  - https://www.instagram.com/reel/De4fyWJx4U2/
+  - https://www.instagram.com/reel/Dezn0ddSoQg/
+  - https://www.instagram.com/reel/DemYTZgxDuS/
+  - https://www.instagram.com/reel/DemoH90RXBX/
+  - https://www.instagram.com/reel/DembpWrRfWL/
+  - https://www.instagram.com/reel/Dej7JKex7Nq/
+  - https://www.instagram.com/reel/DehGOXiRwgs/
+  - https://www.instagram.com/reel/DehBcD8RyFX/
+  - https://www.instagram.com/reel/DeWo_smxWuh/
+  - https://www.instagram.com/p/DWRry5EkVLv/
+  - https://www.instagram.com/p/DgyWa0oEbmj/
+  - https://www.instagram.com/p/DePzlbmgQtl/
+  - https://www.instagram.com/reel/DeKjE3ohUza/
+  - https://www.instagram.com/reel/DeFcycShmQS/
+  - https://www.instagram.com/p/DeETEc5Af4V/
+  - https://www.instagram.com/reel/Dd9G2kwRfr0/
+  - https://www.instagram.com/p/DeBra0AEWuz/
+  - https://www.instagram.com/p/DeAPvr5Acow/
