@@ -222,7 +222,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <span class="eyebrow">METODOLOGIA PANZERI</span>
         <h2>A ciência do esporte aplicada à sua vida.</h2>
         <p>A metodologia de Elton Panzeri, baseada na ciência, somada à capacidade de análise da inteligência artificial para montar o programa de cada corredor.</p>
-        <p>A inteligência artificial hoje está ao alcance de qualquer pessoa, assim como a ciência do esporte sempre esteve. A diferença nunca foi o acesso ao conhecimento, e sim quem ensina esse olhar. No Panzeri Run, é a metodologia de Elton que orienta essa análise, aplicada aos seus dados de treino, dentro de um sistema pensado pra isso. Não um chat qualquer, onde seus dados viram só mais uma conversa solta.</p>
+        <p>A inteligência artificial hoje está ao alcance de qualquer pessoa, assim como a ciência do esporte sempre esteve. A diferença nunca foi o acesso ao conhecimento, e sim quem ensina esse olhar. No Panzeri Run, a metodologia de Elton orienta essa análise, dentro de um sistema pensado pra isso. Ela é aplicada aos seus dados de treino, não a uma tabela genérica. Não um chat qualquer, onde seus dados viram só mais uma conversa solta.</p>
         <ul class="creds"><li>Educação Física pela UFMG</li><li>Pós-graduação em Terapia Cognitivo-Comportamental e Neurociência do Comportamento</li><li>Psicologia Positiva e Coaching</li></ul>
         <p class="technical-responsible"><b>Responsável técnico:</b> Elton Panzeri, profissional de Educação Física, CREF 014965-G/MG.</p>
       </div>
