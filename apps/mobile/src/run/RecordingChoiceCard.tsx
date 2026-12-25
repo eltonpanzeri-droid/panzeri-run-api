@@ -47,7 +47,7 @@ export function RecordingChoiceCard({ apiUrl, accessToken, activityLogId, choice
         <Text style={styles.title}>Este treino também foi gravado pelo relógio</Text>
         <Text style={styles.text}>Você registrou este treino pelo Panzeri Run. Se vincular este do relógio, ele substitui a gravação do Panzeri Run. Recomendamos o do relógio quando ele registra mais dados como frequência cardíaca, potência ou cadência.</Text>
         {choice.alternatives.map((item) => (
-          <Text key={item.activityLogId} style={styles.alt}>{item.label}{describe(item) ? ` — ${describe(item)}` : ''}{item.moreData ? ' · tem dados a mais' : ''}</Text>
+          <Text key={item.activityLogId} style={styles.alt}>{item.label}{describe(item) ? `, ${describe(item)}` : ''}{item.moreData ? ' · tem dados a mais' : ''}</Text>
         ))}
         <Text style={styles.hint}>Enquanto isso, conta a gravação do Panzeri Run. Os treinos do relógio não somam em dobro.</Text>
         <Pressable style={[styles.primary, busy && styles.disabled]} disabled={busy} onPress={() => void choose(alt.activityLogId, true)} accessibilityRole="button">

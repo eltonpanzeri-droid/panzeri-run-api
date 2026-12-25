@@ -192,7 +192,7 @@ export function deriveSubscriptionContext(
       accessEndsAt: null,
       statusMessage: 'Pagamento pendente',
       detailMessage:
-        'Seu último pagamento não foi confirmado — isso pode ter ocorrido por um problema com o cartão cadastrado. Toque no botão abaixo para pagar a fatura pendente com outro cartão.',
+        'Seu último pagamento não foi confirmado, isso pode ter ocorrido por um problema com o cartão cadastrado. Toque no botão abaixo para pagar a fatura pendente com outro cartão.',
     };
   }
 
@@ -324,7 +324,7 @@ const WELCOME_NOTIFICATION_TITLE = 'Bem-vindo ao Panzeri Run';
 // DEPOIS de pagar — o app ja direciona a aluna pra la sozinho ao abrir (ver rotina de
 // redirecionamento em App.tsx), entao a mensagem so precisa confirmar isso, sem pedir pra
 // procurar nada no menu.
-const WELCOME_NOTIFICATION_MESSAGE = 'Pagamento confirmado! Estou muito feliz em poder conduzir você em sua jornada de treinos. Agora abra o aplicativo — vamos te guiar por uma entrevista completa para montar seu programa personalizado.';
+const WELCOME_NOTIFICATION_MESSAGE = 'Pagamento confirmado! Estou muito feliz em poder conduzir você em sua jornada de treinos. Agora abra o aplicativo, vamos te guiar por uma entrevista completa para montar seu programa personalizado.';
 // Se o link de pagamento nao abre visivelmente pro aluno (ver correcao do bloqueador de pop-up
 // no app), ele tende a clicar em "Ativar assinatura" varias vezes seguidas — sem essa trava,
 // cada clique gerava uma chamada nova pro Asaas e um aviso novo no Telegram do treinador (ja
@@ -673,7 +673,7 @@ export class BillingService {
     const relevantPayment = pendingPayments[0] ?? payments.data?.[0] ?? null;
     const checkoutUrl = relevantPayment?.invoiceUrl ?? null;
     if (!checkoutUrl) {
-      this.logger.error(`[checkout] sem invoiceUrl apos retries — userId=${userId} subscriptionId=${subscriptionId} payments=${JSON.stringify(payments.data?.map((p) => ({ id: p.id, status: p.status, invoiceUrl: p.invoiceUrl })))}`);
+      this.logger.error(`[checkout] sem invoiceUrl apos retries, userId=${userId} subscriptionId=${subscriptionId} payments=${JSON.stringify(payments.data?.map((p) => ({ id: p.id, status: p.status, invoiceUrl: p.invoiceUrl })))}`);
       throw new BadGatewayException('O Asaas nao retornou o link de pagamento. Aguarde alguns segundos e tente novamente.');
     }
 
@@ -1373,7 +1373,7 @@ export class BillingService {
         await this.messaging.sendEmail(billing.userId, {
           trigger: 'payment_confirmed',
           subject: 'Pagamento confirmado - monte sua rotina de treinos!',
-          content: `Ola ${user.name},\n\nSeu pagamento foi confirmado! Agora abra o aplicativo — vamos te guiar por uma entrevista completa para montar seu programa personalizado.\n\nPanzeri Run`,
+          content: `Ola ${user.name},\n\nSeu pagamento foi confirmado! Agora abra o aplicativo, vamos te guiar por uma entrevista completa para montar seu programa personalizado.\n\nPanzeri Run`,
         });
         // CAPI Purchase — fonte canônica de conversão; guard statusActuallyChanged já garante idempotência. 13/11/2026: SO' na PRIMEIRA compra (sem codigo de aluna ainda, ou vindo de acesso manual):
         // recuperacao de atraso e reativacao NAO sao venda nova e inflariam as conversoes dos anuncios.
@@ -1591,7 +1591,7 @@ export class BillingService {
       MANUAL_GRANT_STATUSES.includes(currentStatus) && !MANUAL_GRANT_STATUSES.includes(appStatus) && !isGenuinePurchaseEvent;
     if (wouldDowngradeManualGrant) {
       this.logger.warn(
-        `RevenueCat evento ${event?.type} tentou mudar status de "${currentStatus}" para "${appStatus}" — ignorado porque grants manuais têm precedência sobre eventos de loja. userId=${userId}`,
+        `RevenueCat evento ${event?.type} tentou mudar status de "${currentStatus}" para "${appStatus}", ignorado porque grants manuais têm precedência sobre eventos de loja. userId=${userId}`,
       );
       return { received: true };
     }
@@ -1634,7 +1634,7 @@ export class BillingService {
         await this.messaging.sendEmail(userId, {
           trigger: 'payment_confirmed',
           subject: 'Pagamento confirmado - monte sua rotina de treinos!',
-          content: `Ola ${user.name},\n\nSeu pagamento foi confirmado! Agora abra o aplicativo — vamos te guiar por uma entrevista completa para montar seu programa personalizado.\n\nPanzeri Run`,
+          content: `Ola ${user.name},\n\nSeu pagamento foi confirmado! Agora abra o aplicativo, vamos te guiar por uma entrevista completa para montar seu programa personalizado.\n\nPanzeri Run`,
         });
       }
     }
@@ -1707,7 +1707,7 @@ export class BillingService {
     // 04/11/2026: quem paga pela loja tem o status decidido pela loja, nao pelo Asaas; aplicar o resultado do Asaas aqui cancelaria ou bloquearia quem esta em dia (caso Thais).
     const owner = await this.prisma.user.findUnique({ where: { id: userId }, select: { subscriptionProvider: true } });
     if (owner?.subscriptionProvider === 'revenuecat') {
-      throw new BadRequestException('Este aluno paga pela loja (Google Play ou App Store): o status vem da loja, nao do Asaas, e verificar o Asaas aqui nao se aplica. Se ele tiver assinatura ou cobranca antiga no Asaas, cancele-a no painel do Asaas.');
+      throw new BadRequestException('Este aluno paga pela loja (Google Play ou App Store): o status vem da loja, nao do Asaas e verificar o Asaas aqui nao se aplica. Se ele tiver assinatura ou cobranca antiga no Asaas, cancele-a no painel do Asaas.');
     }
     const billing = await this.prisma.billingSubscription.findUnique({ where: { userId } });
     if (!billing?.externalSubscriptionId) {
@@ -1860,7 +1860,7 @@ export class BillingService {
         await this.messaging.sendEmail(userId, {
           trigger: 'payment_confirmed',
           subject: 'Pagamento confirmado - monte sua rotina de treinos!',
-          content: `Ola ${user.name},\n\nSeu pagamento foi confirmado! Agora abra o aplicativo — vamos te guiar por uma entrevista completa para montar seu programa personalizado.\n\nPanzeri Run`,
+          content: `Ola ${user.name},\n\nSeu pagamento foi confirmado! Agora abra o aplicativo, vamos te guiar por uma entrevista completa para montar seu programa personalizado.\n\nPanzeri Run`,
         });
         // 05/09: notificação interna quando overdue/pending → active (complementa e-mail acima)
         await this.notifications.notifyUserIfNotRecent(

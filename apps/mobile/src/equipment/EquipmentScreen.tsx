@@ -35,7 +35,7 @@ interface PlatformView {
 }
 
 const TYPE_LABEL: Record<string, string> = { relogio: 'Relógio', telefone: 'Telefone', pulseira: 'Pulseira', cinta: 'Cinta', anel: 'Anel', outro: 'Outro' };
-const dash = '—';
+const dash = '-';
 const shoeName = (s: Pick<ShoeSummary, 'brand' | 'model' | 'version'>) => [s.brand, s.model, s.version].filter(Boolean).join(' ');
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : dash);
 const fmtKm = (km: number | null | undefined) => (km == null ? dash : String(Math.round(km * 10) / 10).replace('.', ',') + ' km');

@@ -139,7 +139,7 @@ export function TermChart({ points, terms, unitWord, valueLabel, format, axisFor
   const band = bandPath(term.map((t, i) => (t?.bandLower != null && t.bandUpper != null ? { x: cx(i), upper: yOf(t.bandUpper), lower: yOf(t.bandLower) } : null)).filter((p): p is { x: number; upper: number; lower: number } => p != null));
   const has = (pick: (t: TermPoint) => number | null) => term.some((t) => t != null && pick(t) != null);
   const hasPlanned = plannedLabel != null && view.some((p) => p.planned != null);
-  const text = (v: number | null | undefined) => (v == null ? '—' : format(v));
+  const text = (v: number | null | undefined) => (v == null ? '-' : format(v));
   const longSize = focusTerm?.longSize ?? 28;
   // Média aritmética dos valores do período escolhido (18/12/2026, pedido de Elton). Muda com o período; as tendências acima são médias móveis em cada ponto e não mudam. A semana em andamento não entra.
   const periodValues = view.filter((p) => p.value != null && !p.inProgress).map((p) => p.value as number);
@@ -150,7 +150,7 @@ export function TermChart({ points, terms, unitWord, valueLabel, format, axisFor
   if (has((t) => t.short)) rows.push({ id: 'short', label: `Curto prazo · 3 ${unitWord}`, value: text(focusTerm?.short), color: COLORS.short, dash: true });
   if (has((t) => t.medium)) rows.push({ id: 'medium', label: `Médio prazo · 7 ${unitWord}`, value: text(focusTerm?.medium), color: COLORS.medium });
   if (has((t) => t.long)) rows.push({ id: 'long', label: `Longo prazo · ${longSize} ${unitWord}`, value: text(focusTerm?.long), color: COLORS.long, dash: true });
-  if (has((t) => t.bandLower)) rows.push({ id: 'band', label: 'Sua faixa habitual', value: focusTerm?.bandLower != null && focusTerm.bandUpper != null ? `${axis(focusTerm.bandLower)} a ${format(focusTerm.bandUpper)}` : '—', color: COLORS.band });
+  if (has((t) => t.bandLower)) rows.push({ id: 'band', label: 'Sua faixa habitual', value: focusTerm?.bandLower != null && focusTerm.bandUpper != null ? `${axis(focusTerm.bandLower)} a ${format(focusTerm.bandUpper)}` : '-', color: COLORS.band });
 
   const position = point?.value != null && focusTerm?.bandLower != null && focusTerm.bandUpper != null
     ? point.value > focusTerm.bandUpper ? 'Acima da sua faixa habitual' : point.value < focusTerm.bandLower ? 'Abaixo da sua faixa habitual' : 'Dentro da sua faixa habitual'

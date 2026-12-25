@@ -323,8 +323,8 @@ export class MenstrualCycleService {
 
     const reliabilityCaveats: string[] = [];
     if (profile?.usesHormonalContraceptive) reliabilityCaveats.push('Uso de anticoncepcional hormonal pode alterar o padrão natural do ciclo.');
-    if (profile?.menopauseStatus === 'perimenopause') reliabilityCaveats.push('Perimenopausa registrada — ciclos podem variar mais que o habitual.');
-    if (profile?.menopauseStatus === 'menopause') reliabilityCaveats.push('Menopausa registrada — previsão de próximo ciclo não se aplica.');
+    if (profile?.menopauseStatus === 'perimenopause') reliabilityCaveats.push('Perimenopausa registrada, ciclos podem variar mais que o habitual.');
+    if (profile?.menopauseStatus === 'menopause') reliabilityCaveats.push('Menopausa registrada, previsão de próximo ciclo não se aplica.');
     if (
       profile?.cycleRegularity === 'irregular' ||
       (cycleLengthDispersion?.mad != null && cycleLengthDispersion.median != null && cycleLengthDispersion.median > 0 && cycleLengthDispersion.mad / cycleLengthDispersion.median > 0.2)

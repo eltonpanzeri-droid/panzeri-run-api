@@ -137,7 +137,7 @@ export function BestMarksScreen({ accessToken, onBack, onOpenActivity, onOpenWee
         {summary ? (
           <View style={styles.heroStats}>
             <View style={styles.heroStat}><Text style={styles.heroStatValue}>{summary.withMark}<Text style={styles.heroStatSmall}> de {summary.total}</Text></Text><Text style={styles.heroStatLabel}>distâncias com marca</Text></View>
-            <View style={styles.heroStat}><Text style={styles.heroStatValue}>{summary.latest ? summary.latest.label : '—'}</Text><Text style={styles.heroStatLabel}>{summary.latest ? `mais recente · ${formatMarkDate(summary.latest.localDate)}` : 'sem marcas ainda'}</Text></View>
+            <View style={styles.heroStat}><Text style={styles.heroStatValue}>{summary.latest ? summary.latest.label : '-'}</Text><Text style={styles.heroStatLabel}>{summary.latest ? `mais recente · ${formatMarkDate(summary.latest.localDate)}` : 'sem marcas ainda'}</Text></View>
           </View>
         ) : <Text style={styles.heroText}>Carregando suas marcas...</Text>}
       </View>
@@ -179,7 +179,7 @@ export function BestMarksScreen({ accessToken, onBack, onOpenActivity, onOpenWee
                     <Text style={[styles.tileLabel, active && styles.tileTextActive]}>{entry.label}</Text>
                     {best && isRecentMark(best.localDate) ? <Text style={[styles.newBadge, active && styles.newBadgeActive]}>NOVO</Text> : null}
                   </View>
-                  <Text style={[styles.tileTime, active && styles.tileTextActive, !best && styles.tileTimeEmpty]}>{best ? formatMarkTime(best.seconds) : '—'}</Text>
+                  <Text style={[styles.tileTime, active && styles.tileTextActive, !best && styles.tileTimeEmpty]}>{best ? formatMarkTime(best.seconds) : '-'}</Text>
                   <Text style={[styles.tileMeta, active && styles.tileMetaActive]}>{best ? `${formatMarkPace(best.paceSecondsKm)} · ${formatMarkDate(best.localDate)}` : 'sem marca'}</Text>
                   <Spark ranking={entry.ranking} active={active} />
                 </Pressable>

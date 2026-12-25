@@ -120,7 +120,7 @@ export function PendingIdentitySection({ accessToken, onResolved }: { accessToke
       if (response.ok) {
         const data = (await response.json().catch(() => ({}))) as { applied?: boolean };
         // Nunca afirma que as estatisticas ja' foram atualizadas se o servidor ainda nao concluiu (applied=false): ele conclui sozinho e a secao mostra "atualizando".
-        setMessage(data.applied === false ? 'Registramos a sua resposta. Ainda estamos atualizando suas atividades — isso termina sozinho.' : 'Obrigado! Atualizamos suas atividades.');
+        setMessage(data.applied === false ? 'Registramos a sua resposta. Ainda estamos atualizando suas atividades, isso termina sozinho.' : 'Obrigado! Atualizamos suas atividades.');
         setOpenKey(null);
         onResolved?.();
       } else if (response.status === 409) {

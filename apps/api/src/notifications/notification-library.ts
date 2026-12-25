@@ -8,12 +8,12 @@ export interface LibraryTip { id: string; category: NotificationCategoryId; titl
 export const NOTIFICATION_LIBRARY: readonly LibraryTip[] = [
   // Instrucoes de uso do Panzeri Run
   { id: 'instrucoes-feedback', category: 'instrucoes', title: 'Conte como foi o treino', message: 'Depois de cada treino, registre como foi no feedback do treino. É com ele que a IA ajusta os seus próximos programas.' },
-  { id: 'instrucoes-relogio', category: 'instrucoes', title: 'Conecte o seu relógio', message: 'Em Dispositivos e integrações você conecta o relógio, e os seus treinos chegam ao Panzeri Run sozinhos.' },
+  { id: 'instrucoes-relogio', category: 'instrucoes', title: 'Conecte o seu relógio', message: 'Em Dispositivos e integrações você conecta o relógio e os seus treinos chegam ao Panzeri Run sozinhos.' },
   { id: 'instrucoes-relatar', category: 'instrucoes', title: 'Algo não ficou certo?', message: 'Se encontrar algo estranho no Panzeri Run, use Relatar problema no menu e conte o que aconteceu. Isso nos ajuda a melhorar.' },
   { id: 'instrucoes-notificacoes', category: 'instrucoes', title: 'Escolha o que você quer receber', message: 'Em Preferências de notificações você escolhe os temas, quantos avisos por dia e o horário em que quer recebê-los.' },
   { id: 'instrucoes-ritmo', category: 'instrucoes', title: 'Ritmo ou velocidade', message: 'No treino, você pode escolher ver o ritmo (minutos por quilômetro) ou a velocidade (quilômetros por hora).' },
   // Novidades do Panzeri Run
-  { id: 'novidades-faixa-ritmo', category: 'novidades', title: 'Treinos com faixa de ritmo', message: 'Os seus treinos agora trazem uma faixa de ritmo, e o relógio avisa quando você sair dela.' },
+  { id: 'novidades-faixa-ritmo', category: 'novidades', title: 'Treinos com faixa de ritmo', message: 'Os seus treinos agora trazem uma faixa de ritmo e o relógio avisa quando você sair dela.' },
   { id: 'novidades-prova', category: 'novidades', title: 'Provas com bandeirinha', message: 'As provas que você marca no calendário aparecem no programa com uma bandeirinha 🏁.' },
   { id: 'novidades-dados', category: 'novidades', title: 'Seus dados são seus', message: 'Em Privacidade e dados você pode baixar um arquivo com os seus dados do Panzeri Run.' },
   // Relatorios

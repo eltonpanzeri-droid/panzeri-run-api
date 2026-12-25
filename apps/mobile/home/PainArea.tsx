@@ -41,10 +41,10 @@ const LEVEL_ORDER: Level[] = ['none', 'leve', 'moderado', 'forte'];
 const MODALITY_COLORS = ['#132A54', '#C58A2A', '#B1F700', '#8B5CF6', '#C95C5C', '#5F6B7A'];
 const TIMING_LABEL: Record<string, string> = {
   ja_comecei_sentindo: 'já comecei o treino sentindo',
-  comeco_passou: 'no começo, e passou',
-  comeco_continuou: 'no começo, e continuou',
-  durante_passou: 'durante o treino, e passou',
-  durante_continuou: 'durante o treino, e continuou',
+  comeco_passou: 'no começo e passou',
+  comeco_continuou: 'no começo e continuou',
+  durante_passou: 'durante o treino e passou',
+  durante_continuou: 'durante o treino e continuou',
   so_depois: 'só depois do treino',
 };
 const TREND_LABEL: Record<string, string> = { worsening: 'piorando', stable: 'estável', improving: 'melhorando' };

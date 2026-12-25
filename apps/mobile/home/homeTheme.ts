@@ -85,7 +85,7 @@ export const HomeTypography = {
 
 /** Formata numero pra exibicao: no maximo 1 casa decimal, virgula (pt-BR), nunca 8 casas. */
 export function formatMetric(value: number | null | undefined, decimals: 0 | 1 = 1): string {
-  if (value == null || Number.isNaN(value)) return '—';
+  if (value == null || Number.isNaN(value)) return '-';
   const rounded = Math.round(value * (decimals === 1 ? 10 : 1)) / (decimals === 1 ? 10 : 1);
   return rounded.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: decimals });
 }

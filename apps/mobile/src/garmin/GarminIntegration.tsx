@@ -78,7 +78,7 @@ const REVOKE_EFFECT: Record<string, string> = {
   cycle: 'A agenda do seu ciclo deixa de ser lida e usada (na tela e pela inteligência artificial). Os resultados de inteligência artificial feitos com esses dados serão invalidados ou atualizados.',
   body: 'Os novos dados de peso e composição corporal deixam de ser guardados. O que já foi importado continua guardado até você pedir a exclusão. Os resultados de inteligência artificial feitos com esses dados serão invalidados ou atualizados.',
   [WATCH]: 'O Panzeri Run apaga do seu Garmin Connect os treinos que enviou e deixa de enviar e de atualizar treinos. Seus treinos continuam disponíveis no Panzeri Run.',
-  [ATLAS]: 'Seus dados Garmin deixam de ser usados pelo Atlas, e os resultados de inteligência artificial já gerados com eles serão invalidados ou atualizados, respeitadas as obrigações legais de conservação. O que já foi enviado à Anthropic não pode ser desfeito junto a ela.',
+  [ATLAS]: 'Seus dados Garmin deixam de ser usados pelo Atlas e os resultados de inteligência artificial já gerados com eles serão invalidados ou atualizados, respeitadas as obrigações legais de conservação. O que já foi enviado à Anthropic não pode ser desfeito junto a ela.',
 };
 
 function Check({ checked, onPress, disabled, label }: { checked: boolean; onPress: () => void; disabled?: boolean; label: string }) {
@@ -590,7 +590,7 @@ export function GarminIntegration({ accessToken, apiUrl, variant = 'screen', pri
           <Text style={styles.permLabel}>Autorização obrigatória para importar os dados selecionados</Text>
           <Check checked={acknowledged} onPress={() => setAcknowledged(!acknowledged)} label={doc.acknowledgementText} />
           <Text style={styles.permLabel}>Autorizações opcionais, cada uma com o próprio texto</Text>
-          <Text style={styles.hint}>Começam desmarcadas. Você pode autorizar agora ou depois de conectar, na tela de cada autorização, e retirar quando quiser.</Text>
+          <Text style={styles.hint}>Começam desmarcadas. Você pode autorizar agora ou depois de conectar, na tela de cada autorização e retirar quando quiser.</Text>
           {['watch_delivery', 'ai_external'].map((purposeId) => {
             const option = optionById(purposeId);
             const state = purposeState(purposeId);

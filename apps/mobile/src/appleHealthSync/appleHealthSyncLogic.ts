@@ -124,7 +124,7 @@ export function workoutsGuidance(counters: SyncCounters, context?: { workoutsGra
   const workoutsSeen = counters.created + counters.enriched + counters.already + counters.workoutsNotSent + counters.rejected;
   if (workoutsSeen > 0 || counters.healthStored === 0) return '';
   return context.workoutsGranted
-    ? ' Nenhum treino do app Saúde chegou. Confira no iPhone: Ajustes → Saúde → Acesso a dados e dispositivos → Panzeri Run → ligue "Treinos", e toque de novo.'
+    ? ' Nenhum treino do app Saúde chegou. Confira no iPhone: Ajustes → Saúde → Acesso a dados e dispositivos → Panzeri Run → ligue "Treinos" e toque de novo.'
     : ' Os treinos não estão autorizados: marque "Treinos" nas autorizações acima do Panzeri Run para importá-los.';
 }
 

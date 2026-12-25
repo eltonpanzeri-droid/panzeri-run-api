@@ -138,7 +138,7 @@ export class NotificationTriggersService {
     await this.messaging.sendEmail(student.id, {
       trigger: 'payment_pending',
       subject: 'Falta o pagamento para liberar seus treinos - Panzeri Run',
-      content: `Ola ${student.name},\n\nSeu cadastro esta quase pronto — falta so confirmar o pagamento para liberarmos seus treinos.\n\n${linkLine}\n\nQualquer duvida, fale com seu treinador.\n\nPanzeri Run`,
+      content: `Ola ${student.name},\n\nSeu cadastro esta quase pronto, falta so confirmar o pagamento para liberarmos seus treinos.\n\n${linkLine}\n\nQualquer duvida, fale com seu treinador.\n\nPanzeri Run`,
     });
   }
 

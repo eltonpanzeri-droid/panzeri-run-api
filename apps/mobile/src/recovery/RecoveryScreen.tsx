@@ -53,7 +53,7 @@ export function RecoveryScreen({ accessToken, apiUrl, onBack, onOpenIntegrations
       {onBack ? <Pressable onPress={onBack} accessibilityRole="button"><Text style={styles.back}>← Voltar</Text></Pressable> : null}
       <Text style={styles.title}>Minha recuperação</Text>
       <Text style={styles.intro}>Aqui você vê os dados de saúde e recuperação que escolheu compartilhar com o Panzeri Run, de onde vêm e por que usamos cada um para ajustar o seu treino. Você controla o que compartilha em Dispositivos e integrações.</Text>
-      <InfoTip label="Como esses dados são usados?">{'Seu treinador e a inteligência artificial do Panzeri Run usam esses dados, sempre comparando você com você mesmo, para decidir se a carga da semana deve subir, ser mantida ou aliviada. Eles não substituem avaliação médica, não são vendidos e não são usados para publicidade. Você pode retirar o compartilhamento a qualquer momento, e os dados daquele grupo deixam de ser usados.'}</InfoTip>
+      <InfoTip label="Como esses dados são usados?">{'Seu treinador e a inteligência artificial do Panzeri Run usam esses dados, sempre comparando você com você mesmo, para decidir se a carga da semana deve subir, ser mantida ou aliviada. Eles não substituem avaliação médica, não são vendidos e não são usados para publicidade. Você pode retirar o compartilhamento a qualquer momento e os dados daquele grupo deixam de ser usados.'}</InfoTip>
 
       {state === 'loading' ? <ActivityIndicator style={{ marginTop: 16 }} /> : null}
       {state === 'error' ? (

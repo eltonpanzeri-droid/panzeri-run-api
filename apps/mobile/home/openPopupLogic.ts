@@ -14,7 +14,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 const num = (value: number) => String(Math.round(value * 10) / 10).replace('.', ',');
 
 export const EVOLUTION_MESSAGES: Array<{ title: string; body: string }> = [
-  { title: 'Evolução não é uma linha reta', body: 'Alguns dias rendem mais, outros menos, e semanas leves também fazem parte. Com a preparação adequada, a tendência é crescer.' },
+  { title: 'Evolução não é uma linha reta', body: 'Alguns dias rendem mais, outros menos e semanas leves também fazem parte. Com a preparação adequada, a tendência é crescer.' },
   { title: 'Cada treino conta', body: 'Treinar com regularidade vale mais do que um treino perfeito. O que você faz fica registrado na sua evolução.' },
   { title: 'Acompanhe sua evolução', body: 'Abra a Evolução para ver como seu ritmo, seu volume e seu esforço mudam ao longo das semanas.' },
 ];

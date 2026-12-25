@@ -250,8 +250,8 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
             <View key={m.key} style={[s.tr, s.row]}>
               <Icon name={sportIcon(m.key)} size={22} />
               <Text style={[s.th, { flex: 1 }]} numberOfLines={1}>{m.label.toUpperCase()}</Text>
-              <Text style={[s.td, s.col]}>{m.minutes > 0 ? durationShort(m.minutes) : '—'}</Text>
-              {d.kcal != null ? <Text style={[s.td, s.col]}>{m.kcal != null ? thousands(m.kcal) : '—'}</Text> : null}
+              <Text style={[s.td, s.col]}>{m.minutes > 0 ? durationShort(m.minutes) : '-'}</Text>
+              {d.kcal != null ? <Text style={[s.td, s.col]}>{m.kcal != null ? thousands(m.kcal) : '-'}</Text> : null}
             </View>
           ))}
           <View style={[s.panel, s.limeBorder, s.row, { justifyContent: 'space-around' }]}>

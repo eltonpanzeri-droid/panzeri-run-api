@@ -74,6 +74,8 @@ figure.card-screen.phone figcaption{padding:12px 4px 0;font-weight:700;font-size
 .split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px;align-items:start}
 .split .card{justify-self:center;width:100%;max-width:240px}
 .box{border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:24px;background:var(--navy-2)}
+.intensity-box{margin-top:40px;max-width:820px}
+.intensity-box .screen-pair{margin-top:28px}
 .box h3{margin-top:0}
 .box p,.box small{color:#c5cfe0}
 .brands{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0}

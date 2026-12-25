@@ -63,7 +63,7 @@ const REVOKE_EFFECT: Record<string, string> = {
   hrv: 'Os novos dados de HRV deixam de ser guardados. O que já foi importado continua guardado até você pedir a exclusão. Os resultados de inteligência artificial feitos com esses dados serão invalidados ou atualizados.',
   [HISTORY]: 'Não será feita nova importação de atividades anteriores. O que já foi importado continua guardado até você pedir a exclusão.',
   [WATCH]: 'O Panzeri Run deixa de enviar e de atualizar treinos. Os treinos que já estão no seu calendário da COROS permanecem lá (a COROS não permite que o Panzeri Run os apague): apague-os no aplicativo da COROS se quiser. Seus treinos continuam disponíveis no Panzeri Run.',
-  [ATLAS]: 'Seus dados COROS deixam de ser usados pelo Atlas, e os resultados de inteligência artificial já gerados com eles serão invalidados ou atualizados, respeitadas as obrigações legais de conservação. O que já foi enviado à Anthropic não pode ser desfeito junto a ela.',
+  [ATLAS]: 'Seus dados COROS deixam de ser usados pelo Atlas e os resultados de inteligência artificial já gerados com eles serão invalidados ou atualizados, respeitadas as obrigações legais de conservação. O que já foi enviado à Anthropic não pode ser desfeito junto a ela.',
 };
 
 function Check({ checked, onPress, disabled, label }: { checked: boolean; onPress: () => void; disabled?: boolean; label: string }) {
@@ -569,7 +569,7 @@ export function CorosIntegration({ accessToken, apiUrl, variant = 'screen', priv
           <Text style={styles.permLabel}>Autorização opcional para histórico</Text>
           <Check checked={history} onPress={() => setHistory(!history)} label={optionById(HISTORY)?.label ?? ''} />
           <Text style={styles.permLabel}>Autorizações opcionais, cada uma com o próprio texto</Text>
-          <Text style={styles.hint}>Começam desmarcadas. Você pode autorizar agora ou depois de conectar, na tela de cada autorização, e retirar quando quiser.</Text>
+          <Text style={styles.hint}>Começam desmarcadas. Você pode autorizar agora ou depois de conectar, na tela de cada autorização e retirar quando quiser.</Text>
           {['watch_delivery', 'ai_external'].map((purposeId) => {
             const option = optionById(purposeId);
             const state = purposeState(purposeId);

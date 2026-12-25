@@ -122,7 +122,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         </div>
         <div class="box">
           <h3>Já treinava? Traga sua história.</h3>
-          <p>Você pode importar os treinos que registrou em outros aplicativos. Eles passam a fazer parte da sua evolução.</p>
+          <p>Você pode importar os treinos que registrou em outros aplicativos. Você não perde nada do que já viveu: aquela evolução continua com você, e vira mais informação pra entendermos do que você é capaz.</p>
         </div>
         ${video('aviso-relogio', 'O aviso de programa novo chegando no relógio.')}
       </div>
@@ -158,15 +158,23 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     <section class="dark" id="como-funciona" data-track-view="flow_view">
       ${heading('AQUI VOCÊ NÃO É SÓ UM NÚMERO', 'Você conta como está e isso muda o treino.', 'Esforço, dor, sono, disposição, ciclo menstrual, check-in da semana e o que você quiser escrever. Tudo isso é cruzado com o que você treinou para montar a próxima semana, buscando evolução com segurança.')}
       <ol class="steps">
-        <li><b>1</b><div><h3>Entrevista</h3><p>Conhecemos você, seus objetivos, sua rotina e o que você tem disponível para treinar.</p></div></li>
-        <li><b>2</b><div><h3>Programa de treino</h3><p>Sua semana organizada para o seu momento.</p></div></li>
+        <li><b>1</b><div><h3>Entrevista</h3><p>Sua experiência com a corrida, lesões e dores que já teve, os dias e horários que você realmente tem, se usa relógio ou só o celular, a prova que você mira e, quando for o caso, seu ciclo menstrual. Nada disso fica guardado. Tudo entra no seu programa.</p></div></li>
+        <li><b>2</b><div><h3>Programa de treino</h3><p>Sua semana nasce dessas respostas, não de uma tabela pronta. Corrida, musculação e fortalecimento, no espaço que você realmente tem, no ritmo do seu momento agora.</p></div></li>
         <li><b>3</b><div><h3>Você treina e conta</h3><p>Corrida, musculação ou fortalecimento. Depois, como se sentiu, o que doeu, o que foi fácil.</p></div></li>
         <li><b>4</b><div><h3>Analisamos</h3><p>Cruzamos o que você sentiu, suas dores, seu sono e o que realmente conseguiu entregar com os dados de ritmo e frequência cardíaca, se você usa relógio. Não é uma fórmula igual pra todo mundo. É o que a sua semana mostrou.</p></div></li>
         <li><b>5</b><div><h3>Próxima semana</h3><p>Avançar, manter ou reduzir. E o ciclo continua.</p></div></li>
       </ol>
       <div class="screen-pair">
-        <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-relatar-dor.png" alt="Tela do Panzeri Run perguntando onde dói, depois de um treino" loading="lazy"></div><figcaption>Você conta onde dói.</figcaption></figure>
-        <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-zonas-individualizadas.png" alt="Tela do Panzeri Run mostrando as zonas de treino ajustadas, com o motivo da mudança explicado" loading="lazy"></div><figcaption>A gente ajusta, e explica o motivo.</figcaption></figure>
+        <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-relatar-dor.png" alt="Tela do Panzeri Run perguntando onde dói, depois de um treino" loading="lazy"></div><figcaption>Você conta onde dói, porque a gente quer cuidar de você.</figcaption></figure>
+        <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-zonas-individualizadas.png" alt="Tela do Panzeri Run mostrando as zonas de treino ajustadas, com o motivo da mudança explicado" loading="lazy"></div><figcaption>O treino muda pro que você consegue agora, sem te afastar da corrida.</figcaption></figure>
+      </div>
+      <div class="box intensity-box">
+        <h3>E como sabemos qual é a sua melhor intensidade?</h3>
+        <p>Não é um chute. A entrevista já conta sua experiência e seu objetivo. Se você já fez um teste, ergoespirometria, Cooper, 5 km, lactato, é só informar o resultado. Se nunca fez, o Panzeri Run prescreve um teste de 3 km, validado pela ciência, só pra descobrir suas zonas de treino. Esse resultado se junta à entrevista e ao que você vai conseguindo entregar nos treinos, semana a semana, pra prescrever a zona certa pra cada objetivo do seu treino.</p>
+        <div class="screen-pair">
+          <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-teste-fisico.png" alt="Tela do Panzeri Run com o teste de 3 km e a opção de informar resultado de outro teste" loading="lazy"></div><figcaption>Já fez um teste? Conta pra gente. Não fez? A gente prescreve um.</figcaption></figure>
+          <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-como-ler-zonas.png" alt="Tela do Panzeri Run explicando como ler as zonas de treino, com transparência sobre seus limites" loading="lazy"></div><figcaption>Suas zonas, com transparência sobre os limites de cada número.</figcaption></figure>
+        </div>
       </div>
       ${rail('O que dizem sobre o acompanhamento', [
         chat('humanizada', 'Aluna elogiando a consultoria muito humanizada', '“Sua consultoria muito humanizada.”'),
@@ -196,7 +204,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </section>
 
     <section class="dark" id="inspirar">
-      ${heading('SER EXEMPLO', 'Sua conquista puxa outras pessoas.', 'Figurinhas e cartões para compartilhar cada treino e cada marca. Quem vê descobre que também pode.')}
+      ${heading('SER EXEMPLO', 'Sua conquista puxa outras pessoas.', 'Cada marca sua vira uma medalha guardada no seu perfil: a sua evolução, visível, sempre que você quiser ver. E cada treino, cada prova, vira uma figurinha pronta pra compartilhar, se você quiser. Quem vê descobre que também pode.')}
       <blockquote class="big">“Eu não tenho palavras ainda pra falar sobre isso. A Silvinha de 15 anos reviveu hoje, que delícia de corrida… Que venha 2027!!! Eu arrasei pra caraí, tá? Puta assessoria de corrida!”<cite>Sílvia, aluna do Panzeri Run</cite></blockquote>
       ${rail('Alunas compartilhando o Panzeri Run', [
         chat('nanda', 'Publicação de Nanda compartilhando a figurinha do treino e dizendo que está adorando', 'Nanda: “Adorando o app.”'),

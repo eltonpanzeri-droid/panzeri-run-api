@@ -37,7 +37,7 @@ export function shortObjective(text: string | null | undefined): string | null {
 // Frase de reconhecimento da semana passada: acolhedora, sem cobranca e sem inventar nada.
 export function recognitionLine(last: WeeklyEmailLastWeek | null): string {
   if (!last || last.prescribed === 0) return 'Cada semana é uma nova chance de evoluir. Vamos juntos nesta?';
-  if (last.done === 0) return 'A semana passada foi difícil de encaixar, e tudo bem: recomeçar também é parte do processo. Vamos para esta semana.';
+  if (last.done === 0) return 'A semana passada foi difícil de encaixar e tudo bem: recomeçar também é parte do processo. Vamos para esta semana.';
   if (last.done >= last.prescribed) return 'Você fez todos os treinos da semana passada. Que consistência! É assim que a evolução acontece.';
   return `Você fez ${last.done} dos ${last.prescribed} treinos da semana passada. Cada treino conta. Vamos para mais uma semana!`;
 }
@@ -77,9 +77,9 @@ function lastWeekCard(last: WeeklyEmailLastWeek | null, baseMessage: string, lin
         <div style="font-size:30px;font-weight:800;color:${NAVY};margin-top:10px;font-style:italic;"><span style="display:inline-block;vertical-align:middle;margin-right:8px;">${emailIcon('check', 32)}</span>${last.done} <span style="font-size:16px;font-weight:600;color:#64748b;">de ${last.prescribed} treinos${last.extras ? ` · ${last.extras} extra${last.extras > 1 ? 's' : ''}` : ''}</span></div>
         <div style="margin:10px 0 14px 0;">${bar(percent)}</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td width="33%" style="padding-right:6px;"><div style="padding-bottom:6px;">${emailIcon('run', 28)}</div><div style="font-size:20px;font-weight:700;color:#06122B;">${last.km > 0 ? `${num(last.km)} km` : '—'}</div><div style="font-size:12px;color:#64748b;">distância</div></td>
-          <td width="33%" style="padding-right:6px;"><div style="padding-bottom:6px;">${emailIcon('clock', 28)}</div><div style="font-size:20px;font-weight:700;color:#06122B;">${last.minutes > 0 ? durationLabel(last.minutes) : '—'}</div><div style="font-size:12px;color:#64748b;">tempo</div></td>
-          <td width="33%"><div style="padding-bottom:6px;">${emailIcon('flag', 28)}</div><div style="font-size:20px;font-weight:700;color:#06122B;">${last.longestKm ? `${num(last.longestKm)} km` : '—'}</div><div style="font-size:12px;color:#64748b;">treino mais longo</div></td>
+          <td width="33%" style="padding-right:6px;"><div style="padding-bottom:6px;">${emailIcon('run', 28)}</div><div style="font-size:20px;font-weight:700;color:#06122B;">${last.km > 0 ? `${num(last.km)} km` : '-'}</div><div style="font-size:12px;color:#64748b;">distância</div></td>
+          <td width="33%" style="padding-right:6px;"><div style="padding-bottom:6px;">${emailIcon('clock', 28)}</div><div style="font-size:20px;font-weight:700;color:#06122B;">${last.minutes > 0 ? durationLabel(last.minutes) : '-'}</div><div style="font-size:12px;color:#64748b;">tempo</div></td>
+          <td width="33%"><div style="padding-bottom:6px;">${emailIcon('flag', 28)}</div><div style="font-size:20px;font-weight:700;color:#06122B;">${last.longestKm ? `${num(last.longestKm)} km` : '-'}</div><div style="font-size:12px;color:#64748b;">treino mais longo</div></td>
         </tr></table>
         ${weekChart(last.kmByWeekday)}
         ${comparison ? `<div style="margin-top:12px;font-size:13px;color:${NAVY};font-weight:700;">${esc(comparison)}</div>` : ''}
@@ -186,7 +186,7 @@ export function trendLines(trend: WeekTrend | null | undefined): string[] {
 
 export function weekReadyLine(week: WeeklyEmailLastWeek | null): string {
   const trained = week ? week.done + (week.extras ?? 0) : 0;
-  if (!week || trained === 0) return 'Esta semana ficou sem treinos registrados, e tudo bem: a próxima é uma boa hora para recomeçar. Gere o seu programa e dê o primeiro passo.';
+  if (!week || trained === 0) return 'Esta semana ficou sem treinos registrados e tudo bem: a próxima é uma boa hora para recomeçar. Gere o seu programa e dê o primeiro passo.';
   if (week.prescribed > 0 && week.done >= week.prescribed) return 'Você fez todos os treinos do programa. Que consistência!';
   if (week.prescribed > 0) return `Você fez ${week.done} dos ${week.prescribed} treinos do programa. Cada treino conta.`;
   return `Você registrou ${trained} treino${trained > 1 ? 's' : ''} nesta semana. Com um programa, fica mais fácil manter o ritmo.`;

@@ -23,7 +23,7 @@ export const INDICATOR_MEANINGS: Record<string, string> = {
   'workout.sleepInterruption':
     'Mostra o quanto o seu sono foi interrompido durante a noite (1 = nada ou quase nada, 5 = extremamente). Um sono fragmentado costuma ser menos reparador, mesmo quando o total de horas parece suficiente. Acordar de vez em quando é comum; o que observamos é se isso se repete.',
   'workout.sleepDifficulty':
-    'Mostra a dificuldade que você teve para pegar no sono (1 = nenhuma, 5 = extrema). Ela pode vir de estresse, excesso de estímulos à noite, treino tarde ou ansiedade. Quando se repete, costuma acompanhar uma qualidade de sono pior, e por isso é um sinal que acompanhamos junto com os demais.',
+    'Mostra a dificuldade que você teve para pegar no sono (1 = nenhuma, 5 = extrema). Ela pode vir de estresse, excesso de estímulos à noite, treino tarde ou ansiedade. Quando se repete, costuma acompanhar uma qualidade de sono pior e por isso é um sinal que acompanhamos junto com os demais.',
   'workout.bedtimeShiftScore':
     'Compara o horário em que você foi dormir com o seu horário habitual. Horários muito irregulares atrapalham o ritmo do relógio biológico e podem piorar a qualidade do sono. Uma mudança pontual (viagem, evento) é normal; o que observamos é se ela se repete.',
   'workout.wakeTimeShiftScore':
@@ -45,7 +45,7 @@ export const INDICATOR_MEANINGS: Record<string, string> = {
   'wearable.sleepScore':
     'É uma pontuação calculada pelo fabricante do relógio, com uma fórmula própria (duração, fases, interrupções e outros fatores). Não existe um padrão universal: 80 pontos em uma marca não equivalem a 80 em outra. Serve para acompanhar a sua própria evolução, na mesma fonte.',
   'wearable.hrvLastNightAvg':
-    'A variabilidade da frequência cardíaca (HRV) é a variação do tempo entre um batimento e outro. Em geral, valores acima do seu habitual aparecem em períodos de boa recuperação, e valores mais baixos em períodos de estresse, cansaço acumulado, doença ou pouco sono. Álcool, calor e o horário da medida também influenciam. Como o método e a unidade mudam de um aparelho para outro, comparamos só com o seu próprio histórico, na mesma fonte.',
+    'A variabilidade da frequência cardíaca (HRV) é a variação do tempo entre um batimento e outro. Em geral, valores acima do seu habitual aparecem em períodos de boa recuperação e valores mais baixos em períodos de estresse, cansaço acumulado, doença ou pouco sono. Álcool, calor e o horário da medida também influenciam. Como o método e a unidade mudam de um aparelho para outro, comparamos só com o seu próprio histórico, na mesma fonte.',
 
   // ---------------------------------------------------------------- Prontidão pré-treino
   'workout.prePhysicalFatigue':
@@ -71,7 +71,7 @@ export const INDICATOR_MEANINGS: Record<string, string> = {
 
   // ---------------------------------------------------------------- Check-in da semana
   'checkin.bodyResponseVsNormal':
-    'Mostra como você sente que o seu corpo respondeu aos treinos da semana, comparado ao seu normal (3 = dentro do normal; acima, melhor que o habitual; abaixo, pior). É a sua percepção, e ajuda a perceber se a semana foi bem absorvida.',
+    'Mostra como você sente que o seu corpo respondeu aos treinos da semana, comparado ao seu normal (3 = dentro do normal; acima, melhor que o habitual; abaixo, pior). É a sua percepção e ajuda a perceber se a semana foi bem absorvida.',
   'checkin.postWeekMotivation':
     'Mostra a sua vontade de continuar treinando ao fim da semana (1 = muito baixa, 5 = muito alta). Uma queda que se mantém por várias semanas pode indicar cansaço acumulado, excesso de carga ou desânimo com a rotina.',
   'checkin.weekDemandVsNormal':
@@ -79,11 +79,11 @@ export const INDICATOR_MEANINGS: Record<string, string> = {
 
   // ---------------------------------------------------------------- Carga e esforço
   'workout.perceivedEffort':
-    'O esforço percebido (PSE) é a sua nota, de 1 a 10, para o quão pesado o treino pareceu. É muito usado no treinamento porque reflete o esforço total sentido pelo corpo e pela cabeça, e não só o ritmo ou a distância. O mesmo treino pode parecer mais pesado em dias de pouco sono, cansaço ou estresse. Um valor isolado não diz se o treino foi adequado; ele é lido junto com carga, sono, dor e os demais indicadores.',
+    'O esforço percebido (PSE) é a sua nota, de 1 a 10, para o quão pesado o treino pareceu. É muito usado no treinamento porque reflete o esforço total sentido pelo corpo e pela cabeça e não só o ritmo ou a distância. O mesmo treino pode parecer mais pesado em dias de pouco sono, cansaço ou estresse. Um valor isolado não diz se o treino foi adequado; ele é lido junto com carga, sono, dor e os demais indicadores.',
   'workout.sessionInternalLoad':
-    'A carga de cada treino é o esforço percebido (1 a 10) multiplicado pelos minutos de treino, em UA (unidade arbitrária). Ela junta a intensidade sentida e o tempo em um só número e permite comparar treinos de durações diferentes. Descreve a exigência percebida, e não o risco; o significado vem da comparação com o seu próprio histórico.',
+    'A carga de cada treino é o esforço percebido (1 a 10) multiplicado pelos minutos de treino, em UA (unidade arbitrária). Ela junta a intensidade sentida e o tempo em um só número e permite comparar treinos de durações diferentes. Descreve a exigência percebida e não o risco; o significado vem da comparação com o seu próprio histórico.',
   'load.weekly':
-    'A carga da semana soma as cargas (esforço × minutos) de todos os treinos registrados na semana. Mostra o quanto de esforço você acumulou, semana a semana. Semana sem nenhum treino com esforço e duração registrados fica sem ponto, porque pode ser falta de registro, e não falta de treino. Cada pessoa tem a sua faixa habitual; o que importa é a mudança em relação ao seu hábito.',
+    'A carga da semana soma as cargas (esforço × minutos) de todos os treinos registrados na semana. Mostra o quanto de esforço você acumulou, semana a semana. Semana sem nenhum treino com esforço e duração registrados fica sem ponto, porque pode ser falta de registro e não falta de treino. Cada pessoa tem a sua faixa habitual; o que importa é a mudança em relação ao seu hábito.',
   'workout.weeklyMonotony':
     'A monotonia mostra o quanto os seus dias de treino se parecem dentro da semana. É a média da carga diária (esforço × minutos) dividida pelo quanto essa carga varia de um dia para o outro; dia sem treino registrado conta como descanso. Quanto maior, mais parecidos foram os dias; quanto menor, mais alternância entre dias fortes, leves e de descanso. Se um treino não for registrado, o número muda. O valor, sozinho, não prevê lesão nem diz o que fazer.',
   'workout.weeklyStrain':
@@ -93,7 +93,7 @@ export const INDICATOR_MEANINGS: Record<string, string> = {
   'training.acwr':
     'Compara o volume em km dos últimos 28 dias com o dos últimos 42 dias. Perto de 1,0, o volume recente é parecido com o seu hábito; acima, você aumentou o volume; abaixo, diminuiu. Aumentos graduais costumam ser melhor tolerados do que saltos bruscos, que em algumas pesquisas aparecem associados a lesões. Não considera a intensidade e não prevê lesão por si só.',
   'activity.avgHeartRateBpm':
-    'A frequência cardíaca média mostra a resposta cardiovascular do corpo àquele treino. Ela sobe com a intensidade e também com calor, desidratação, pouco sono, estresse, doença e cafeína, e muda conforme o tipo de sensor. Por isso comparamos com o seu próprio histórico, para o mesmo tipo de treino; contextos diferentes (leve, intervalado, força) não devem ser comparados entre si.',
+    'A frequência cardíaca média mostra a resposta cardiovascular do corpo àquele treino. Ela sobe com a intensidade e também com calor, desidratação, pouco sono, estresse, doença e cafeína e muda conforme o tipo de sensor. Por isso comparamos com o seu próprio histórico, para o mesmo tipo de treino; contextos diferentes (leve, intervalado, força) não devem ser comparados entre si.',
 
   // ---------------------------------------------------------------- Evolução do treinamento
   'training.volume':
@@ -103,24 +103,24 @@ export const INDICATOR_MEANINGS: Record<string, string> = {
   'training.volumeRatioCompletedPrescribed':
     'É quanto do volume prescrito você realizou (1,0 = exatamente o prescrito; 0,8 = 80%; 1,2 = 20% a mais). Os treinos extras entram no realizado. Mostra o tamanho da semana real em relação ao plano; semana sem volume prescrito não entra.',
   'activity.cadenceAvg':
-    'A cadência é o número de passos por minuto. Ela costuma subir com o ritmo e variar com o terreno, o cansaço e o tipo de treino, e é bem individual: não existe valor certo para todas as pessoas. O que observamos é como a sua cadência muda ao longo do tempo para treinos parecidos.',
+    'A cadência é o número de passos por minuto. Ela costuma subir com o ritmo e variar com o terreno, o cansaço e o tipo de treino e é bem individual: não existe valor certo para todas as pessoas. O que observamos é como a sua cadência muda ao longo do tempo para treinos parecidos.',
   'activity.avgPaceSecondsKm':
     'O ritmo é o tempo médio que você levou para cada km. Depende do tipo de treino (leve, longão, intervalado), do terreno, do clima e do cansaço, por isso treinos diferentes não devem ser comparados entre si. Se um ritmo foi adequado depende do objetivo daquele treino.',
   'activity.weeklyAvgPaceSecondsKm':
-    'É o ritmo médio da semana: o tempo total de corrida dividido pela distância total, ou seja, quanto tempo você levou, em média, para cada km naquela semana. Uma corrida longa pesa mais que um tiro curto. Como mistura treinos leves, longões e intervalados, mostra o ritmo da semana como um todo, e uma semana com mais treinos leves tende a ter ritmo mais lento sem que isso seja um problema.',
+    'É o ritmo médio da semana: o tempo total de corrida dividido pela distância total, ou seja, quanto tempo você levou, em média, para cada km naquela semana. Uma corrida longa pesa mais que um tiro curto. Como mistura treinos leves, longões e intervalados, mostra o ritmo da semana como um todo e uma semana com mais treinos leves tende a ter ritmo mais lento sem que isso seja um problema.',
   'execution.timeInBandPct':
-    'Mostra a parte do tempo observável do treino em que o seu ritmo ficou dentro da faixa de ritmo prescrita. Só entram corridas com faixa prescrita e dados do relógio. Ficar fora da faixa nem sempre é falha: terreno, calor, cansaço e semáforos influenciam, e alguns treinos têm intenções diferentes em cada parte.',
+    'Mostra a parte do tempo observável do treino em que o seu ritmo ficou dentro da faixa de ritmo prescrita. Só entram corridas com faixa prescrita e dados do relógio. Ficar fora da faixa nem sempre é falha: terreno, calor, cansaço e semáforos influenciam e alguns treinos têm intenções diferentes em cada parte.',
 
   // ---------------------------------------------------------------- Aderência
   'training.adherencePercent':
-    'É a proporção de treinos feitos entre os que você registrou (feitos ÷ feitos + não feitos). Treinos sem registro não entram na conta, e por isso responder o feedback de cada treino é tão importante. Mostra a regularidade com que você cumpre o programa, e o que importa é o padrão ao longo das semanas.',
+    'É a proporção de treinos feitos entre os que você registrou (feitos ÷ feitos + não feitos). Treinos sem registro não entram na conta e por isso responder o feedback de cada treino é tão importante. Mostra a regularidade com que você cumpre o programa e o que importa é o padrão ao longo das semanas.',
 
   // ---------------------------------------------------------------- Desacoplamento da frequência cardíaca (uma explicação para as cinco faixas de duração)
   ...Object.fromEntries(HR_DECOUPLING_CATEGORIES.map((c) => [hrDecouplingVariableId(c.id), HR_DECOUPLING_MEANING])),
 
   // ---------------------------------------------------------------- Dor
   'pain.perWorkout':
-    'Mostra a dor que você relatou em cada treino registrado, de 0 (sem dor) a 10 (extremamente forte). Até 30/11/2026 as opções eram leve, moderada e forte; essas respostas foram convertidas em 3, 5 e 8 para manter o histórico. Dor é um dos sinais mais importantes para ajustarmos o programa: dor que se repete, aumenta ou aparece mais cedo no treino pesa nas nossas decisões. Treino registrado em que você não relatou dor aparece como sem dor, e por isso responder sobre dor em todo treino é fundamental.',
+    'Mostra a dor que você relatou em cada treino registrado, de 0 (sem dor) a 10 (extremamente forte). Até 30/11/2026 as opções eram leve, moderada e forte; essas respostas foram convertidas em 3, 5 e 8 para manter o histórico. Dor é um dos sinais mais importantes para ajustarmos o programa: dor que se repete, aumenta ou aparece mais cedo no treino pesa nas nossas decisões. Treino registrado em que você não relatou dor aparece como sem dor e por isso responder sobre dor em todo treino é fundamental.',
   'pain.reports':
     'São os relatos que você fez em "Relatar dor", com região do corpo, intensidade de 1 a 10 e se a dor está piorando, estável ou melhorando. Dor que persiste, piora ou atrapalha o dia a dia é um sinal importante. Se a dor for forte ou não melhorar, fale com a gente pelo Panzeri Run.',
 };

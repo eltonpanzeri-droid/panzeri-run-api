@@ -83,7 +83,7 @@ export function formatPlace(address: { city?: string | null; subregion?: string 
   const region = (address.region || '').trim();
   if (!region) return city;
   const uf = /^[A-Za-z]{2}$/.test(region) ? region.toUpperCase() : address.isoCountryCode === 'BR' || !address.isoCountryCode ? UF_BY_STATE[plain(region)] : null;
-  return `${city} – ${uf ?? region}`;
+  return `${city} a ${uf ?? region}`;
 }
 
 // Exercicio da lista do cartao de forca: "Supino reto · 4×10". Sem series, mostra so' o nome; reps vem como texto (ex.: "8-12", "40s").

@@ -24,7 +24,7 @@ const LINES: Array<{ label: string; of: (row: TableRow) => Content }> = [
   { label: 'ml/kg/min', of: (r) => cell(r.vo2) },
   { label: 'Velocidade (km/h)', of: (r) => cell(r.speedKmh) },
   { label: 'Pace', of: (r) => ({ text: r.pace ? r.pace.replace('/km', '') : MISSING, estimated: r.speedKmh?.estimated }) },
-  { label: 'Margem de 2%', of: (r) => ({ text: r.paceRange ? r.paceRange.replace('/km', '') : '—' }) },
+  { label: 'Margem de 2%', of: (r) => ({ text: r.paceRange ? r.paceRange.replace('/km', '') : '-' }) },
   { label: 'FC (bpm)', of: (r) => cell(r.heartRate) },
   { label: '% da veloc. no VO₂máx', of: (r) => percent(r.percentSpeed) },
   { label: '% da FC máxima', of: (r) => percent(r.percentHeartRate) },

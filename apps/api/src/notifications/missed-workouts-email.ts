@@ -13,11 +13,11 @@ export function missedWorkoutsEmail(input: { firstName: string; providers: strin
   const appUrl = input.appUrl ?? APP_URL;
   const where = joinLabels(input.providers.map((id) => CONSENT_REVIEW_PROVIDER_LABEL[id] ?? id));
   const subject = 'Seus treinos de 21, 22 e 23/12 podem não ter chegado ao Panzeri Run';
-  const intro = `Entre os dias 21 e 23/12, uma falha no Panzeri Run pode ter impedido que os treinos gravados no seu relógio (${where}) chegassem até nós. Já corrigimos, e os treinos novos voltam a chegar sozinhos.`;
+  const intro = `Entre os dias 21 e 23/12, uma falha no Panzeri Run pode ter impedido que os treinos gravados no seu relógio (${where}) chegassem até nós. Já corrigimos e os treinos novos voltam a chegar sozinhos.`;
   const steps = [
     'Abra o Panzeri Run e vá na tela "Semana".',
     'Toque no treino do dia (ou em "Adicionar treino", se ele não estava no seu programa).',
-    'Informe tempo, distância e como foi, e salve.',
+    'Informe tempo, distância e como foi e salve.',
   ];
   const why = 'Vale registrar: sem o registro, o treino não conta como feito e não entra na sua Evolução.';
   const consentLine = input.alsoGotConsentNotice ? 'Se você recebeu o aviso pedindo para confirmar a autorização do relógio, pode ignorá-lo: não precisa mais confirmar nada.' : null;

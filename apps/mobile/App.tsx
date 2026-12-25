@@ -2777,7 +2777,7 @@ function ExerciseResponsibility({ accessToken, onAccepted }: { accessToken: stri
       <Text style={styles.titleSmall}>Termo de responsabilidade</Text>
       <View style={styles.coachBox}>
         <Text style={styles.coachTitle}>Antes de iniciar seus treinos</Text>
-        <Text style={styles.coachText}>O Panzeri Run e um servico de acompanhamento remoto: nao ha supervisao presencial nem monitoramento em tempo real durante a pratica dos exercicios. Os treinos sao preparados com base nas informacoes fornecidas por voce, e responsabilidade sua avaliar suas condicoes a cada sessao. Diante de dor, tontura, falta de ar anormal, desconforto no peito ou qualquer sinal de risco, interrompa a atividade imediatamente e procure atendimento medico de emergencia (192/SAMU ou pronto-socorro), nao e possivel ao Panzeri Run identificar ou intervir numa emergencia ocorrida durante o treino.</Text>
+        <Text style={styles.coachText}>O Panzeri Run e um servico de acompanhamento remoto: nao ha supervisao presencial nem monitoramento em tempo real durante a pratica dos exercicios. Os treinos sao preparados com base nas informacoes fornecidas por voce e responsabilidade sua avaliar suas condicoes a cada sessao. Diante de dor, tontura, falta de ar anormal, desconforto no peito ou qualquer sinal de risco, interrompa a atividade imediatamente e procure atendimento medico de emergencia (192/SAMU ou pronto-socorro), nao e possivel ao Panzeri Run identificar ou intervir numa emergencia ocorrida durante o treino.</Text>
       </View>
       <View style={styles.termsRow}>
         <Switch value={confirmed} onValueChange={setConfirmed} />
@@ -3498,7 +3498,7 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
     <View style={styles.section}>
       <Text style={styles.sectionLabel}>Perguntas concluídas</Text>
       <Text style={styles.titleSmall}>Próximo passo: confirmar sua assinatura</Text>
-      <Text style={styles.copyTight}>Falta só isso para começar. Depois da assinatura você completa uma entrevista rápida e cadastra sua rotina, e a IA monta o seu programa de treino. R$19,90 por mês, cancele quando quiser, sem multa.</Text>
+      <Text style={styles.copyTight}>Falta só isso para começar. Depois da assinatura você completa uma entrevista rápida e cadastra sua rotina e a IA monta o seu programa de treino. R$19,90 por mês, cancele quando quiser, sem multa.</Text>
       <Pressable style={styles.primaryButton} onPress={onComplete}><Text style={styles.primaryButtonText}>{answers.objective === 'Comecar a correr' ? 'Quero comecar meus treinos' : 'Quero comecar minha preparacao'}</Text><Ionicons name="arrow-forward" size={18} color={PRColors.mineral} /></Pressable>
       {status ? <Text style={styles.statusMessage}>{status}</Text> : null}
     </View>
@@ -3534,7 +3534,7 @@ function GuidedInterview({ accessToken, userName, onLater, onComplete, questions
       <Text style={styles.copyTight}>
         {mode === 'reassessment'
           ? 'De tempos em tempos pedimos para voce responder algumas perguntas rapidas, para atualizarmos seu treino e acompanharmos sua evolucao ao longo do tempo.'
-          : 'Este é um dos momentos mais importantes da sua jornada no Panzeri Run. Antes de criar o seu programa de treinos, precisamos conhecer você: seus objetivos, suas dificuldades e suas possibilidades.\n\nReserve de 10 a 15 minutos para responder com calma. Não tenha pressa: queremos entregar um treino realmente personalizado e com qualidade, que reflita o seu momento atual. Suas respostas ficam salvas, e você pode parar e continuar depois.\n\nSeja sincero nas respostas, pois elas serão o nosso ponto de partida. E não se preocupe: a partir de agora vamos avaliar seu desenvolvimento e ajustar seu programa de acordo com o que você conseguir realmente realizar e evoluir.'}
+          : 'Este é um dos momentos mais importantes da sua jornada no Panzeri Run. Antes de criar o seu programa de treinos, precisamos conhecer você: seus objetivos, suas dificuldades e suas possibilidades.\n\nReserve de 10 a 15 minutos para responder com calma. Não tenha pressa: queremos entregar um treino realmente personalizado e com qualidade, que reflita o seu momento atual. Suas respostas ficam salvas e você pode parar e continuar depois.\n\nSeja sincero nas respostas, pois elas serão o nosso ponto de partida. E não se preocupe: a partir de agora vamos avaliar seu desenvolvimento e ajustar seu programa de acordo com o que você conseguir realmente realizar e evoluir.'}
       </Text>
       <Pressable style={styles.primaryButton} onPress={() => setStarted(true)}><Text style={styles.primaryButtonText}>Sim, começar agora</Text><Ionicons name="chatbubbles" size={18} color={PRColors.mineral} /></Pressable>
       <Pressable style={styles.secondaryButton} onPress={onLater}><Text style={styles.secondaryButtonText}>Fazer depois</Text></Pressable>
@@ -6275,7 +6275,7 @@ ${message}`)) void runCancelCompletion(session);
         ) : (
           <View style={styles.coachBox}>
             <Text style={styles.coachTitle}>Sua semana esta liberada</Text>
-            <Text style={styles.coachText}>Toque pra montar seu treino com tudo que voce ja nos contou ate aqui: objetivo, condicionamento, saude e a rotina que voce mesmo definiu. Nao e um treino generico puxado de uma tabela pronta, e montado especificamente pra voce, nesse momento. Pra ver domingo (ou dias anteriores), use "Anterior".</Text>
+            <Text style={styles.coachText}>Toque pra montar seu treino com tudo que voce ja nos contou ate aqui: objetivo, condicionamento, saude e a rotina que voce mesmo definiu. Nao e um treino generico puxado de uma tabela pronta e montado especificamente pra voce, nesse momento. Pra ver domingo (ou dias anteriores), use "Anterior".</Text>
             {retryAt ? (
               <Text style={[styles.statusMessage, { color: PRColors.limestone }]}>O botão de gerar o treino volta às {new Date(retryAt + 59_000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.</Text>
             ) : (
@@ -6736,7 +6736,7 @@ function KmLineChart({ weeks, series, serverBand, yearly = false }: { weeks: Evo
       const fmt = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
       const end = new Date(`${w.weekStart.slice(0, 10)}T12:00:00Z`); end.setUTCDate(end.getUTCDate() + 6);
       const label = yearly ? w.weekStart.slice(0, 4) : `${fmt(w.weekStart)} a ${fmt(end.toISOString())}`;
-      const km = (v: number | null) => (v != null && v > 0 ? `${formatNumberBr(v, v >= 10 ? 0 : 1)} km` : '—');
+      const km = (v: number | null) => (v != null && v > 0 ? `${formatNumberBr(v, v >= 10 ? 0 : 1)} km` : '-');
       return (
         <View style={{ marginTop: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: '#EEF6FD', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <Text style={{ flex: 1, fontSize: 12, color: '#0f172a' }}>
@@ -6842,11 +6842,11 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
   const bestWeekKm = slicedWeeks.reduce((best, w) => Math.max(best, w.kmPercorridos ?? 0), 0);
 
   function fmtKm(km: number): string {
-    if (km === 0) return '—';
+    if (km === 0) return '-';
     return km >= 10 ? `${Math.round(km)}` : km.toFixed(1);
   }
   function fmtDate(iso: string | null): string {
-    if (!iso) return '—';
+    if (!iso) return '-';
     const d = new Date(iso);
     return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}`;
   }
@@ -6888,7 +6888,7 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
             <View style={{ flex: 1, backgroundColor: '#F3F5FA', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#CAD4E8' }}>
               <Text style={{ fontSize: 11, color: '#132A54', fontWeight: '600', marginBottom: 4 }}>ADERÊNCIA</Text>
               <Text style={{ fontSize: 22, fontWeight: '800', color: '#132A54' }}>
-                {adherence?.adherencePercent != null ? `${adherence.adherencePercent}%` : '—'}
+                {adherence?.adherencePercent != null ? `${adherence.adherencePercent}%` : '-'}
               </Text>
               <Text style={{ fontSize: 10, color: '#132A54', marginTop: 2 }}>
                 {adherence ? `${adherence.sessoesFeitas} feito${adherence.sessoesFeitas !== 1 ? 's' : ''} / ${adherence.sessoesFeitas + adherence.sessoesNaoFeitas} reg.` : ''}
@@ -6936,7 +6936,7 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
               <Text style={{ fontSize: 13, fontWeight: '800', color: '#0369a1' }}>
                 {data.totalKmPercorridos > 0
                   ? `${formatNumberBr(data.totalKmPercorridos)} km total`
-                  : '—'}
+                  : '-'}
               </Text>
             </View>
 
@@ -7018,7 +7018,7 @@ function Progress({ accessToken, focus }: { accessToken: string; focus?: Progres
 
           {/* Rodapé */}
           <Text style={{ fontSize: 11, color: '#94a3b8', textAlign: 'center' }}>
-            Desde {data.dataAvailableSince ? data.dataAvailableSince.slice(0, 7).replace('-', '/') : '—'} · {data.totalWeeksWithPlan} semanas com programa
+            Desde {data.dataAvailableSince ? data.dataAvailableSince.slice(0, 7).replace('-', '/') : '-'} · {data.totalWeeksWithPlan} semanas com programa
           </Text>
         </>
       )}
@@ -7551,7 +7551,7 @@ function RoutineTable({ availability }: { availability: SavedAvailabilityDay[] }
   // Retorna conteúdo e estado visual da célula para um dado dia + modalidade
   function cellInfo(weekday: number, modalityKey: string): { text: string; active: boolean; rest: boolean } {
     const entry = byWeekday.get(weekday);
-    if (!entry) return { text: '—', active: false, rest: false };
+    if (!entry) return { text: '-', active: false, rest: false };
     if (entry.noTraining) return { text: 'DESC', active: false, rest: true };
     const hasModality = entry.modalities.includes(modalityKey);
     if (!hasModality) return { text: 'NÃO', active: false, rest: false };
@@ -7672,7 +7672,7 @@ function RoutineTable({ availability }: { availability: SavedAvailabilityDay[] }
                     }}
                   >
                     <Text style={{ fontSize: 10, fontWeight: '600', color: tempoDisp ? PRColors.ocean : '#C0BDB5' }} numberOfLines={1}>
-                      {tempoDisp ? `${tempoDisp}min` : (entry?.noTraining ? 'DESC' : '—')}
+                      {tempoDisp ? `${tempoDisp}min` : (entry?.noTraining ? 'DESC' : '-')}
                     </Text>
                   </View>
                 </View>
@@ -11438,7 +11438,7 @@ function HistoryCalendar({ accessToken, onNavigateToWeek }: { accessToken: strin
                 {week.totalKmDone > 0 ? (
                   <Text style={{ fontSize: 11, fontWeight: '800', color: '#0ea5e9' }}>{formatNumberBr(week.totalKmDone)} km</Text>
                 ) : (
-                  <Text style={{ fontSize: 11, color: '#cbd5e1' }}>—</Text>
+                  <Text style={{ fontSize: 11, color: '#cbd5e1' }}>-</Text>
                 )}
               </View>
 
@@ -11540,7 +11540,7 @@ function AppMenu({ visible, activeTab, notificationsCount, onChange, onLogout, o
             </Pressable>
             {/* (01/11/2026) Versão do app no fim do menu (pedido de Elton). 01/12/2026: com a plataforma ("1.0.7 ios", "1.0.7 android" ou "1.0.7 pwa") para o treinador confirmar com a aluna o que ela realmente usa. Vem do app.json em tempo de build; no PWA mostra a versão do app.json no momento do deploy. */}
             <Text style={[styles.copyTight, { textAlign: 'center', marginTop: 12, marginBottom: 4 }]}>
-              Panzeri Run · versão {Constants.expoConfig?.version ?? '—'} {Platform.OS === 'web' ? 'pwa' : Platform.OS}
+              Panzeri Run · versão {Constants.expoConfig?.version ?? '-'} {Platform.OS === 'web' ? 'pwa' : Platform.OS}
             </Text>
           </ScrollViewWithBar>
         </Pressable>
@@ -12141,7 +12141,7 @@ function ActivityLinkControls({ activityLogId, linked, accessToken, onChanged }:
       const ok = await ask('Apagar o treino inteiro?', `Isto tira TODOS os registros deste treino, inclusive o que você fez no Panzeri Run e o do relógio.${removal.mode === 'deleted' ? '\n\nComo você escolheu Excluir, os detalhes são apagados e NÃO voltam.' : '\n\nComo você escolheu Ignorar, dá para desfazer depois.'}\n\nSe o treino aparece duas vezes, volte e escolha "É o mesmo treino que já está registrado".`);
       if (!ok) return;
     } else if (removal.mode === 'deleted') {
-      const ok = await ask('Excluir a cópia?', 'Só a cópia repetida será excluída, e os detalhes dela não voltam. O registro principal do treino continua.');
+      const ok = await ask('Excluir a cópia?', 'Só a cópia repetida será excluída e os detalhes dela não voltam. O registro principal do treino continua.');
       if (!ok) return;
     }
     setBusy(true);
@@ -12952,7 +12952,7 @@ function PainIntensityField({ value, onChangeValue }: { value: string; onChangeV
     <View style={{ marginTop: 6, marginBottom: 4 }}>
       <Text style={styles.formHint}>Qual a intensidade da dor? 1 = dor muito leve, 10 = dor extremamente forte.</Text>
       <Pressable onPress={() => { setTemp(value ? Number(value) - 1 : 4); setOpen(true); }} style={{ alignItems: 'center', gap: 3, paddingVertical: 8 }}>
-        <Text style={{ fontSize: 28, fontWeight: '800', color: picked ? '#06122B' : '#9CA3AF' }}>{picked ?? '–'}<Text style={{ fontSize: 14, fontWeight: '600', color: '#6B7280' }}> / 10</Text></Text>
+        <Text style={{ fontSize: 28, fontWeight: '800', color: picked ? '#06122B' : '#9CA3AF' }}>{picked ?? '-'}<Text style={{ fontSize: 14, fontWeight: '600', color: '#6B7280' }}> / 10</Text></Text>
         <Text style={{ fontSize: 11, color: PRColors.ocean, fontWeight: '600' }}>{picked ? 'Toque para alterar' : 'Toque para escolher a nota'}</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>

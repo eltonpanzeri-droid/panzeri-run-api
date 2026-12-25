@@ -35,10 +35,10 @@ function studentAppUrl() {
 // de logar.
 function nextStepLine(level: ProspectLevel, loginUrl: string): string {
   if (level === 'quente') {
-    return `>> Finalizar pagamento agora: ${loginUrl}\n\nVocê já respondeu tudo — essa é a última etapa antes de eu montar seu primeiro treino.`;
+    return `>> Finalizar pagamento agora: ${loginUrl}\n\nVocê já respondeu tudo, essa é a última etapa antes de eu montar seu primeiro treino.`;
   }
   if (level === 'morno') {
-    return `>> Continuar de onde parei: ${loginUrl}\n\nO link já abre exatamente na pergunta em que você parou — não precisa recomeçar nada.`;
+    return `>> Continuar de onde parei: ${loginUrl}\n\nO link já abre exatamente na pergunta em que você parou, não precisa recomeçar nada.`;
   }
   return `>> Começar agora (menos de 3 minutos): ${loginUrl}\n\nSão só 5 perguntas rápidas pra eu já ter o que preciso pra montar seu primeiro treino.`;
 }
@@ -50,17 +50,17 @@ function buildEmail(trigger: string, name: string, level: ProspectLevel, loginUr
     return {
       subject: level === 'quente' ? `${name}, seu treino está a um passo de sair` : `Faltou só um passo, ${name}`,
       content: level === 'quente'
-        ? `Oi ${name}!\n\nVocê já respondeu tudo o que eu precisava saber pra montar o seu treino — só falta confirmar o pagamento pra eu liberar.\n\n${step}\n\nLeva menos de 1 minuto. Qualquer dúvida, é só responder este e-mail — respondo pessoalmente.\n\nElton`
-        : `Oi ${name}, tudo bem?\n\nVi que você começou seu cadastro no Panzeri Run mas não terminou. Sem problema — às vezes o dia corre e a gente esquece. O que importa é que o seu treino personalizado está a poucos minutos de existir.\n\n${step}\n\nQualquer dúvida, é só responder este e-mail — respondo pessoalmente.\n\nElton`,
+        ? `Oi ${name}!\n\nVocê já respondeu tudo o que eu precisava saber pra montar o seu treino, só falta confirmar o pagamento pra eu liberar.\n\n${step}\n\nLeva menos de 1 minuto. Qualquer dúvida, é só responder este e-mail, respondo pessoalmente.\n\nElton`
+        : `Oi ${name}, tudo bem?\n\nVi que você começou seu cadastro no Panzeri Run mas não terminou. Sem problema, às vezes o dia corre e a gente esquece. O que importa é que o seu treino personalizado está a poucos minutos de existir.\n\n${step}\n\nQualquer dúvida, é só responder este e-mail, respondo pessoalmente.\n\nElton`,
     };
   }
 
   if (trigger === 'nurture_24h') {
     return {
-      subject: level === 'quente' ? `Não deixe seu treino esperando, ${name}` : '"Corrida não é pra mim" — será mesmo?',
+      subject: level === 'quente' ? `Não deixe seu treino esperando, ${name}` : '"Corrida não é pra mim", será mesmo?',
       content: level === 'quente'
-        ? `${name}, você chegou até a última etapa e parou bem ali — não faz sentido perder isso.\n\nSeu treino já está pronto pra ser montado assim que o pagamento confirmar. É R$19,90/mês, cancela quando quiser, sem multa.\n\n${step}\n\nElton`
-        : `${name}, imagino que uma das dúvidas na sua cabeça seja: "será que eu aguento", "sou muito iniciante pra isso".\n\nIsso é exatamente o que eu resolvo. O treino não é genérico — é montado pra ONDE você está hoje, não pra onde você "deveria" estar. Se você nunca correu, começamos do jeito certo, sem lesão, sem sofrimento desnecessário. Se já corre, ajustamos pro seu ritmo real.\n\nE não é um app "solto" — sou eu acompanhando de verdade, ajustando quando algo não está funcionando.\n\nCusta R$19,90/mês e você pode cancelar quando quiser, sem multa.\n\n${step}\n\nElton`,
+        ? `${name}, você chegou até a última etapa e parou bem ali, não faz sentido perder isso.\n\nSeu treino já está pronto pra ser montado assim que o pagamento confirmar. É R$19,90/mês, cancela quando quiser, sem multa.\n\n${step}\n\nElton`
+        : `${name}, imagino que uma das dúvidas na sua cabeça seja: "será que eu aguento", "sou muito iniciante pra isso".\n\nIsso é exatamente o que eu resolvo. O treino não é genérico, é montado pra ONDE você está hoje, não pra onde você "deveria" estar. Se você nunca correu, começamos do jeito certo, sem lesão, sem sofrimento desnecessário. Se já corre, ajustamos pro seu ritmo real.\n\nE não é um app "solto", sou eu acompanhando de verdade, ajustando quando algo não está funcionando.\n\nCusta R$19,90/mês e você pode cancelar quando quiser, sem multa.\n\n${step}\n\nElton`,
     };
   }
 
@@ -68,8 +68,8 @@ function buildEmail(trigger: string, name: string, level: ProspectLevel, loginUr
     return {
       subject: level === 'quente' ? `${name}, isso ainda está te esperando` : `Uma pergunta rápida, ${name}`,
       content: level === 'quente'
-        ? `${name}, faz uma semana que você terminou de responder tudo e chegou até o pagamento — e parou exatamente ali.\n\nSe foi dúvida sobre o valor: R$19,90/mês é menos que uma corrida de app de transporte, e você tem acompanhamento humano de verdade, não só um algoritmo solto. Se foi outra coisa, me conta — respondo pessoalmente.\n\n${step}\n\nElton`
-        : `${name}, faz uma semana que você chegou até aqui e parou. Queria entender: o que travou?\n\n- "Não tenho tempo pra treinar direito" — o programa se adapta à sua rotina, não o contrário. Você me diz quantos dias tem disponível, eu monto em cima disso.\n- "Não sei se vale o dinheiro" — R$19,90/mês é menos que uma corrida de app de transporte. E você tem acompanhamento humano, não só um algoritmo.\n- "Tenho medo de me machucar treinando errado" — é justamente o oposto do que costuma acontecer sozinho: eu ajusto intensidade e volume pra evitar lesão, não pra empurrar além do limite.\n\nSe for outra coisa, me conta — respondo pessoalmente. Se quiser só retomar:\n\n${step}\n\nElton`,
+        ? `${name}, faz uma semana que você terminou de responder tudo e chegou até o pagamento e parou exatamente ali.\n\nSe foi dúvida sobre o valor: R$19,90/mês é menos que uma corrida de app de transporte e você tem acompanhamento humano de verdade, não só um algoritmo solto. Se foi outra coisa, me conta, respondo pessoalmente.\n\n${step}\n\nElton`
+        : `${name}, faz uma semana que você chegou até aqui e parou. Queria entender: o que travou?\n\n- "Não tenho tempo pra treinar direito", o programa se adapta à sua rotina, não o contrário. Você me diz quantos dias tem disponível, eu monto em cima disso.\n- "Não sei se vale o dinheiro". R$19,90/mês é menos que uma corrida de app de transporte. E você tem acompanhamento humano, não só um algoritmo.\n- "Tenho medo de me machucar treinando errado", é justamente o oposto do que costuma acontecer sozinho: eu ajusto intensidade e volume pra evitar lesão, não pra empurrar além do limite.\n\nSe for outra coisa, me conta, respondo pessoalmente. Se quiser só retomar:\n\n${step}\n\nElton`,
     };
   }
 
@@ -77,8 +77,8 @@ function buildEmail(trigger: string, name: string, level: ProspectLevel, loginUr
   return {
     subject: level === 'quente' ? `Última chance de aproveitar o que você já fez, ${name}` : 'Ainda pensando em correr de verdade este ano?',
     content: level === 'quente'
-      ? `${name}, faz um mês que você terminou tudo — respondeu a entrevista inteira, chegou até o pagamento — e parou. Não vou insistir mais depois deste, só queria deixar a porta aberta pra você não perder o que já fez.\n\nSe foi dúvida ou preço, eu topo conversar antes — é só responder este e-mail. Se quiser só confirmar:\n\n${step}\n\nUm abraço,\nElton`
-      : `${name}, faz um mês desde que você criou sua conta no Panzeri Run. Não vou insistir mais depois deste — só queria deixar a porta aberta.\n\nSe o motivo foi "não é a hora", tudo bem, sem problema nenhum. Mas se foi dúvida, preço ou medo de não conseguir seguir, eu topo conversar antes — é só responder este e-mail.\n\nSe quiser voltar quando fizer sentido pra você, seu cadastro continua aqui, esperando:\n\n${step}\n\nUm abraço,\nElton`,
+      ? `${name}, faz um mês que você terminou tudo, respondeu a entrevista inteira, chegou até o pagamento e parou. Não vou insistir mais depois deste, só queria deixar a porta aberta pra você não perder o que já fez.\n\nSe foi dúvida ou preço, eu topo conversar antes, é só responder este e-mail. Se quiser só confirmar:\n\n${step}\n\nUm abraço,\nElton`
+      : `${name}, faz um mês desde que você criou sua conta no Panzeri Run. Não vou insistir mais depois deste, só queria deixar a porta aberta.\n\nSe o motivo foi "não é a hora", tudo bem, sem problema nenhum. Mas se foi dúvida, preço ou medo de não conseguir seguir, eu topo conversar antes, é só responder este e-mail.\n\nSe quiser voltar quando fizer sentido pra você, seu cadastro continua aqui, esperando:\n\n${step}\n\nUm abraço,\nElton`,
   };
 }
 

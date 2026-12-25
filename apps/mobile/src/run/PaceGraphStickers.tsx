@@ -128,7 +128,7 @@ export const PaceGraphCard = React.forwardRef<View, { level: PaceGraphLevel; cle
   const frame = [styles.card, clear ? styles.cardClear : styles.cardDark, level === 'mini' && styles.cardMini];
   const faster = blocks.map((b) => b.fast).filter((v): v is number => v != null);
   const slower = blocks.map((b) => b.slow).filter((v): v is number => v != null);
-  const targetText = faster.length && slower.length ? `${formatPace(Math.min(...faster))} – ${formatPace(Math.max(...slower))} min/km` : null;
+  const targetText = faster.length && slower.length ? `${formatPace(Math.min(...faster))} a ${formatPace(Math.max(...slower))} min/km` : null;
   const many = (data.chart.bands ?? []).length > 1;
   const sourceNote = data.estimated ? <Text style={[styles.note, shadow]}>Ritmo estimado pelo GPS</Text> : null;
 

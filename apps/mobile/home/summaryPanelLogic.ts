@@ -82,7 +82,7 @@ export function weekCoachText(week: CurrentWeekDto, firstName: string): string {
   const extras = week.extrasFeitos > 0 ? ` Você ainda fez ${week.extrasFeitos} ${plural(week.extrasFeitos, 'treino extra', 'treinos extras')}.` : '';
   if (week.treinosPrescritos === 0) {
     return week.treinosFeitos > 0
-      ? `${name}esta semana não há treinos do programa, e você já fez ${week.treinosFeitos} ${plural(week.treinosFeitos, 'treino', 'treinos')} por conta própria.`
+      ? `${name}esta semana não há treinos do programa e você já fez ${week.treinosFeitos} ${plural(week.treinosFeitos, 'treino', 'treinos')} por conta própria.`
       : `${name}esta semana não há treinos do programa.`;
   }
   const kmDone = week.kmRealizados > 0 ? ` e correu ${kmText(week.kmRealizados)}` : '';

@@ -111,7 +111,7 @@ export function VariableBlock({ variable, snapshot: allSnapshot, accessToken, al
       <Text style={styles.blockTitle}>{variable.label}</Text>
       {chips}
       <Text style={styles.blockValue}>
-        Último: {snapshot.current != null ? fmtValue(snapshot.current, variable) : '—'}
+        Último: {snapshot.current != null ? fmtValue(snapshot.current, variable) : '-'}
         {scale && snapshot.variable.dataType === 'ordinal_scale' ? ` / ${scale.max}` : ''}
         <Text style={styles.blockN}>  ·  {snapshot.evidence.n} registro{snapshot.evidence.n === 1 ? '' : 's'}</Text>
       </Text>

@@ -31,8 +31,8 @@ export function buildPainReading(variableId: string, history: PainHistoryInput, 
       if (result.status !== 'ok') {
         result.guide.numbers = [
           { label: 'Sua média', value: '0', note: `${total} ${plural(total, 'treino registrado', 'treinos registrados')}, todos sem dor` },
-          { label: 'Tendência de longo prazo', value: '—', note: 'ainda sem treinos suficientes' },
-          { label: 'Tendência de curto prazo', value: '—', note: 'ainda sem treinos suficientes' },
+          { label: 'Tendência de longo prazo', value: '-', note: 'ainda sem treinos suficientes' },
+          { label: 'Tendência de curto prazo', value: '-', note: 'ainda sem treinos suficientes' },
           { label: 'Seu último registro', value: '0', note: 'sem dor' },
         ];
       }

@@ -362,7 +362,7 @@ function SplitsTable({ splits, segments }: { splits: ActivityDetailSplit[]; segm
       <Text style={{ flex: 1, fontSize: 13 }}>{split.isPartial ? `${split.distanceKm} km` : split.kmIndex}</Text>
       <Text style={{ flex: 1, fontSize: 13, textAlign: 'center' }}>{formatDurationSec(split.durationSec)}</Text>
       <View style={{ flex: 1, alignItems: 'center' }}>
-        <Text style={{ fontSize: 13 }}>{split.paceSecondsKm != null ? formatPace(split.paceSecondsKm) : '—'}</Text>
+        <Text style={{ fontSize: 13 }}>{split.paceSecondsKm != null ? formatPace(split.paceSecondsKm) : '-'}</Text>
         {/* Pos-Bloco 1: pace prescrito explicito na propria parcial, lado a lado com o realizado acima. */}
         {split.prescribedPaceFastSecondsKm != null && split.prescribedPaceSlowSecondsKm != null ? (
           <Text style={{ fontSize: 10, color: MUTED }}>
@@ -370,8 +370,8 @@ function SplitsTable({ splits, segments }: { splits: ActivityDetailSplit[]; segm
           </Text>
         ) : null}
       </View>
-      <Text style={{ flex: 1, fontSize: 13, textAlign: 'center' }}>{split.avgHeartRateBpm ?? '—'}</Text>
-      <Text style={{ flex: 1, fontSize: 13, textAlign: 'center' }}>{split.avgCadenceSpm ?? '—'}</Text>
+      <Text style={{ flex: 1, fontSize: 13, textAlign: 'center' }}>{split.avgHeartRateBpm ?? '-'}</Text>
+      <Text style={{ flex: 1, fontSize: 13, textAlign: 'center' }}>{split.avgCadenceSpm ?? '-'}</Text>
     </View>
   );
 
@@ -488,7 +488,7 @@ export function ActivityDetailBody({ detail }: { detail: ActivityDetail }) {
                 ) : null}
                 {seg.realized ? (
                   <Text style={{ fontSize: 13 }}>
-                    Realizado: {seg.realized.paceSecondsKm != null ? `${formatPace(seg.realized.paceSecondsKm)}/km` : '—'}
+                    Realizado: {seg.realized.paceSecondsKm != null ? `${formatPace(seg.realized.paceSecondsKm)}/km` : '-'}
                     {seg.realized.avgHeartRateBpm != null ? ` · FC ${seg.realized.avgHeartRateBpm}` : ''}
                     {seg.realized.avgCadenceSpm != null ? ` · cad. ${seg.realized.avgCadenceSpm}` : ''}
                     {` · ${roundKm(seg.realized.distanceKm)} km`}
@@ -496,7 +496,7 @@ export function ActivityDetailBody({ detail }: { detail: ActivityDetail }) {
                 ) : null}
                 {deltaSeg?.deltaPaceVsFastSecondsKm != null ? (
                   <Text style={{ fontSize: 12, color: MUTED }}>
-                    Diferença vs. limite rápido: {formatDeltaSeconds(deltaSeg.deltaPaceVsFastSecondsKm)} · vs. limite lento: {deltaSeg.deltaPaceVsSlowSecondsKm != null ? formatDeltaSeconds(deltaSeg.deltaPaceVsSlowSecondsKm) : '—'}
+                    Diferença vs. limite rápido: {formatDeltaSeconds(deltaSeg.deltaPaceVsFastSecondsKm)} · vs. limite lento: {deltaSeg.deltaPaceVsSlowSecondsKm != null ? formatDeltaSeconds(deltaSeg.deltaPaceVsSlowSecondsKm) : '-'}
                   </Text>
                 ) : null}
               </View>

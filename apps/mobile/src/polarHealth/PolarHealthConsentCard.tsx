@@ -92,7 +92,7 @@ export function PolarHealthConsentCard({ apiUrl, accessToken }: { apiUrl: string
         }
       }
       setAck(false);
-      setMessage({ ok: true, text: 'Escolha salva.' + (healthDirty && selected.length > 0 ? ' Os dados de saúde começam a chegar em alguns minutos.' : '') + (healthDirty && selected.length === 0 ? ' Nenhum dado de saúde da Polar será importado, e os já importados foram apagados.' : '') });
+      setMessage({ ok: true, text: 'Escolha salva.' + (healthDirty && selected.length > 0 ? ' Os dados de saúde começam a chegar em alguns minutos.' : '') + (healthDirty && selected.length === 0 ? ' Nenhum dado de saúde da Polar será importado e os já importados foram apagados.' : '') });
       await load();
     } catch {
       setMessage({ ok: false, text: 'Não foi possível salvar agora. Verifique a conexão e tente de novo.' });

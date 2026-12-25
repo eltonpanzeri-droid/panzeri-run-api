@@ -228,7 +228,7 @@ export function volumeSentences(weeks: WeekVolumeLite[], todayIso: string, volum
     if (current.kmPrescritos != null && current.kmPrescritos > 0) {
       const diff = current.kmPercorridos - current.kmPrescritos;
       const rel = Math.abs(diff) < 0.05 ? 'igual ao prescrito' : `${fmtKm(Math.abs(diff))} ${diff > 0 ? 'acima' : 'abaixo'} do prescrito`;
-      out.push(`Nesta semana, até agora, você realizou ${fmtKm(current.kmPercorridos)} (prescrito: ${fmtKm(current.kmPrescritos)}) — ${rel}.`);
+      out.push(`Nesta semana, até agora, você realizou ${fmtKm(current.kmPercorridos)} (prescrito: ${fmtKm(current.kmPrescritos)}), ${rel}.`);
     } else {
       out.push(`Nesta semana, até agora, você realizou ${fmtKm(current.kmPercorridos)}.`);
     }
@@ -693,6 +693,6 @@ export function acuteChronicSentence(snapshot: SnapshotLite | null | undefined, 
   const word = AC_UNIT_WORD[ac.unit] ?? 'registros';
   const side = ac.direction === 'acute_above' ? 'acima' : ac.direction === 'acute_below' ? 'abaixo' : 'igual';
   const short = ac.short?.complete && ac.short.value != null ? `nos últimos ${ac.short.size} ${word} é ${fmt(ac.short.value)}, ` : '';
-  if (ac.unit === 'dias') return `Recente × hábito: a sua média ${short}nos últimos ${ac.acute.size} dias é ${fmt(ac.acute.value)} e nos últimos ${ac.chronic.size} dias é ${fmt(ac.chronic.value)} — a de ${ac.acute.size} dias está${side === 'igual' ? ' igual à' : ` ${side} da`} de ${ac.chronic.size} dias. É uma descrição do seu histórico, não um julgamento.`;
-  return `Recente × hábito: a média dos ${ac.acute.size} ${word} mais recentes é ${fmt(ac.acute.value)} e a dos ${ac.chronic.size} mais recentes é ${fmt(ac.chronic.value)} — a média recente está ${side}${side === 'igual' ? ' à' : ' da'} do seu hábito. É uma descrição do seu histórico, não um julgamento.`;
+  if (ac.unit === 'dias') return `Recente × hábito: a sua média ${short}nos últimos ${ac.acute.size} dias é ${fmt(ac.acute.value)} e nos últimos ${ac.chronic.size} dias é ${fmt(ac.chronic.value)}, a de ${ac.acute.size} dias está${side === 'igual' ? ' igual à' : ` ${side} da`} de ${ac.chronic.size} dias. É uma descrição do seu histórico, não um julgamento.`;
+  return `Recente × hábito: a média dos ${ac.acute.size} ${word} mais recentes é ${fmt(ac.acute.value)} e a dos ${ac.chronic.size} mais recentes é ${fmt(ac.chronic.value)}, a média recente está ${side}${side === 'igual' ? ' à' : ' da'} do seu hábito. É uma descrição do seu histórico, não um julgamento.`;
 }

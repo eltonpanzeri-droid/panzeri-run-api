@@ -69,7 +69,7 @@ export function selfReportedLine(run: SelfReportedRun): string {
 export const RANK_LABEL: Record<number, string> = { 1: 'Maior distância', 2: '2ª maior distância', 3: '3ª maior distância' };
 
 export const MARKS_EXPLANATION = 'As melhores marcas usam o tempo total da atividade, incluindo paradas. Dentro de uma corrida mais longa, um trecho só conta se o relógio não foi pausado nele. Andar durante o trecho conta como tempo. As marcas informadas por você aparecem separadas, com a etiqueta "registro manual".';
-export const SELF_REPORT_EXPLANATION = 'Estas respostas foram dadas por você na entrevista, sobre os seis meses anteriores. São relatos seus, sem comprovação pelo relógio, e não entram nas melhores marcas registradas.';
+export const SELF_REPORT_EXPLANATION = 'Estas respostas foram dadas por você na entrevista, sobre os seis meses anteriores. São relatos seus, sem comprovação pelo relógio e não entram nas melhores marcas registradas.';
 
 const kmText = (meters: number) => `${(Math.round(meters / 10) / 100).toString().replace('.', ',')} km`;
 const dayBr = (localDate: string) => `${localDate.slice(8, 10)}/${localDate.slice(5, 7)}/${localDate.slice(0, 4)}`;

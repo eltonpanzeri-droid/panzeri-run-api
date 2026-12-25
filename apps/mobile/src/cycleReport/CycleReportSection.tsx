@@ -12,10 +12,10 @@ interface ReportResponse { id: string; monthKey: string; createdAt: string; narr
 interface ListResponse { canRequest: boolean; thisMonthReportId: string | null; reports: Array<{ id: string; monthKey: string; createdAt: string }> }
 
 const PHASES = ['menstruacao', 'folicular', 'ovulatoria', 'lutea'];
-const fmt = (stat: Stat | undefined, unit: string) => (stat && stat.n > 0 && stat.mean != null ? `${String(stat.mean).replace('.', ',')}${unit}` : '—');
+const fmt = (stat: Stat | undefined, unit: string) => (stat && stat.n > 0 && stat.mean != null ? `${String(stat.mean).replace('.', ',')}${unit}` : '-');
 const phaseShort = (id: string) => ({ menstruacao: 'Menstrual', folicular: 'Folicular', ovulatoria: 'Ovulatória', lutea: 'Lútea' } as Record<string, string>)[id] ?? id;
 function paceText(stat: Stat | undefined): string {
-  if (!stat || stat.n === 0 || stat.mean == null) return '—';
+  if (!stat || stat.n === 0 || stat.mean == null) return '-';
   const total = Math.round(stat.mean);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}/km`;
 }
@@ -84,7 +84,7 @@ export function CycleReportSection({ accessToken, apiUrl }: { accessToken: strin
             <View key={phase.id} style={styles.card}>
               <Text style={styles.sub}>{phase.label}</Text>
               <Text style={styles.hint}>{phase.daysObserved} dia(s) observados</Text>
-              <Text style={styles.body}>Treinos feitos: {phase.workouts.done} · Não feitos: {phase.workouts.missed} · Aderência: {phase.workouts.adherencePct == null ? '—' : `${phase.workouts.adherencePct}%`}</Text>
+              <Text style={styles.body}>Treinos feitos: {phase.workouts.done} · Não feitos: {phase.workouts.missed} · Aderência: {phase.workouts.adherencePct == null ? '-' : `${phase.workouts.adherencePct}%`}</Text>
               <Text style={styles.body}>Km rodados: {String(phase.workouts.km).replace('.', ',')}</Text>
               <Text style={styles.body}>Treinos com dor: {phase.pain.workoutsWithPain}{phase.pain.meanLevel != null ? ` (nota média ${String(phase.pain.meanLevel).replace('.', ',')} de 10)` : ''}</Text>
               <Text style={styles.body}>Relatos avulsos de dor: {phase.pain.standaloneReports}{phase.pain.standaloneMeanIntensity != null ? ` (intensidade média ${String(phase.pain.standaloneMeanIntensity).replace('.', ',')})` : ''}</Text>

@@ -26,7 +26,7 @@ export function consentReviewEmail(input: { firstName: string; providers: string
     `Toque em ${where}, leia o texto novo da autorização e confirme.`,
   ];
   const intro = `Atualizamos o texto da autorização de dados do seu relógio (${where}). Por segurança, a sincronização fica parada até você ler e confirmar o texto novo.`;
-  const gap = 'Os treinos feitos desde que a sincronização parou não entram sozinhos. Depois de confirmar, os próximos chegam normalmente, e você pode lançar os anteriores manualmente no Panzeri Run, se quiser que apareçam no histórico.';
+  const gap = 'Os treinos feitos desde que a sincronização parou não entram sozinhos. Depois de confirmar, os próximos chegam normalmente e você pode lançar os anteriores manualmente no Panzeri Run, se quiser que apareçam no histórico.';
   const text = [`Olá, ${input.firstName}!`, '', intro, '', 'Como resolver, em 1 minuto:', ...steps.map((step, i) => `${i + 1}. ${step}`), '', gap, '', `Abra o Panzeri Run: ${appUrl}`].join('\n');
 
   const stepRows = steps.map((step, i) => `

@@ -69,7 +69,7 @@ export function ThisWeekCard({ accessToken, firstName, extraLines }: { accessTok
         </Tile>
         <Tile label="KM CORRIDOS" value={week.kmRealizados > 0 ? km(week.kmRealizados) : '0 km'} sub={week.kmPrescritos != null ? `de ${km(week.kmPrescritos)} prescritos` : 'nesta semana'} />
         <Tile label="FALTAM TREINOS" value={String(week.treinosFaltam)} sub={week.treinosPrescritos > 0 ? `de ${week.treinosPrescritos} do programa` : 'sem treinos do programa'} />
-        <Tile label="FALTAM KM" value={week.kmFaltam != null ? km(week.kmFaltam) : '—'} sub={week.kmFaltam === 0 && week.kmAlemDoPrescrito > 0 ? `você passou ${km(week.kmAlemDoPrescrito)}` : `${week.diasRestantes} ${week.diasRestantes === 1 ? 'dia restante' : 'dias restantes'}`} />
+        <Tile label="FALTAM KM" value={week.kmFaltam != null ? km(week.kmFaltam) : '-'} sub={week.kmFaltam === 0 && week.kmAlemDoPrescrito > 0 ? `você passou ${km(week.kmAlemDoPrescrito)}` : `${week.diasRestantes} ${week.diasRestantes === 1 ? 'dia restante' : 'dias restantes'}`} />
       </View>
       {[...story, ...(week.feitosEmOutroDia ? [`${week.feitosEmOutroDia} ${week.feitosEmOutroDia === 1 ? 'treino do programa foi feito' : 'treinos do programa foram feitos'} em dia diferente do prescrito (não conta como treino extra).`] : []), ...newRecordLines(marks, week.weekStart), ...(extraLines.length > 0 ? [extraLines.join(' ')] : [])].map((line) => <Text key={line} style={styles.extra}>{line}</Text>)}
       <Pressable onPress={() => setSharing(true)} style={styles.share} accessibilityRole="button">
