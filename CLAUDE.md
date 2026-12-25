@@ -222,6 +222,7 @@ Ler antes de qualquer trabalho de design, marketing, texto ao aluno ou ícone.
 - Nunca usar "plano de treino" em texto visível para o usuário — usar sempre **"programa de treino"**. (O código interno pode manter `plan`/`trainingPlan`; só o texto que o aluno ou treinador lê precisa dizer "programa".)
 - Nunca chamar o produto de **"app"** ou "aplicativo" em texto visível ao Elton ou à aluna quando se referir ao que ele construiu — dizer **"Panzeri Run"** (regra de Elton, 05/11/2026). "App" só para falar de outro aplicativo (Apple Saúde, Garmin Connect, Polar etc.) ou de loja (App Store).
 - Nunca descrever o sistema de IA como **"motor"** — usar "a IA", "o agente de IA" ou o nome do serviço específico (`PrescriptionAgentService`). A palavra "motor" evoca o antigo fallback determinístico e causa alarme falso sobre a arquitetura.
+- **Texto que o aluno recebe (Elton, 25/12/2026): nunca usar travessão (— ou –) nem vírgula antes de "e".** Em listas e frases, ou vírgula ou "e", nunca ", e". Vale para aplicativo, notificações, e-mails e mensagens. Valor vazio mostra "-". Faixas numéricas sem espaço (5:43–6:19) ficam como estão. Não mexer em texto de autorização/consentimento nem em texto jurídico (têm versão e hash).
 
 - **NUNCA mandar o Elton abrir documento/arquivo com passos para ele executar** (regra repetida em 22/11/2026). Todo passo dele vai escrito no chat, um de cada vez, em ordem. Arquivos no repositório são só registro meu.
 

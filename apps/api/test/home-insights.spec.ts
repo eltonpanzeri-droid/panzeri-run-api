@@ -117,7 +117,7 @@ describe('volumeSentences', () => {
   it('media das semanas completas, semana atual x prescrito e semana anterior, com numeros', () => {
     const lines = volumeSentences(weeks, '2026-10-04');
     expect(lines[0]).toContain('volume médio foi de 34,7 km por semana');
-    expect(lines.join(' ')).toContain('realizou 46,1 km (prescrito: 50,7 km) — 4,6 km abaixo do prescrito');
+    expect(lines.join(' ')).toContain('realizou 46,1 km (prescrito: 50,7 km), 4,6 km abaixo do prescrito');
     expect(lines.join(' ')).toContain('semana anterior fechou em 40 km');
   });
 

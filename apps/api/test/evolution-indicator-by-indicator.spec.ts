@@ -23,7 +23,7 @@ describe('regularidade do horario de dormir e de acordar', () => {
   it('desvio pequeno (relogio, ate 30 min em media): regular, e isso e bom, com o efeito sobre sono, prontidao, recuperacao e resposta ao treino', () => {
     const r = result('wearable.bedtimeDeviationMin', [5, -10, 12, -8, 3, -15, 9, -4, 7, -6, 10, -12, 4, -3, 8, -9, 6, -5, 11, -7, 2, -2, 9, -8, 5, -6, 4, -3, 7, -9, 3, -4]);
     expect(r.tone).toBe('good');
-    expect(r.headline).toBe('você está regular, e isso é bom.');
+    expect(r.headline).toBe('você está regular e isso é bom.');
     expect(r.valueText).toMatch(/^variação média de \d+ min$/);
     expect(r.texts.meaning).toContain('regularidade do horário ajuda a qualidade do sono');
     expect(r.texts.meaning).toContain('resposta aos treinos');
@@ -31,7 +31,7 @@ describe('regularidade do horario de dormir e de acordar', () => {
   it('desvio grande: variou bastante, merece atencao, e diz como pode interferir', () => {
     const r = result('wearable.wakeDeviationMin', [60, -75, 90, -50, 45, -80, 70, -65, 55, -90, 80, -60, 50, -70, 65, -85, 75, -55, 60, -95, 85, -45, 70, -60, 80, -75, 55, -65, 90, -50, 60, -70]);
     expect(r.tone).toBe('attention');
-    expect(r.headline).toBe('você tem variado bastante, e isso merece atenção.');
+    expect(r.headline).toBe('você tem variado bastante e isso merece atenção.');
     expect(r.texts.meaning).toContain('irregularidade tende a piorar a qualidade do sono');
   });
   it('relato (escala -3 a +3): media do desvio absoluto ate 1 = regular', () => {
