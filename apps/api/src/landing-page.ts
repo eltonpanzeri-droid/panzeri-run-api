@@ -73,8 +73,10 @@ export const LANDING_PAGE_HTML = `<!doctype html>
   <header class="topbar">
     <a class="brand" href="#inicio" aria-label="Panzeri Run, início"><img src="/landing-assets/panzeri-run-nome.png" alt="Panzeri Run" width="168"></a>
     <nav aria-label="Navegação principal">
-      <a href="#sem-relogio">Sem relógio</a>
+      <a href="#sem-relogio">Dispositivos e integrações</a>
+      <a href="#como-funciona">Como funciona</a>
       <a href="#historias">Histórias</a>
+      <a href="#inspirar">Relatos</a>
       <a href="#metodo">Metodologia</a>
       <a href="#assinar">Preço</a>
     </nav>

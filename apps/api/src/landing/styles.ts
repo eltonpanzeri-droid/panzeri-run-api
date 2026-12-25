@@ -15,7 +15,7 @@ h1 em{font-style:normal;color:var(--green)}
 .skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;background:#fff;padding:10px;z-index:200}
 .topbar{position:fixed;z-index:50;top:0;left:0;right:0;height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 clamp(16px,5vw,72px);color:#fff;background:rgba(6,18,43,.92);backdrop-filter:blur(14px)}
 .topbar .brand img{width:150px;height:auto}
-.topbar nav{display:flex;gap:26px;font-size:.88rem;color:#c5cfe0}
+.topbar nav{display:flex;gap:18px;font-size:.82rem;color:#c5cfe0;white-space:nowrap}
 section{padding:80px clamp(20px,6vw,96px)}
 section>*{max-width:1120px;margin-left:auto;margin-right:auto;min-width:0}
 .dark{background:var(--navy);color:#fff}
