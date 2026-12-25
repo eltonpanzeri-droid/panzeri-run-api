@@ -462,7 +462,7 @@ export function MedalsScreen({ accessToken, onBack }: { accessToken: string; onB
         <Text style={styles.explainTitle}>Como as conquistas funcionam</Text>
         <Text style={styles.explainText}>
           <Text style={styles.explainStrong}>O que são: </Text>
-          marcos reais da sua trajetória, reconhecidos automaticamente a partir do que você registra — treinos, distância, constância, feedbacks, retomadas e provas.
+          marcos reais da sua trajetória, reconhecidos automaticamente a partir do que você registra: treinos, distância, constância, feedbacks, retomadas e provas.
         </Text>
         <Text style={styles.explainText}>
           <Text style={styles.explainStrong}>Como funcionam: </Text>

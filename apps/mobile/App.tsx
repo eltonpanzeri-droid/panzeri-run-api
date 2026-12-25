@@ -7473,7 +7473,7 @@ function TargetRaceScreen({ accessToken }: { accessToken: string }) {
         </View>
 
         <Text style={styles.copyTight}>
-          Essas respostas ajudam a gente a montar seu treino do jeito certo pra voce, uma prova de diversao com os amigos merece um preparo diferente de uma meta pessoal seria, e queremos acertar isso desde o inicio. Todas sao opcionais.
+          Essas respostas ajudam a gente a montar seu treino do jeito certo pra voce, uma prova de diversao com os amigos merece um preparo diferente de uma meta pessoal seria e queremos acertar isso desde o inicio. Todas sao opcionais.
         </Text>
 
         <Text style={styles.inputLabel}>E a primeira vez que você vai correr essa distância?</Text>
@@ -8658,7 +8658,7 @@ function ObservationsScreen({ accessToken }: { accessToken: string }) {
         Use isto para contar alguma circunstância pessoal que talvez seu treinador e o sistema que monta seus treinos precisem saber, por exemplo, uma viagem chegando, uma mudança de rotina, uma prova na faculdade, ou qualquer coisa parecida que não seja dor (para dor, use a tela "Relatar dor").
       </Text>
       <Text style={styles.copyTight}>
-        Isso não é um pedido garantido, é um contexto que será levado em conta quando fizer sentido, na medida do possível, mas não obriga a mudar nada. Escreva com clareza: diga o que vai acontecer, quando, e o que isso pode significar para o seu treino. Não precisa se justificar, só avisar.
+        Isso não é um pedido garantido, é um contexto que será levado em conta quando fizer sentido, na medida do possível, mas não obriga a mudar nada. Escreva com clareza: diga o que vai acontecer, quando e o que isso pode significar para o seu treino. Não precisa se justificar, só avisar.
       </Text>
       <Text style={styles.copyTight}>
         Exemplo bom: "Vou viajar do dia 10 ao dia 17, provavelmente sem lugar para correr." Exemplo vago (evite): "Semana que vem vai ser corrida."
@@ -9173,7 +9173,7 @@ function MedicationsSection({ accessToken }: { accessToken: string }) {
         medications ? (
           <View style={{ marginTop: 12 }}>
             <Text style={[styles.copyTight, { fontSize: 11, color: '#94a3b8', marginBottom: 8 }]}>
-              Fica registrado como contexto, nunca usado pra decidir seu treino automaticamente, e nunca compartilhado como diagnóstico.
+              Fica registrado como contexto, nunca usado pra decidir seu treino automaticamente e nunca compartilhado como diagnóstico.
             </Text>
             {medications.filter((m) => m.status === 'ongoing').map((m) => (
               <View key={m.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>

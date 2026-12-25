@@ -9,7 +9,7 @@ export function WearOsNotice({ onOpenProblemReport }: { onOpenProblemReport?: ()
     <View style={styles.box} accessibilityRole="summary">
       <Text style={styles.title}>Funcionalidade nova</Text>
       <Text style={styles.text}>
-        O aplicativo do Panzeri Run para relógios Wear OS (Galaxy Watch e outros) é uma novidade, e estamos trabalhando para melhorá-lo. Se você notar algum erro ou tiver alguma sugestão, envie em “Relatar problema”.
+        O aplicativo do Panzeri Run para relógios Wear OS (Galaxy Watch e outros) é uma novidade e estamos trabalhando para melhorá-lo. Se você notar algum erro ou tiver alguma sugestão, envie em “Relatar problema”.
       </Text>
       {onOpenProblemReport ? (
         <Pressable style={styles.button} onPress={onOpenProblemReport} accessibilityRole="button">
