@@ -101,7 +101,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </section>
 
     <section class="dark" id="duvida-1" data-track-view="doubt_evolution_view">
-      ${heading('SERÁ QUE ISSO ESTÁ ME LEVANDO A ALGUM LUGAR?', 'Chega de treinar sem saber se está evoluindo.', 'Antes do primeiro treino, uma entrevista aprofundada: sua experiência, sua rotina, os dias que você tem, suas dores e o que você deseja viver. O Panzeri Run escreve seu programa a partir disso: pace, distância e duração de cada parte, o volume da sessão e o volume da semana. E, toda semana, você vê onde estava e onde chegou.')}
+      ${heading('SERÁ QUE ISSO ESTÁ ME LEVANDO A ALGUM LUGAR?', 'Chega de treinar sem saber se está evoluindo.', 'Antes do primeiro treino, uma entrevista aprofundada: sua experiência, sua rotina, os dias que você tem, suas dores e o que você deseja viver. O Panzeri Run escreve seu programa a partir disso: pace, distância e duração de cada parte, o volume da sessão e o volume da semana. Toda semana, você vê onde estava e onde chegou.')}
       ${rail('Relatos de quem via a própria evolução', [
         video('100m-ate-10km', '“Não conseguia correr nem 100 metros e hoje eu fiz 10 km.”'),
         video('dia1-um-dia', 'Do “Dia 1” ao “Um dia”: a evolução vista por quem correu.'),
@@ -152,7 +152,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </section>
 
     <section class="dark" id="sem-relogio" data-track-view="product_view">
-      ${heading('NÃO PRECISA DE RELÓGIO', 'Seu celular marca o treino e avisa o ritmo.', 'Toque em <b>Iniciar treino</b>. O Panzeri Run registra o percurso pelo GPS. Quando o treino tem faixa de ritmo e você sai dela, fala: <b>“Reduza o ritmo”</b> ou <b>“Acelere o ritmo”</b>. Também vibra.')}
+      ${heading('NÃO PRECISA DE RELÓGIO', 'Seu celular marca o treino e avisa o ritmo.', 'Toque em <b>Iniciar treino</b> e o Panzeri Run passa a registrar seu percurso pelo GPS: a distância percorrida, o pace e a velocidade, em tempo real. Quando o treino pede uma faixa de ritmo para aquele trecho, o aplicativo compara continuamente o que você está correndo agora com o que foi prescrito. Se você sair da faixa por alguns segundos seguidos, ele avisa em voz alta, sem precisar olhar pro celular: <b>“Reduza o ritmo”</b> ou <b>“Acelere o ritmo”</b> e também vibra. Assim você treina na intensidade certa olhando pro caminho, não pra tela.')}
       <div class="voice" aria-label="Avisos por voz durante o treino"><span>🔊 “Reduza o ritmo.”</span><span>🔊 “Acelere o ritmo.”</span></div>
       ${rail('Alunos falando sobre gravar o treino', [
         video('gravar-treino', 'Aluna conta o que achou de gravar o treino pelo Panzeri Run.'),
