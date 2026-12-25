@@ -92,6 +92,8 @@ figure.card-screen.phone figcaption{padding:12px 4px 0;font-weight:700;font-size
 .method>*{margin:0}
 .method p,.creds{color:#c5cfe0}
 .method-image img{width:100%;max-height:600px;object-fit:cover;border-radius:28px}
+.technical-responsible{margin-top:20px;padding:14px 18px;border-left:3px solid var(--green);background:rgba(177,247,0,.07);border-radius:0 12px 12px 0;font-size:.92rem;color:#c5cfe0}
+.technical-responsible b{color:#fff}
 .pricing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:48px;align-items:center}
 .pricing>*{margin:0}
 .includes{list-style:none;padding:0}

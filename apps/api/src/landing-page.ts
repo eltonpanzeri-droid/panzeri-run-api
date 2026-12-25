@@ -94,7 +94,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </section>
 
     <section class="light" id="comecar" data-track-view="manifesto_view">
-      ${heading('NINGUÉM FICA DE FORA', 'Você começa de onde está.', 'Antes do primeiro treino, uma entrevista aprofundada: sua experiência, sua rotina, os dias que você tem, suas dores e o que você deseja viver. O programa de treino nasce disso.')}
+      ${heading('NINGUÉM FICA DE FORA', 'Você começa de onde está.', 'Antes do primeiro treino, uma entrevista aprofundada: sua experiência, sua rotina, os dias que você tem, suas dores e o que você deseja viver. O programa de treino nasce disso. Quem escreve é o Panzeri Run: pace, distância e duração de cada parte do treino, o volume da sessão e o volume da semana. Você não monta nada sozinha. Você treina com o que a gente prescreve. Seguir essa prescrição é o caminho pra alcançar o seu objetivo.')}
       ${rail('Relatos de quem começou', [
         video('100m-ate-10km', '“Não conseguia correr nem 100 metros e hoje eu fiz 10 km.”'),
         video('dia1-um-dia', 'Do “Dia 1” ao “Um dia”: a evolução vista por quem correu.'),
@@ -105,12 +105,12 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </section>
 
     <section class="dark" id="sem-relogio" data-track-view="product_view">
-      ${heading('NÃO PRECISA DE RELÓGIO', 'Seu celular marca o treino e avisa o ritmo.', 'Toque em <b>Iniciar treino</b>. O Panzeri Run registra o percurso pelo GPS e, quando o treino tem faixa de ritmo e você sai dela, fala: <b>“Reduza o ritmo”</b> ou <b>“Acelere o ritmo”</b>. Também vibra.')}
+      ${heading('NÃO PRECISA DE RELÓGIO', 'Seu celular marca o treino e avisa o ritmo.', 'Toque em <b>Iniciar treino</b>. O Panzeri Run registra o percurso pelo GPS. Quando o treino tem faixa de ritmo e você sai dela, fala: <b>“Reduza o ritmo”</b> ou <b>“Acelere o ritmo”</b>. Também vibra.')}
       <div class="voice" aria-label="Avisos por voz durante o treino"><span>🔊 “Reduza o ritmo.”</span><span>🔊 “Acelere o ritmo.”</span></div>
       ${rail('Alunos falando sobre gravar o treino', [
         video('gravar-treino', 'Aluna conta o que achou de gravar o treino pelo Panzeri Run.'),
         video('aluno-gravar', 'Aluno fala sobre marcar o treino com o Panzeri Run.'),
-        screen('treino', 'Tela de um treino com distância, ritmo e repetições', 'Cada parte do treino com distância e ritmo.'),
+        screen('treino', 'Tela de um treino com distância, ritmo e repetições', 'O treino que o Panzeri Run escreveu: pace, distância e duração de cada parte.'),
         screen('programa', 'Tela com o programa da semana e a orientação', 'A semana inteira, com a orientação do que fazer.'),
       ])}
       <div class="split">
@@ -158,11 +158,11 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     <section class="dark" id="como-funciona" data-track-view="flow_view">
       ${heading('AQUI VOCÊ NÃO É SÓ UM NÚMERO', 'Você conta como está e isso muda o treino.', 'Esforço, dor, sono, disposição, ciclo menstrual, check-in da semana e o que você quiser escrever. Tudo isso é cruzado com o que você treinou para montar a próxima semana, buscando evolução com segurança.')}
       <ol class="steps">
-        <li><b>1</b><div><h3>Entrevista</h3><p>Sua experiência com a corrida, lesões e dores que já teve, os dias e horários que você realmente tem, se usa relógio ou só o celular, a prova que você mira e, quando for o caso, seu ciclo menstrual. Nada disso fica guardado. Tudo entra no seu programa.</p></div></li>
-        <li><b>2</b><div><h3>Programa de treino</h3><p>Sua semana nasce dessas respostas, não de uma tabela pronta. Corrida, musculação e fortalecimento, no espaço que você realmente tem, no ritmo do seu momento agora.</p></div></li>
-        <li><b>3</b><div><h3>Você treina e conta</h3><p>Corrida, musculação ou fortalecimento. Depois, como se sentiu, o que doeu, o que foi fácil.</p></div></li>
-        <li><b>4</b><div><h3>Analisamos</h3><p>Cruzamos o que você sentiu, suas dores, seu sono e o que realmente conseguiu entregar com os dados de ritmo e frequência cardíaca, se você usa relógio. Não é uma fórmula igual pra todo mundo. É o que a sua semana mostrou.</p></div></li>
-        <li><b>5</b><div><h3>Próxima semana</h3><p>Avançar, manter ou reduzir. E o ciclo continua.</p></div></li>
+        <li><b>1</b><div><h3>Entrevista</h3><p>Sua experiência com a corrida, lesões e dores que já teve, os dias e horários que você realmente tem, se usa relógio ou só o celular, a prova que você mira e seu ciclo menstrual, quando for o caso. Nada disso fica guardado. Tudo entra no seu programa.</p></div></li>
+        <li><b>2</b><div><h3>Programa de treino</h3><p>Sua semana nasce dessas respostas, não de uma tabela pronta. Corrida, musculação e fortalecimento, no espaço que você realmente tem, nos dias que você realmente pode treinar, no ritmo do seu momento agora, como primeiro passo de um ciclo que vai se ajustando toda semana, a partir do que você mesma vai mostrando pra gente.</p></div></li>
+        <li><b>3</b><div><h3>Você treina e conta</h3><p>Corrida, musculação ou fortalecimento, do jeito que o programa pediu. Depois, você conta como foi: como se sentiu, o que doeu, o que foi fácil, o que custou mais do que devia. Esse relato não é só um registro: dá início à próxima etapa do ciclo.</p></div></li>
+        <li><b>4</b><div><h3>Analisamos</h3><p>Cruzamos o que você sentiu, suas dores, seu sono e o que realmente conseguiu entregar com os dados de ritmo e frequência cardíaca, se você usa relógio. Não é uma fórmula igual pra todo mundo: é o que a sua semana mostrou.</p></div></li>
+        <li><b>5</b><div><h3>Próxima semana</h3><p>Avançar, manter ou reduzir, olhando o conjunto da sua semana, não um treino isolado. E o ciclo continua: você entra, conta, treina, relata, a gente ajusta, de novo e de novo, sempre o programa seguindo você, nunca o contrário.</p></div></li>
       </ol>
       <div class="screen-pair">
         <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-relatar-dor.png" alt="Tela do Panzeri Run perguntando onde dói, depois de um treino" loading="lazy"></div><figcaption>Você conta onde dói, porque a gente quer cuidar de você.</figcaption></figure>
@@ -222,6 +222,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <p>A metodologia de Elton Panzeri, baseada na ciência, somada à capacidade de análise da inteligência artificial para montar o programa de cada corredor.</p>
         <p>A inteligência artificial hoje está ao alcance de qualquer pessoa, assim como a ciência do esporte sempre esteve. A diferença nunca foi o acesso ao conhecimento, e sim quem ensina esse olhar. No Panzeri Run, é a metodologia de Elton que orienta essa análise, aplicada aos seus dados de treino, dentro de um sistema pensado pra isso. Não um chat qualquer, onde seus dados viram só mais uma conversa solta.</p>
         <ul class="creds"><li>Educação Física pela UFMG</li><li>Pós-graduação em Terapia Cognitivo-Comportamental e Neurociência do Comportamento</li><li>Psicologia Positiva e Coaching</li></ul>
+        <p class="technical-responsible"><b>Responsável técnico:</b> Elton Panzeri, profissional de Educação Física, CREF 014965-G/MG.</p>
       </div>
     </section>
 
@@ -229,7 +230,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
       <div>
         <span class="eyebrow">O QUE VOCÊ RECEBE</span>
         <h2>Tudo para começar, continuar e chegar lá.</h2>
-        <ul class="includes"><li>Entrevista aprofundada e programa de treino individualizado</li><li>Nova semana ajustada ao que você treinou e contou</li><li>Gravação do treino pelo celular, com aviso de ritmo</li><li>Corrida, musculação e fortalecimento</li><li>Integração com relógios e importação do seu histórico</li><li>Evolução, marcas, conquistas e figurinhas para compartilhar</li></ul>
+        <ul class="includes"><li>O Panzeri Run prescreve seu treino: pace, distância e duração de cada parte, volume da sessão e da semana</li><li>Nova semana ajustada ao que você treinou e contou</li><li>Gravação do treino pelo celular, com aviso de ritmo</li><li>Corrida, musculação e fortalecimento</li><li>Integração com relógios e importação do seu histórico</li><li>Evolução, marcas, conquistas e figurinhas para compartilhar</li></ul>
       </div>
       <article class="price-card"><span class="plan-label">PANZERI RUN</span><div class="price"><small>R$</small><strong>${WEB_PRICE.replace('R$', '').trim()}</strong><span>/mês</span></div>
         ${storeButtons()}
@@ -241,7 +242,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
       ${heading('PERGUNTAS FREQUENTES', 'Antes de começar.', '')}
       <div class="faq-list">
         <details><summary>Preciso ter relógio?</summary><p>Não. Você pode gravar o treino pelo próprio Panzeri Run no celular, com o GPS ligado. Se tiver relógio, pode conectar.</p></details>
-        <details><summary>Serve para quem nunca correu?</summary><p>Sim. O programa de treino considera sua experiência, rotina e objetivo. É para pessoas a partir de 18 anos.</p></details>
+        <details><summary>Serve para quem nunca correu?</summary><p>Sim, a partir de 18 anos. O programa de treino considera sua experiência, rotina e objetivo.</p></details>
         <details><summary>Tem musculação e fortalecimento?</summary><p>Sim. Eles entram no seu programa de treino de acordo com a sua rotina.</p></details>
         <details><summary>Posso trazer meus treinos antigos?</summary><p>Sim. Você pode importar o histórico que registrou em outros aplicativos.</p></details>
         <details><summary>E se eu sentir dor?</summary><p>Você relata a dor no Panzeri Run e isso é considerado nos próximos treinos. Não é um serviço de urgência nem substitui a avaliação de um profissional de saúde.</p></details>
