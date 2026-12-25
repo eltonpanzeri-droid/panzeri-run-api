@@ -7,6 +7,7 @@ import { saoPauloDateString } from '../src/weekWindow';
 import { SummaryPanel } from './SummaryPanel';
 import { ProgressCard } from './ProgressCard';
 import { ThisWeekCard } from './ThisWeekCard';
+import { AppOpenPopup } from './AppOpenPopup';
 import { KnowledgeCarousel } from './KnowledgeCarousel';
 import { ZonesShortcut } from './ZonesShortcut';
 import { BestMarksHome } from './BestMarksHome';
@@ -340,6 +341,9 @@ export function HomeScreen({
       />
 
       <View style={{ height: HomeSpace.section }} />
+
+      {/* Pop-up de abertura (25/12/2026, pedido de Elton): um por abertura do Panzeri Run, com tema em ciclo. */}
+      <AppOpenPopup accessToken={accessToken} medalsReady={!medalsLoading} medals={medals?.progress ?? []} />
     </View>
   );
 }

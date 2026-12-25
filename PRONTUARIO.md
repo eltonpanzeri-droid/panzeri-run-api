@@ -5634,3 +5634,9 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 
 ### 25/12/2026 - Links de conteúdo do Instagram gravados
 - Elton passou 19 links de posts/reels do Instagram para o carrossel "Conhecimento para evoluir". Só gravados na FILA_PROXIMO_BUILD_E_IDEIAS.md (seção 25/12); nada cadastrado. Pendente: ler as legendas, montar a tabela para aprovação e criar a importação em lote no painel.
+
+### 25/12/2026 - Pop-up de abertura em ciclo (mobile/PWA)
+- Ordem de Elton: toda vez que a aluna abre o Panzeri Run aparece um pop-up, com tema em ciclo: semana ("3 de 8 treinos, faltam 5", numeros do programa) -> evolucao -> proxima medalha (so' informa, sem cobrar) -> funcionalidade. Tema sem dado e' pulado (ex.: semana sem treinos no programa). Medalha so' a recomendada pelo servidor (`recommendedAsNextGoal !== false`): volume muito acima do programa nunca e' apontado.
+- Arquivos: `apps/mobile/home/openPopupLogic.ts` (logica pura), `AppOpenPopup.tsx` (modal), `HomeScreen.tsx` (liga). Contador so' no aparelho (AsyncStorage `panz:openPopup:counter:v1`): sem tabela nova, sem dado novo da aluna. Teste: `apps/api/test/open-popup-logic.spec.ts` (7). tsc mobile=0.
+- Decisao de Elton: a meta e' sempre a do programa de treino; a proxima medalha so' informa. Textos de evolucao/funcionalidade sao de rascunho meu: Elton deve revisar.
+- Vale no PWA com o Deploy do web; nas lojas so' no proximo build (FILA). NAO verificado em tela/aparelho.
