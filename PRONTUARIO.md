@@ -5647,3 +5647,4 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - FORA, de propósito: texto de autorização/consentimento e legal-content (têm versão e hash), prompts e textos que a IA recebe, painel do treinador, Telegram do treinador, citações científicas. SAÍDA da IA (programa, notas, resumos) ainda pode trazer travessão: falta decidir adicionar a regra ao prompt (mudança de IA, aguarda Elton).
 - Verificação: tsc mobile e API = 0; suíte da API: só falhas fora do escopo (physiology-di antigo e health-recovery, dependente da data de hoje).
 - 25/12 (complemento): 5 linhas de texto JSX do mobile que o primeiro passe nao pegou (App.tsx, MedalsScreen, WearOsNotice) tambem ajustadas.
+- 25/12 ~12:45: deploy da API e do WEB feitos por mim pelo EasyPanel; os dois no commit f4c90dd, /health 200. Levam: textos do aluno sem travessao e sem virgula antes do e, pop-up de abertura. Apps das lojas: so' no proximo build.
