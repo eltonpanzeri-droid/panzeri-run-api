@@ -86,11 +86,10 @@ export const LANDING_PAGE_HTML = `<!doctype html>
   <main id="conteudo">
     <section class="hero dark" id="inicio" data-track-view="hero_view">
       <div class="hero-copy">
-        <span class="eyebrow">HÁ UM LUGAR PARA VOCÊ NA CORRIDA</span>
-        <h1>Você também pode <em>fazer parte.</em></h1>
-        <p class="lead">Mesmo começando do zero. Mesmo que já tenha pensado em desistir.</p>
-        <blockquote>“Eu já estava desistindo da corrida. Eu consigo e estou conseguindo.”<cite>Aluna do Panzeri Run</cite></blockquote>
-        <a class="scroll-cue" href="#comecar" data-hero-scroll data-track="hero_scroll_click"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>Veja como isso aconteceu.</a>
+        <span class="eyebrow">TREINO DE ALTA CAPACIDADE, NO SEU NÍVEL</span>
+        <h1>O treinador que se ajusta a <em>você.</em></h1>
+        <p class="lead">Começando agora, voltando depois de uma tentativa que não deu certo, treinando pra melhorar ou já com rotina de performance: o programa nasce do que você consegue fazer, não de uma tabela pronta.</p>
+        <a class="scroll-cue" href="#comecar" data-hero-scroll data-track="hero_scroll_click"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>Veja como isso funciona.</a>
       </div>
       <div class="hero-photo"><div class="phone-frame"><img src="/landing2-assets/hero-app.jpg" alt="Tela do Panzeri Run mostrando a semana de treinos e o progresso de volume do aluno" width="852" height="1250"></div></div>
     </section>

@@ -93,7 +93,7 @@ figure.card-screen.phone figcaption{padding:12px 4px 0;font-weight:700;font-size
 .method p,.creds{color:#c5cfe0}
 .method-image img{width:100%;max-height:600px;object-fit:cover;border-radius:28px}
 .method-image-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.method-image-pair img{max-height:320px}
+.method-image-pair img{max-height:320px;object-position:top}
 .technical-responsible{margin-top:20px;padding:14px 18px;border-left:3px solid var(--green);background:rgba(177,247,0,.07);border-radius:0 12px 12px 0;font-size:.92rem;color:#c5cfe0}
 .technical-responsible b{color:#fff}
 .pricing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:48px;align-items:center}
@@ -124,7 +124,7 @@ body.modal-open{overflow:hidden}
 .topbar nav{display:none}
 .hero,.method,.pricing,.split,.screen-pair{grid-template-columns:minmax(0,1fr)}
 .method-image-pair{grid-template-columns:1fr 1fr}
-.method-image-pair img{max-height:220px}
+.method-image-pair img{max-height:220px;object-position:top}
 .steps{grid-template-columns:minmax(0,1fr)}
 .steps li{display:flex;gap:14px}.steps b{flex:0 0 34px}.steps h3{margin-top:4px}
 .hero-photo{max-width:480px;width:100%;margin:0 auto}

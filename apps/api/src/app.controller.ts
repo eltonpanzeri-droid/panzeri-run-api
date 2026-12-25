@@ -86,6 +86,7 @@ export class AppController {
   // abaixo, mas servidas de public/landing2 (fotos reais, telas do app, depoimentos tratados).
   private static readonly LANDING2_IMAGES = new Set([
     'hero-elton.jpg',
+    'hero-app.jpg',
     'conquista-com-app.jpg',
     'metodologia-elton-floripa.jpg',
     'app-inicio.jpg',
