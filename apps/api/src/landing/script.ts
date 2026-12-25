@@ -40,6 +40,8 @@ const storeModal=document.getElementById('store-modal');
 const openStoreModal=()=>{if(!storeModal)return;storeModal.hidden=false;document.body.classList.add('modal-open');trackEvent('store_modal_open')};
 const closeStoreModal=()=>{if(!storeModal)return;storeModal.hidden=true;document.body.classList.remove('modal-open')};
 document.querySelectorAll('[data-scroll-cta]').forEach(link=>{link.addEventListener('click',(e)=>{e.preventDefault();trackEvent(link.dataset.track);internal('landing_cta_click',link.dataset.track,{cta:link.dataset.track});openStoreModal()})});
+// Gancho de rolagem do hero: so' registra o clique, a rolagem em si fica por conta do navegador (scroll-behavior:smooth).
+document.querySelectorAll('[data-hero-scroll]').forEach(link=>{link.addEventListener('click',()=>{trackEvent(link.dataset.track)})});
 document.querySelectorAll('[data-modal-close]').forEach(el=>el.addEventListener('click',closeStoreModal));
 addEventListener('keydown',e=>{if(e.key==='Escape')closeStoreModal()});
 

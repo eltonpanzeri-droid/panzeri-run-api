@@ -58,6 +58,17 @@ blockquote.big{font-size:clamp(1.2rem,2.6vw,1.7rem);margin:32px auto}
 .card-screen{flex-basis:min(380px,84%)}
 .card-screen img{height:auto;background:#fff}
 .card figcaption{padding:10px 4px 0;font-weight:700;font-size:.9rem}
+.phone-frame{background:#06122B;border-radius:34px;padding:10px;box-shadow:0 18px 40px rgba(6,18,43,.35)}
+.phone-frame img{border-radius:24px;border:none;display:block}
+.card-screen.phone .phone-frame{max-width:260px;margin:0 auto}
+figure.card-screen.phone{margin:34px 0 0;text-align:center}
+.screen-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:34px}
+.screen-pair figure.card-screen.phone{margin:0}
+figure.card-screen.phone figcaption{padding:12px 4px 0;font-weight:700;font-size:.9rem;max-width:400px;margin:0 auto}
+.dark figure.card-screen.phone figcaption,.dark-2 figure.card-screen.phone figcaption{color:#c5cfe0}
+.scroll-cue{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:34px;font-size:.82rem;color:#c5cfe0;opacity:.85}
+.scroll-cue svg{animation:scrollbounce 1.6s ease-in-out infinite}
+@keyframes scrollbounce{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
 .voice{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
 .voice span{background:var(--green);color:var(--navy);font-weight:800;border-radius:999px;padding:12px 20px}
 .split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px;align-items:start}
@@ -105,7 +116,7 @@ blockquote.big{font-size:clamp(1.2rem,2.6vw,1.7rem);margin:32px auto}
 body.modal-open{overflow:hidden}
 @media(max-width:900px){
 .topbar nav{display:none}
-.hero,.method,.pricing,.split{grid-template-columns:minmax(0,1fr)}
+.hero,.method,.pricing,.split,.screen-pair{grid-template-columns:minmax(0,1fr)}
 .steps{grid-template-columns:minmax(0,1fr)}
 .steps li{display:flex;gap:14px}.steps b{flex:0 0 34px}.steps h3{margin-top:4px}
 .hero-photo{max-width:480px;width:100%;margin:0 auto}

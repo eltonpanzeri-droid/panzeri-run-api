@@ -88,7 +88,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <h1>Você também pode <em>fazer parte.</em></h1>
         <p class="lead">Mesmo começando do zero. Mesmo que já tenha pensado em desistir.</p>
         <blockquote>“Eu já estava desistindo da corrida. Eu consigo e estou conseguindo.”<cite>Aluna do Panzeri Run</cite></blockquote>
-        ${cta('Comece a sua história.')}
+        <a class="scroll-cue" href="#comecar" data-hero-scroll data-track="hero_scroll_click"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>Essa é a Paula. Veja como ela chegou até aqui.</a>
       </div>
       <div class="hero-photo"><img src="/landing2-assets/hero-aluna.jpg" alt="Paula, aluna do Panzeri Run, correndo uma prova de 5 km" width="900" height="1188"></div>
     </section>
@@ -118,6 +118,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
           <h3>Já tem relógio? Conecte o seu.</h3>
           <ul class="brands"><li>Apple Watch · Apple Saúde</li><li>Garmin</li><li>Polar</li><li>COROS</li><li>Samsung</li><li>Zepp · Amazfit</li><li>Wahoo</li><li>Health Connect</li></ul>
           <small>Os dados coletados dependem do que cada marca permite e da sua autorização.</small>
+          <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-integracoes-real.png" alt="Tela do Panzeri Run mostrando a conexão com relógios, com o COROS já conectado" loading="lazy"></div></figure>
         </div>
         <div class="box">
           <h3>Já treinava? Traga sua história.</h3>
@@ -131,6 +132,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     <section class="light" id="historias" data-track-view="stories_view">
       ${heading('PERTENCER', 'A linha de largada também é sua.', 'Primeira prova, primeira medalha, primeira vez na Pampulha. O programa de treino é ajustado à prova que você escolher.')}
       <figure class="banner"><img src="/landing2-assets/cards-pertencer.jpg" alt="Grupo de corredores comemorando com medalhas depois de uma prova" loading="lazy"></figure>
+      <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-prova-alvo.png" alt="Tela do Panzeri Run com as metas de prova, mostrando uma maratona em andamento e uma prova já concluída" loading="lazy"></div><figcaption>Cada prova sua, registrada: a que já passou e a que está vindo.</figcaption></figure>
       ${rail('Vídeos de conquistas em provas', [
         video('pampulha', 'Thalita: primeira Volta Internacional da Pampulha.'),
         video('paula-audio', 'Paula agradece a conquista dos primeiros 5 km.'),
@@ -149,18 +151,23 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         chat('tiago-5km', 'Resultado de prova de 5 km de Tiago, segundo na categoria', 'Tiago: 2º na categoria nos 5 km.'),
         chat('roberta', 'Duas corredoras depois de 20 km, com elogio ao Panzeri Run', 'Roberta: 20 km em boa companhia.'),
       ])}
+      <blockquote class="big">“Hoje foi muito mais do que correr 5 km. Foi sobre vencer a mim mesma. Sempre tive medo de me desafiar, de não conseguir e de me decepcionar. Mas hoje foi diferente. Senti uma adrenalina que me fez seguir em frente, encarar minhas limitações, silenciar um pouco as cobranças e acreditar que eu era capaz. Pela primeira vez, corri os 5 km. Hoje não foi sobre pace, tempo ou performance. Foi sobre coragem, superação e a alegria de provar para mim mesma que eu consigo.”<cite>Paula, aluna do Panzeri Run</cite></blockquote>
       ${cta('Escolha a sua próxima prova.')}
     </section>
 
     <section class="dark" id="como-funciona" data-track-view="flow_view">
       ${heading('AQUI VOCÊ NÃO É SÓ UM NÚMERO', 'Você conta como está e isso muda o treino.', 'Esforço, dor, sono, disposição, ciclo menstrual, check-in da semana e o que você quiser escrever. Tudo isso é cruzado com o que você treinou para montar a próxima semana, buscando evolução com segurança.')}
       <ol class="steps">
-        <li><b>1</b><div><h3>Entrevista</h3><p>Conhecemos você, seus objetivos e sua rotina.</p></div></li>
+        <li><b>1</b><div><h3>Entrevista</h3><p>Conhecemos você, seus objetivos, sua rotina e o que você tem disponível para treinar.</p></div></li>
         <li><b>2</b><div><h3>Programa de treino</h3><p>Sua semana organizada para o seu momento.</p></div></li>
-        <li><b>3</b><div><h3>Você treina</h3><p>Com relógio ou só com o celular. Tem corrida, musculação e fortalecimento.</p></div></li>
-        <li><b>4</b><div><h3>Você conta</h3><p>Como se sentiu, o que doeu, o que foi fácil.</p></div></li>
-        <li><b>5</b><div><h3>Próxima semana</h3><p>Avançar, manter ou reduzir, olhando o conjunto.</p></div></li>
+        <li><b>3</b><div><h3>Você treina e conta</h3><p>Corrida, musculação ou fortalecimento. Depois, como se sentiu, o que doeu, o que foi fácil.</p></div></li>
+        <li><b>4</b><div><h3>Analisamos</h3><p>Cruzamos o que você sentiu, suas dores, seu sono e o que realmente conseguiu entregar com os dados de ritmo e frequência cardíaca, se você usa relógio. Não é uma fórmula igual pra todo mundo. É o que a sua semana mostrou.</p></div></li>
+        <li><b>5</b><div><h3>Próxima semana</h3><p>Avançar, manter ou reduzir. E o ciclo continua.</p></div></li>
       </ol>
+      <div class="screen-pair">
+        <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-relatar-dor.png" alt="Tela do Panzeri Run perguntando onde dói, depois de um treino" loading="lazy"></div><figcaption>Você conta onde dói.</figcaption></figure>
+        <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-zonas-individualizadas.png" alt="Tela do Panzeri Run mostrando as zonas de treino ajustadas, com o motivo da mudança explicado" loading="lazy"></div><figcaption>A gente ajusta, e explica o motivo.</figcaption></figure>
+      </div>
       ${rail('O que dizem sobre o acompanhamento', [
         chat('humanizada', 'Aluna elogiando a consultoria muito humanizada', '“Sua consultoria muito humanizada.”'),
         chat('silvia-programa', 'Sílvia contando que registrou o ciclo menstrual e que o programa é top demais', 'Sílvia: “O programa é top demais.”'),
@@ -205,6 +212,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <span class="eyebrow">METODOLOGIA PANZERI</span>
         <h2>A ciência do esporte aplicada à sua vida.</h2>
         <p>A metodologia de Elton Panzeri, baseada na ciência, somada à capacidade de análise da inteligência artificial para montar o programa de cada corredor.</p>
+        <p>A inteligência artificial hoje está ao alcance de qualquer pessoa, assim como a ciência do esporte sempre esteve. A diferença nunca foi o acesso ao conhecimento, e sim quem ensina esse olhar. No Panzeri Run, é a metodologia de Elton que orienta essa análise, aplicada aos seus dados de treino, dentro de um sistema pensado pra isso. Não um chat qualquer, onde seus dados viram só mais uma conversa solta.</p>
         <ul class="creds"><li>Educação Física pela UFMG</li><li>Pós-graduação em Terapia Cognitivo-Comportamental e Neurociência do Comportamento</li><li>Psicologia Positiva e Coaching</li></ul>
       </div>
     </section>
