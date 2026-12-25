@@ -217,7 +217,10 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </section>
 
     <section class="method dark-2" id="metodo" data-track-view="comparison_view">
-      <div class="method-image"><img src="/landing2-assets/hero-elton.jpg" alt="Elton Panzeri correndo e comemorando na Maratona do Rio" loading="lazy"></div>
+      <div class="method-image method-image-pair">
+        <img src="/landing2-assets/hero-elton.jpg" alt="Elton Panzeri correndo e comemorando na Maratona do Rio" loading="lazy">
+        <img src="/landing2-assets/metodologia-elton-floripa.jpg" alt="Elton Panzeri comemorando na Maratona de Floripa" loading="lazy">
+      </div>
       <div>
         <span class="eyebrow">METODOLOGIA PANZERI</span>
         <h2>A ciência do esporte aplicada à sua vida.</h2>
