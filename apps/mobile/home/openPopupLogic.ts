@@ -42,7 +42,7 @@ export function medalPopup(medals: PopupMedal[]): PopupContent | null {
   const next = medals.find((medal) => medal.recommendedAsNextGoal !== false && medal.threshold != null && medal.currentValue != null && medal.currentValue < medal.threshold);
   if (!next || next.currentValue == null || next.threshold == null) return null;
   const unit = next.unit ? ` ${next.unit}` : '';
-  return { theme: 'medalha', icon: 'ribbon-outline', title: 'Sua próxima medalha', body: `Você está em ${num(next.currentValue)} de ${num(next.threshold)}${unit}. A próxima medalha é "${next.name}". É só para você saber onde está, sem pressa.` };
+  return { theme: 'medalha', icon: 'ribbon-outline', title: 'Sua próxima medalha', body: `Você está em ${num(next.currentValue)} de ${num(next.threshold)}${unit}. A próxima medalha é "${next.name}".` };
 }
 
 function contentFor(theme: PopupTheme, ctx: PopupContext, round: number): PopupContent | null {
