@@ -58,8 +58,10 @@ blockquote.big{font-size:clamp(1.2rem,2.6vw,1.7rem);margin:32px auto}
 .card-screen{flex-basis:min(380px,84%)}
 .card-screen img{height:auto;background:#fff}
 .card figcaption{padding:10px 4px 0;font-weight:700;font-size:.9rem}
-.phone-frame{background:#06122B;border-radius:34px;padding:10px;box-shadow:0 18px 40px rgba(6,18,43,.35)}
-.phone-frame img{border-radius:24px;border:none;display:block}
+.phone-frame{position:relative;background:#0a0a0c;border:1px solid rgba(255,255,255,.14);border-radius:34px;padding:12px 10px 20px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.phone-frame::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:84px;height:18px;background:#0a0a0c;border-radius:0 0 12px 12px;z-index:1}
+.phone-frame::after{content:"";position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:84px;height:4px;border-radius:2px;background:rgba(255,255,255,.28)}
+.phone-frame img{border-radius:20px;border:none;display:block}
 .card-screen.phone .phone-frame{max-width:260px;margin:0 auto}
 figure.card-screen.phone{margin:34px 0 0;text-align:center}
 .screen-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:34px}
@@ -82,6 +84,7 @@ figure.card-screen.phone figcaption{padding:12px 4px 0;font-weight:700;font-size
 .brands li{border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:7px 12px;font-size:.82rem;font-weight:700}
 .banner{margin-top:30px}
 .banner img{width:100%;max-height:440px;object-fit:cover;object-position:center 30%;border-radius:28px}
+.banner figcaption{margin-top:10px;font-weight:700;color:var(--muted)}
 .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;list-style:none;padding:0;margin-top:40px}
 .steps li{border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:20px}
 .steps b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--green);color:var(--navy)}

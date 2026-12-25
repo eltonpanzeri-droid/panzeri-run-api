@@ -88,7 +88,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
       <div class="hero-copy">
         <span class="eyebrow">TREINO DE ALTA CAPACIDADE, NO SEU NÍVEL</span>
         <h1>O treinador que se ajusta a <em>você.</em></h1>
-        <p class="lead">Começando agora, voltando depois de uma tentativa que não deu certo, treinando pra melhorar ou já com rotina de performance: o programa nasce do que você consegue fazer, não de uma tabela pronta.</p>
+        <p class="lead">Começando agora, voltando depois de uma tentativa que não deu certo, treinando pra melhorar ou já com rotina de performance: o programa nasce do que você consegue fazer.</p>
         <a class="scroll-cue" href="#comecar" data-hero-scroll data-track="hero_scroll_click"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>Veja como isso funciona.</a>
       </div>
       <div class="hero-photo"><div class="phone-frame"><img src="/landing2-assets/hero-app.jpg" alt="Tela do Panzeri Run mostrando a semana de treinos e o progresso de volume do aluno" width="852" height="1250"></div></div>
@@ -132,6 +132,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
 
     <section class="light" id="historias" data-track-view="stories_view">
       ${heading('PERTENCER', 'A linha de largada também é sua.', 'Primeira prova, primeira medalha, primeira vez na Pampulha. O programa de treino é ajustado à prova que você escolher.')}
+      <figure class="banner"><img src="/landing2-assets/hero-elton.jpg" alt="Elton Panzeri correndo e comemorando na Maratona do Rio" loading="lazy"><figcaption>Elton Panzeri também é corredor, também é maratonista.</figcaption></figure>
       <figure class="banner"><img src="/landing2-assets/cards-pertencer.jpg" alt="Grupo de corredores comemorando com medalhas depois de uma prova" loading="lazy"></figure>
       <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-prova-alvo.png" alt="Tela do Panzeri Run com as metas de prova, mostrando uma maratona em andamento e uma prova já concluída" loading="lazy"></div><figcaption>Cada prova sua, registrada: a que já passou e a que está vindo.</figcaption></figure>
       ${rail('Vídeos de conquistas em provas', [
@@ -160,7 +161,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
       ${heading('AQUI VOCÊ NÃO É SÓ UM NÚMERO', 'Você conta como está e isso muda o treino.', 'Esforço, dor, sono, disposição, ciclo menstrual, check-in da semana e o que você quiser escrever. Tudo isso é cruzado com o que você treinou para montar a próxima semana, buscando evolução com segurança.')}
       <ol class="steps">
         <li><b>1</b><div><h3>Entrevista</h3><p>Sua experiência com a corrida, lesões e dores que já teve, os dias e horários que você realmente tem, se usa relógio ou só o celular, a prova que você mira e seu ciclo menstrual, quando for o caso. Nada disso fica guardado. Tudo entra no seu programa.</p></div></li>
-        <li><b>2</b><div><h3>Programa de treino</h3><p>Sua semana nasce dessas respostas, não de uma tabela pronta. Corrida, musculação e fortalecimento, no espaço que você realmente tem, nos dias que você realmente pode treinar, no ritmo do seu momento agora, como primeiro passo de um ciclo que vai se ajustando toda semana, a partir do que você mesma vai mostrando pra gente.</p></div></li>
+        <li><b>2</b><div><h3>Programa de treino</h3><p>Sua semana nasce dessas respostas. Corrida, musculação e fortalecimento, no espaço que você realmente tem, nos dias que você realmente pode treinar, no ritmo do seu momento agora, como primeiro passo de um ciclo que vai se ajustando toda semana, a partir do que você mesma vai mostrando pra gente.</p></div></li>
         <li><b>3</b><div><h3>Você treina e conta</h3><p>Corrida, musculação ou fortalecimento, do jeito que o programa pediu. Depois, você conta como foi: como se sentiu, o que doeu, o que foi fácil, o que custou mais do que devia. Esse relato não é só um registro: dá início à próxima etapa do ciclo.</p></div></li>
         <li><b>4</b><div><h3>Analisamos</h3><p>Cruzamos o que você sentiu, suas dores, seu sono e o que realmente conseguiu entregar com os dados de ritmo e frequência cardíaca, se você usa relógio. Não é uma fórmula igual pra todo mundo: é o que a sua semana mostrou.</p></div></li>
         <li><b>5</b><div><h3>Próxima semana</h3><p>Avançar, manter ou reduzir, olhando o conjunto da sua semana, não um treino isolado. E o ciclo continua: você entra, conta, treina, relata, a gente ajusta, de novo e de novo, sempre o programa seguindo você, nunca o contrário.</p></div></li>
@@ -216,15 +217,12 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </section>
 
     <section class="method dark-2" id="metodo" data-track-view="comparison_view">
-      <div class="method-image method-image-pair">
-        <img src="/landing2-assets/hero-elton.jpg" alt="Elton Panzeri correndo e comemorando na Maratona do Rio" loading="lazy">
-        <img src="/landing2-assets/metodologia-elton-floripa.jpg" alt="Elton Panzeri comemorando na Maratona de Floripa" loading="lazy">
-      </div>
+      <div class="method-image"><img src="/landing2-assets/metodologia-elton-floripa.jpg" alt="Elton Panzeri comemorando na Maratona de Floripa" loading="lazy"></div>
       <div>
         <span class="eyebrow">METODOLOGIA PANZERI</span>
         <h2>A ciência do esporte aplicada à sua vida.</h2>
         <p>A metodologia de Elton Panzeri, baseada na ciência, somada à capacidade de análise da inteligência artificial para montar o programa de cada corredor.</p>
-        <p>A inteligência artificial hoje está ao alcance de qualquer pessoa, assim como a ciência do esporte sempre esteve. A diferença nunca foi o acesso ao conhecimento, e sim quem ensina esse olhar. No Panzeri Run, a metodologia de Elton orienta essa análise, dentro de um sistema pensado pra isso. Ela é aplicada aos seus dados de treino, não a uma tabela genérica. Não um chat qualquer, onde seus dados viram só mais uma conversa solta.</p>
+        <p>A inteligência artificial hoje está ao alcance de qualquer pessoa, assim como a ciência do esporte sempre esteve. A diferença nunca foi o acesso ao conhecimento, e sim quem ensina esse olhar. No Panzeri Run, a metodologia de Elton orienta essa análise, dentro de um sistema pensado pra isso. Ela é aplicada aos seus dados de treino. Não um chat qualquer, onde seus dados viram só mais uma conversa solta.</p>
         <ul class="creds"><li>Educação Física pela UFMG</li><li>Pós-graduação em Terapia Cognitivo-Comportamental e Neurociência do Comportamento</li><li>Psicologia Positiva e Coaching</li></ul>
         <p class="technical-responsible"><b>Responsável técnico:</b> Elton Panzeri, profissional de Educação Física, CREF 014965-G/MG.</p>
       </div>
