@@ -88,7 +88,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <h1>Você também pode <em>fazer parte.</em></h1>
         <p class="lead">Mesmo começando do zero. Mesmo que já tenha pensado em desistir.</p>
         <blockquote>“Eu já estava desistindo da corrida. Eu consigo e estou conseguindo.”<cite>Aluna do Panzeri Run</cite></blockquote>
-        <a class="scroll-cue" href="#comecar" data-hero-scroll data-track="hero_scroll_click"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>Essa é a Paula. Veja como ela chegou até aqui.</a>
+        <a class="scroll-cue" href="#comecar" data-hero-scroll data-track="hero_scroll_click"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>Veja como isso aconteceu.</a>
       </div>
       <div class="hero-photo"><img src="/landing2-assets/hero-aluna.jpg" alt="Paula, aluna do Panzeri Run, correndo uma prova de 5 km" width="900" height="1188"></div>
     </section>
