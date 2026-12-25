@@ -92,7 +92,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <blockquote>“Eu já estava desistindo da corrida. Eu consigo e estou conseguindo.”<cite>Aluna do Panzeri Run</cite></blockquote>
         <a class="scroll-cue" href="#comecar" data-hero-scroll data-track="hero_scroll_click"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>Veja como isso aconteceu.</a>
       </div>
-      <div class="hero-photo"><img src="/landing2-assets/hero-aluna.jpg" alt="Paula, aluna do Panzeri Run, correndo uma prova de 5 km" width="900" height="1188"></div>
+      <div class="hero-photo"><div class="phone-frame"><img src="/landing2-assets/hero-app.jpg" alt="Tela do Panzeri Run mostrando a semana de treinos e o progresso de volume do aluno" width="852" height="1250"></div></div>
     </section>
 
     <section class="light" id="comecar" data-track-view="manifesto_view">
@@ -217,7 +217,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </section>
 
     <section class="method dark-2" id="metodo" data-track-view="comparison_view">
-      <div class="method-image"><img src="/landing2-assets/metodologia-elton-floripa.jpg" alt="Elton Panzeri comemorando na Maratona de Floripa" loading="lazy"></div>
+      <div class="method-image"><img src="/landing2-assets/hero-elton.jpg" alt="Elton Panzeri correndo e comemorando na Maratona do Rio" loading="lazy"></div>
       <div>
         <span class="eyebrow">METODOLOGIA PANZERI</span>
         <h2>A ciência do esporte aplicada à sua vida.</h2>
