@@ -90,6 +90,8 @@ figure.card-screen.phone figcaption{padding:12px 4px 0;font-weight:700;font-size
 .steps b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--green);color:var(--navy)}
 .steps h3{font-size:1.1rem;margin:14px 0 6px}
 .steps p{margin:0;font-size:.9rem;color:#c5cfe0}
+.light .steps li{border-color:var(--line)}
+.light .steps p{color:var(--muted)}
 .disclaimer{font-size:.8rem;opacity:.7;text-align:center;margin-top:28px}
 .method{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;align-items:center}
 .method>*{margin:0}
