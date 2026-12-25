@@ -244,7 +244,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <details><summary>Preciso ter relógio?</summary><p>Não. Você pode gravar o treino pelo próprio Panzeri Run no celular, com o GPS ligado. Se tiver relógio, pode conectar.</p></details>
         <details><summary>Serve para quem nunca correu?</summary><p>Sim, a partir de 18 anos. O programa de treino considera sua experiência, rotina e objetivo.</p></details>
         <details><summary>Tem musculação e fortalecimento?</summary><p>Sim. Eles entram no seu programa de treino de acordo com a sua rotina.</p></details>
-        <details><summary>Posso trazer meus treinos antigos?</summary><p>Sim. Você pode importar o histórico que registrou em outros aplicativos.</p></details>
+        <details><summary>Posso trazer meus treinos antigos?</summary><p>Sim. A gente até recomenda. Os treinos antigos de outros aplicativos são analisados pra compor seu histórico e entender melhor como você está.</p></details>
         <details><summary>E se eu sentir dor?</summary><p>Você conta pra gente. A gente faz perguntas, ajusta o programa de acordo com o que você consegue fazer e orienta como seguir treinando pra melhorar essa dor. Também orientamos quando for necessário buscar uma avaliação mais específica e personalizada. Isso não substitui atendimento de urgência.</p></details>
         <details><summary>Posso treinar para diferentes distâncias?</summary><p>Sim. Desde os primeiros quilômetros até 5 km, 10 km, meia maratona, maratona e até ultramaratona, conforme suas condições.</p></details>
         <details><summary>Quanto custa e como cancelo?</summary><p>${WEB_PRICE} por mês. Você pode cancelar quando quiser; se assinou pela loja, é nas assinaturas da sua conta Google ou Apple.</p></details>
