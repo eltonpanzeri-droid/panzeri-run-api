@@ -2,8 +2,11 @@ import { CHECKOUT_URL, WEB_PRICE } from './landing/data';
 import { styles } from './landing/styles';
 import { script } from './landing/script';
 
-// Landing reestruturada em 21/12/2026 (PLANO_LANDING_PAGE_2026-12-21.md): a pagina conta o caminho da aluna (nao ficar de fora, pertencer, ser reconhecida, inspirar),
-// com as lojas ao fim de cada bloco. Relatos em public/landing2 com telefones e e-mail borrados. Strava nao e' citado no texto da pagina (ordem de Elton); so' aparece dentro de relato de aluna.
+// Landing reestruturada em 25/12/2026: a pagina ataca a incerteza do corredor (treinar certo, se machucar,
+// evoluir, entender o cronograma) intercalando duvida -> prova social -> funcionalidade, em vez de so' listar
+// recursos. Relatos em public/landing2 com telefones e e-mail borrados. Strava nao e' citado no texto da pagina
+// (ordem de Elton); so' aparece dentro de relato de aluna. Botoes de loja (selos) so' aparecem no preco e no
+// final da pagina: no meio, o CTA e' o botao fixo com o preco, que abre o seletor de loja.
 const config = JSON.stringify({ checkoutUrl: CHECKOUT_URL }).replace(/</g, '\\u003c');
 
 // Selos OFICIAIS em portugues (Apple Marketing Tools e pagina de selos do Google Play), sem nenhuma alteracao; nao redesenhar nem trocar por icones proprios.
@@ -13,7 +16,10 @@ const storeButtons = () => `<div class="store-actions">
 </div>`;
 
 const priceLine = `<small class="cta-price">${WEB_PRICE} por mês. Cancele quando quiser.</small>`;
-const cta = (phrase: string) => `<div class="cta"><p class="cta-phrase">${phrase}</p>${storeButtons()}${priceLine}</div>`;
+// CTA no meio da página: só o botão fixo que abre o seletor de loja (sem selos ali no meio).
+const cta = (phrase: string) => `<div class="cta"><p class="cta-phrase">${phrase}</p><a class="button" href="#assinar" data-scroll-cta data-track="section_cta_click">Começar agora · ${WEB_PRICE}/mês</a>${priceLine}</div>`;
+// CTA final: aqui sim, com os selos das lojas (é o fim da página).
+const ctaFinal = (phrase: string) => `<div class="cta"><p class="cta-phrase">${phrase}</p>${storeButtons()}${priceLine}</div>`;
 
 const chat = (file: string, alt: string, caption: string) =>
   `<figure class="card card-chat"><img src="/landing2-assets/relato-${file}.jpg" alt="${alt}" loading="lazy"><figcaption>${caption}</figcaption></figure>`;
@@ -86,17 +92,17 @@ export const LANDING_PAGE_HTML = `<!doctype html>
   <main id="conteudo">
     <section class="hero dark" id="inicio" data-track-view="hero_view">
       <div class="hero-copy">
-        <span class="eyebrow">TREINO DE ALTA CAPACIDADE, NO SEU NÍVEL</span>
-        <h1>O treinador que se ajusta a <em>você.</em></h1>
-        <p class="lead">Começando agora, voltando depois de uma tentativa que não deu certo, treinando pra melhorar ou já com rotina de performance: o programa nasce do que você consegue fazer.</p>
-        <a class="scroll-cue" href="#comecar" data-hero-scroll data-track="hero_scroll_click"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>Veja como isso funciona.</a>
+        <span class="eyebrow">A SEGURANÇA QUE VOCÊ PROCURAVA PARA OS SEUS TREINOS</span>
+        <h1>A sua melhor preparação é aqui.</h1>
+        <p class="lead">Chega de dúvidas se está fazendo algo errado, se como está treinando vai mesmo levar aos melhores resultados. Não treine mais com medo de se machucar ou de não saber como progredir a carga de treinamento. Deixe alguém com conhecimento real decidir o seu treino e planejar sua programação, semana a semana, a partir do que você realmente consegue fazer: analisando os dados do seu treino e, principalmente, o que você nos conta sobre como está a sua evolução.</p>
+        <a class="scroll-cue" href="#duvida-1" data-hero-scroll data-track="hero_scroll_click"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>Veja como isso funciona.</a>
       </div>
       <div class="hero-photo"><div class="phone-frame"><img src="/landing2-assets/hero-app.jpg" alt="Tela do Panzeri Run mostrando a semana de treinos e o progresso de volume do aluno" width="852" height="1250"></div></div>
     </section>
 
-    <section class="light" id="comecar" data-track-view="manifesto_view">
-      ${heading('NINGUÉM FICA DE FORA', 'Você começa de onde está.', 'Antes do primeiro treino, uma entrevista aprofundada: sua experiência, sua rotina, os dias que você tem, suas dores e o que você deseja viver. O programa de treino nasce disso. Quem escreve é o Panzeri Run: pace, distância e duração de cada parte do treino, o volume da sessão e o volume da semana. Você não monta nada sozinha. Você treina com o que a gente prescreve. Seguir essa prescrição é o caminho pra alcançar o seu objetivo.')}
-      ${rail('Relatos de quem começou', [
+    <section class="dark" id="duvida-1" data-track-view="doubt_evolution_view">
+      ${heading('SERÁ QUE ISSO ESTÁ ME LEVANDO A ALGUM LUGAR?', 'Chega de treinar sem saber se está evoluindo.', 'Antes do primeiro treino, uma entrevista aprofundada: sua experiência, sua rotina, os dias que você tem, suas dores e o que você deseja viver. O Panzeri Run escreve seu programa a partir disso: pace, distância e duração de cada parte, o volume da sessão e o volume da semana. E, toda semana, você vê onde estava e onde chegou.')}
+      ${rail('Relatos de quem via a própria evolução', [
         video('100m-ate-10km', '“Não conseguia correr nem 100 metros e hoje eu fiz 10 km.”'),
         video('dia1-um-dia', 'Do “Dia 1” ao “Um dia”: a evolução vista por quem correu.'),
         chat('quase-desisti', 'Conversa em que a aluna conta que estava desistindo da corrida e que agora está conseguindo', '“Eu já estava desistindo da corrida.”'),
@@ -105,14 +111,61 @@ export const LANDING_PAGE_HTML = `<!doctype html>
       ${cta('Seu primeiro passo cabe na sua rotina.')}
     </section>
 
+    <section class="light" id="como-funciona" data-track-view="flow_view">
+      ${heading('COMO FUNCIONA', 'Um ciclo que se ajusta a você, toda semana.', 'Não é uma fórmula igual pra todo mundo: é o que a sua semana mostrou.')}
+      <ol class="steps">
+        <li><b>1</b><div><h3>Entrevista</h3><p>Sua experiência com a corrida, lesões e dores que já teve, os dias e horários que você realmente tem, se usa relógio ou só o celular, a prova que você mira e seu ciclo menstrual, quando for o caso. Nada disso fica guardado. Tudo entra no seu programa.</p></div></li>
+        <li><b>2</b><div><h3>Programa de treino</h3><p>Sua semana nasce dessas respostas. Corrida, musculação e fortalecimento, no espaço que você realmente tem, nos dias que você realmente pode treinar, no ritmo do seu momento agora, como primeiro passo de um ciclo que vai se ajustando toda semana, a partir do que você mesma vai mostrando pra gente.</p></div></li>
+        <li><b>3</b><div><h3>Você treina e conta</h3><p>Corrida, musculação ou fortalecimento, do jeito que o programa pediu. Depois, você conta como foi: como se sentiu, o que doeu, o que foi fácil, o que custou mais do que devia. Esse relato não é só um registro: dá início à próxima etapa do ciclo.</p></div></li>
+        <li><b>4</b><div><h3>Analisamos</h3><p>Cruzamos o que você sentiu, suas dores, seu sono e o que realmente conseguiu entregar com os dados de ritmo e frequência cardíaca, se você usa relógio.</p></div></li>
+        <li><b>5</b><div><h3>Próxima semana</h3><p>Avançar, manter ou reduzir, olhando o conjunto da sua semana, não um treino isolado. E o ciclo continua: você entra, conta, treina, relata, a gente ajusta, de novo e de novo, sempre o programa seguindo você, nunca o contrário.</p></div></li>
+      </ol>
+      ${cta('Tenha um programa de treino que escuta você.')}
+    </section>
+
+    <section class="dark" id="duvida-2" data-track-view="doubt_injury_view">
+      ${heading('MEDO DE SE MACHUCAR?', 'Você conta onde dói. A gente ajusta.', 'Se sentir dor, você conta pra gente. Fazemos perguntas, ajustamos o programa de acordo com o que você consegue fazer e orientamos como seguir treinando pra melhorar essa dor. Também orientamos quando for necessário buscar uma avaliação mais específica e personalizada. Isso não substitui atendimento de urgência.')}
+      <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-relatar-dor.png" alt="Tela do Panzeri Run perguntando onde dói, depois de um treino" loading="lazy"></div><figcaption>Você conta onde dói, porque a gente quer cuidar de você.</figcaption></figure>
+      ${rail('O que dizem sobre o acompanhamento', [
+        chat('humanizada', 'Aluna elogiando a consultoria muito humanizada', '“Sua consultoria muito humanizada.”'),
+        chat('silvia-programa', 'Sílvia contando que registrou o ciclo menstrual e que o programa é top demais', 'Sílvia: “O programa é top demais.”'),
+      ])}
+      ${cta('Treine com segurança, não com medo.')}
+    </section>
+
+    <section class="light" id="evolucao" data-track-view="progression_view">
+      ${heading('SER RECONHECIDA', 'Sua evolução aparece.', 'Melhores marcas, conquistas, volume e trajetória. A evolução não é uma linha reta: os três cortes da nossa marca são isso, avançar, oscilar e voltar mais alto.')}
+      ${rail('Telas de evolução', [
+        screen('marcas', 'Tela com as melhores marcas em 5 km, 10 km, meia maratona e maratona', 'Suas melhores marcas.'),
+        screen('conquistas', 'Tela de conquistas e trajetória', 'Conquistas e trajetória.'),
+        screen('volume', 'Gráfico do volume semanal de treino', 'Seu volume ao longo das semanas.'),
+      ])}
+      ${rail('Alunas mostrando a evolução', [
+        video('duane-10km', 'Duane: 10 km com ritmo abaixo de 6:00 por km.'),
+        chat('duane-pace5', 'Publicação de Duane comemorando o ritmo 5 por km', '“Passei! Pace 5, cheguei!”'),
+        video('duda-9km', 'Duda: “A brincadeira tá ficando séria.”'),
+        chat('thairine-evolucao', 'Thairine contando que a evolução está surreal', 'Thairine: “A evolução é surreal.”'),
+      ])}
+      <p class="disclaimer">Cada pessoa evolui no seu ritmo. Os relatos são experiências individuais e não garantem o mesmo resultado.</p>
+      ${cta('Veja a sua evolução ganhar forma.')}
+    </section>
+
+    <section class="dark" id="objetivo" data-track-view="goal_view">
+      ${heading('SERÁ QUE EU CONSIGO?', 'Tem gente que também duvidava. E conseguiu.', 'Uma meta de prova é um número concreto: um ritmo, um tempo, uma distância. Esses são alunos que chegaram perto do que miravam, ou passaram, treinando com o Panzeri Run.')}
+      ${rail('Metas de prova alcançadas', [
+        chat('tiago-meia', 'Aluno contando que fez a meia maratona quase no ritmo que havia planejado, de 1h45', 'Tiago mirou 1h45 na meia e fez 1h45min56s.'),
+        chat('meia-2h27', 'Conversa em que a aluna conta que fez os 21 km em 2h27', '“Fiz os 21km em 2h27.”'),
+        chat('primeiros-21km', 'Aluna feliz com os primeiros 21 km já pensando nos 42 km', 'Depois dos 21 km, já pensando nos 42.'),
+      ])}
+      ${cta('O próximo objetivo pode ser o seu.')}
+    </section>
+
     <section class="dark" id="sem-relogio" data-track-view="product_view">
       ${heading('NÃO PRECISA DE RELÓGIO', 'Seu celular marca o treino e avisa o ritmo.', 'Toque em <b>Iniciar treino</b>. O Panzeri Run registra o percurso pelo GPS. Quando o treino tem faixa de ritmo e você sai dela, fala: <b>“Reduza o ritmo”</b> ou <b>“Acelere o ritmo”</b>. Também vibra.')}
       <div class="voice" aria-label="Avisos por voz durante o treino"><span>🔊 “Reduza o ritmo.”</span><span>🔊 “Acelere o ritmo.”</span></div>
       ${rail('Alunos falando sobre gravar o treino', [
         video('gravar-treino', 'Aluna conta o que achou de gravar o treino pelo Panzeri Run.'),
         video('aluno-gravar', 'Aluno fala sobre marcar o treino com o Panzeri Run.'),
-        screen('treino', 'Tela de um treino com distância, ritmo e repetições', 'O treino que o Panzeri Run escreveu: pace, distância e duração de cada parte.'),
-        screen('programa', 'Tela com o programa da semana e a orientação', 'A semana inteira, com a orientação do que fazer.'),
       ])}
       <div class="split">
         <div class="box">
@@ -128,6 +181,30 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         ${video('aviso-relogio', 'O aviso de programa novo chegando no relógio.')}
       </div>
       ${cta('Grave seu próximo treino com o celular que você já tem.')}
+    </section>
+
+    <section class="light" id="duvida-4" data-track-view="doubt_gratitude_view">
+      ${heading('TÁ INDO NO RITMO CERTO?', 'Cada semana, um pouco melhor que a anterior.', 'Sua semana e seu dia abrem o aplicativo: o que fazer hoje, o que já foi feito, a medalha que você já conquistou. Nada escondido, nada pra você ter que adivinhar.')}
+      <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/tela-semana.jpg" alt="Tela inicial com a semana, o treino do dia e a medalha conquistada" loading="lazy"></div><figcaption>Seu dia e sua semana logo na abertura.</figcaption></figure>
+      ${rail('O que dizem sobre as atualizações', [
+        chat('thais-melhor', 'Thais comparando o Panzeri Run com outros que já usou', 'Thais: “Esse foi o melhor.”'),
+        chat('luiza-atualizacao', 'Luiza elogiando as atualizações constantes', 'Luiza: “Cada dia que entro uma atualização nova.”'),
+      ])}
+      ${cta('Sinta sua evolução, toda semana.')}
+    </section>
+
+    <section class="dark" id="duvida-5" data-track-view="doubt_understand_view">
+      ${heading('NÃO SABE SE VAI CONSEGUIR SEGUIR?', 'O aplicativo te explica cada parte do treino.', 'A dúvida de saber se vai conseguir entender o próprio treino não é sobre capacidade física: é sobre clareza. Por isso cada tela do Panzeri Run explica o que você precisa fazer, e por quê.')}
+      <div class="box intensity-box">
+        <h3>E como sabemos qual é a sua melhor intensidade?</h3>
+        <p>Não é um chute. A entrevista já conta sua experiência e seu objetivo. Se você já fez um teste, ergoespirometria, Cooper, 5 km, lactato, é só informar o resultado. Se nunca fez, o Panzeri Run prescreve um teste de 3 km, validado pela ciência, só pra descobrir suas zonas de treino. Esse resultado se junta à entrevista e ao que você vai conseguindo entregar nos treinos, semana a semana, pra prescrever a zona certa pra cada objetivo do seu treino.</p>
+        <div class="screen-pair">
+          <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-teste-fisico.png" alt="Tela do Panzeri Run com o teste de 3 km e a opção de informar resultado de outro teste" loading="lazy"></div><figcaption>Já fez um teste? Conta pra gente. Não fez? A gente prescreve um.</figcaption></figure>
+          <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-como-ler-zonas.png" alt="Tela do Panzeri Run explicando como ler as zonas de treino, com transparência sobre seus limites" loading="lazy"></div><figcaption>Suas zonas, com transparência sobre os limites de cada número.</figcaption></figure>
+        </div>
+      </div>
+      <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-zonas-individualizadas.png" alt="Tela do Panzeri Run mostrando as zonas de treino ajustadas, com o motivo da mudança explicado" loading="lazy"></div><figcaption>O treino muda pro que você consegue agora, sem te afastar da corrida.</figcaption></figure>
+      ${cta('Treine sabendo exatamente o porquê de cada treino.')}
     </section>
 
     <section class="light" id="historias" data-track-view="stories_view">
@@ -148,8 +225,6 @@ export const LANDING_PAGE_HTML = `<!doctype html>
       ${rail('Mensagens sobre provas', [
         chat('paula-5km-foto', 'Publicação de Paula correndo os primeiros 5 km', 'Paula nos primeiros 5 km.'),
         chat('paula-5km-texto', 'Texto de Paula sobre vencer a si mesma nos primeiros 5 km', '“Foi sobre vencer a mim mesma.”'),
-        chat('meia-2h27', 'Conversa em que a aluna conta que fez os 21 km em 2h27', '“Fiz os 21km em 2h27.”'),
-        chat('primeiros-21km', 'Aluna feliz com os primeiros 21 km já pensando nos 42 km', 'Depois dos 21 km, já pensando nos 42.'),
         chat('tiago-5km', 'Resultado de prova de 5 km de Tiago, segundo na categoria', 'Tiago: 2º na categoria nos 5 km.'),
         chat('roberta', 'Duas corredoras depois de 20 km, com elogio ao Panzeri Run', 'Roberta: 20 km em boa companhia.'),
       ])}
@@ -157,52 +232,16 @@ export const LANDING_PAGE_HTML = `<!doctype html>
       ${cta('Escolha a sua próxima prova.')}
     </section>
 
-    <section class="dark" id="como-funciona" data-track-view="flow_view">
-      ${heading('AQUI VOCÊ NÃO É SÓ UM NÚMERO', 'Você conta como está e isso muda o treino.', 'Esforço, dor, sono, disposição, ciclo menstrual, check-in da semana e o que você quiser escrever. Tudo isso é cruzado com o que você treinou para montar a próxima semana, buscando evolução com segurança.')}
-      <ol class="steps">
-        <li><b>1</b><div><h3>Entrevista</h3><p>Sua experiência com a corrida, lesões e dores que já teve, os dias e horários que você realmente tem, se usa relógio ou só o celular, a prova que você mira e seu ciclo menstrual, quando for o caso. Nada disso fica guardado. Tudo entra no seu programa.</p></div></li>
-        <li><b>2</b><div><h3>Programa de treino</h3><p>Sua semana nasce dessas respostas. Corrida, musculação e fortalecimento, no espaço que você realmente tem, nos dias que você realmente pode treinar, no ritmo do seu momento agora, como primeiro passo de um ciclo que vai se ajustando toda semana, a partir do que você mesma vai mostrando pra gente.</p></div></li>
-        <li><b>3</b><div><h3>Você treina e conta</h3><p>Corrida, musculação ou fortalecimento, do jeito que o programa pediu. Depois, você conta como foi: como se sentiu, o que doeu, o que foi fácil, o que custou mais do que devia. Esse relato não é só um registro: dá início à próxima etapa do ciclo.</p></div></li>
-        <li><b>4</b><div><h3>Analisamos</h3><p>Cruzamos o que você sentiu, suas dores, seu sono e o que realmente conseguiu entregar com os dados de ritmo e frequência cardíaca, se você usa relógio. Não é uma fórmula igual pra todo mundo: é o que a sua semana mostrou.</p></div></li>
-        <li><b>5</b><div><h3>Próxima semana</h3><p>Avançar, manter ou reduzir, olhando o conjunto da sua semana, não um treino isolado. E o ciclo continua: você entra, conta, treina, relata, a gente ajusta, de novo e de novo, sempre o programa seguindo você, nunca o contrário.</p></div></li>
-      </ol>
-      <div class="screen-pair">
-        <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-relatar-dor.png" alt="Tela do Panzeri Run perguntando onde dói, depois de um treino" loading="lazy"></div><figcaption>Você conta onde dói, porque a gente quer cuidar de você.</figcaption></figure>
-        <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-zonas-individualizadas.png" alt="Tela do Panzeri Run mostrando as zonas de treino ajustadas, com o motivo da mudança explicado" loading="lazy"></div><figcaption>O treino muda pro que você consegue agora, sem te afastar da corrida.</figcaption></figure>
+    <section class="method dark-2" id="metodo" data-track-view="comparison_view">
+      <div class="method-image"><img src="/landing2-assets/metodologia-elton-floripa.jpg" alt="Elton Panzeri comemorando na Maratona de Floripa" loading="lazy"></div>
+      <div>
+        <span class="eyebrow">METODOLOGIA PANZERI</span>
+        <h2>A ciência do esporte aplicada à sua vida.</h2>
+        <p>A metodologia de Elton Panzeri, baseada na ciência, somada à capacidade de análise da inteligência artificial para montar o programa de cada corredor. Já com rotina de performance e dúvida se ainda dá pra melhorar? Essa é a nossa capacidade analítica de alta precisão, com o que há de mais avançado na literatura científica do esporte como pano de fundo.</p>
+        <p>A inteligência artificial hoje está ao alcance de qualquer pessoa, assim como a ciência do esporte sempre esteve. A diferença nunca foi o acesso ao conhecimento, e sim quem ensina esse olhar. No Panzeri Run, a metodologia de Elton orienta essa análise, dentro de um sistema pensado pra isso. Ela é aplicada aos seus dados de treino. Não um chat qualquer, onde seus dados viram só mais uma conversa solta.</p>
+        <ul class="creds"><li>Educação Física pela UFMG</li><li>Pós-graduação em Terapia Cognitivo-Comportamental e Neurociência do Comportamento</li><li>Psicologia Positiva e Coaching</li></ul>
+        <p class="technical-responsible"><b>Responsável técnico:</b> Elton Panzeri, profissional de Educação Física, CREF 014965-G/MG.</p>
       </div>
-      <div class="box intensity-box">
-        <h3>E como sabemos qual é a sua melhor intensidade?</h3>
-        <p>Não é um chute. A entrevista já conta sua experiência e seu objetivo. Se você já fez um teste, ergoespirometria, Cooper, 5 km, lactato, é só informar o resultado. Se nunca fez, o Panzeri Run prescreve um teste de 3 km, validado pela ciência, só pra descobrir suas zonas de treino. Esse resultado se junta à entrevista e ao que você vai conseguindo entregar nos treinos, semana a semana, pra prescrever a zona certa pra cada objetivo do seu treino.</p>
-        <div class="screen-pair">
-          <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-teste-fisico.png" alt="Tela do Panzeri Run com o teste de 3 km e a opção de informar resultado de outro teste" loading="lazy"></div><figcaption>Já fez um teste? Conta pra gente. Não fez? A gente prescreve um.</figcaption></figure>
-          <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-como-ler-zonas.png" alt="Tela do Panzeri Run explicando como ler as zonas de treino, com transparência sobre seus limites" loading="lazy"></div><figcaption>Suas zonas, com transparência sobre os limites de cada número.</figcaption></figure>
-        </div>
-      </div>
-      ${rail('O que dizem sobre o acompanhamento', [
-        chat('humanizada', 'Aluna elogiando a consultoria muito humanizada', '“Sua consultoria muito humanizada.”'),
-        chat('silvia-programa', 'Sílvia contando que registrou o ciclo menstrual e que o programa é top demais', 'Sílvia: “O programa é top demais.”'),
-        chat('thais-melhor', 'Thais comparando o Panzeri Run com outros que já usou', 'Thais: “Esse foi o melhor.”'),
-        chat('luiza-atualizacao', 'Luiza elogiando as atualizações constantes', 'Luiza: “Cada dia que entro uma atualização nova.”'),
-        screen('semana', 'Tela inicial com a semana, o treino do dia e a medalha conquistada', 'Seu dia e sua semana logo na abertura.'),
-      ])}
-      ${cta('Tenha um programa de treino que escuta você.')}
-    </section>
-
-    <section class="light" id="evolucao" data-track-view="progression_view">
-      ${heading('SER RECONHECIDA', 'Sua evolução aparece.', 'Melhores marcas, conquistas, volume e trajetória. A evolução não é uma linha reta: os três cortes da nossa marca são isso, avançar, oscilar e voltar mais alto.')}
-      ${rail('Telas de evolução', [
-        screen('marcas', 'Tela com as melhores marcas em 5 km, 10 km, meia maratona e maratona', 'Suas melhores marcas.'),
-        screen('conquistas', 'Tela de conquistas e trajetória', 'Conquistas e trajetória.'),
-        screen('volume', 'Gráfico do volume semanal de treino', 'Seu volume ao longo das semanas.'),
-      ])}
-      ${rail('Alunas mostrando a evolução', [
-        video('duane-10km', 'Duane: 10 km com ritmo abaixo de 6:00 por km.'),
-        chat('duane-pace5', 'Publicação de Duane comemorando o ritmo 5 por km', '“Passei! Pace 5, cheguei!”'),
-        video('duda-9km', 'Duda: “A brincadeira tá ficando séria.”'),
-        chat('thairine-evolucao', 'Thairine contando que a evolução está surreal', 'Thairine: “A evolução é surreal.”'),
-      ])}
-      <p class="disclaimer">Cada pessoa evolui no seu ritmo. Os relatos são experiências individuais e não garantem o mesmo resultado.</p>
-      ${cta('Veja a sua evolução ganhar forma.')}
     </section>
 
     <section class="dark" id="inspirar">
@@ -214,18 +253,6 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         chat('thais-5-estrelas', 'Thais dizendo que vai avaliar com 5 estrelas', 'Thais: “5 estrelas.”'),
       ])}
       ${cta('Quer sentir essa emoção também?')}
-    </section>
-
-    <section class="method dark-2" id="metodo" data-track-view="comparison_view">
-      <div class="method-image"><img src="/landing2-assets/metodologia-elton-floripa.jpg" alt="Elton Panzeri comemorando na Maratona de Floripa" loading="lazy"></div>
-      <div>
-        <span class="eyebrow">METODOLOGIA PANZERI</span>
-        <h2>A ciência do esporte aplicada à sua vida.</h2>
-        <p>A metodologia de Elton Panzeri, baseada na ciência, somada à capacidade de análise da inteligência artificial para montar o programa de cada corredor.</p>
-        <p>A inteligência artificial hoje está ao alcance de qualquer pessoa, assim como a ciência do esporte sempre esteve. A diferença nunca foi o acesso ao conhecimento, e sim quem ensina esse olhar. No Panzeri Run, a metodologia de Elton orienta essa análise, dentro de um sistema pensado pra isso. Ela é aplicada aos seus dados de treino. Não um chat qualquer, onde seus dados viram só mais uma conversa solta.</p>
-        <ul class="creds"><li>Educação Física pela UFMG</li><li>Pós-graduação em Terapia Cognitivo-Comportamental e Neurociência do Comportamento</li><li>Psicologia Positiva e Coaching</li></ul>
-        <p class="technical-responsible"><b>Responsável técnico:</b> Elton Panzeri, profissional de Educação Física, CREF 014965-G/MG.</p>
-      </div>
     </section>
 
     <section class="pricing light" id="assinar" data-track-view="pricing_view">
@@ -256,7 +283,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     <section class="final dark">
       <span class="eyebrow">HÁ UM LUGAR PARA VOCÊ</span>
       <h2>Comece hoje.</h2>
-      ${cta('Baixe o Panzeri Run e assine.')}
+      ${ctaFinal('Baixe o Panzeri Run e assine.')}
     </section>
   </main>
 

@@ -87,6 +87,7 @@ export class AppController {
   private static readonly LANDING2_IMAGES = new Set([
     'hero-elton.jpg',
     'hero-app.jpg',
+    'relato-tiago-meia.jpg',
     'conquista-com-app.jpg',
     'metodologia-elton-floripa.jpg',
     'app-inicio.jpg',
