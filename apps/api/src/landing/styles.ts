@@ -61,7 +61,7 @@ blockquote.big{font-size:clamp(1.2rem,2.6vw,1.7rem);margin:32px auto}
 .phone-frame{position:relative;background:#0a0a0c;border:1px solid rgba(255,255,255,.14);border-radius:34px;padding:12px 10px 20px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
 .phone-frame::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:84px;height:18px;background:#0a0a0c;border-radius:0 0 12px 12px;z-index:1}
 .phone-frame::after{content:"";position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:84px;height:4px;border-radius:2px;background:rgba(255,255,255,.28)}
-.phone-frame img{border-radius:20px;border:none;display:block}
+.phone-frame img,.phone-frame video{border-radius:20px;border:none;display:block;width:100%}
 .card-screen.phone .phone-frame{max-width:260px;margin:0 auto}
 figure.card-screen.phone{margin:34px 0 0;text-align:center}
 .screen-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:34px}

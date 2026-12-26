@@ -100,6 +100,11 @@ export const LANDING_PAGE_HTML = `<!doctype html>
       <div class="hero-photo"><div class="phone-frame"><img src="/landing2-assets/hero-app.jpg" alt="Tela do Panzeri Run mostrando a semana de treinos e o progresso de volume do aluno" width="852" height="1250"></div></div>
     </section>
 
+    <section class="light" id="tour">
+      ${heading('VEJA POR DENTRO', 'Cinco minutos pra conhecer o aplicativo inteiro.', 'Gravamos a tela do Panzeri Run passando pelas principais telas do aplicativo, sem pressa. Dá pra pausar, voltar e ver com calma cada parte antes de decidir.')}
+      <figure class="card-screen phone"><div class="phone-frame"><video controls preload="none" playsinline poster="/landing2-assets/relato-tour-app-capa.jpg"><source src="/landing2-media/relato-tour-app.mp4" type="video/mp4"></video></div><figcaption>Um tour completo pelo aplicativo, direto da tela do celular.</figcaption></figure>
+    </section>
+
     <section class="dark" id="duvida-1" data-track-view="doubt_evolution_view">
       ${heading('SERÁ QUE ISSO ESTÁ ME LEVANDO A ALGUM LUGAR?', 'Chega de treinar sem saber se está evoluindo.', 'Antes do primeiro treino, uma entrevista aprofundada: sua experiência, sua rotina, os dias que você tem, suas dores e o que você deseja viver. O Panzeri Run escreve seu programa a partir disso: pace, distância e duração de cada parte, o volume da sessão e o volume da semana. Toda semana, você vê onde estava e onde chegou.')}
       ${rail('Relatos de quem via a própria evolução', [

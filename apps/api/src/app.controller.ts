@@ -163,6 +163,7 @@ export class AppController {
     'relato-duda-9km-capa.jpg',
     'relato-luiza-elogio-capa.jpg',
     'relato-pampulha-capa.jpg',
+    'relato-tour-app-capa.jpg',
   ]);
 
   @Get('landing2-assets/:filename')
@@ -202,6 +203,7 @@ export class AppController {
     'relato-duda-9km.mp4',
     'relato-luiza-elogio.mp4',
     'relato-pampulha.mp4',
+    'relato-tour-app.mp4',
   ]);
 
   @Get('landing2-media/:filename')
