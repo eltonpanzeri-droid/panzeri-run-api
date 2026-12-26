@@ -84,6 +84,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
       <a href="#historias">Histórias</a>
       <a href="#inspirar">Relatos</a>
       <a href="#metodo">Metodologia</a>
+      <a href="#tour">Demonstração</a>
       <a href="#assinar">Preço</a>
     </nav>
     <a class="button button-small" href="#assinar" data-scroll-cta data-track="header_cta_click">Começar agora</a>
@@ -98,11 +99,6 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <a class="scroll-cue" href="#duvida-1" data-hero-scroll data-track="hero_scroll_click"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>Veja como isso funciona.</a>
       </div>
       <div class="hero-photo"><div class="phone-frame"><img src="/landing2-assets/hero-app.jpg" alt="Tela do Panzeri Run mostrando a semana de treinos e o progresso de volume do aluno" width="852" height="1250"></div></div>
-    </section>
-
-    <section class="light" id="tour">
-      ${heading('VEJA POR DENTRO', 'Cinco minutos pra conhecer o aplicativo inteiro.', 'Gravamos a tela do Panzeri Run passando pelas principais telas do aplicativo, sem pressa. Dá pra pausar, voltar e ver com calma cada parte antes de decidir.')}
-      <figure class="card-screen phone"><div class="phone-frame"><video controls preload="none" playsinline poster="/landing2-assets/relato-tour-app-capa.jpg"><source src="/landing2-media/relato-tour-app.mp4" type="video/mp4"></video></div><figcaption>Um tour completo pelo aplicativo, direto da tela do celular.</figcaption></figure>
     </section>
 
     <section class="dark" id="duvida-1" data-track-view="doubt_evolution_view">
@@ -259,6 +255,11 @@ export const LANDING_PAGE_HTML = `<!doctype html>
           chat('silvia-programa', 'Sílvia contando que registrou o ciclo menstrual e que o programa é top demais', 'Sílvia: “O programa é top demais.”'),
         ])}
       </div>
+    </section>
+
+    <section class="dark" id="tour">
+      ${heading('VEJA POR DENTRO', 'Cinco minutos pra conhecer o aplicativo inteiro.', 'Gravamos a tela do Panzeri Run passando pelas principais telas do aplicativo, sem pressa. Dá pra pausar, voltar e ver com calma cada parte antes de decidir.')}
+      <figure class="card-screen phone"><div class="phone-frame"><video controls preload="none" playsinline poster="/landing2-assets/relato-tour-app-capa.jpg"><source src="/landing2-media/relato-tour-app.mp4" type="video/mp4"></video></div><figcaption>Um tour completo pelo aplicativo, direto da tela do celular.</figcaption></figure>
     </section>
 
     <section class="pricing light" id="assinar" data-track-view="pricing_view">
