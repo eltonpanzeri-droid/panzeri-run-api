@@ -1659,23 +1659,33 @@ function AppInner() {
   // pra navegar. Arquitetura reutilizável (mapa action -> aba), não uma solução só pro ciclo —
   // qualquer notificação futura com `action` reconhecido aqui passa a navegar direto, sem passar
   // pela home. `data.action` vem no payload do Expo Push (ver NotificationsService.notifyUser).
+  // 26/12/2026 (ordem de Elton): toda notificacao leva a algum lugar. Acao conhecida abre a tela dela; acao ausente ou desconhecida abre a aba Avisos (onde o texto esta). A mesma funcao
+  // atende o toque com o app aberto/em segundo plano (listener) e o toque que ABRE o app fechado (ultima resposta lida na inicializacao). Cada toque so' e' tratado uma vez.
   useEffect(() => {
     if (Platform.OS === 'web') return; // web usa o sino in-app, nao push nativo
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+    const handled = new Set<string>();
+    const handle = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return;
+      const key = `${response.notification.request.identifier}|${response.actionIdentifier}`;
+      if (handled.has(key)) return;
+      handled.add(key);
       const action = response.notification.request.content.data?.action;
       if (action === 'open_ciclo') setActiveTab('ciclo');
-      else if (action === 'billing_regularize') setActiveTab('billing');
+      else if (action === 'billing_regularize' || action === 'billing_view' || action === 'billing_reactivate') setActiveTab('billing');
+      else if (action === 'reassessment_open') setActiveTab('reassessment');
       // 03/10/2026 — sincronizacao automatica: cada acao carrega a identidade do objeto (sessao ou
       // atividade) e a aba Treinos o abre/destaca. Sem id (training_view) so' troca de aba.
-      else if (typeof action === 'string') {
+      else if (typeof action === 'string' && (action.startsWith('training_') || /^(alternative_feedback|activity_resolve):/.test(action))) {
         const match = /^(training_feedback|alternative_feedback|activity_resolve):(.+)$/.exec(action);
         if (match) {
           const kind = match[1] === 'training_feedback' ? 'session' : match[1] === 'alternative_feedback' ? 'alternative' : 'pending';
           setWeekDeepLink({ kind, id: match[2] });
         }
-        if (action.startsWith('training_') || match) setActiveTab('week');
-      }
-    });
+        setActiveTab('week');
+      } else setActiveTab('notifications');
+    };
+    const subscription = Notifications.addNotificationResponseReceivedListener(handle);
+    void Notifications.getLastNotificationResponseAsync().then((last) => { handle(last); if (last) Notifications.clearLastNotificationResponse(); }).catch(() => undefined);
     return () => subscription.remove();
   }, []);
 
