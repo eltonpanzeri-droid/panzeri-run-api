@@ -800,3 +800,4 @@ Itens da lista de 24/11 e 26/11 (numeração da fila): **2** mostra em **km** ("
 - Um pop-up por abertura, tema em ciclo: semana -> evolucao -> proxima medalha -> funcionalidade. Contador no aparelho (sem migracao). Arquivos: `apps/mobile/home/openPopupLogic.ts`, `AppOpenPopup.tsx`, `HomeScreen.tsx`.
 - Antes do build: Elton revisar os textos de `EVOLUTION_MESSAGES` e `FEATURE_MESSAGES`; ver o pop-up num aparelho real.
 - Ideias nao feitas: lembrete na quinta ("faltam 2 treinos"), escolher dia/horario do treino, botao "Ver minha medalha" no pop-up.
+- 26/12/2026: figurinhas de evolução da semana "Sem fundo" sem preenchimento azul-marinho (WeekStickers.tsx). Já vale no PWA; falta entrar no build das lojas.

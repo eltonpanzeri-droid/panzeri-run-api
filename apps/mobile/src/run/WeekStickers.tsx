@@ -41,6 +41,10 @@ const Pill = ({ icon, label }: { icon: IconName; label: string }) => (
   </View>
 );
 
+/** Modo "sem fundo": painéis, etiquetas e a tabela perdem o preenchimento azul-marinho e ficam só com as bordas; o texto já tem sombra para ler sobre a foto. */
+const BareCtx = React.createContext(false);
+const useS = () => (React.useContext(BareCtx) ? sBare : s);
+
 type StatRow = { icon: IconName; value: string; label: string };
 function baseStats(d: WeekShare, withHeartRate = false): StatRow[] {
   return [
@@ -55,19 +59,21 @@ function baseStats(d: WeekShare, withHeartRate = false): StatRow[] {
 }
 
 function Header({ title }: { title: string }) {
+  const S = useS();
   return (
     <View style={{ alignItems: 'center', gap: 6 }}>
-      <View style={[s.tag, s.row]}><Symbol height={28} /><Name width={130} /></View>
-      <View style={s.tag}><Text style={s.tagText}>{title}</Text></View>
+      <View style={[S.tag, s.row]}><Symbol height={28} /><Name width={130} /></View>
+      <View style={S.tag}><Text style={s.tagText}>{title}</Text></View>
     </View>
   );
 }
 
 function TotalAndSplit({ title, icon, total, unit, caption, rows }: { title: string; icon: IconName; total: string; unit: string; caption: string; rows: Array<{ key: string; label: string; value: string }> }) {
+  const S = useS();
   return (
     <View style={{ alignItems: 'center', gap: 6 }}>
       <Header title={title} />
-      <View style={[s.panel, { width: STICKER_WIDTH - 8, gap: 8 }]}>
+      <View style={[S.panel, { width: STICKER_WIDTH - 8, gap: 8 }]}>
         <View style={[s.row, { justifyContent: 'center' }]}>
           <Icon name={icon} size={38} />
           <Num size={40}>{total}{unit ? <Text style={{ color: LIME, fontSize: 24 }}> {unit}</Text> : null}</Num>
@@ -112,8 +118,9 @@ function VolumeChart({ d }: { d: WeekShare }) {
 }
 
 function Chip({ icon, value, label }: { icon: IconName; value: string; label: string }) {
+  const S = useS();
   return (
-    <View style={[s.panel, s.row, { gap: 14, paddingVertical: 12 }]}>
+    <View style={[S.panel, s.row, { gap: 14, paddingVertical: 12 }]}>
       <View style={{ alignItems: 'center', gap: 4 }}>
         <Symbol height={40} />
         <Text style={s.chipTitle}>{'RESUMO DE\nEVOLUÇÃO'}</Text>
@@ -129,6 +136,7 @@ function Chip({ icon, value, label }: { icon: IconName; value: string; label: st
 }
 
 function Body({ id, d }: { id: StickerId; d: WeekShare }) {
+  const S = useS();
   switch (id) {
     case 'timeHero':
       return (
@@ -144,9 +152,9 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
     case 'kcalHero':
       return (
         <View style={{ alignItems: 'center' }}>
-          <View style={[s.tag, s.row]}><Symbol height={34} /><Name width={150} /></View>
+          <View style={[S.tag, s.row]}><Symbol height={34} /><Name width={150} /></View>
           <View style={s.ribbon}><Text style={s.ribbonText}>RESUMO DE EVOLUÇÃO</Text></View>
-          <View style={[s.panel, s.limeBorder, { width: STICKER_WIDTH - 10, alignItems: 'center', marginTop: -6 }]}>
+          <View style={[S.panel, s.limeBorder, { width: STICKER_WIDTH - 10, alignItems: 'center', marginTop: -6 }]}>
             <View style={s.row}><Icon name="fire" size={70} /><Num size={66}>{thousands(d.kcal ?? 0)}</Num></View>
             <Text style={[s.title, { fontSize: 19 }]}>CALORIAS NO PERÍODO</Text>
           </View>
@@ -172,8 +180,8 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
     case 'full':
       return (
         <View style={{ alignItems: 'center', gap: 6 }}>
-          <View style={[s.tag, s.row]}><Symbol height={26} /><Name width={108} /><View style={s.slash} /><Text style={s.tagText}>RESUMO DE EVOLUÇÃO</Text></View>
-          <View style={[s.panel, s.whiteBorder, s.row, { width: STICKER_WIDTH - 4, justifyContent: 'space-around', gap: 2, paddingHorizontal: 6 }]}>
+          <View style={[S.tag, s.row]}><Symbol height={26} /><Name width={108} /><View style={s.slash} /><Text style={s.tagText}>RESUMO DE EVOLUÇÃO</Text></View>
+          <View style={[S.panel, s.whiteBorder, s.row, { width: STICKER_WIDTH - 4, justifyContent: 'space-around', gap: 2, paddingHorizontal: 6 }]}>
             {baseStats(d).map((row) => (
               <View key={row.label} style={{ alignItems: 'center' }}>
                 <Icon name={row.icon} size={22} />
@@ -187,7 +195,7 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
             <View style={[s.row, { gap: 6 }]}><Icon name="heart-pulse" size={18} /><Text style={s.small}>FC média {d.heartRate.avg} bpm{d.heartRate.max != null ? ` · máx ${d.heartRate.max} bpm` : ''}</Text></View>
           ) : null}
           {topModalities(d.modalities).map((m) => (
-            <View key={m.key} style={[s.panel, s.limeBorder, s.row, { width: STICKER_WIDTH - 4, justifyContent: 'space-between', paddingVertical: 6, paddingHorizontal: 10, gap: 4 }]}>
+            <View key={m.key} style={[S.panel, s.limeBorder, s.row, { width: STICKER_WIDTH - 4, justifyContent: 'space-between', paddingVertical: 6, paddingHorizontal: 10, gap: 4 }]}>
               <Pill icon={sportIcon(m.key)} label={m.label} />
               <Label>{m.workouts} {plural(m.workouts, 'treino', 'treinos')}</Label>
               {m.minutes > 0 ? <Label>{durationShort(m.minutes)}</Label> : null}
@@ -200,8 +208,8 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
       const planned = d.planned!;
       return (
         <View style={{ alignItems: 'center', gap: 6 }}>
-          <View style={[s.tag, s.row]}><Symbol height={26} /><Name width={108} /><View style={s.slash} /><Text style={s.tagText}>RESUMO DE EVOLUÇÃO</Text></View>
-          <View style={[s.panel, s.whiteBorder, { width: STICKER_WIDTH - 4, gap: 10 }]}>
+          <View style={[S.tag, s.row]}><Symbol height={26} /><Name width={108} /><View style={s.slash} /><Text style={s.tagText}>RESUMO DE EVOLUÇÃO</Text></View>
+          <View style={[S.panel, s.whiteBorder, { width: STICKER_WIDTH - 4, gap: 10 }]}>
             <View style={[s.row, { justifyContent: 'space-between' }]}>
               <View style={s.row}><Icon name="calendar-check" size={30} /><Label size={15}>Treinos</Label></View>
               <View style={{ alignItems: 'flex-end' }}>
@@ -231,13 +239,13 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
     }
     case 'table':
       return (
-        <View style={s.tableBox}>
+        <View style={S.tableBox}>
           <View style={{ alignItems: 'center', gap: 4 }}>
             <Brand symbol={34} name={150} />
             <Title size={24} />
             <Underline width={180} />
           </View>
-          <View style={[s.panel, s.limeBorder, s.row, { justifyContent: 'space-between' }]}>
+          <View style={[S.panel, s.limeBorder, s.row, { justifyContent: 'space-between' }]}>
             <View style={s.row}><Icon name="calendar-month" size={30} /><Label size={14}>TOTAL DE TREINOS</Label></View>
             <Num size={28}>{d.workouts}</Num>
           </View>
@@ -247,14 +255,14 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
             {d.kcal != null ? <Text style={[s.th, s.col]}>CALORIAS</Text> : null}
           </View>
           {topModalities(d.modalities).map((m) => (
-            <View key={m.key} style={[s.tr, s.row]}>
+            <View key={m.key} style={[S.tr, s.row]}>
               <Icon name={sportIcon(m.key)} size={22} />
               <Text style={[s.th, { flex: 1 }]} numberOfLines={1}>{m.label.toUpperCase()}</Text>
               <Text style={[s.td, s.col]}>{m.minutes > 0 ? durationShort(m.minutes) : '-'}</Text>
               {d.kcal != null ? <Text style={[s.td, s.col]}>{m.kcal != null ? thousands(m.kcal) : '-'}</Text> : null}
             </View>
           ))}
-          <View style={[s.panel, s.limeBorder, s.row, { justifyContent: 'space-around' }]}>
+          <View style={[S.panel, s.limeBorder, s.row, { justifyContent: 'space-around' }]}>
             {d.runKm > 0 ? <Total icon="map-marker" label="CORRIDA" value={`${kmText(d.runKm)} km`} /> : null}
             {d.kcal != null ? <Total icon="fire" label="CALORIAS" value={thousands(d.kcal)} /> : null}
             {d.minutes > 0 ? <Total icon="timer-outline" label="TEMPO" value={durationShort(d.minutes)} /> : null}
@@ -264,8 +272,8 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
     case 'volume':
       return (
         <View style={{ alignItems: 'center', gap: 6 }}>
-          <View style={[s.tag, s.row]}><Symbol height={26} /><Name width={112} /><View style={s.slash} /><Text style={s.tagText}>VOLUME</Text></View>
-          <View style={[s.panel, s.whiteBorder, { width: STICKER_WIDTH - 4, gap: 8, paddingHorizontal: 14 }]}>
+          <View style={[S.tag, s.row]}><Symbol height={26} /><Name width={112} /><View style={s.slash} /><Text style={s.tagText}>VOLUME</Text></View>
+          <View style={[S.panel, s.whiteBorder, { width: STICKER_WIDTH - 4, gap: 8, paddingHorizontal: 14 }]}>
             <View style={[s.row, { justifyContent: 'space-between' }]}>
               <View style={s.row}>
                 <Icon name="run-fast" size={32} />
@@ -286,7 +294,7 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
       return <TotalAndSplit title="GASTO CALÓRICO" icon="fire" total={thousands(d.kcal ?? 0)} unit="kcal" caption={'gasto total\ndo período'} rows={topModalities(d.modalities.filter((m) => m.kcal != null)).map((m) => ({ key: m.key, label: m.label, value: `${thousands(m.kcal ?? 0)} kcal` }))} />;
     case 'timePill':
       return (
-        <View style={[s.panel, s.whiteBorder, s.row, { padding: 6, gap: 12, borderRadius: 24 }]}>
+        <View style={[S.panel, s.whiteBorder, s.row, { padding: 6, gap: 12, borderRadius: 24 }]}>
           <View style={s.whiteCard}><Symbol height={46} /><Name width={84} dark /></View>
           <View style={{ paddingRight: 10 }}>
             <View style={s.row}><Icon name="timer-outline" size={34} color={WHITE} /><Num size={36}>{durationText(d.minutes)}</Num></View>
@@ -297,7 +305,7 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
       );
     case 'kmBadge':
       return (
-        <View style={[s.panel, s.whiteBorder, s.row, { gap: 12 }]}>
+        <View style={[S.panel, s.whiteBorder, s.row, { gap: 12 }]}>
           <View style={{ alignItems: 'center', gap: 4 }}><Symbol height={54} /><Name width={92} /></View>
           <View style={s.vertical} />
           <View style={{ gap: 2 }}>
@@ -309,7 +317,7 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
       );
     case 'strip':
       return (
-        <View style={[s.panel, s.whiteBorder, s.row, { width: STICKER_WIDTH - 4, gap: 8, paddingHorizontal: 10 }]}>
+        <View style={[S.panel, s.whiteBorder, s.row, { width: STICKER_WIDTH - 4, gap: 8, paddingHorizontal: 10 }]}>
           <View style={{ alignItems: 'center', gap: 3 }}><Symbol height={34} /><Name width={62} /></View>
           <View style={s.vertical} />
           <View style={{ flex: 1, gap: 4 }}>
@@ -327,7 +335,7 @@ function Body({ id, d }: { id: StickerId; d: WeekShare }) {
       );
     case 'cardThree':
       return (
-        <View style={[s.panel, s.whiteBorder, s.row, { gap: 12 }]}>
+        <View style={[S.panel, s.whiteBorder, s.row, { gap: 12 }]}>
           <View style={{ alignItems: 'center', gap: 4 }}>
             <Symbol height={48} />
             <Name width={96} />
@@ -371,6 +379,7 @@ function Total({ icon, label, value }: { icon: IconName; label: string; value: s
 /** A figurinha pronta para capturar. `background` = cartão azul-marinho com os cantos verdes; sem ele, o que está fora da figurinha fica transparente. */
 export const WeekSticker = React.forwardRef<View, { id: StickerId; data: WeekShare; background: boolean; period?: string }>(function WeekSticker({ id, data, background, period }, ref) {
   return (
+    <BareCtx.Provider value={!background}>
     <View ref={ref} collapsable={false} style={[s.root, background && s.background]}>
       {background ? (
         <Svg width={STICKER_WIDTH + 20} height={60} style={s.corner} pointerEvents="none">
@@ -382,6 +391,7 @@ export const WeekSticker = React.forwardRef<View, { id: StickerId; data: WeekSha
       {period ? <Text style={s.period}>{period}</Text> : null}
       {data.source ? <Text style={s.source} numberOfLines={2}>FONTE: {data.source.toUpperCase()}</Text> : null}
     </View>
+    </BareCtx.Provider>
   );
 });
 
@@ -399,7 +409,7 @@ const s = StyleSheet.create({
   whiteBorder: { borderWidth: 3, borderColor: WHITE },
   limeBorder: { borderWidth: 2, borderColor: LIME },
   tag: { backgroundColor: PANEL, borderWidth: 2, borderColor: WHITE, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
-  tagText: { color: WHITE, fontSize: 13, fontWeight: '900', fontStyle: 'italic', paddingRight: 2 },
+  tagText: { color: WHITE, fontSize: 13, fontWeight: '900', fontStyle: 'italic', paddingRight: 2, ...SHADOW },
   slash: { width: 4, height: 24, backgroundColor: LIME, borderRadius: 2, transform: [{ skewX: '-20deg' }] },
   ribbon: { backgroundColor: LIME, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 4, marginTop: -4, zIndex: 2 },
   ribbonText: { color: NAVY, fontSize: 18, fontWeight: '900', fontStyle: 'italic', paddingRight: 2 },
@@ -408,16 +418,22 @@ const s = StyleSheet.create({
   divider: { height: 1.5, backgroundColor: 'rgba(255,255,255,0.7)' },
   vertical: { width: 2, alignSelf: 'stretch', minHeight: 28, backgroundColor: LIME },
   topLine: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.45)' },
-  chipTitle: { color: WHITE, fontSize: 13, lineHeight: 15, textAlign: 'center', fontWeight: '900', fontStyle: 'italic' },
-  chipLabel: { color: WHITE, fontSize: 14, fontWeight: '600' },
+  chipTitle: { color: WHITE, fontSize: 13, lineHeight: 15, textAlign: 'center', fontWeight: '900', fontStyle: 'italic', ...SHADOW },
+  chipLabel: { color: WHITE, fontSize: 14, fontWeight: '600', ...SHADOW },
   whiteCard: { backgroundColor: WHITE, borderRadius: 18, paddingHorizontal: 10, paddingVertical: 10, alignItems: 'center', gap: 4 },
   tableBox: { width: STICKER_WIDTH - 4, backgroundColor: NAVY, borderRadius: 18, padding: 10, gap: 7 },
-  th: { color: WHITE, fontSize: 11, fontWeight: '900' },
-  td: { color: WHITE, fontSize: 15, fontWeight: '900', fontStyle: 'italic' },
+  th: { color: WHITE, fontSize: 11, fontWeight: '900', ...SHADOW },
+  td: { color: WHITE, fontSize: 15, fontWeight: '900', fontStyle: 'italic', ...SHADOW },
   col: { width: 74, textAlign: 'center' },
   tr: { backgroundColor: PANEL, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 7 },
-  chartValue: { position: 'absolute', width: 36, textAlign: 'center', color: WHITE, fontSize: 11, fontWeight: '900' },
-  chartAxis: { position: 'absolute', bottom: 0, width: 40, textAlign: 'center', color: WHITE, fontSize: 8.5, fontWeight: '600' },
+  chartValue: { position: 'absolute', width: 36, textAlign: 'center', color: WHITE, fontSize: 11, fontWeight: '900', ...SHADOW },
+  chartAxis: { position: 'absolute', bottom: 0, width: 40, textAlign: 'center', color: WHITE, fontSize: 8.5, fontWeight: '600', ...SHADOW },
   period: { color: '#FFFFFF', fontSize: 8.5, fontWeight: '700', letterSpacing: 0.6, textAlign: 'center', ...SHADOW },
   source: { color: '#DBDFE6', fontSize: 9, fontWeight: '700', letterSpacing: 0.6, textAlign: 'center', ...SHADOW },
+});
+const sBare = StyleSheet.create({
+  panel: { backgroundColor: 'transparent', borderRadius: 16, padding: 10 },
+  tag: { backgroundColor: 'transparent', borderWidth: 2, borderColor: WHITE, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
+  tableBox: { width: STICKER_WIDTH - 4, backgroundColor: 'transparent', borderRadius: 18, padding: 10, gap: 7 },
+  tr: { backgroundColor: 'transparent', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.45)', paddingHorizontal: 8, paddingVertical: 7 },
 });
