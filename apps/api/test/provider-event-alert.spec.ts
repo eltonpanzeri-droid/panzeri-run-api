@@ -29,11 +29,13 @@ describe('aviso de treino descartado (Telegram)', () => {
     expect(text).toContain('Zepp / Amazfit');
     expect(text).toContain('sem o resumo do treino');
   });
-  it('Garmin: arquivo FIT (detalhe extra) descartado por motivo tecnico NAO avisa, pois o treino ja entrou; mas negado por autorizacao ainda avisa', () => {
+  it('Garmin: arquivo FIT (detalhe extra) descartado por motivo tecnico OU por autorizacao dos sensores NAO avisa, pois o treino ja entrou pelo resumo', () => {
     for (const lastError of ['invalid_fit: Arquivo FIT vazio.', 'no_session: FIT sem mensagem de sessao.', 'too_large: Arquivo FIT grande demais.', 'Garmin respondeu 404', 'arquivo ja baixado ou expirado (24 h, download unico)']) {
       expect(buildProviderEventAlert([row({ eventType: 'activity_file', lastError })])).toBeNull();
     }
-    expect(buildProviderEventAlert([row({ eventType: 'activity_file', lastError: 'categoria nao autorizada pela aluna' })])).not.toBeNull();
+    expect(buildProviderEventAlert([row({ eventType: 'activity_file', lastError: 'categoria nao autorizada pela aluna' })])).toBeNull();
+    // ja o RESUMO do treino negado por autorizacao continua avisando (treino de verdade perdido)
+    expect(buildProviderEventAlert([row({ eventType: 'activities', lastError: 'categoria nao autorizada pela aluna' })])).not.toBeNull();
     // COROS/Zepp: o arquivo E o treino; continua avisando.
     expect(buildProviderEventAlert([row({ provider: 'coros', eventType: 'activity_file', lastError: 'invalid_fit: Arquivo FIT vazio.' })])).not.toBeNull();
   });
@@ -87,7 +89,7 @@ describe('ProviderEventAlertService', () => {
 describe('aviso de descarte por autorizacao: diz o que barrou e o que fazer', () => {
   const denied = (over: Partial<AlertEventRow> = {}) => row({ studentName: 'Carolina Diniz', studentCode: 34, category: 'activity', ...over });
   it('junta o aviso e o arquivo do mesmo treino numa entrada so', () => {
-    const text = buildProviderEventAlert([denied({ eventType: 'activities' }), denied({ eventType: 'activity_file' })])!;
+    const text = buildProviderEventAlert([denied({ eventType: 'activities' }), denied({ eventType: 'activities' })])!;
     expect(text.match(/Carolina Diniz/g)).toHaveLength(1);
     expect(text).toContain('2 avisos');
   });

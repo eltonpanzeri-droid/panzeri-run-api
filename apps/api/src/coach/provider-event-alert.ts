@@ -33,8 +33,10 @@ export function shouldAlert(row: Pick<AlertEventRow, 'eventType' | 'status' | 'l
   if (row.status === 'dead') return true;
   if (row.status !== 'discarded' || !isWorkoutEvent(row.eventType)) return false;
   const reason = (row.lastError ?? '').toLowerCase();
-  // Garmin: o ARQUIVO FIT so' traz detalhes extras (voltas, dinamica de corrida). O treino em si ja' entrou pelo resumo; arquivo ilegivel/expirado nao e' treino perdido e nao avisa.
-  if (row.provider === 'garmin' && row.eventType === 'activity_file' && !/categoria (nao autorizada|retirada)/.test(reason)) return false;
+  // Garmin: o ARQUIVO FIT so' traz detalhes extras (voltas, dinamica de corrida). O treino em si ja' entrou pelo resumo; arquivo ilegivel, expirado ou sem autorizacao dos sensores nao e' treino perdido e nao avisa.
+  // Inclusive quando o arquivo e' negado por autorizacao: ele exige tambem o grupo de sensores (FC, cadencia, potencia), que a aluna pode nao ter marcado, e isso NAO perde treino. Se o resumo do treino for
+  // negado, o aviso do proprio resumo (eventType 'activities') alerta.
+  if (row.provider === 'garmin' && row.eventType === 'activity_file') return false;
   return !BENIGN_REASONS.some((benign) => reason.includes(benign));
 }
 
