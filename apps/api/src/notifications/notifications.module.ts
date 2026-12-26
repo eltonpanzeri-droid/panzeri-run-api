@@ -1,4 +1,5 @@
 import { ChristmasGreetingService } from './christmas-greeting.service';
+import { ClicksportCouponNoticeService } from './clicksport-coupon-notice.service';
 import { ConsentReviewNoticeService } from './consent-review-notice.service';
 import { ConnectorRegistryModule } from '../provider-hub/connector-registry.module';
 import { ProviderConsentService } from '../provider-hub/provider-consent.service';
@@ -17,7 +18,7 @@ import { PushNotificationService } from './push-notification.service';
 @Module({
   imports: [ConnectorRegistryModule],
   controllers: [NotificationsController, NotificationPreferencesController, NotificationLogController],
-  providers: [NotificationsService, PushNotificationService, NotificationOrchestratorService, ProactiveNotificationsService, CommunityAnalysisReminderService, MarketplaceReminderService, ConsentReviewNoticeService, ChristmasGreetingService, ProviderConsentService, TelegramService],
+  providers: [NotificationsService, PushNotificationService, NotificationOrchestratorService, ProactiveNotificationsService, CommunityAnalysisReminderService, MarketplaceReminderService, ConsentReviewNoticeService, ChristmasGreetingService, ClicksportCouponNoticeService, ProviderConsentService, TelegramService],
   exports: [NotificationsService, NotificationOrchestratorService],
 })
 export class NotificationsModule {}
