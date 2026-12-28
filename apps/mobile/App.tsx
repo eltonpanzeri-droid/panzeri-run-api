@@ -55,6 +55,7 @@ import { AppUpdateBanner } from './src/appUpdate/AppUpdateBanner';
 import { EquipmentScreen } from './src/equipment/EquipmentScreen';
 import { ProblemReportScreen } from './src/problemReport/ProblemReportScreen';
 import { NotificationPreferencesScreen } from './src/notificationPreferences/NotificationPreferencesScreen';
+import { RunAlertsScreen } from './src/run/RunAlertsPicker';
 import { RunScreen, type RunSessionInput } from './src/run/RunScreen';
 import { ExtraWorkoutBuilder } from './src/run/ExtraWorkoutBuilder';
 import { ShareActivityScreen } from './src/run/ShareActivityScreen';
@@ -134,7 +135,7 @@ type Screen = 'login' | 'app';
 // destinos orfaos desde que "Conta"/"Perfil" passaram a montar os mesmos componentes
 // (MeusDados/Anamnese) diretamente. 'billing' permanece: ainda e' destino de redirects reais do
 // funil de pagamento (quickIntake/billing_regularize).
-type Tab = 'home' | 'feelings' | 'week' | 'interview' | 'quickIntake' | 'routine' | 'physicalTests' | 'progress' | 'strava' | 'billing' | 'profile' | 'conta' | 'reassessment' | 'targetRace' | 'painReport' | 'observations' | 'fixAnswers' | 'notifications' | 'history' | 'ciclo' | 'medals' | 'shoes' | 'privacy' | 'devices' | 'fontes' | 'recovery' | 'problemReport' | 'notificationPreferences' | 'run';
+type Tab = 'home' | 'feelings' | 'week' | 'interview' | 'quickIntake' | 'routine' | 'physicalTests' | 'progress' | 'strava' | 'billing' | 'profile' | 'conta' | 'reassessment' | 'targetRace' | 'painReport' | 'observations' | 'fixAnswers' | 'notifications' | 'history' | 'ciclo' | 'medals' | 'shoes' | 'privacy' | 'devices' | 'fontes' | 'recovery' | 'problemReport' | 'notificationPreferences' | 'run' | 'runAlerts';
 // 08/11/2026: telas em que o voltar do sistema NAO tira a pessoa (etapas obrigatorias do cadastro).
 const LOCKED_BACK_TABS: readonly Tab[] = ['interview', 'quickIntake'];
 // Telas que ja tem o proprio botao Voltar (ou sao o inicio): a barra Voltar global nao aparece nelas.
@@ -2106,6 +2107,7 @@ function AppInner() {
             {activeTab === 'fontes' && <ScientificSourcesScreen focusThemeIds={sourcesThemeIds} />}
             {activeTab === 'problemReport' && <ProblemReportScreen apiUrl={API_URL} accessToken={accessToken} />}
             {activeTab === 'notificationPreferences' && <NotificationPreferencesScreen apiUrl={API_URL} accessToken={accessToken} />}
+            {activeTab === 'runAlerts' && <RunAlertsScreen />}
             {activeTab === 'observations' && <ObservationsScreen accessToken={accessToken} />}
             {activeTab === 'ciclo' && <MenstrualCycleScreen accessToken={accessToken} />}
             {/* Etapa 2 (08/10/2026): 'strava' e rota antiga; abre o hub ja na tela do Strava (Privacidade ainda usa setActiveTab('strava')). */}
@@ -11512,6 +11514,8 @@ function AppMenu({ visible, activeTab, notificationsCount, onChange, onLogout, o
     { id: 'problemReport', label: 'Relatar problema', icon: 'chatbubble-ellipses-outline' },
     // 19/11/2026: a aluna escolhe temas, quantidade por dia e horario dos avisos.
     { id: 'notificationPreferences', label: 'Preferências de notificações', icon: 'notifications-outline' },
+    // 28/12/2026: voz e vibração do treino gravado (só nos aplicativos das lojas; o PWA não grava treino).
+    ...(Platform.OS !== 'web' ? [{ id: 'runAlerts' as Tab, label: 'Avisos do treino', icon: 'volume-high-outline' as keyof typeof Ionicons.glyphMap }] : []),
     { id: 'conta', label: 'Conta', icon: 'settings-outline' },
     // Ciclo menstrual: so visivel para alunas (sex=Feminino) — 11/09
     ...(isFeminino ? [{ id: 'ciclo' as Tab, label: 'Registrar ciclo menstrual', icon: 'medical-outline' as keyof typeof Ionicons.glyphMap }] : []),

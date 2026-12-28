@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../PtText';
 import { RecordedPoint, RunSnapshot, RunState, snapshotOf } from './engine';
 import { bestEfforts, gpsQuality, kilometerSplits } from './analysis';
@@ -9,6 +9,7 @@ import { StoredRunStructure, structureToWorkout } from './prescription';
 import { RunSettings, TrackingMode, beginRun, discardRun, ensureRunPermission, finishCurrent, findInterruptedRun, loadRunSettings, pauseCurrent, resumeCurrent, resumeInterrupted, runStorage, saveRunSettings, subscribeRun } from './tracking';
 import { LinkedSessionInfo, UploadOutcome, linkedSessionText, uploadAllPending, uploadRun } from './upload';
 import { RunConsentCard } from './RunConsentCard';
+import { RunAlertsPicker } from './RunAlertsPicker';
 import { ShareActivityScreen } from './ShareActivityScreen';
 import { routeFromRecording } from './route';
 import { EXTRA_WORKOUT_NOTICE } from './extraWorkout';
@@ -263,14 +264,7 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
             })}
           </View>
         ) : null}
-        <View style={styles.row}>
-          <Text style={styles.text}>Avisos por voz</Text>
-          <Switch value={settings.voice} onValueChange={(voice) => changeSettings({ voice })} />
-        </View>
-        <View style={styles.row}>
-          <Text style={styles.text}>Vibração</Text>
-          <Switch value={settings.vibration} onValueChange={(vibration) => changeSettings({ vibration })} />
-        </View>
+        <RunAlertsPicker value={settings} onChange={(flags) => changeSettings(flags)} compact />
         <Pressable style={styles.primary} onPress={() => { void (paused ? resumeCurrent().then((result) => { if (result) setMode(result.mode); }) : pauseCurrent()); }} accessibilityRole="button">
           <Text style={styles.primaryText}>{paused ? 'Retomar' : 'Pausar'}</Text>
         </Pressable>
@@ -303,14 +297,7 @@ export function RunScreen({ apiUrl, accessToken, session, onClose }: { apiUrl: s
           {program.map((step) => <Text key={step.executionId} style={styles.text}>{step.ordinal}. {stepLabel(step)}</Text>)}
         </View>
       ) : session && !session.custom ? <Text style={styles.hint}>Este treino será gravado sem o guia de etapas: o tempo, a distância e o percurso ficam vinculados a ele.</Text> : null}
-      <View style={styles.row}>
-        <Text style={styles.text}>Avisos por voz</Text>
-        <Switch value={settings.voice} onValueChange={(voice) => changeSettings({ voice })} />
-      </View>
-      <View style={styles.row}>
-        <Text style={styles.text}>Vibração</Text>
-        <Switch value={settings.vibration} onValueChange={(vibration) => changeSettings({ vibration })} />
-      </View>
+      <RunAlertsPicker value={settings} onChange={(flags) => changeSettings(flags)} />
       <View style={styles.row}>
         <Text style={styles.text}>Mostrar na etapa</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
