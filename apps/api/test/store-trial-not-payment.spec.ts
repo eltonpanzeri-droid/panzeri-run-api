@@ -36,6 +36,11 @@ describe('planos pelo identificador do produto', () => {
     expect(planTypeFromProductId('panzeri_run_anual')).toBe('anual');
     expect(planTypeFromProductId('panzeri_run_semestral')).toBe('semestral');
     expect(planTypeFromProductId('panzeri_run_avulso')).toBe('avulso');
+    expect(planTypeFromProductId('panzeri_run_mes_a_mes')).toBe('avulso');
+    expect(planTypeFromProductId('panzeri_run_planos:mes-a-mes')).toBe('avulso');
+    expect(planTypeFromProductId('panzeri_run_planos:semestral-6m')).toBe('semestral');
+    expect(planTypeFromProductId('panzeri_run_planos:anual')).toBe('anual');
+    expect(planTypeFromProductId('panzeri_run_mensal:mensal')).toBe('mensal_legado');
     expect(planTypeFromProductId('panzeri_run_mensal')).toBe('mensal_legado');
     expect(planTypeFromProductId('panzeri_monthly')).toBe('mensal_legado');
     expect(planTypeFromProductId(null)).toBe('mensal_legado');
@@ -58,7 +63,7 @@ describe('inicio do teste gratis', () => {
     const text = telegram.notifyCoach.mock.calls.map((c) => c[0] as string).join('\n');
     expect(text).toContain('começou o teste grátis');
     expect(text).toContain('Plano escolhido: Anual');
-    expect(text).toContain('R$ 512,40 por ano');
+    expect(text).toContain('R$ 514,90 por ano');
     expect(text).toContain('Google Play');
     expect(text).toContain('termina em 11/01/2027');
     expect(text).toContain('Ainda NÃO é pagamento');
@@ -116,7 +121,7 @@ describe('teste que vira assinatura paga', () => {
   });
   it('texto da conversao traz plano, valor e loja', () => {
     const text = buildTrialConvertedNotice({ studentName: 'A', studentCode: '0000001', email: 'a@x.com', productId: 'panzeri_run_anual', storeLabel: 'App Store' });
-    expect(text).toContain('Plano: Anual, R$ 512,40 por ano (R$ 42,70 por mês)');
+    expect(text).toContain('Plano: Anual, R$ 514,90 por ano (R$ 42,91 por mês)');
     expect(text).toContain('App Store');
   });
 });
@@ -132,7 +137,7 @@ describe('o mensal antigo e a cortesia nao mudam', () => {
   it('compra comum de plano novo sem teste mostra o valor do plano, nao R$ 19,90', async () => {
     const { service, telegram } = build();
     await service.processRevenueCatWebhook('Bearer rc-secret', rc('INITIAL_PURCHASE', { product_id: 'panzeri_run_semestral' }));
-    expect(telegram.notifyCoach.mock.calls[0][0]).toContain('R$ 286,20 a cada 6 meses');
+    expect(telegram.notifyCoach.mock.calls[0][0]).toContain('R$ 289,90 a cada 6 meses');
     expect(telegram.notifyCoach.mock.calls[0][0]).not.toContain('19,90');
   });
   it('cortesia (manual_active) que inicia um teste continua protegida: o status nunca e rebaixado por evento que nao e compra', async () => {

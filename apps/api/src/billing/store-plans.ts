@@ -5,18 +5,20 @@ export type StorePlanType = 'avulso' | 'semestral' | 'anual' | 'mensal_legado';
 interface PlanInfo { label: string; valueLabel: string }
 
 const PLANS: Record<StorePlanType, PlanInfo> = {
-  avulso: { label: 'Avulso (mensal)', valueLabel: 'R$ 63,70 por mês' },
-  semestral: { label: 'Semestral', valueLabel: 'R$ 286,20 a cada 6 meses (R$ 47,70 por mês)' },
-  anual: { label: 'Anual', valueLabel: 'R$ 512,40 por ano (R$ 42,70 por mês)' },
+  avulso: { label: 'Mensalidade', valueLabel: 'R$ 67,90 por mês' },
+  semestral: { label: 'Semestral', valueLabel: 'R$ 289,90 a cada 6 meses (R$ 48,32 por mês)' },
+  anual: { label: 'Anual', valueLabel: 'R$ 514,90 por ano (R$ 42,91 por mês)' },
   mensal_legado: { label: 'Mensal (preço antigo)', valueLabel: 'R$ 19,90' },
 };
 
-// Convencao dos identificadores a criar nas lojas e no RevenueCat: panzeri_run_avulso, panzeri_run_semestral, panzeri_run_anual.
+// Identificadores criados nas lojas e no RevenueCat (28/12/2026). Apple: panzeri_run_mes_a_mes, panzeri_run_semestral, panzeri_run_anual.
+// Google (assinatura panzeri_run_planos): panzeri_run_planos:mes-a-mes, panzeri_run_planos:semestral-6m, panzeri_run_planos:anual.
+// O tipo interno 'avulso' e' a Mensalidade (R$ 67,90). O mensal antigo (panzeri_run_mensal e panzeri_run_mensal:mensal, R$ 19,90) nao casa com nenhum padrao abaixo e cai em mensal_legado.
 export function planTypeFromProductId(productId?: string | null): StorePlanType {
   const id = (productId ?? '').toLowerCase();
   if (/anual|annual|yearly/.test(id)) return 'anual';
   if (/semestral|semiannual|6[-_ ]?month/.test(id)) return 'semestral';
-  if (/avulso/.test(id)) return 'avulso';
+  if (/avulso|mes[-_ ]?a[-_ ]?mes/.test(id)) return 'avulso';
   return 'mensal_legado';
 }
 
