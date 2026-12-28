@@ -339,7 +339,7 @@ describe("liberado para todas as alunas, com aviso de funcionalidade nova (17/11
   it("nenhum cartao diz \"em teste\" e o aviso manda relatar erros e sugestoes em Relatar problema", () => {
     const notice = mobile("src", "wearOs", "WearOsNotice.tsx");
     expect(notice).toContain("Funcionalidade nova");
-    expect(notice).toContain("é uma novidade, e estamos trabalhando para melhorá-lo");
+    expect(notice).toContain("é uma novidade e estamos trabalhando para melhorá-lo");
     expect(notice).toContain("erro ou tiver alguma sugestão, envie em “Relatar problema”");
     for (const file of ["WearOsPairingCard.tsx", "WearOsConsentCard.tsx", "WearOsNotice.tsx"]) {
       // so' o que a aluna le (linhas de codigo), sem os comentarios de historico
