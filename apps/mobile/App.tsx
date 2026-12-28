@@ -22,6 +22,7 @@ import { CorosIntegration } from './src/coros/CorosIntegration';
 import { GarminIntegration } from './src/garmin/GarminIntegration';
 import { ZeppWatchPrompt } from './src/zepp/ZeppWatchPrompt';
 import { StoreSubscriptionPaywall, type StorePlanView } from './src/subscription/StoreSubscriptionPaywall';
+import { NEW_PLANS_OFFERING_ID, buildPlanViews, findPackageByProductId, type StorePackageLike } from './src/subscription/storePlanViews';
 import { HealthConnectCard } from './src/healthConnect/HealthConnectCard';
 import { ScientificSourcesScreen, SourcesLink } from './src/scientificSources/ScientificSourcesScreen';
 import { volumeReadingId } from './home/evolutionReading';
@@ -5440,7 +5441,8 @@ ${message}`)) void runCancelCompletion(session);
     ]);
   }
 
-  async function openSubscriptionCheckout() {
+  async function openSubscriptionCheckout(planId?: string) {
+    const chosenPlan = typeof planId === 'string' ? planId : undefined; // evento de toque nunca vira plano
     // Mesma trava contra cliques repetidos do Billing (ver comentario la): sem isso, cada toque
     // gerava uma cobranca nova no Asaas e um aviso novo no Telegram, mesmo com a tentativa
     // anterior ainda em andamento.
@@ -5451,9 +5453,9 @@ ${message}`)) void runCancelCompletion(session);
     if (isNativeStorePurchaseAvailable()) {
       setIsCheckingOut(true);
       setBillingMessage('Abrindo pagamento...');
-      const outcome = await purchaseNativeSubscription();
+      const outcome = await purchaseNativeSubscription(chosenPlan);
       if (outcome.status === 'success') {
-        setBillingMessage('Pagamento confirmado! Atualizando seu acesso...');
+        setBillingMessage('Assinatura iniciada! Atualizando seu acesso...');
         const synced = await syncStoreAccess(accessToken);
         if (!synced) setBillingMessage('Compra feita na loja, mas não consegui confirmar seu acesso agora. Toque em Atualizar situação em instantes.');
         await loadPlan();
@@ -6090,7 +6092,7 @@ ${message}`)) void runCancelCompletion(session);
           <TextInput style={styles.input} value={cpf} onChangeText={setCpf} placeholder="Somente números" keyboardType="number-pad" maxLength={14} />
         </>
       ) : null}
-      <Pressable style={[styles.primaryButton, isCheckingOut && styles.disabledButton]} disabled={isCheckingOut} onPress={openSubscriptionCheckout}>
+      <Pressable style={[styles.primaryButton, isCheckingOut && styles.disabledButton]} disabled={isCheckingOut} onPress={() => { void openSubscriptionCheckout(); }}>
         <Text style={styles.primaryButtonText}>{isCheckingOut ? 'Preparando pagamento...' : 'Ativar minha assinatura'}</Text>
         <Ionicons name="card" size={18} color={PRColors.mineral} />
       </Pressable>
@@ -6228,7 +6230,7 @@ ${message}`)) void runCancelCompletion(session);
               <TextInput style={styles.input} value={cpf} onChangeText={setCpf} placeholder="Somente números" keyboardType="number-pad" maxLength={14} />
             </>
           ) : null}
-          <Pressable style={[styles.primaryButton, isCheckingOut && styles.disabledButton]} disabled={isCheckingOut} onPress={openSubscriptionCheckout}>
+          <Pressable style={[styles.primaryButton, isCheckingOut && styles.disabledButton]} disabled={isCheckingOut} onPress={() => { void openSubscriptionCheckout(); }}>
             <Text style={styles.primaryButtonText}>{isCheckingOut ? 'Preparando pagamento...' : 'Ativar minha assinatura'}</Text>
             <Ionicons name="card" size={18} color={PRColors.mineral} />
           </Pressable>
@@ -10639,7 +10641,8 @@ function Billing({ accessToken }: { accessToken: string }) {
     // usuário, não mount do componente) — não disparar aqui para evitar falsos positivos.
   }, [accessToken]);
 
-  async function subscribe() {
+  async function subscribe(planId?: string) {
+    const chosenPlan = typeof planId === 'string' ? planId : undefined; // evento de toque nunca vira plano
     // Trava contra cliques repetidos: sem isso, cada toque no botao (mesmo que o anterior ainda
     // esteja em andamento) disparava uma nova cobranca no Asaas e um novo aviso no Telegram do
     // treinador — se o link nao abre visivelmente (ver comentario abaixo sobre popup bloqueado),
@@ -10650,9 +10653,9 @@ function Billing({ accessToken }: { accessToken: string }) {
     if (isNativeStorePurchaseAvailable()) {
       setIsCheckingOut(true);
       setMessage('Abrindo pagamento...');
-      const outcome = await purchaseNativeSubscription();
+      const outcome = await purchaseNativeSubscription(chosenPlan);
       if (outcome.status === 'success') {
-        setMessage('Pagamento confirmado! Atualizando seu acesso...');
+        setMessage('Assinatura iniciada! Atualizando seu acesso...');
         const synced = await syncStoreAccess(accessToken);
         if (!synced) setMessage('Compra feita na loja, mas não consegui confirmar seu acesso agora. Toque em Atualizar situação em instantes.');
         await loadBilling(false);
@@ -10761,24 +10764,24 @@ function Billing({ accessToken }: { accessToken: string }) {
   // checkout/reativação, abre a fatura pendente diretamente quando o estado é overdue.
   // Quem ja tem acesso (ex.: assinatura do site) tambem pode VER a oferta da App Store — com aviso claro de que assinar de novo geraria outra cobranca.
   // Permite a equipe da Apple testar a assinatura sem trocar a conta de demonstracao.
-  function previewStoreOffer() {
+  function previewStoreOffer(planId?: string) {
     Alert.alert(
       'Assinatura pela App Store',
       'Voce ja tem acesso ativo. Assinar de novo pela App Store pode gerar outra cobranca. Deseja continuar mesmo assim?',
-      [{ text: 'Agora não', style: 'cancel' }, { text: 'Continuar', onPress: () => { void subscribe(); } }],
+      [{ text: 'Agora não', style: 'cancel' }, { text: 'Continuar', onPress: () => { void subscribe(planId); } }],
     );
   }
 
-  async function handleCta() {
+  async function handleCta(planId?: string) {
     const ctx = details?.subscriptionContext;
     if (!ctx || ctx.ctaAction === 'open_checkout' || ctx.ctaAction === 'reactivate') {
-      await subscribe();
+      await subscribe(planId);
       return;
     }
     if (ctx.ctaAction === 'pay_overdue') {
       // 09/11/2026 (ordem de Elton): no app nativo quem paga e' a loja (Google Play / App Store); nada de fatura do Asaas.
       if (Platform.OS !== 'web') {
-        await subscribe();
+        await subscribe(planId);
         return;
       }
       if (!ctx.actionUrl) {
@@ -10863,7 +10866,7 @@ function Billing({ accessToken }: { accessToken: string }) {
         if (ctaAction === 'pay_overdue') {
           return (
             <View style={styles.formSection}>
-              <Pressable style={styles.primaryButton} onPress={handleCta}>
+              <Pressable style={styles.primaryButton} onPress={() => { void handleCta(); }}>
                 <Text style={styles.primaryButtonText}>{ctaLabel}</Text>
                 <Ionicons name="card" size={18} color={PRColors.mineral} />
               </Pressable>
@@ -10883,7 +10886,7 @@ function Billing({ accessToken }: { accessToken: string }) {
                 <TextInput style={styles.input} value={cpf} onChangeText={setCpf} placeholder="Somente números" keyboardType="number-pad" maxLength={14} />
               </>
             ) : null}
-            <Pressable style={[styles.primaryButton, isCheckingOut && styles.disabledButton]} disabled={isCheckingOut} onPress={handleCta}>
+            <Pressable style={[styles.primaryButton, isCheckingOut && styles.disabledButton]} disabled={isCheckingOut} onPress={() => { void handleCta(); }}>
               <Text style={styles.primaryButtonText}>{isCheckingOut ? 'Preparando pagamento...' : ctaLabel}</Text>
               <Ionicons name="card" size={18} color={PRColors.mineral} />
             </Pressable>
@@ -11718,10 +11721,11 @@ type NativePurchaseOutcome = { status: 'success' } | { status: 'cancelled' } | {
 // Usado pelas duas telas de assinatura (Week e Billing) quando a compra e' nativa (loja), em vez
 // do link do Asaas. Sem CPF/checkout de servidor aqui: quem cobra e valida e' a propria loja
 // (Google Play), o RevenueCat so' repassa o resultado pro nosso backend via webhook.
-async function purchaseNativeSubscription(): Promise<NativePurchaseOutcome> {
+// 28/12/2026: planId = produto escolhido na tela dos planos (anual, semestral ou mensalidade). Sem planId, o comportamento antigo (mensal de R$ 19,90) continua igual.
+async function purchaseNativeSubscription(planId?: string): Promise<NativePurchaseOutcome> {
   try {
     const offerings = await Purchases.getOfferings();
-    const pkg = pickStorePackage(offerings as never);
+    const pkg = planId ? findPackageByProductId(offerings as never, planId) : pickStorePackage(offerings as never);
     if (!pkg) {
       return { status: 'error', message: 'Assinatura indisponível no momento. Tente novamente mais tarde ou fale com o treinador.' };
     }
@@ -11791,6 +11795,24 @@ function storePeriodLabel(iso: string | null | undefined): string | null {
 }
 async function loadStorePlanViews(): Promise<StorePlanView[]> {
   const offerings = await Purchases.getOfferings();
+  // 28/12/2026: se a oferta dos planos novos existir no RevenueCat, mostra os tres planos. Se nao existir, cai no mensal de sempre.
+  const newPlans = (offerings as unknown as { all?: Record<string, { availablePackages?: StorePackageLike[] }> }).all?.[NEW_PLANS_OFFERING_ID]?.availablePackages ?? [];
+  if (newPlans.length > 0) {
+    const ids = newPlans.map((pkg) => pkg.product?.identifier).filter((id): id is string => !!id);
+    const eligible: Record<string, boolean> = {};
+    if (Platform.OS === 'ios') {
+      // iPhone: o teste gratis so' aparece se a Apple confirmar que esta pessoa pode usar. Sem confirmacao, nao promete.
+      try {
+        const result = await Purchases.checkTrialOrIntroductoryPriceEligibility(ids);
+        for (const id of ids) eligible[id] = result?.[id]?.status === Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE;
+      } catch { /* sem confirmacao: sem teste na tela */ }
+    } else {
+      // Android: o SDK ja devolve como padrao a oferta que a pessoa pode usar; o teste so' aparece para quem tem direito.
+      for (const id of ids) eligible[id] = true;
+    }
+    const views = buildPlanViews(newPlans, eligible);
+    if (views.length > 0) return views;
+  }
   const pkg = pickStorePackage(offerings as never) as { identifier?: string; packageType?: string; product?: { identifier?: string; title?: string; priceString?: string; subscriptionPeriod?: string | null; defaultOption?: { billingPeriod?: { unit?: string; value?: number } | null } | null; introPrice?: { priceString?: string; price?: number; periodNumberOfUnits?: number; periodUnit?: string; cycles?: number } | null } } | null;
   const product = pkg?.product;
   if (!pkg || !product?.priceString) return [];

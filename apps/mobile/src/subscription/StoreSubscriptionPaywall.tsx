@@ -3,6 +3,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-
 import { Text } from '../PtText';
 import { Ionicons } from '@expo/vector-icons';
 import { PRColors } from '../../theme/tokens';
+import type { StorePlanView } from './storePlanViews';
 
 // Tela de assinatura da loja (Apple 3.1.2(c), 21/10/2026): explica ANTES da compra o que a assinatura inclui, mostra o plano REAL cadastrado na loja (nome, preco, periodo e
 // teste gratuito so' se existir) e traz renovacao automatica, cobranca pela loja, Termos de Uso, Politica de Privacidade e Restaurar compras. Nada de preco fixo no codigo:
@@ -12,15 +13,7 @@ import { PRColors } from '../../theme/tokens';
 // semanas (Semana + Progresso), registro de atividades e visualizacao da evolucao (feedback de treino, integracoes, Progresso/Historico) e atualizacao do programa conforme
 // as informacoes e o progresso do aluno (nova semana, mudanca de rotina). NAO se anuncia acompanhamento humano individual, Amazfit/Zepp, Atlas nem recursos futuros.
 
-export interface StorePlanView {
-  id: string;
-  name: string;
-  priceString: string;
-  // Ex.: "por mês". null quando a loja nao informou o periodo.
-  periodLabel: string | null;
-  // So' quando existe oferta de introducao configurada na loja (teste gratuito ou preco promocional).
-  introLabel: string | null;
-}
+export type { StorePlanView };
 
 export const PAYWALL_BENEFITS: ReadonlyArray<{ icon: keyof typeof Ionicons.glyphMap; title: string; description: string }> = [
   { icon: 'barbell-outline', title: 'Treinos personalizados', description: 'Sessões planejadas de acordo com seu perfil e seus objetivos.' },
@@ -39,6 +32,8 @@ export function paywallTexts(store: 'apple' | 'google') {
     planHeading: 'Plano',
     renewal: `A assinatura é renovada automaticamente ao final de cada período, salvo cancelamento. Você pode gerenciar ou cancelar a renovação nas configurações da sua conta ${account}.`,
     billing: `Ao confirmar a assinatura, a cobrança será realizada pela ${storeName}.`,
+    billingTrial: (days: number) => `Você começa com ${days} dias grátis. Se não cancelar antes do fim do teste, a ${storeName} cobra a assinatura automaticamente. Para não pagar, cancele nas configurações da sua conta ${account} antes do último dia do teste.`,
+    startTrial: (days: number) => `Começar ${days} dias grátis`,
     terms: 'Termos de Uso',
     privacy: 'Política de Privacidade',
     restore: 'Restaurar compras',
@@ -60,7 +55,7 @@ export function StoreSubscriptionPaywall({
   store?: 'apple' | 'google';
   // Produtos reais da loja que o fluxo de compra existente consegue comprar (hoje: o plano mensal).
   loadPlans: () => Promise<StorePlanView[]>;
-  onSubscribe: () => void;
+  onSubscribe: (planId?: string) => void;
   busy: boolean;
   message?: string;
   restore: () => Promise<{ status: 'restored' | 'none' | 'error'; message: string }>;
@@ -133,8 +128,10 @@ export function StoreSubscriptionPaywall({
               accessibilityState={{ selected: isSelected }}
               style={[styles.planCard, isSelected && styles.planCardSelected]}
             >
+              {plan.badge ? <Text style={styles.planBadge}>{plan.badge}</Text> : null}
               <Text style={styles.planName}>{plan.name}</Text>
               <Text style={styles.planPrice}>{plan.priceString}{plan.periodLabel ? ` ${plan.periodLabel}` : ''}</Text>
+              {plan.monthlyLabel ? <Text style={styles.small}>{plan.monthlyLabel}</Text> : null}
               {plan.periodLabel ? null : <Text style={styles.body}>O período de cobrança é informado pela loja na confirmação da compra.</Text>}
               {plan.introLabel ? <Text style={styles.planIntro}>{plan.introLabel}</Text> : null}
             </Pressable>
@@ -143,14 +140,16 @@ export function StoreSubscriptionPaywall({
 
         <Text style={styles.body}>{t.renewal}</Text>
 
+        {selected?.trialDays ? <Text style={styles.body}>{t.billingTrial(selected.trialDays)}</Text> : null}
+
         <Pressable
-          onPress={onSubscribe}
+          onPress={() => onSubscribe(selected?.id)}
           disabled={!selected || busy}
           accessibilityRole="button"
-          accessibilityLabel={selected ? t.subscribe(selected.name) : 'Assinar'}
+          accessibilityLabel={selected ? (selected.trialDays ? t.startTrial(selected.trialDays) : t.subscribe(selected.name)) : 'Assinar'}
           style={[styles.primary, (!selected || busy) && styles.primaryDisabled]}
         >
-          <Text style={styles.primaryText}>{busy ? 'Abrindo pagamento...' : selected ? t.subscribe(selected.name) : 'Assinar'}</Text>
+          <Text style={styles.primaryText}>{busy ? 'Abrindo pagamento...' : selected ? (selected.trialDays ? t.startTrial(selected.trialDays) : t.subscribe(selected.name)) : 'Assinar'}</Text>
         </Pressable>
         <Text style={styles.small}>{t.billing}</Text>
         {message ? <Text style={styles.status}>{message}</Text> : null}
@@ -195,6 +194,7 @@ const styles = StyleSheet.create({
   planCardSelected: { borderColor: PRColors.ocean, borderWidth: 2, backgroundColor: '#f2f9fc' },
   planName: { color: '#06122B', fontSize: 17, lineHeight: 23, fontWeight: '800' },
   planPrice: { color: '#06122B', fontSize: 20, lineHeight: 26, fontWeight: '800' },
+  planBadge: { color: PRColors.success, fontSize: 13, lineHeight: 18, fontWeight: '800', textTransform: 'uppercase' },
   planIntro: { color: PRColors.success, fontSize: 15, lineHeight: 21, fontWeight: '700' },
   body: { color: '#1f2937', fontSize: 15, lineHeight: 22 },
   small: { color: '#475569', fontSize: 14, lineHeight: 20 },
