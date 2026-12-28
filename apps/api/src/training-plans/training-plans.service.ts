@@ -40,6 +40,7 @@ import {
   isCurrentlyRunning,
   requiredStrengthSlots,
 } from './training-methodology';
+import { buildMissingStrengthNotice } from './missing-strength-notice';
 import { isNotAWalk, PAIN_WALK_STUDENT_NOTE, PAIN_WALK_TITLE } from './pain-walk';
 import { PrescriptionAgentService, PaceEvidence, AiFailureInfo } from './prescription-agent.service';
 import { PainReportsService } from '../pain-reports/pain-reports.service';
@@ -1436,6 +1437,21 @@ export class TrainingPlansService implements OnApplicationBootstrap {
       const mismatchBody = mismatchLines.length ? mismatchLines.join('\n') : methodology.routineMismatch;
       await this.telegram.notifyCoach(
         `ℹ️ Treino gerado com rotina diferente do estipulado (sem diretriz).\nAluno: ${user.name} (Cod. ${formatStudentCode(user.studentCode)})\n${mismatchBody}`,
+      ).catch(() => null);
+    }
+
+    // 28/12/2026 (ordem de Elton): o reparo de um dia de forca falhou, mas a semana boa foi mantida. Aviso de falha: vai sempre (nao depende de diretriz).
+    if (methodology.missingStrengthDays?.length) {
+      await this.telegram.notifyCoach(
+        buildMissingStrengthNotice({
+          studentName: user.name,
+          studentCode: formatStudentCode(user.studentCode),
+          days: methodology.missingStrengthDays.map((day) => ({
+            dateLabel: addDays(weekStart, weekdayOffsetFromMonday(day.weekday)).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' }),
+            modality: day.modality,
+            reason: day.reason,
+          })),
+        }),
       ).catch(() => null);
     }
 

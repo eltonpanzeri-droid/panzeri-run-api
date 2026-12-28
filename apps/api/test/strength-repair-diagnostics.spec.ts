@@ -56,7 +56,9 @@ describe('reparo dos dias de forca da semana', () => {
     const { service, input } = build(parse);
     const diag: { reason?: string } = {};
     const slots = [{ weekday: 1, modality: 'fortalecimento_corredores' }, { weekday: 4, modality: 'forca' }];
-    expect(await service.repairStrengthSessions(input, slots, undefined, diag)).toBeNull();
+    const outcome = await service.repairStrengthSessions(input, slots, undefined, diag);
+    expect(outcome.repaired).toHaveLength(1); // o dia que deu certo nao se perde por causa do outro
+    expect(outcome.failed).toEqual([{ weekday: 4, modality: 'forca', reason: expect.stringContaining('stop_reason=max_tokens') }]);
     expect(diag.reason).toContain('4:forca');
     expect(diag.reason).toContain('stop_reason=max_tokens');
     expect(diag.reason).not.toContain('1:fortalecimento_corredores');
@@ -65,12 +67,14 @@ describe('reparo dos dias de forca da semana', () => {
     const { service, input } = build(jest.fn().mockResolvedValue({ parsed_output: validSession(), stop_reason: 'end_turn', usage }));
     const diag: { reason?: string } = {};
     const result = await service.repairStrengthSessions(input, [{ weekday: 1, modality: 'fortalecimento_corredores' }], undefined, diag);
-    expect(result).toHaveLength(1);
+    expect(result.repaired).toHaveLength(1);
+    expect(result.failed).toEqual([]);
     expect(diag.reason).toBeUndefined();
   });
-  it('o aviso do Telegram passa a trazer a causa do reparo (estatico)', () => {
+  it('o reparo que falha nao descarta mais a semana (estatico)', () => {
     const source = readFileSync(join(__dirname, '..', 'src', 'training-plans', 'prescription-agent.service.ts'), 'utf8');
-    expect(source).toContain('reparo de forca falhou — causa:');
     expect(source).toContain('repairStrengthSessions(input, strengthValidation.missingSlots, trace, repairDiag)');
+    expect(source).toContain('semana mantida sem eles');
+    expect(source).not.toContain('descartando esta tentativa');
   });
 });

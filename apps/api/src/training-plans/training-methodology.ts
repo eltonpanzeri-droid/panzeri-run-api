@@ -408,6 +408,13 @@ export interface StrengthSessionDecision {
   declared?: import('./prescription-trace').DeclaredReasoning | null;
 }
 
+// 28/12/2026: dia de forca/fortalecimento que a semana nao escreveu e cujo reparo avulso tambem falhou. A semana e' mantida sem ele e o treinador e' avisado (missing-strength-notice.ts).
+export interface MissingStrengthDay {
+  weekday: number;
+  modality: StrengthModality;
+  reason: string;
+}
+
 export interface WeeklyMethodologyDecision {
   sessions: RunSessionDecision[];
   strengthSessions?: StrengthSessionDecision[];
@@ -422,6 +429,8 @@ export interface WeeklyMethodologyDecision {
   // Weekdays esperados na rotina de corrida mas que a IA nao cobriu — usados por generateWeek()
   // pra montar a notificacao Telegram com nome/data de cada dia faltante.
   routineMismatchMissingRunWeekdays?: number[];
+  // Dias de forca sem treino porque o reparo avulso falhou (a semana boa foi mantida); generateWeek() avisa o treinador no Telegram.
+  missingStrengthDays?: MissingStrengthDay[];
   // Dias da rotina sem corrida da IA que estao cobertos pela prescricao de prova alvo (nao sao falta).
   routineMismatchRaceCoveredWeekdays?: number[];
   // Estrategia do dia da prova escrita pela IA (09/11/2026): so' ids de provas desta semana, textos nao vazios e truncados; gravada em notes da sessao da prova.

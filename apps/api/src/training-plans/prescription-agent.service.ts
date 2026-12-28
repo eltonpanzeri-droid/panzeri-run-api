@@ -21,6 +21,7 @@ import {
   requiredStrengthSlots,
   hasSafetyConcern,
   isNovice,
+  MissingStrengthDay,
 } from './training-methodology';
 import { PANZERI_METHODOLOGY_KNOWLEDGE } from './panzeri-methodology-knowledge';
 import { PANZERI_DEVELOPMENTAL_DIRECTIVE } from './panzeri-developmental-directive';
@@ -463,8 +464,8 @@ export class PrescriptionAgentService {
       const response = await this.aiQueue.run(() =>
         client.messages.parse({
           model: AI_MODELS.SONNET_5,
-          // 2000 -> 2600 na 1.2b: espaco para o raciocinio declarado (curto, truncado em codigo) sem arriscar o corte da propria prescricao.
-          max_tokens: 2600,
+          // 2000 -> 2600 na 1.2b -> 10000 em 28/12/2026 (ordem de Elton): o raciocinio da IA conta dentro deste teto e uma resposta cortada vira dia perdido. E' so' um TETO: o custo e' o que a IA realmente escreve.
+          max_tokens: 10000,
           thinking: { type: 'adaptive' },
           output_config: { effort: 'medium', format: zodOutputFormat(schema) },
           // Prompt identico pra qualquer aluno/chamada — cache_control deixa isso barato depois
@@ -547,8 +548,8 @@ export class PrescriptionAgentService {
       const response = await this.aiQueue.run(() =>
         client.messages.parse({
           model: AI_MODELS.SONNET_5,
-          // 3000 -> 3400 na 1.2b (mesmo motivo do dia de corrida).
-          max_tokens: 3400,
+          // 3000 -> 3400 na 1.2b -> 10000 em 28/12/2026 (caso de 28/12/2026: o reparo bateu exatamente em 3400 com stop_reason=max_tokens e derrubou a semana inteira). So' um teto; o custo e' o que a IA realmente escreve.
+          max_tokens: 10000,
           thinking: { type: 'adaptive' },
           output_config: {
             effort: 'high',
@@ -713,6 +714,7 @@ export class PrescriptionAgentService {
       if (requiredSlots.length < strengthSlots.length) this.logger.log(`Dia(s) de forca anteriores a ${input.generateFrom} nao sao exigidos nesta geracao: [${strengthSlots.filter((slot) => !requiredSlots.includes(slot)).map((s) => `${s.weekday}:${s.modality}`).join(',')}].`);
       const strengthValidation = this.validateStrengthSessions(parsed.strengthSessions, strengthSlots, requiredSlots);
       let strengthSessions = strengthValidation.sessions;
+      let missingStrengthDays: MissingStrengthDay[] = [];
       if (strengthValidation.missingSlots.length) {
         // Mesma filosofia do reparo por dia isolado de corrida acima: a IA as vezes devolve os
         // dias de forca vazios ou incompletos (incidente real 2026-07-31: 0 sessoes de forca
@@ -723,13 +725,11 @@ export class PrescriptionAgentService {
         // diretriz) fica como esta, nao e descartado.
         this.logger.warn(`${strengthValidation.missingSlots.length} dia(s) de forca da rotina sem sessao correspondente — repondo via chamada avulsa por dia: [${strengthValidation.missingSlots.map((s) => `${s.weekday}:${s.modality}`).join(',')}].`);
         const repairDiag: { reason?: string } = {};
-        const repaired = await this.repairStrengthSessions(input, strengthValidation.missingSlots, trace, repairDiag);
-        if (!repaired) {
-          this.logger.warn(`Reparo avulso dos dias de forca tambem falhou — descartando esta tentativa. Causa: ${repairDiag.reason ?? 'nao identificada'}`);
-          if (failure) failure.reason = briefReason(`reparo de forca falhou — causa: ${repairDiag.reason ?? 'nao identificada'} (a resposta semanal tinha omitido os dias ${strengthValidation.missingSlots.map((s) => `${s.weekday}:${s.modality}`).join(',')})`);
-          return null;
-        }
-        strengthSessions = [...strengthSessions, ...repaired];
+        const repair = await this.repairStrengthSessions(input, strengthValidation.missingSlots, trace, repairDiag);
+        // 28/12/2026 (ordem de Elton): reparo que falha NAO derruba mais a semana boa. Os dias reparados entram, o que nao foi escrito fica sem treino (mesmo comportamento do dia de corrida) e o treinador e' avisado no Telegram com o motivo (missingStrengthDays).
+        strengthSessions = [...strengthSessions, ...repair.repaired];
+        missingStrengthDays = repair.failed;
+        if (repair.failed.length) this.logger.warn(`Reparo avulso de forca falhou para ${repair.failed.length} dia(s): semana mantida sem eles. Causa: ${repairDiag.reason ?? 'nao identificada'}`);
       }
 
       const rationale = parsed.rationale
@@ -750,6 +750,7 @@ export class PrescriptionAgentService {
         routineMismatchRaceCoveredWeekdays: validated.raceCoveredRunWeekdays,
         raceStrategies: acceptRaceStrategies(undefined, racesInWeek(input.targetRaces, input.weekDates).map((race) => race.id)),
         sessionMismatches: { ...validated.sessionMismatches, ...strengthValidation.sessionMismatches },
+        ...(missingStrengthDays.length ? { missingStrengthDays } : {}),
       };
     } catch (error) {
       if (lastSnapshot) {
@@ -874,7 +875,8 @@ export class PrescriptionAgentService {
   // usada no "regenerar 1 dia" do treinador, sem mexer no que a IA ja acertou (inclusive dias
   // extras por diretriz individual). Se qualquer dia faltante falhar de novo, desiste (retorna
   // null) e deixa o attemptDecision descartar esta tentativa como antes.
-  private async repairStrengthSessions(input: MethodologyInput, missingSlots: StrengthSlot[], trace?: AgentCallTrace[], diag?: { reason?: string }): Promise<StrengthSessionDecision[] | null> {
+  // 28/12/2026: devolve o que deu certo E o que falhou (com o motivo de cada dia). Antes era tudo-ou-nada: um dia que falhasse jogava fora a semana inteira.
+  private async repairStrengthSessions(input: MethodologyInput, missingSlots: StrengthSlot[], trace?: AgentCallTrace[], diag?: { reason?: string }): Promise<{ repaired: StrengthSessionDecision[]; failed: MissingStrengthDay[] }> {
     const slotDiags = missingSlots.map(() => ({} as { reason?: string }));
     const repaired = await Promise.all(
       missingSlots.map((slot, index) => this.attemptStrengthSessionDecision(input, slot, trace, 'reparo_forca', slotDiags[index])),
@@ -883,11 +885,10 @@ export class PrescriptionAgentService {
       const reasons = slotDiags.map((entry, index) => (repaired[index] === null ? `${missingSlots[index].weekday}:${missingSlots[index].modality} ${entry.reason ?? 'motivo nao identificado'}` : null)).filter((reason): reason is string => reason !== null);
       if (reasons.length > 0) diag.reason = reasons.join(' | ');
     }
-    if (repaired.some((decision) => decision === null)) {
-      this.logger.warn(`Reparo avulso de forca falhou para ${repaired.filter((decision) => decision === null).length} dia(s).`);
-      return null;
-    }
-    return repaired as StrengthSessionDecision[];
+    const failed: MissingStrengthDay[] = missingSlots
+      .map((slot, index) => (repaired[index] === null ? { weekday: slot.weekday, modality: slot.modality, reason: slotDiags[index].reason ?? 'motivo nao identificado' } : null))
+      .filter((day): day is MissingStrengthDay => day !== null);
+    return { repaired: repaired.filter((decision): decision is StrengthSessionDecision => decision !== null), failed };
   }
 
   // Um dia de corrida por vez, em ordem (o seguinte ve o anterior). Uma falha aqui nunca derruba a semana: o dia segue faltando e o treinador e' avisado como antes.
