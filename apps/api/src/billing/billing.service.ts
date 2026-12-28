@@ -12,6 +12,7 @@ import { STUDENT_REPORT_SOURCE_TYPES } from '../reporter/report-timeline.constan
 import { fetchAppleSubscriptionVerdict, readAppleCredentials } from './apple-store-status';
 import { formatBRL } from './coupon-pricing';
 import { CouponDefinition, CouponPlan, evaluateCoupon, priceLabelFromCharge } from './coupon-rules';
+import { buildTrialConvertedNotice, buildTrialStartedNotice, isStoreTrial, planTypeFromProductId, planValueLabel } from './store-plans';
 import { ensureExistingSubscriptionValue, verifyCreatedSubscriptionValue } from './coupon-charge';
 import { capturedNotice, isOverdueDay, isStalePaidEvent, noticeKindOfEvent, overdueNotice, pickLatestRelevantPayment, settledNotice, type AsaasNoticeKind } from './asaas-notices';
 
@@ -288,9 +289,6 @@ function isFirstPurchaseTransition(prevStatus: string | null | undefined, studen
 
 const PLAN_PRICE = 19.9;
 const PLAN_DESCRIPTION = 'Panzeri Run - Plano mensal';
-// 26/08: assinatura comprada dentro do app nativo (Apple IAP / Google Play Billing), sempre
-// R$19,90 (decisao do treinador em 12/10/2026: mesmo preco do Asaas; o valor real e' o configurado em cada loja). Usado so' no aviso ao treinador.
-const APP_STORE_PLAN_PRICE = 19.9;
 // Eventos do RevenueCat que dao acesso (compra inicial, renovacao, religou o auto-renew, trocou
 // de produto ainda dentro da mesma assinatura ativa). CANCELLATION nao entra aqui de proposito:
 // a aluna desligou o auto-renew mas continua com acesso ate o fim do periodo ja pago — so
@@ -456,6 +454,29 @@ export class BillingService {
   // de "Historico de contas" da Cemig: mes, valor, status). Usado tanto pelo proprio aluno
   // quanto pelo treinador no painel — mesma lista, dois lugares. So leitura, nunca cria/altera
   // nada no Asaas.
+  // Primeira cobranca real depois do teste gratis da loja: grava firstPaidAt uma unica vez e avisa o treinador. Falha aqui nunca atrapalha o acesso da aluna.
+  private async markStoreTrialConversion(userId: string, user: { name: string; email: string; studentCode: number | null }, event: RevenueCatEvent) {
+    try {
+      const hadTrial = await this.prisma.storePayment.findFirst({ where: { userId, periodType: 'TRIAL', environment: 'PRODUCTION' }, select: { id: true } });
+      if (!hadTrial) return;
+      const purchasedAt = event.purchased_at_ms ? new Date(event.purchased_at_ms) : new Date();
+      const paymentId = event.transaction_id ? `revenuecat:${event.transaction_id}` : null;
+      const billing = await this.prisma.billingSubscription.findUnique({ where: { userId }, select: { id: true, firstPaidAt: true } });
+      let marked = false;
+      if (!billing) {
+        await this.prisma.billingSubscription.create({ data: { userId, provider: 'revenuecat', providerStatus: 'active', firstPaidAt: purchasedAt, firstPaidPaymentId: paymentId } });
+        marked = true;
+      } else if (!billing.firstPaidAt) {
+        const result = await this.prisma.billingSubscription.updateMany({ where: { id: billing.id, firstPaidAt: null }, data: { provider: 'revenuecat', firstPaidAt: purchasedAt, firstPaidPaymentId: paymentId } });
+        marked = result.count > 0;
+      }
+      if (!marked) return;
+      await this.telegram.notifyCoach(buildTrialConvertedNotice({ studentName: user.name, studentCode: formatStudentCode(user.studentCode), email: user.email, productId: event.product_id, storeLabel: storeLabelOf(event.store) }));
+    } catch (error) {
+      this.logger.warn(`Nao consegui registrar a conversao do teste gratis (nao bloqueia o acesso): ${(error as Error).message?.slice(0, 120)}`);
+    }
+  }
+
   private async recordStorePayment(userId: string, event: RevenueCatEvent | undefined) {
     const row = storePaymentFromEvent(userId, event);
     if (!row) return;
@@ -1065,6 +1086,7 @@ export class BillingService {
           type: recoverable ? 'RENEWAL' : 'INITIAL_PURCHASE', app_user_id: userId, product_id: chosen.product_identifier,
           ...(typeof chosen.is_sandbox === 'boolean' ? { environment: chosen.is_sandbox ? 'SANDBOX' : 'PRODUCTION' } : {}),
           ...(chosen.store ? { store: chosen.store } : {}),
+          ...(chosen.period_type ? { period_type: chosen.period_type } : {}),
           ...(recoverable && options.automatic ? { reconciliation_recovery: true } : {}),
           purchased_at_ms: chosen.original_purchase_date && !Number.isNaN(new Date(chosen.original_purchase_date).getTime()) ? new Date(chosen.original_purchase_date).getTime() : undefined,
         });
@@ -1630,7 +1652,18 @@ export class BillingService {
           this.logger.log(`Acesso recuperado por reconciliacao com a loja (userId=${userId}); notificacoes de pagamento nao enviadas.`);
           return { received: true };
         }
-        await this.telegram.notifyCoach(`Eba!! Pagamento recebido no Panzeri Run! 🎉\n\nAluno: ${user.name} (Cod. ${formatStudentCode(updatedUser.studentCode)})\nE-mail: ${user.email}\nValor: R$ ${APP_STORE_PLAN_PRICE.toFixed(2).replace('.', ',')} via ${storeLabelOf(event?.store)}`);
+        // 28/12/2026: teste gratis da loja NAO e' pagamento. Libera o acesso (ja feito acima) e avisa o treinador como teste; sem "Pagamento recebido", sem e-mail de pagamento e sem firstPaidAt.
+        // A primeira cobranca real chega depois como RENEWAL e e' tratada em markStoreTrialConversion.
+        if (isStoreTrial(event)) {
+          await this.telegram.notifyCoach(buildTrialStartedNotice({ studentName: user.name, studentCode: formatStudentCode(updatedUser.studentCode), email: user.email, productId: event?.product_id, storeLabel: storeLabelOf(event?.store), trialEndsAtMs: event?.expiration_at_ms })).catch(() => undefined);
+          await this.messaging.sendEmail(userId, {
+            trigger: 'trial_started',
+            subject: 'Seu teste no Panzeri Run começou - monte sua rotina de treinos!',
+            content: `Ola ${user.name},\n\nSeu teste no Panzeri Run começou! Agora abra o aplicativo, vamos te guiar por uma entrevista completa para montar seu programa personalizado.\n\nPanzeri Run`,
+          });
+          return { received: true };
+        }
+        await this.telegram.notifyCoach(`Eba!! Pagamento recebido no Panzeri Run! 🎉\n\nAluno: ${user.name} (Cod. ${formatStudentCode(updatedUser.studentCode)})\nE-mail: ${user.email}\nValor: ${planValueLabel(planTypeFromProductId(event?.product_id))} via ${storeLabelOf(event?.store)}`);
         await this.messaging.sendEmail(userId, {
           trigger: 'payment_confirmed',
           subject: 'Pagamento confirmado - monte sua rotina de treinos!',
@@ -1650,7 +1683,7 @@ export class BillingService {
     // financeiro confiavel equivalente ao do Asaas (proibido inventar). purchases (contagem) pode
     // refletir RevenueCat; revenue (R$) continua so' Asaas. A TRANSICAO de status (status_changed) e'
     // registrada normalmente acima — e' fato de estado, nao de receita.
-    if (event?.type === 'INITIAL_PURCHASE' && storeEnvironment !== 'SANDBOX' && statusActuallyChanged && (isFirstPurchaseTransition(user.subscriptionStatus, user.studentCode) || clearedTestFlag)) {
+    if (event?.type === 'INITIAL_PURCHASE' && !isStoreTrial(event) && storeEnvironment !== 'SANDBOX' && statusActuallyChanged && (isFirstPurchaseTransition(user.subscriptionStatus, user.studentCode) || clearedTestFlag)) {
       const purchasedAt = event.purchased_at_ms ? new Date(event.purchased_at_ms) : new Date();
       // Identificador real de transacao da loja, nunca o userId (nao e' um pagamento). Se o
       // RevenueCat nao mandar nenhum dos dois campos (nao deveria acontecer na pratica), fica null
@@ -1693,6 +1726,11 @@ export class BillingService {
         await this.prisma.billingSubscription.updateMany({ where: { id: existingBilling.id }, data: { provider: 'revenuecat', firstPaidAt: purchasedAt, firstPaidPaymentId: paymentId } });
       }
       // Se existingBilling.firstPaidAt ja estava preenchido, nao mexe em nada — idempotente.
+    }
+
+    // 28/12/2026: o teste gratis que vira cobranca chega como RENEWAL com periodo normal; so' ali nasce o "primeiro pagamento" (idempotente).
+    if (event?.type === 'RENEWAL' && !isStoreTrial(event) && storeEnvironment !== 'SANDBOX' && !event.reconciliation_recovery) {
+      await this.markStoreTrialConversion(userId, user, event);
     }
 
     return { received: true };
