@@ -137,6 +137,16 @@ export function closedWeeksKm(kmByDay: Map<string, number>, currentWeekStart: st
   return out;
 }
 
+/**
+ * Grafico de volume quando o periodo e' UMA semana (28/12/2026, ordem de Elton: na segunda-feira "Semana passada" mostrava a semana retrasada como ultimo ponto).
+ * Semana ja fechada: ela e' o ultimo ponto do grafico. Semana em curso: so' as fechadas antes dela (a atual ainda esta aberta).
+ */
+export function weeklyVolumeUpTo(kmByDay: Map<string, number>, selectedWeekStart: string, currentWeekStart: string, count = 10): Array<{ weekStart: string; km: number }> {
+  const next = new Date(`${selectedWeekStart}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 7);
+  return closedWeeksKm(kmByDay, selectedWeekStart < currentWeekStart ? next.toISOString().slice(0, 10) : selectedWeekStart, count);
+}
+
 /** Limite do periodo livre: cada semana pede varias leituras ao banco; mais que isso deixaria o pedido lento. */
 export const MAX_SHARE_PERIOD_DAYS = 400;
 

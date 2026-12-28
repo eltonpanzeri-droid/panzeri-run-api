@@ -9,7 +9,7 @@ import { weekStartOf as getWeekStart } from '../common/weekly-volume';
 import { canonicalModality } from '../activity-execution/canonical-modality';
 import { modalityGroup, resolveLoadGroup } from '../coach/training-load';
 import { buildCurrentWeek, buildSummaryPanel, kmByDate, type PanelPeriod, type SummaryPanel } from './summary-panel';
-import { buildWeekShare, closedWeeksKm, MAX_SHARE_PERIOD_DAYS, mergeShareTotals, periodVolume, weekStartsBetween, type WeekShare } from './week-share';
+import { buildWeekShare, closedWeeksKm, MAX_SHARE_PERIOD_DAYS, mergeShareTotals, periodVolume, weeklyVolumeUpTo, weekStartsBetween, type WeekShare } from './week-share';
 import { pairPendingWithFeedback } from '../activity-execution/session-validity';
 import { loadWeeklyRealizedTotals } from '../activity-execution/weekly-realized-totals.loader';
 import { attributionFor } from '../activity-execution/activity-detail.service';
@@ -639,7 +639,7 @@ export class EvolutionMetricService {
     });
     const singleWeek = starts.length === 1 && from === starts[0];
     const volume = singleWeek
-      ? { weeks: closedWeeksKm(kmByDate(sessions, activities, statusOf), getWeekStart(from)), unit: 'week' as const }
+      ? { weeks: weeklyVolumeUpTo(kmByDate(sessions, activities, statusOf), getWeekStart(from), getWeekStart(todayBR)), unit: 'week' as const }
       : periodVolume(kmByDate(sessions, activities, statusOf), from, to, getWeekStart);
     return buildWeekShare({
       totals,

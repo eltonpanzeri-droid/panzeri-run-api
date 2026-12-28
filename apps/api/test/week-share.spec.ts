@@ -1,4 +1,4 @@
-import { buildWeekShare, closedWeeksKm, shareSportOf } from '../src/evolution/week-share';
+import { buildWeekShare, closedWeeksKm, shareSportOf, weeklyVolumeUpTo } from '../src/evolution/week-share';
 import { buildWeeklyRealizedTotals, TotalsActivityInput, TotalsSessionInput } from '../src/activity-execution/weekly-realized-totals';
 import type { CurrentWeek } from '../src/evolution/summary-panel';
 
@@ -43,5 +43,23 @@ describe('figurinhas do resumo da semana', () => {
   it('gráfico só tem semanas fechadas e não começa antes do primeiro treino', () => {
     const out = closedWeeksKm(new Map([['2026-12-01', 5], ['2026-12-09', 8], ['2026-12-15', 30]]), '2026-12-14');
     expect(out).toEqual([{ weekStart: '2026-11-30', km: 5 }, { weekStart: '2026-12-07', km: 8 }]);
+  });
+
+  describe('volume de uma semana so (segunda-feira 28/12/2026)', () => {
+    const km = new Map([['2026-12-09', 8], ['2026-12-15', 59], ['2026-12-22', 51]]);
+    it('"Semana passada" (21 a 27/12) ja fechou: ela e o ultimo ponto', () => {
+      const out = weeklyVolumeUpTo(km, '2026-12-21', '2026-12-28');
+      expect(out[out.length - 1]).toEqual({ weekStart: '2026-12-21', km: 51 });
+      expect(out.map((w) => w.weekStart)).toEqual(['2026-12-07', '2026-12-14', '2026-12-21']);
+    });
+    it('"Esta semana" ainda esta aberta: o grafico para na ultima semana fechada', () => {
+      const out = weeklyVolumeUpTo(km, '2026-12-28', '2026-12-28');
+      expect(out[out.length - 1]).toEqual({ weekStart: '2026-12-21', km: 51 });
+      expect(out.map((w) => w.weekStart)).not.toContain('2026-12-28');
+    });
+    it('semana mais antiga escolhida: o grafico termina nela', () => {
+      const out = weeklyVolumeUpTo(km, '2026-12-14', '2026-12-28');
+      expect(out[out.length - 1]).toEqual({ weekStart: '2026-12-14', km: 59 });
+    });
   });
 });
