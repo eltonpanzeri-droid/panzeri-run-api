@@ -98,7 +98,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <p class="lead">Chega de dúvidas se está fazendo algo errado, se como está treinando vai mesmo levar aos melhores resultados. Não treine mais com medo de se machucar ou de não saber como progredir a carga de treinamento. Deixe alguém com conhecimento real decidir o seu treino e planejar sua programação, semana a semana, a partir do que você realmente consegue fazer: analisando principalmente os dados do seu treino e o que você nos conta sobre como está a sua evolução.</p>
         <a class="scroll-cue" href="#duvida-1" data-hero-scroll data-track="hero_scroll_click"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>Veja como isso funciona.</a>
       </div>
-      <div class="hero-photo"><div class="phone-frame"><img src="/landing2-assets/hero-app.jpg" alt="Tela do Panzeri Run mostrando a semana de treinos e o progresso de volume do aluno" width="852" height="1250"></div></div>
+      <div class="hero-photo"><div class="phone-frame"><img src="/landing2-assets/hero-app.jpg" alt="Tela inicial do Panzeri Run mostrando o treino do dia e a semana do aluno" width="808" height="1600"></div></div>
     </section>
 
     <section class="dark" id="duvida-1" data-track-view="doubt_evolution_view">
