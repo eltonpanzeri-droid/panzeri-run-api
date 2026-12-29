@@ -6430,8 +6430,8 @@ ${message}`)) void runCancelCompletion(session);
       <AppleWatchPendingBanner accessToken={accessToken} apiUrl={API_URL} refreshKey={plan} />
       {routineAlignment?.canRegenerate && weekOffset === 0 ? (
         <View style={styles.coachBox}>
-          <Text style={styles.formSectionTitle}>Sua rotina mudou depois que este programa foi gerado</Text>
-          <Text style={styles.copyTight}>Este programa foi montado com a rotina anterior. Como a semana ainda não começou e nenhum treino foi registrado, você pode gerar de novo com a rotina nova.</Text>
+          <Text style={[styles.formSectionTitle, { color: '#FFFFFF' }]}>Sua rotina mudou depois que este programa foi gerado</Text>
+          <Text style={[styles.copyTight, { color: '#E2E8F0' }]}>Este programa foi montado com a rotina anterior. Como a semana ainda não começou e nenhum treino foi registrado, você pode gerar de novo com a rotina nova.</Text>
           <Pressable style={styles.primaryButton} onPress={askRegenerateWithNewRoutine} accessibilityRole="button">
             <Text style={styles.primaryButtonText}>Gerar de novo com a minha rotina nova</Text>
           </Pressable>
@@ -10595,7 +10595,7 @@ function Billing({ accessToken }: { accessToken: string }) {
   // cancelStep=null → botão "Cancelar assinatura"; 'reason'→'feedback'→'return' → confirma.
   const [cancelStep, setCancelStep] = useState<'reason' | 'feedback' | 'return' | null>(null);
   // 21/10/2026: quem ja tem assinatura (inclusive pela loja) pode abrir "Ver planos e precos" e ver a tela de assinatura da Apple; o revisor nunca fica sem ve-la.
-  const [showPlans, setShowPlans] = useState(false);
+  const [showPlans, setShowPlans] = useState(true);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelFeedbackText, setCancelFeedbackText] = useState('');
   const [cancelWouldReturn, setCancelWouldReturn] = useState('');
