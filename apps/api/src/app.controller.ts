@@ -164,6 +164,7 @@ export class AppController {
     'relato-luiza-elogio-capa.jpg',
     'relato-pampulha-capa.jpg',
     'relato-tour-app-capa.jpg',
+    'relato-orientacao-semana-capa.jpg',
   ]);
 
   @Get('landing2-assets/:filename')
@@ -204,6 +205,7 @@ export class AppController {
     'relato-luiza-elogio.mp4',
     'relato-pampulha.mp4',
     'relato-tour-app.mp4',
+    'relato-orientacao-semana.mp4',
   ]);
 
   @Get('landing2-media/:filename')

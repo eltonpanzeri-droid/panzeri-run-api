@@ -121,6 +121,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <li><b>4</b><div><h3>Analisamos</h3><p>Cruzamos o que você sentiu, suas dores, seu sono e o que realmente conseguiu entregar com os dados de ritmo e frequência cardíaca, se você usa relógio.</p></div></li>
         <li><b>5</b><div><h3>Próxima semana</h3><p>Avançar, manter ou reduzir, olhando o conjunto da sua semana, não um treino isolado. O ciclo continua: você entra, conta, treina, relata, a gente ajusta, de novo e de novo, sempre o programa seguindo você, nunca o contrário.</p></div></li>
       </ol>
+      ${video('orientacao-semana', 'Elton pediu uma semana mais leve pro Réveillon, contou o motivo, e o Panzeri Run ajustou o programa.')}
       ${cta('Tenha um programa de treino que escuta você.')}
     </section>
 
