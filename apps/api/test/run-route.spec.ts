@@ -1,6 +1,7 @@
-import { boundsOf, cardStats, cumulativeDistances, formatDurationSec, projectToBox, replayPosition, bearingDeg, replayCamera, replayStats, routeFromRecording, splitsFromRoute, type RouteData, type RoutePoint } from '../../mobile/src/run/route';
+import { boundsOf, cardStats, cumulativeDistances, formatDurationSec, projectToBox, replayPosition, bearingDeg, replayCamera, replayStats, routeFromRecording, splitsFromRoute, pickPaceSplits, type RouteData, type RoutePoint } from '../../mobile/src/run/route';
 import { applyPoints, finishRun, startRun } from '../../mobile/src/run/engine';
 import type { TrackPoint } from '../../mobile/src/run/activity';
+import { paceGapText } from '../../mobile/src/run/paceGap';
 
 // 21/11/2026 — cartao de compartilhamento e replay: funcoes puras do percurso.
 const base = (over: Partial<RouteData> = {}): RouteData => ({
@@ -168,5 +169,42 @@ describe('camera do replay em 3D (01/12/2026)', () => {
     const run: RoutePoint[] = Array.from({ length: 6 }, (_, i) => ({ t: i * 5, lat: origin.lat + i * 0.0001, lon: origin.lon, alt: null }));
     expect(replayCamera(run, 1)!.heading).toBeNull();
     expect(replayCamera([], 0.5)).toBeNull();
+  });
+});
+
+describe('parciais do cartao "Ritmo por km" e frase do "Feito x prescrito" (29/12/2026, relato de Elton)', () => {
+  // 10 km em linha reta, pontos a cada 100 m. Cada ponto leva `secPerPoint` segundos.
+  const track = (secPerPoint: number, points = 101): RoutePoint[] => Array.from({ length: points }, (_, i) => ({ t: i * secPerPoint, lat: -19.9 + (i * 100) * 0.000009, lon: -43.9, alt: null, hr: null, d: i * 100 }));
+  it('prefere as parciais do servidor (serie completa) e converte os campos', () => {
+    const route = base({ distanceKm: 3.2, durationSec: 1000, points: track(5, 33) });
+    const out = pickPaceSplits(route, [
+      { kmIndex: 1, isPartial: false, distanceKm: 1, durationSec: 334, paceSecondsKm: 334 },
+      { kmIndex: 2, isPartial: false, distanceKm: 1, durationSec: 340, paceSecondsKm: 340 },
+      { kmIndex: 3, isPartial: true, distanceKm: 0.2, durationSec: 67, paceSecondsKm: 335 },
+    ]);
+    expect(out.map((s) => [s.index, s.km, s.seconds, s.paceSecPerKm, s.partial])).toEqual([[1, 1, 334, 334, false], [2, 1, 340, 340, false], [3, 0.2, 67, 335, true]]);
+  });
+  it('percurso cujo tempo fecha com o do treino continua valendo (sem servidor)', () => {
+    // 10 km a 5:34/km = 3340 s: pontos a cada 33,4 s
+    const route = base({ distanceKm: 10, durationSec: 3340, points: track(33.4) });
+    const out = pickPaceSplits(route, undefined);
+    expect(out).toHaveLength(10);
+    expect(out[0].paceSecPerKm).toBe(334);
+  });
+  it('caso do Elton: GPS cobre so 15 min de um treino de 56 min, a distancia esticada dava 1:30/km; agora nao desenha', () => {
+    // pontos so cobrem 928 s mas a distancia total e a do treino (10,17 km em 3401 s)
+    const partial = base({ distanceKm: 10.17, durationSec: 3401, points: track(9.2) });
+    expect(splitsFromRoute(partial)[0].paceSecPerKm).toBeLessThan(120); // o defeito: ritmo impossivel
+    expect(pickPaceSplits(partial, undefined)).toEqual([]);
+    expect(pickPaceSplits(partial, [])).toEqual([]);
+  });
+  it('frase da diferenca do ritmo feito contra a faixa pedida', () => {
+    expect(paceGapText(334, 335, 350)).toBe('1 s/km mais rápido que a faixa');
+    expect(paceGapText(361, 335, 350)).toBe('11 s/km mais lento que a faixa');
+    expect(paceGapText(340, 335, 350)).toBe('Dentro da faixa pedida');
+    expect(paceGapText(335, 335, 350)).toBe('Dentro da faixa pedida');
+    expect(paceGapText(350, 335, 350)).toBe('Dentro da faixa pedida');
+    expect(paceGapText(null, 335, 350)).toBeNull();
+    expect(paceGapText(340, null, 350)).toBeNull();
   });
 });

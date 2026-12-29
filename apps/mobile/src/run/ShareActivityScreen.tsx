@@ -11,9 +11,9 @@ import { WatchNumbers, bodyEffortStats, formatPlace, runEffort } from './shareCa
 import { RouteMap, ROUTE_COLOR, hasNativeMap } from './RouteMap';
 import { TerrainMap, terrainMapReady } from './TerrainMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActivityDetail, DetailChart, formatPace, paceChartData } from '../activityDetail';
+import { ActivityDetail, paceChartData } from '../activityDetail';
 import { PaceGraphCard, PaceGraphLevel } from './PaceGraphStickers';
-import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayCameraAltitude, replayPosition, replayStats, splitsFromRoute } from './route';
+import { RouteData, RouteSplit, cardStats, formatDurationSec, replayCamera, replayCameraAltitude, replayPosition, replayStats, pickPaceSplits } from './route';
 import { SportArt, sportArt } from './sportArt';
 import { BodySexContext } from './bodySex';
 import { fetchJsonAuth } from '../../home/homeApi';
@@ -35,7 +35,7 @@ export const sourceLine = (route: Pick<RouteData, 'sourceLabel' | 'attribution'>
 export type ShareSource = { activityLogId: string; route?: undefined } | { route: RouteData; activityLogId?: undefined };
 type Variant = 'map' | 'clear';
 // Modelos de cartao (01/12/2026, ordem de Elton: varios modelos ORIGINAIS do Panzeri Run). 'map' = mapa do percurso; 'pace' = ritmo de cada km; 'plan' = prescrito x realizado (so' quando o treino esta ligado a um prescrito).
-type Template = 'map' | 'pace' | 'plan' | 'chart' | 'report' | 'graphFull' | 'graphMedium' | 'graphMini' | 'graphBlocks' | RunCardTemplate;
+type Template = 'map' | 'pace' | 'plan' | 'report' | 'graphFull' | 'graphMedium' | 'graphMini' | 'graphBlocks' | RunCardTemplate;
 type PlanSummary = {
   distance?: { prescribedKm: number | null; realizedKm: number | null; deltaKm: number | null };
   duration?: { prescribedSec: number | null; realizedSec: number | null; deltaSec: number | null };
@@ -43,7 +43,7 @@ type PlanSummary = {
   // Blocos do programa (24/12/2026): quando o treino tem mais de um bloco, a faixa unica de ritmo vem vazia de proposito; a figurinha lista a faixa de cada bloco.
   segments?: Array<{ prescribedPaceFastSecondsKm: number | null; prescribedPaceSlowSecondsKm: number | null }>;
 };
-type ActivityDetailLite = Pick<ActivityDetail, 'chart' | 'chartAxis' | 'prescribedSegments' | 'paceSource'> & { prescribed?: { title: string } | null } & { executionSummary: PlanSummary | null; report: { lines: string[] } | null; summary?: { caloriesKcal: number | null; avgHeartRateBpm: number | null; maxHeartRateBpm: number | null } | null };
+type ActivityDetailLite = Pick<ActivityDetail, 'chart' | 'chartAxis' | 'prescribedSegments' | 'paceSource' | 'splits'> & { prescribed?: { title: string } | null } & { executionSummary: PlanSummary | null; report: { lines: string[] } | null; summary?: { caloriesKcal: number | null; avgHeartRateBpm: number | null; maxHeartRateBpm: number | null } | null };
 const paceText = (sec: number | null | undefined) => (sec == null || !Number.isFinite(sec) ? '--' : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`);
 const CARD_WIDTH = 340;
 // Modelos que desenham o percurso: sem GPS (esteira, treino sem rota) ficam de fora; os demais funcionam so' com os numeros do treino.
@@ -195,7 +195,7 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
   const effort = runEffort(detail?.summary, route.points);
   const hasEffort = bodyEffortStats(effort).length > 0;
   const effortOnly = EFFORT_ONLY_TEMPLATES.includes(tpl as RunCardTemplate);
-  const effortOptional = tpl === 'map' || tpl === 'pace' || tpl === 'plan' || EFFORT_OPTIONAL_TEMPLATES.includes(tpl as RunCardTemplate);
+  const effortOptional = tpl === 'map' || tpl === 'pace' || tpl === 'plan' || tpl === 'graphFull' || tpl === 'graphMedium' || tpl === 'graphMini' || EFFORT_OPTIONAL_TEMPLATES.includes(tpl as RunCardTemplate);
   const shownEffort = effortOnly || showEffort ? effort : null;
   const isPhoto = tpl === 'photo' || tpl === 'photoEffort';
   const mapPending = tpl === 'map' && variant !== 'clear' && !mapReady;
@@ -220,7 +220,6 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
         {hasPath && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'map' && styles.chipOn]} onPress={() => setTemplate('map')}><Text style={[styles.chipText, tpl === 'map' && styles.chipTextOn]}>MAPA</Text></Pressable> : null}
         {hasPath && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'pace' && styles.chipOn]} onPress={() => setTemplate('pace')}><Text style={[styles.chipText, tpl === 'pace' && styles.chipTextOn]}>RITMO POR KM</Text></Pressable> : null}
         {sportTemplates ? null : <Pressable style={[styles.chip, tpl === 'plan' && styles.chipOn, !planAvailable && styles.disabled]} disabled={!planAvailable} onPress={() => setTemplate('plan')}><Text style={[styles.chipText, tpl === 'plan' && styles.chipTextOn]}>PRESCRITO × REALIZADO</Text></Pressable>}
-        {chartAvailable && !sportTemplates ? <Pressable style={[styles.chip, tpl === 'chart' && styles.chipOn]} onPress={() => setTemplate('chart')}><Text style={[styles.chipText, tpl === 'chart' && styles.chipTextOn]}>GRÁFICO DO RITMO</Text></Pressable> : null}
         {chartAvailable && !sportTemplates ? ([['graphFull', 'GRÁFICO COMPLETO'], ['graphMedium', 'GRÁFICO MÉDIO'], ['graphMini', 'GRÁFICO MINI'], ['graphBlocks', 'FEITO × PRESCRITO EM BARRAS']] as const).map(([id, label]) => (
           <Pressable key={id} style={[styles.chip, tpl === id && styles.chipOn]} onPress={() => setTemplate(id)}><Text style={[styles.chipText, tpl === id && styles.chipTextOn]}>{label}</Text></Pressable>
         )) : null}
@@ -239,15 +238,14 @@ export function ShareActivityScreen({ apiUrl, accessToken, source, onClose }: { 
       ) : null}
       <View style={variant === 'clear' ? styles.checker : undefined}>
         {tpl === 'map' ? <ShareCard ref={cardRef} route={route} variant={variant} effort={shownEffort} onMapReady={onMapReady} /> : null}
-        {tpl === 'pace' ? <PaceCard ref={cardRef} route={route} variant={variant} effort={shownEffort} band={detail?.executionSummary?.pace ?? null} /> : null}
+        {tpl === 'pace' ? <PaceCard ref={cardRef} route={route} variant={variant} effort={shownEffort} band={detail?.executionSummary?.pace ?? null} detailSplits={detail?.splits} /> : null}
         {tpl === 'plan' && detail?.executionSummary ? <PlanCard ref={cardRef} route={route} variant={variant} effort={shownEffort} summary={detail.executionSummary} report={detail.report?.lines?.[0] ?? null} /> : null}
-        {tpl === 'chart' && chart && chartAvailable ? <ChartCard ref={cardRef} route={route} variant={variant} chart={chart} estimated={detail?.paceSource === 'gps_estimated'} /> : null}
         {(tpl === 'graphFull' || tpl === 'graphMedium' || tpl === 'graphMini' || tpl === 'graphBlocks') && chart && chartAvailable ? (
           <PaceGraphCard
             ref={cardRef}
             level={({ graphFull: 'full', graphMedium: 'medium', graphMini: 'mini', graphBlocks: 'blocks' } as Record<string, PaceGraphLevel>)[tpl]}
             clear={variant === 'clear'}
-            data={{ chart, segments: detail?.prescribedSegments ?? [], title: detail?.prescribed?.title ?? null, distanceKm: route.distanceKm, durationSec: route.durationSec, avgPaceSec: route.avgPaceSecondsKm, avgHeartRate: effort?.avgHeartRateBpm ?? null, estimated: detail?.paceSource === 'gps_estimated' }}
+            data={{ chart, segments: detail?.prescribedSegments ?? [], title: detail?.prescribed?.title ?? null, distanceKm: route.distanceKm, durationSec: route.durationSec, avgPaceSec: route.avgPaceSecondsKm, avgHeartRate: shownEffort?.avgHeartRateBpm ?? null, maxHeartRate: shownEffort?.maxHeartRateBpm ?? null, calories: shownEffort?.caloriesKcal ?? null, estimated: detail?.paceSource === 'gps_estimated' }}
           />
         ) : null}
         {tpl === 'report' && detail?.report ? <ReportCard ref={cardRef} route={route} variant={variant} lines={detail.report.lines} /> : null}
@@ -337,9 +335,9 @@ function CardHeader({ route, clear }: { route: RouteData; clear: boolean }) {
 }
 
 // Modelo "Ritmo por km": uma barra por quilometro (barra maior = ritmo mais rapido). Com faixa prescrita (treino ligado a um prescrito com um unico ritmo), km dentro da faixa fica verde-agua e fora fica ambar; sem faixa, tudo verde-agua.
-const PaceCard = React.forwardRef<View, { route: RouteData; variant: Variant; effort: WatchNumbers | null; band: PlanSummary['pace'] | null }>(function PaceCard({ route, variant, effort, band }, ref) {
+const PaceCard = React.forwardRef<View, { route: RouteData; variant: Variant; effort: WatchNumbers | null; band: PlanSummary['pace'] | null; detailSplits?: ActivityDetailLite['splits'] }>(function PaceCard({ route, variant, effort, band, detailSplits }, ref) {
   const clear = variant === 'clear';
-  const splits: RouteSplit[] = splitsFromRoute(route);
+  const splits: RouteSplit[] = pickPaceSplits(route, detailSplits);
   // Treino longo (13/12/2026, relato de Elton): TODOS os quilometros aparecem, em 2 ou 3 colunas, lidas de cima para baixo.
   const columns = splits.length <= 18 ? 1 : splits.length <= 44 ? 2 : 3;
   const perColumn = Math.ceil(splits.length / columns);
@@ -353,7 +351,7 @@ const PaceCard = React.forwardRef<View, { route: RouteData; variant: Variant; ef
   return (
     <View ref={ref} collapsable={false} style={[styles.card, clear ? styles.cardClear : styles.cardDark]}>
       <CardHeader route={route} clear={clear} />
-      <Text style={[styles.statLabel, clear && styles.onClearMuted]}>RITMO DE CADA KM{hasBand ? ` · FAIXA ${paceText(band!.prescribedFastSecondsKm)}–${paceText(band!.prescribedSlowSecondsKm)}/KM` : ''}</Text>
+      <Text style={[styles.statLabel, clear && styles.onClearMuted]}>RITMO DE CADA KM{hasBand ? ` · FAIXA ${paceText(band!.prescribedFastSecondsKm)} A ${paceText(band!.prescribedSlowSecondsKm)}/KM` : ''}</Text>
       {splits.length === 0 ? <Text style={[styles.statValue, clear && styles.onClearShadow]}>Percurso curto demais para as parciais.</Text> : (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {Array.from({ length: columns }, (_, column) => (
@@ -389,9 +387,9 @@ const PlanCard = React.forwardRef<View, { route: RouteData; variant: Variant; ef
   const dur = (value: number | null | undefined) => (value == null ? '--' : formatDurationSec(value));
   const signed = (value: number | null | undefined, unit: string, format: (n: number) => string) => (value == null || Math.abs(value) < 0.005 ? '' : ` (${value > 0 ? '+' : '−'}${format(Math.abs(value))}${unit})`);
   // Ritmo pedido: faixa unica quando o treino tem um bloco so'; com varios blocos, a faixa de cada bloco (sem repetir iguais), nunca uma faixa combinada inventada.
-  const blockPaces = Array.from(new Set((summary.segments ?? []).filter((seg) => seg.prescribedPaceFastSecondsKm != null && seg.prescribedPaceSlowSecondsKm != null).map((seg) => `${paceText(seg.prescribedPaceFastSecondsKm)}–${paceText(seg.prescribedPaceSlowSecondsKm)}`)));
+  const blockPaces = Array.from(new Set((summary.segments ?? []).filter((seg) => seg.prescribedPaceFastSecondsKm != null && seg.prescribedPaceSlowSecondsKm != null).map((seg) => `${paceText(seg.prescribedPaceFastSecondsKm)} a ${paceText(seg.prescribedPaceSlowSecondsKm)}`)));
   const prescribedPace = summary.pace?.prescribedFastSecondsKm != null && summary.pace?.prescribedSlowSecondsKm != null
-    ? `${paceText(summary.pace.prescribedFastSecondsKm)}–${paceText(summary.pace.prescribedSlowSecondsKm)}/km`
+    ? `${paceText(summary.pace.prescribedFastSecondsKm)} a ${paceText(summary.pace.prescribedSlowSecondsKm)}/km`
     : blockPaces.length > 0 ? `${blockPaces.slice(0, 2).join(' · ')}${blockPaces.length > 2 ? ` +${blockPaces.length - 2}` : ''}/km` : null;
   const rows: Array<{ label: string; asked: string; done: string }> = [
     { label: 'DISTÂNCIA', asked: km(summary.distance?.prescribedKm), done: `${km(summary.distance?.realizedKm)}${signed(summary.distance?.deltaKm, ' km', (n) => n.toFixed(2).replace('.', ','))}` },
@@ -420,19 +418,6 @@ const PlanCard = React.forwardRef<View, { route: RouteData; variant: Variant; ef
 });
 
 // Modelo "Grafico do ritmo": o mesmo grafico da tela do treino (realizado em azul, faixa prescrita em laranja), parado, sobre um quadro claro para ler.
-const ChartCard = React.forwardRef<View, { route: RouteData; variant: Variant; chart: ReturnType<typeof paceChartData>; estimated: boolean }>(function ChartCard({ route, variant, chart, estimated }, ref) {
-  const clear = variant === 'clear';
-  return (
-    <View ref={ref} collapsable={false} style={[styles.card, clear ? styles.cardClear : styles.cardDark]}>
-      <CardHeader route={route} clear={clear} />
-      <View style={styles.chartBox}>
-        <DetailChart still estimated={estimated} title="RITMO: PRESCRITO × REALIZADO" unit="min/km (mais rápido no alto)" points={chart.points} xLabel={chart.xLabel} formatY={formatPace} higherIsUp={false} bands={chart.bands} boundaries={chart.boundaries} />
-      </View>
-      {sourceLine(route) ? <Text style={[styles.attribution, clear && styles.onClearMuted]}>{sourceLine(route)}</Text> : null}
-    </View>
-  );
-});
-
 // Modelo "Relatorio do treino": as mesmas frases do relatorio da tela do treino.
 const ReportCard = React.forwardRef<View, { route: RouteData; variant: Variant; lines: string[] }>(function ReportCard({ route, variant, lines }, ref) {
   const clear = variant === 'clear';
@@ -578,7 +563,6 @@ const styles = StyleSheet.create({
   hint: { color: '#94A3B8', fontSize: 12, textAlign: 'center' },
   row: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
   wrap: { flexWrap: 'wrap', gap: 8, alignSelf: 'stretch' },
-  chartBox: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 8 },
   chip: { borderWidth: 1, borderColor: '#475569', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 16 },
   chipOn: { backgroundColor: ROUTE_COLOR, borderColor: ROUTE_COLOR },
   chipText: { color: '#CBD5E1', fontSize: 12, fontWeight: '800', letterSpacing: 1 },

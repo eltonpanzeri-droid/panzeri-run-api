@@ -3,6 +3,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { Text } from '../PtText';
 import { ActivityDetailSegment, formatPace, paceChartData } from '../activityDetail';
+import { paceGapText } from './paceGap';
 
 // Figurinhas do grafico "feito x prescrito" (22/12/2026, ordem de Elton; exemplo dele: cabecalho com a marca, tipo do treino e distancia, estrutura, curva do ritmo sobre a faixa prescrita, blocos e faixa-alvo).
 // Quatro niveis de informacao, todos em estilo de grafico: COMPLETO (o do exemplo), MEDIO, MINI e BLOCOS (barras do feito contra a faixa de cada bloco).
@@ -23,6 +24,8 @@ export type PaceGraphData = {
   durationSec: number | null;
   avgPaceSec: number | null;
   avgHeartRate: number | null;
+  maxHeartRate?: number | null;
+  calories?: number | null;
   estimated: boolean;
 };
 
@@ -54,7 +57,7 @@ function toBlocks(segments: ActivityDetailSegment[]): Block[] {
 }
 
 // Grafico: ritmo (mais rapido no alto) sobre as faixas prescritas, com o limite dos blocos e a numeracao quando ha mais de um.
-function PaceSvg({ chart, width, height, numbers, showAxis = true }: { chart: PaceGraphData['chart']; width: number; height: number; numbers: boolean; showAxis?: boolean }) {
+function PaceSvg({ chart, width, height, numbers, showAxis = true, clear = false }: { chart: PaceGraphData['chart']; width: number; height: number; numbers: boolean; showAxis?: boolean; clear?: boolean }) {
   const real = chart.points.filter((p): p is { x: number; y: number } => p.y != null);
   if (real.length < 2) return <View style={{ width, height }} />;
   const left = showAxis ? 38 : 6;
@@ -81,6 +84,8 @@ function PaceSvg({ chart, width, height, numbers, showAxis = true }: { chart: Pa
   const xMax = pts[pts.length - 1].x;
   const sx = (x: number) => left + ((x - xMin) / Math.max(xMax - xMin, 1e-6)) * plotW;
   const sy = (y: number) => top + ((Math.min(hi, Math.max(lo, y)) - lo) / (hi - lo)) * plotH; // menor valor (mais rapido) no alto
+  // Sem fundo (29/12/2026): nada de painel opaco; o que garante a leitura sobre foto ou video e' um contorno escuro fino sob a linha e sob os numeros do eixo.
+  const halo = 'rgba(0,0,0,0.6)';
   const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`).join(' ');
   const yTicks = [lo + pad, (lo + hi) / 2, hi - pad].map((v) => Math.round(v / 5) * 5);
   const xStep = xMax - xMin > 12 ? 4 : xMax - xMin > 6 ? 2 : 1;
@@ -91,7 +96,8 @@ function PaceSvg({ chart, width, height, numbers, showAxis = true }: { chart: Pa
       {showAxis ? yTicks.map((v) => (
         <React.Fragment key={`y${v}`}>
           <Line x1={left} x2={left + plotW} y1={sy(v)} y2={sy(v)} stroke={GRID} strokeWidth={1} />
-          <SvgText x={left - 5} y={sy(v) + 3.5} fontSize={10} fill={MUTED} textAnchor="end">{formatPace(v)}</SvgText>
+          {clear ? <SvgText x={left - 5} y={sy(v) + 3.5} fontSize={10} fill={halo} stroke={halo} strokeWidth={3} strokeLinejoin="round" textAnchor="end">{formatPace(v)}</SvgText> : null}
+          <SvgText x={left - 5} y={sy(v) + 3.5} fontSize={10} fill={clear ? WHITE : MUTED} textAnchor="end">{formatPace(v)}</SvgText>
         </React.Fragment>
       )) : null}
       {bands.map((b, i) => (
@@ -108,8 +114,14 @@ function PaceSvg({ chart, width, height, numbers, showAxis = true }: { chart: Pa
           <SvgText x={(sx(b.from) + sx(b.to)) / 2} y={14.5} fontSize={10} fontWeight="bold" fill={NAVY} textAnchor="middle">{b.shortLabel ?? String(i + 1)}</SvgText>
         </React.Fragment>
       )) : null}
+      {clear ? <Path d={path} stroke={halo} strokeWidth={5} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null}
       <Path d={path} stroke={WHITE} strokeWidth={2.2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-      {showAxis ? xTicks.map((x) => <SvgText key={`x${x}`} x={sx(x)} y={height - 5} fontSize={10} fill={MUTED} textAnchor="middle">{x}{x === xTicks[xTicks.length - 1] ? ` ${chart.xLabel}` : ''}</SvgText>) : null}
+      {showAxis ? xTicks.map((x) => (
+        <React.Fragment key={`x${x}`}>
+          {clear ? <SvgText x={sx(x)} y={height - 5} fontSize={10} fill={halo} stroke={halo} strokeWidth={3} strokeLinejoin="round" textAnchor="middle">{x}{x === xTicks[xTicks.length - 1] ? ` ${chart.xLabel}` : ''}</SvgText> : null}
+          <SvgText x={sx(x)} y={height - 5} fontSize={10} fill={clear ? WHITE : MUTED} textAnchor="middle">{x}{x === xTicks[xTicks.length - 1] ? ` ${chart.xLabel}` : ''}</SvgText>
+        </React.Fragment>
+      )) : null}
     </Svg>
   );
 }
@@ -121,59 +133,108 @@ const Brand = ({ small }: { small?: boolean }) => (
   </View>
 );
 
-// A figurinha so' aparece quando o treino tem faixa prescrita e curva do ritmo (a tela decide). Com fundo: quadro azul-marinho; sem fundo: transparente com a curva e os textos com sombra.
+// A figurinha so' aparece quando o treino tem faixa prescrita e curva do ritmo (a tela decide). Com fundo: quadro azul-marinho. SEM FUNDO (29/12/2026, ordem de Elton: a aluna cola por cima de foto ou video): nada opaco,
+// nem painel, nem caixa; so' a curva, os numeros e as bordas finas, com contorno escuro por baixo para ler em qualquer foto.
+const HALO = 'rgba(0,0,0,0.6)';
+const blockTitle = (label: string) => (label.trim().toLowerCase() === 'principal' ? 'Bloco principal' : label);
+const gapText = (b: Block): string | null => paceGapText(b.realized, b.fast, b.slow);
+
+function SvgLabel({ x, y, size = 10, fill, anchor = 'middle', bold = false, clear, children }: { x: number; y: number; size?: number; fill: string; anchor?: 'start' | 'middle' | 'end'; bold?: boolean; clear: boolean; children: string }) {
+  return (
+    <>
+      {clear ? <SvgText x={x} y={y} fontSize={size} fontWeight={bold ? 'bold' : 'normal'} fill={HALO} stroke={HALO} strokeWidth={3} strokeLinejoin="round" textAnchor={anchor}>{children}</SvgText> : null}
+      <SvgText x={x} y={y} fontSize={size} fontWeight={bold ? 'bold' : 'normal'} fill={fill} textAnchor={anchor}>{children}</SvgText>
+    </>
+  );
+}
+
+// Numeros do relogio que acompanham o grafico: so' o que existe (sem dado, nao aparece).
+function StatsLine({ data, shadow, big = false }: { data: PaceGraphData; shadow?: object; big?: boolean }) {
+  const items: Array<{ label: string; value: string }> = [
+    { label: 'TEMPO', value: durationText(data.durationSec) },
+    { label: 'RITMO MÉDIO', value: data.avgPaceSec ? formatPace(data.avgPaceSec) : '--' },
+  ];
+  if (data.avgHeartRate) items.push({ label: 'FC MÉD', value: `${data.avgHeartRate} bpm` });
+  if (data.maxHeartRate) items.push({ label: 'FC MÁX', value: `${data.maxHeartRate} bpm` });
+  if (data.calories) items.push({ label: 'CALORIAS', value: `${data.calories} kcal` });
+  return (
+    <View style={styles.statsRow}>
+      {items.map((item) => (
+        <View key={item.label}>
+          <Text style={[styles.statLabel, shadow]}>{item.label}</Text>
+          <Text style={[styles.statValue, big && { fontSize: 18 }, shadow]}>{item.value}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export const PaceGraphCard = React.forwardRef<View, { level: PaceGraphLevel; clear: boolean; data: PaceGraphData }>(function PaceGraphCard({ level, clear, data }, ref) {
   const blocks = toBlocks(data.segments);
   const shadow = clear ? styles.shadow : undefined;
+  const boxClear = clear ? styles.boxClear : undefined;
   const frame = [styles.card, clear ? styles.cardClear : styles.cardDark, level === 'mini' && styles.cardMini];
   const faster = blocks.map((b) => b.fast).filter((v): v is number => v != null);
   const slower = blocks.map((b) => b.slow).filter((v): v is number => v != null);
   const targetText = faster.length && slower.length ? `${formatPace(Math.min(...faster))} a ${formatPace(Math.max(...slower))} min/km` : null;
   const many = (data.chart.bands ?? []).length > 1;
   const sourceNote = data.estimated ? <Text style={[styles.note, shadow]}>Ritmo estimado pelo GPS</Text> : null;
+  const effortNote = [data.calories ? `${data.calories} kcal` : null, data.avgHeartRate ? `FC ${data.avgHeartRate} bpm` : null].filter(Boolean).join(' · ');
 
   if (level === 'mini') {
     return (
       <View ref={ref} collapsable={false} style={frame}>
         <Brand small />
-        <View style={[styles.panel, clear && styles.panelClear]}><PaceSvg chart={data.chart} width={236} height={86} numbers={false} showAxis={false} /></View>
+        <View style={[styles.panel, clear && styles.panelClear]}><PaceSvg chart={data.chart} width={236} height={86} numbers={false} showAxis={false} clear={clear} /></View>
         <View style={styles.rowBetween}>
           <Text style={[styles.miniKm, shadow]}>{km(data.distanceKm)} <Text style={styles.unit}>km</Text></Text>
           <Text style={[styles.miniPace, shadow]}>{data.avgPaceSec ? formatPace(data.avgPaceSec) : '--'} <Text style={styles.unit}>min/km</Text></Text>
         </View>
+        {effortNote ? <Text style={[styles.note, shadow]}>{effortNote}</Text> : null}
         {sourceNote}
       </View>
     );
   }
 
   if (level === 'blocks') {
-    // barras: faixa prescrita (verde-limao, clara) com um marcador branco no ritmo feito
+    // Barras (29/12/2026, relato de Elton: "nao entendi"): cada bloco mostra a faixa pedida com os dois valores nas pontas, o ritmo feito embaixo da bolinha, os lados (mais lento a esquerda, mais rapido a direita)
+    // e uma frase direta com a diferenca. O titulo diz a distancia do treino todo, porque o bloco principal e' menor que ela.
     const all = blocks.flatMap((b) => [b.fast, b.slow, b.realized]).filter((v): v is number => v != null);
     const lo = Math.min(...all) - 8;
     const hi = Math.max(...all) + 8;
-    const BAR = 250;
+    const BAR = 292;
     const at = (v: number) => ((hi - v) / (hi - lo)) * BAR; // mais rapido a direita
     return (
       <View ref={ref} collapsable={false} style={frame}>
         <View style={styles.rowBetween}><Brand small /><Text style={[styles.tag, shadow]}>FEITO × PRESCRITO</Text></View>
-        {data.title ? <Text style={[styles.title, shadow]} numberOfLines={1}>{data.title}</Text> : null}
-        {blocks.map((b) => (
-          <View key={`${b.label}-${b.startKm}`} style={{ gap: 3 }}>
-            <View style={styles.rowBetween}>
-              <Text style={[styles.blockName, shadow]} numberOfLines={1}>{b.count > 1 ? `${b.label} (${b.count} blocos)` : b.label}</Text>
-              <Text style={[styles.blockKm, shadow]}>{km(b.endKm - b.startKm)} km</Text>
+        <Text style={[styles.title, shadow]} numberOfLines={1}>{data.title ?? 'Treino'}{data.distanceKm != null ? `  ·  treino todo ${km(data.distanceKm)} km` : ''}</Text>
+        {blocks.map((b) => {
+          const gap = gapText(b);
+          const dotX = b.realized != null ? Math.min(BAR - 10, Math.max(16, 4 + at(b.realized))) : 0;
+          return (
+            <View key={`${b.label}-${b.startKm}`} style={{ gap: 4 }}>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.blockName, shadow]} numberOfLines={1}>{b.count > 1 ? `${blockTitle(b.label)} (${b.count} blocos)` : blockTitle(b.label)}</Text>
+                <Text style={[styles.blockKm, shadow]}>{km(b.endKm - b.startKm)} km</Text>
+              </View>
+              <Svg width={BAR + 8} height={52}>
+                <Rect x={4} y={27} width={BAR} height={4} rx={2} fill="rgba(203,213,225,0.35)" />
+                {b.fast != null && b.slow != null ? <Rect x={4 + at(b.slow)} y={23} width={Math.max(3, at(b.fast) - at(b.slow))} height={12} rx={3} fill={LIME} opacity={0.6} /> : null}
+                {b.slow != null ? <SvgLabel x={4 + at(b.slow)} y={16} size={11} fill={LIME} anchor="start" bold clear={clear}>{formatPace(b.slow)}</SvgLabel> : null}
+                {b.fast != null ? <SvgLabel x={4 + at(b.fast)} y={16} size={11} fill={LIME} anchor="end" bold clear={clear}>{formatPace(b.fast)}</SvgLabel> : null}
+                {b.realized != null ? <Circle cx={4 + at(b.realized)} cy={29} r={7} fill={WHITE} stroke={NAVY} strokeWidth={2} /> : null}
+                {b.realized != null ? <SvgLabel x={dotX} y={50} size={12} fill={WHITE} bold clear={clear}>{formatPace(b.realized)}</SvgLabel> : null}
+              </Svg>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.sideNote, shadow]}>← mais lento</Text>
+                <Text style={[styles.sideNote, shadow]}>mais rápido →</Text>
+              </View>
+              {gap ? <Text style={[styles.gapText, shadow]}>{gap}</Text> : <Text style={[styles.blockPace, shadow]}>Sem ritmo medido neste bloco</Text>}
             </View>
-            <Svg width={BAR + 8} height={22}>
-              <Rect x={4} y={9} width={BAR} height={4} rx={2} fill="rgba(203,213,225,0.28)" />
-              {b.fast != null && b.slow != null ? <Rect x={4 + at(b.slow)} y={5} width={Math.max(3, at(b.fast) - at(b.slow))} height={12} rx={3} fill={LIME} opacity={0.55} /> : null}
-              {b.realized != null ? <Circle cx={4 + at(b.realized)} cy={11} r={6} fill={WHITE} stroke={NAVY} strokeWidth={2} /> : null}
-            </Svg>
-            <Text style={[styles.blockPace, shadow]}>
-              {b.realized != null ? `Feito ${formatPace(b.realized)}` : 'Sem ritmo medido'}{b.fast != null && b.slow != null ? `  ·  Prescrito ${formatPace(b.fast)}–${formatPace(b.slow)}` : ''}
-            </Text>
-          </View>
-        ))}
-        <Text style={[styles.note, shadow]}>Barra verde = faixa prescrita · bolinha = ritmo feito (min/km)</Text>
+          );
+        })}
+        <Text style={[styles.legend, shadow]}>Faixa verde = ritmo pedido (min/km){'\n'}Bolinha branca = ritmo que você fez</Text>
+        {effortNote ? <Text style={[styles.note, shadow]}>{effortNote}</Text> : null}
       </View>
     );
   }
@@ -183,12 +244,8 @@ export const PaceGraphCard = React.forwardRef<View, { level: PaceGraphLevel; cle
       <View ref={ref} collapsable={false} style={frame}>
         <View style={styles.rowBetween}><Brand small /><Text style={[styles.tag, shadow]} numberOfLines={1}>{data.title ?? 'Treino'}</Text></View>
         <Text style={[styles.hugeKm, shadow]}>{km(data.distanceKm)} <Text style={styles.unitBig}>km</Text></Text>
-        <View style={[styles.panel, clear && styles.panelClear]}><PaceSvg chart={data.chart} width={292} height={150} numbers={many} /></View>
-        <View style={styles.statsRow}>
-          <View><Text style={[styles.statLabel, shadow]}>TEMPO</Text><Text style={[styles.statValue, shadow]}>{durationText(data.durationSec)}</Text></View>
-          <View><Text style={[styles.statLabel, shadow]}>RITMO MÉDIO</Text><Text style={[styles.statValue, shadow]}>{data.avgPaceSec ? formatPace(data.avgPaceSec) : '--'}</Text></View>
-          {data.avgHeartRate ? <View><Text style={[styles.statLabel, shadow]}>FC MÉD</Text><Text style={[styles.statValue, shadow]}>{data.avgHeartRate}</Text></View> : null}
-        </View>
+        <View style={[styles.panel, clear && styles.panelClear]}><PaceSvg chart={data.chart} width={292} height={150} numbers={many} clear={clear} /></View>
+        <StatsLine data={data} shadow={shadow} big />
         <Text style={[styles.note, shadow]}>Faixa verde = ritmo prescrito</Text>
         {sourceNote}
       </View>
@@ -202,32 +259,33 @@ export const PaceGraphCard = React.forwardRef<View, { level: PaceGraphLevel; cle
       <View style={styles.headRow}>
         <Text style={[styles.hugeKm, shadow]}>{km(data.distanceKm)} <Text style={styles.unitBig}>km</Text></Text>
         {blocks.length > 1 ? (
-          <View style={styles.structureBox}>
-            <Text style={styles.structureTitle}>Estrutura do treino</Text>
-            <Text style={styles.structureText}>{blocks.map((b) => (b.count > 1 ? `${b.count} blocos` : `${km(b.endKm - b.startKm)} km`)).join(' + ')}</Text>
+          <View style={[styles.structureBox, boxClear]}>
+            <Text style={[styles.structureTitle, shadow]}>Estrutura do treino</Text>
+            <Text style={[styles.structureText, shadow]}>{blocks.map((b) => (b.count > 1 ? `${b.count} blocos` : `${km(b.endKm - b.startKm)} km`)).join(' + ')}</Text>
           </View>
         ) : null}
       </View>
       <View style={[styles.panel, clear && styles.panelClear]}>
-        <Text style={styles.panelTitle}>Ritmo (min/km) · mais rápido no alto</Text>
-        <PaceSvg chart={data.chart} width={308} height={190} numbers={many} />
+        <Text style={[styles.panelTitle, shadow]}>Ritmo (min/km) · mais rápido no alto</Text>
+        <PaceSvg chart={data.chart} width={308} height={190} numbers={many} clear={clear} />
       </View>
+      <StatsLine data={data} shadow={shadow} big />
       {blocks.length > 1 ? (
         <View style={styles.blocksRow}>
           {blocks.map((b) => (
-            <View key={`${b.label}-${b.startKm}`} style={styles.blockBox}>
-              <Text style={styles.blockBoxTitle} numberOfLines={1}>{b.label}</Text>
-              <Text style={styles.blockBoxKm}>{km(b.endKm - b.startKm)} km</Text>
-              {b.realized != null ? <Text style={styles.blockBoxPace}>Feito {formatPace(b.realized)}</Text> : null}
-              {b.fast != null && b.slow != null ? <Text style={styles.blockBoxPlan}>Prescrito {formatPace(b.fast)}–{formatPace(b.slow)}</Text> : null}
+            <View key={`${b.label}-${b.startKm}`} style={[styles.blockBox, boxClear]}>
+              <Text style={[styles.blockBoxTitle, shadow]} numberOfLines={1}>{blockTitle(b.label)}</Text>
+              <Text style={[styles.blockBoxKm, shadow]}>{km(b.endKm - b.startKm)} km</Text>
+              {b.realized != null ? <Text style={[styles.blockBoxPace, shadow]}>Feito {formatPace(b.realized)}</Text> : null}
+              {b.fast != null && b.slow != null ? <Text style={[styles.blockBoxPlan, shadow]}>Prescrito {formatPace(b.fast)} a {formatPace(b.slow)}</Text> : null}
             </View>
           ))}
         </View>
       ) : null}
       {targetText ? (
-        <View style={styles.targetBox}>
-          <Text style={styles.targetLabel}>Faixa-alvo do treino</Text>
-          <Text style={styles.targetValue}>{targetText}</Text>
+        <View style={[styles.targetBox, boxClear]}>
+          <Text style={[styles.targetLabel, shadow]}>Faixa-alvo do treino</Text>
+          <Text style={[styles.targetValue, shadow]}>{targetText}</Text>
         </View>
       ) : null}
       {sourceNote}
@@ -240,6 +298,7 @@ const styles = StyleSheet.create({
   cardMini: { width: 268, padding: 14 },
   cardDark: { backgroundColor: NAVY, borderWidth: 1, borderColor: '#1E3A5F' },
   cardClear: { backgroundColor: 'transparent' },
+  boxClear: { backgroundColor: 'transparent' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   brandText: { color: WHITE, fontSize: 16, fontWeight: '800', fontStyle: 'italic', letterSpacing: 1 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -252,12 +311,15 @@ const styles = StyleSheet.create({
   miniKm: { color: WHITE, fontSize: 24, fontWeight: '800' },
   miniPace: { color: WHITE, fontSize: 18, fontWeight: '800' },
   panel: { backgroundColor: PANEL, borderRadius: 14, padding: 6, borderWidth: 1, borderColor: LIME },
-  panelClear: { backgroundColor: 'rgba(6,18,43,0.62)' },
+  panelClear: { backgroundColor: 'transparent', borderColor: 'rgba(177,247,0,0.55)' },
   panelTitle: { color: MUTED, fontSize: 11, fontWeight: '700', paddingHorizontal: 6, paddingTop: 4 },
-  statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  statsRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 },
   statLabel: { color: MUTED, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   statValue: { color: WHITE, fontSize: 20, fontWeight: '800' },
   note: { color: MUTED, fontSize: 10, fontWeight: '700', textAlign: 'center' },
+  legend: { color: MUTED, fontSize: 12, fontWeight: '700', textAlign: 'center', lineHeight: 17 },
+  sideNote: { color: MUTED, fontSize: 11, fontWeight: '700' },
+  gapText: { color: WHITE, fontSize: 14, fontWeight: '800' },
   structureBox: { flexShrink: 1, borderWidth: 1.5, borderColor: LIME, borderRadius: 12, paddingVertical: 6, paddingHorizontal: 10, gap: 2, backgroundColor: PANEL },
   structureTitle: { color: WHITE, fontSize: 12, fontWeight: '800' },
   structureText: { color: LIME, fontSize: 13, fontWeight: '800' },
@@ -270,7 +332,7 @@ const styles = StyleSheet.create({
   targetBox: { borderWidth: 1.5, borderColor: LIME, borderRadius: 12, backgroundColor: PANEL, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   targetLabel: { color: WHITE, fontSize: 13, fontWeight: '800' },
   targetValue: { color: LIME, fontSize: 16, fontWeight: '800' },
-  blockName: { color: WHITE, fontSize: 13, fontWeight: '800', flexShrink: 1 },
+  blockName: { color: WHITE, fontSize: 14, fontWeight: '800', flexShrink: 1 },
   blockKm: { color: MUTED, fontSize: 12, fontWeight: '700' },
   blockPace: { color: MUTED, fontSize: 11, fontWeight: '700' },
   shadow: { textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },

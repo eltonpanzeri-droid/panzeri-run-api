@@ -172,6 +172,20 @@ export function splitsFromRoute(route: Pick<RouteData, 'points' | 'distanceKm'>)
   return out;
 }
 
+// Parciais do cartao "Ritmo por km" (29/12/2026, relato de Elton: todos os ritmos saiam errados, ex.: 1:30 num treino de 5:34/km). Origem preferida: as parciais do servidor (serie completa do treino, a mesma tabela de
+// "Ver treino completo"). Sem elas (treino gravado no proprio Panzeri Run), as do percurso, mas so' quando o tempo do percurso fecha com o tempo do treino: se os pontos com GPS cobrem bem menos que o treino, a
+// distancia total era esticada sobre um tempo curto e os ritmos saiam absurdos; nesse caso nao desenha, em vez de mostrar numero errado. Funcao pura.
+export type DetailSplitLike = { kmIndex: number; isPartial: boolean; distanceKm: number; durationSec: number; paceSecondsKm: number | null };
+export function pickPaceSplits(route: Pick<RouteData, 'points' | 'distanceKm' | 'durationSec'>, detailSplits?: DetailSplitLike[] | null): RouteSplit[] {
+  if (detailSplits && detailSplits.length > 0) {
+    return detailSplits.map((split) => ({ index: split.kmIndex, km: split.distanceKm, seconds: split.durationSec, paceSecPerKm: split.paceSecondsKm, partial: split.isPartial }));
+  }
+  const fromRoute = splitsFromRoute(route);
+  const covered = fromRoute.reduce((sum, split) => sum + split.seconds, 0);
+  if (route.durationSec != null && route.durationSec > 0 && covered > 0 && covered < route.durationSec * 0.85) return [];
+  return fromRoute;
+}
+
 // Camera do replay em 3D (01/12/2026): onde a camera olha e PARA ONDE (direcao). A direcao e' a media circular dos trechos dos proximos 15 s do treino, para a camera nao girar bruscamente em curva ou em ruido de GPS.
 // Sem trecho suficiente a frente (parado, fim do percurso) devolve heading null: quem chama mantem a ultima direcao. Funcao pura.
 export const bearingDeg = (from: { lat: number; lon: number }, to: { lat: number; lon: number }): number => {
