@@ -134,7 +134,6 @@ export const LANDING_PAGE_HTML = `<!doctype html>
       ])}
       ${rail('Alunas mostrando a evolução', [
         video('duane-10km', 'Duane: 10 km com ritmo abaixo de 6:00 por km.'),
-        chat('duane-pace5', 'Publicação de Duane comemorando o ritmo 5 por km', '“Passei! Pace 5, cheguei!”'),
         video('duda-9km', 'Duda: “A brincadeira tá ficando séria.”'),
         chat('thairine-evolucao', 'Thairine contando que a evolução está surreal', 'Thairine: “A evolução é surreal.”'),
       ])}
