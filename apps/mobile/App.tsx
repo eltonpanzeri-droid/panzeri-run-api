@@ -3998,7 +3998,19 @@ function ReturnAfterGapModal({
       <View style={styles.appMenuOverlay}>
         <View style={styles.appMenuSheet}>
           <ScrollView contentContainerStyle={styles.appMenuContent}>
-            <Text style={styles.formSectionTitle}>Que bom te ver de volta! 👋</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={[styles.formSectionTitle, { flex: 1 }]}>Que bom te ver de volta! 👋</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Fechar e responder mais tarde"
+                onPress={onDismiss}
+                disabled={submitting}
+                hitSlop={12}
+                style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Ionicons name="close" size={26} color="#06122B" />
+              </Pressable>
+            </View>
             <Text style={styles.copyTight}>
               {daysSinceLastObserved != null
                 ? `Faz ${daysSinceLastObserved} dias que não recebemos nenhum registro seu. Antes de continuar, conte rapidamente o que aconteceu, isso ajuda a calibrar seus próximos treinos.`
@@ -4057,8 +4069,13 @@ function ReturnAfterGapModal({
             >
               <Text style={styles.primaryButtonText}>{submitting ? 'Enviando...' : 'Continuar'}</Text>
             </Pressable>
-            <Pressable style={styles.checkInSkipButton} onPress={onDismiss} disabled={submitting}>
-              <Text style={styles.checkInSkipButtonText}>Responder mais tarde</Text>
+            <Pressable
+              accessibilityRole="button"
+              style={[styles.checkInSkipButton, { borderWidth: 1, borderColor: '#06122B', borderRadius: 14, minHeight: 48 }]}
+              onPress={onDismiss}
+              disabled={submitting}
+            >
+              <Text style={[styles.checkInSkipButtonText, { color: '#06122B', fontSize: 15, fontWeight: '700', textDecorationLine: 'none' }]}>Responder mais tarde</Text>
             </Pressable>
           </ScrollView>
         </View>
