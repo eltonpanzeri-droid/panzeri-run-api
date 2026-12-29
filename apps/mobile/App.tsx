@@ -1887,6 +1887,17 @@ function AppInner() {
     await AsyncStorage.setItem(DISMISSED_NOTIFICATIONS_KEY, JSON.stringify({ date: localDateKey(), ids: Array.from(new Set([...dismissed, id])) }));
   }
 
+  // Excluir varios avisos de uma vez (caixinhas, "Excluir todos"). Mesmo efeito de arrastar um por um:
+  // some da lista na hora, fica escondido pelo cache do dia e e' marcado como lido no servidor.
+  async function dismissNotifications(ids: string[]) {
+    if (!ids.length) return;
+    const idSet = new Set(ids);
+    setNotifications((items) => items.filter((item) => !idSet.has(item.id)));
+    const dismissed = await loadDismissedNotifications();
+    await AsyncStorage.setItem(DISMISSED_NOTIFICATIONS_KEY, JSON.stringify({ date: localDateKey(), ids: Array.from(new Set([...dismissed, ...ids])) }));
+    await Promise.allSettled(ids.map((id) => fetch(`${API_URL}/notifications/${id}/read`, { method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}` } })));
+  }
+
   if (isRestoringSession) {
     return (
       <SafeAreaView style={styles.safeArea}>
@@ -2071,8 +2082,8 @@ function AppInner() {
                 <Text style={styles.formSectionTitle}>Avisos</Text>
                 {notifications.length ? (
                   <>
-                    <Text style={styles.formHint}>Arraste um aviso para o lado para remove-lo.</Text>
-                    <NotificationList notifications={notifications} accessToken={accessToken} onDismiss={dismissNotification} />
+                    <Text style={styles.formHint}>Marque as caixinhas, toque no X ou arraste um aviso para o lado para excluir.</Text>
+                    <NotificationList notifications={notifications} accessToken={accessToken} onDismiss={dismissNotification} onDismissMany={dismissNotifications} />
                   </>
                 ) : (
                   <Text style={styles.statusMessage}>Nenhum aviso no momento.</Text>
@@ -2860,46 +2871,125 @@ function AppHeader({ userEmail, userName, photoUri, objective, races, onOpenObje
   );
 }
 
-function NotificationList({ notifications, accessToken, onDismiss }: { notifications: AppNotification[]; accessToken: string; onDismiss: (id: string) => void }) {
-  // 30/08: sem limite de 3 — antes isso era so' uma previa acima da tela de Semana (fazia sentido
-  // cortar), mas agora e' a tela inteira de "Avisos" (acessada pelo menu), entao capar em 3
-  // escondia avisos de verdade sem nenhum jeito de ve-los a nao ser dispensando os primeiros 3
-  // primeiro (o que ja marca como lido via PATCH /notifications/:id/read) — achado por auto-revisao.
-  const visible = notifications;
-  if (!visible.length) {
+function NotificationList({ notifications, accessToken, onDismiss, onDismissMany }: { notifications: AppNotification[]; accessToken: string; onDismiss: (id: string) => void; onDismissMany: (ids: string[]) => void }) {
+  // 30/08: sem limite de 3 (tela inteira de "Avisos"). 28/12: caixinhas para selecionar um por um ou
+  // todos, "Excluir selecionados" e "Excluir todos" (com confirmacao na propria tela, sem Alert, que
+  // nao funciona no navegador), alem do X em cada aviso e do arrastar para o lado.
+  const [selected, setSelected] = useState<string[]>([]);
+  const [confirming, setConfirming] = useState<'selected' | 'all' | null>(null);
+
+  useEffect(() => {
+    // tira da selecao o que ja saiu da lista
+    setSelected((current) => {
+      const next = current.filter((id) => notifications.some((item) => item.id === id));
+      return next.length === current.length ? current : next;
+    });
+  }, [notifications]);
+
+  if (!notifications.length) {
     return null;
   }
 
+  const allSelected = selected.length === notifications.length;
+  const noticeWord = (count: number) => (count === 1 ? 'aviso' : 'avisos');
+  const toggleOne = (id: string) => {
+    setConfirming(null);
+    setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  };
+  const toggleAll = () => {
+    setConfirming(null);
+    setSelected(allSelected ? [] : notifications.map((item) => item.id));
+  };
+  const runConfirmed = () => {
+    const ids = confirming === 'all' ? notifications.map((item) => item.id) : selected;
+    setConfirming(null);
+    setSelected([]);
+    onDismissMany(ids);
+  };
+  const confirmCount = confirming === 'all' ? notifications.length : selected.length;
+  const dangerButton = { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: '#B42318' };
+  const lightButton = { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1, borderColor: PRColors.ocean, backgroundColor: '#FFFFFF' };
+
   return (
     <View style={styles.alertBox}>
-      {visible.map((notification) => (
-        <DismissibleNotification notification={notification} accessToken={accessToken} onDismiss={onDismiss} key={notification.id} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: allSelected }} onPress={toggleAll} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
+          <Ionicons name={allSelected ? 'checkbox' : 'square-outline'} size={24} color={PRColors.ocean} />
+          <Text style={styles.alertTitle}>Selecionar todos</Text>
+        </Pressable>
+        <Text style={styles.formHint}>{selected.length ? `${selected.length} ${noticeWord(selected.length)} selecionado${selected.length === 1 ? '' : 's'}` : `${notifications.length} ${noticeWord(notifications.length)}`}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {confirming ? (
+          <>
+            <Pressable accessibilityRole="button" onPress={runConfirmed} style={dangerButton}>
+              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 14 }}>Confirmar: excluir {confirmCount} {noticeWord(confirmCount)}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setConfirming(null)} style={lightButton}>
+              <Text style={{ color: PRColors.ocean, fontWeight: '700', fontSize: 14 }}>Cancelar</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <Pressable accessibilityRole="button" disabled={!selected.length} onPress={() => setConfirming('selected')} style={[lightButton, !selected.length && { opacity: 0.4 }]}>
+              <Text style={{ color: PRColors.ocean, fontWeight: '700', fontSize: 14 }}>Excluir selecionados</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setConfirming('all')} style={lightButton}>
+              <Text style={{ color: PRColors.ocean, fontWeight: '700', fontSize: 14 }}>Excluir todos</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
+      {notifications.map((notification) => (
+        <DismissibleNotification
+          notification={notification}
+          accessToken={accessToken}
+          onDismiss={onDismiss}
+          selected={selected.includes(notification.id)}
+          onToggle={() => toggleOne(notification.id)}
+          key={notification.id}
+        />
       ))}
     </View>
   );
 }
 
-function DismissibleNotification({ notification, accessToken, onDismiss }: { notification: AppNotification; accessToken: string; onDismiss: (id: string) => void }) {
+function DismissibleNotification({ notification, accessToken, onDismiss, selected, onToggle }: { notification: AppNotification; accessToken: string; onDismiss: (id: string) => void; selected: boolean; onToggle: () => void }) {
   const translateX = useRef(new Animated.Value(0)).current;
-  const dismiss = () => {
-    Animated.timing(translateX, { toValue: 500, duration: 180, useNativeDriver: true }).start(() => onDismiss(notification.id));
+  const dismiss = (direction: number = 1) => {
+    Animated.timing(translateX, { toValue: direction * 500, duration: 180, useNativeDriver: true }).start(() => onDismiss(notification.id));
     void fetch(`${API_URL}/notifications/${notification.id}/read`, { method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}` } });
   };
   const panResponder = useMemo(() => PanResponder.create({
-    // Só captura se for claramente horizontal (dx > 20 E maior que dy) para não
-    // conflitar com o scroll vertical da lista no iOS Safari (PWA).
+    // So captura se for claramente horizontal, para nao brigar com o scroll vertical da lista.
+    // 28/12: limiar menor (antes 20 e razao 1.5) e o gesto nao e' mais roubado pelo scroll no meio
+    // do arrasto; solta com 60 pixels ou com um gesto rapido (antes so' passava de 80 pixels).
     onMoveShouldSetPanResponder: (_, gesture) =>
-      Math.abs(gesture.dx) > 20 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+      Math.abs(gesture.dx) > 10 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
+    onPanResponderTerminationRequest: () => false,
     onPanResponderMove: (_, gesture) => translateX.setValue(gesture.dx),
     onPanResponderRelease: (_, gesture) => {
-      if (Math.abs(gesture.dx) > 80) dismiss();
+      if (Math.abs(gesture.dx) > 60 || Math.abs(gesture.vx) > 0.6) dismiss(gesture.dx < 0 ? -1 : 1);
       else Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
+    },
+    onPanResponderTerminate: () => {
+      Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
     },
   }), [notification.id]);
   return (
-    <Animated.View style={[styles.alertItem, { transform: [{ translateX }] }]} {...panResponder.panHandlers}>
-      <Text style={styles.alertTitle}>{notification.title}</Text>
-      <Text style={styles.alertText}>{notification.message}</Text>
+    <Animated.View style={[styles.alertItem, selected && { borderColor: PRColors.ocean, backgroundColor: '#E8EEFB' }, { transform: [{ translateX }] }]} {...panResponder.panHandlers}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} accessibilityLabel="Selecionar aviso" onPress={onToggle} hitSlop={8} style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={selected ? 'checkbox' : 'square-outline'} size={24} color={PRColors.ocean} />
+        </Pressable>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={styles.alertTitle}>{notification.title}</Text>
+          <Text style={styles.alertText}>{notification.message}</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Excluir aviso" onPress={() => dismiss(1)} hitSlop={8} style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="close" size={22} color={PRColors.ocean} />
+        </Pressable>
+      </View>
     </Animated.View>
   );
 }

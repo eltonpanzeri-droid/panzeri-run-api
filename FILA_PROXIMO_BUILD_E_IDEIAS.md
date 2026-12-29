@@ -824,3 +824,5 @@ Perfil `production`, sem envio automático às lojas, commit `89e9af1` (`app.jso
 - 28/12/2026 22:30 — Planos visíveis direto em Plano e faturamento (iPhone) e cartão "Sua rotina mudou" legível. Código na main, depende de build novo.
 
 - 28/12/2026 22:40 — LEMBRETE: ativar os preços novos no Google só junto com o lançamento da Apple (1.0.9 aprovada e lançada manualmente), e avisar o Léo na mesma hora. Quando Elton disser que a Apple aprovou, lembrá-lo de ativar o Google, registrar a data e acionar o Léo.
+
+- 28/12/2026 23:00 — Tela de Avisos: caixinhas, selecionar todos, excluir selecionados, excluir todos, X e arrastar mais tolerante. Código na main, depende de build novo.
