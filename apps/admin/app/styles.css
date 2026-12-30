@@ -3446,3 +3446,12 @@ h3 {
 .evoChips button:disabled { opacity: 0.5; cursor: wait; }
 .evoSub { margin: 18px 0 8px; font-size: 13.5px; }
 .evoNote { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+/* Observatório: leitura fixa do gráfico semanal, no lugar do quadro flutuante que tapava as linhas (30/12/2026) */
+.obwReadout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 38px; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--panel); font-size: 12px; color: var(--ink); }
+.obwReadout > b { font-size: 12.5px; }
+.obwReadout > b small { font-weight: 400; color: var(--muted); }
+.obwReadout span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.obwReadout span i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.obwReadout span em { font-style: normal; font-weight: 700; color: var(--ink); }
+.obwReadout span.off em { font-weight: 400; color: var(--muted); }

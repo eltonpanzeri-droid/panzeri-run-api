@@ -48,8 +48,16 @@ export function WeeklyChart({ weeks, lines, format = (v) => nf(v, 1), unit = '',
     setHover(Math.min(n - 1, Math.max(0, Math.round(((event.clientX - box.left - L) / (W - L - R)) * (n - 1)))));
   };
   const runs = (values: Array<number | null>) => { const out: Array<Array<[number, number]>> = []; let cur: Array<[number, number]> = []; values.forEach((v, i) => { if (v == null) { if (cur.length) out.push(cur); cur = []; } else cur.push([sx(i), sy(v)]); }); if (cur.length) out.push(cur); return out; };
-  const tipLeft = hover == null ? 0 : Math.min(Math.max(sx(hover), 90), W - 90);
+  // Leitura FIXA acima do gráfico (30/12/2026): o quadro flutuante tapava as linhas. Sem passar o mouse, mostra a última semana com dado.
+  let lastWithData = n - 1;
+  while (lastWithData > 0 && lines.every((l) => l.values[lastWithData] == null)) lastWithData -= 1;
+  const shown = hover ?? lastWithData;
   return (
+    <>
+    <div className="obwReadout" aria-live="polite">
+      <b>Semana de {dm(weeks[shown])}{unit ? <small> · {unit}</small> : null}</b>
+      {lines.map((l) => <span key={l.key} className={l.values[shown] == null ? 'off' : ''}><i style={{ background: l.color }} />{l.label}<em>{l.values[shown] == null ? 'sem dado' : format(l.values[shown] as number)}</em></span>)}
+    </div>
     <div className="obwChart" ref={ref} onPointerMove={onMove} onPointerLeave={() => setHover(null)} style={{ height: H }}>
       <svg width={W} height={H} role="img" aria-label="Evolução semanal">
         {ticks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={sy(t)} y2={sy(t)} className="obwGrid" /><text x={L - 6} y={sy(t) + 4} textAnchor="end" className="obwAxis">{format(t)}</text></g>)}
@@ -63,13 +71,8 @@ export function WeeklyChart({ weeks, lines, format = (v) => nf(v, 1), unit = '',
           </g>
         ))}
       </svg>
-      {hover != null ? (
-        <div className="obwTip" style={{ left: tipLeft }} role="tooltip">
-          <b>Semana de {dm(weeks[hover])}</b>
-          {lines.map((l) => <span key={l.key}><i style={{ background: l.color }} />{l.label}<em>{l.values[hover] == null ? 'sem dado' : `${format(l.values[hover] as number)}${unit ? ` ${unit}` : ''}`}</em></span>)}
-        </div>
-      ) : null}
     </div>
+    </>
   );
 }
 
