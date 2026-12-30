@@ -12120,8 +12120,9 @@ function SessionCard({
 
 // Etapa 2.1: relatorio deterministico (sem IA) — texto montado dos indicadores calculados; some quando nao ha linhas.
 function ExecutionReportCard({ title, lines, updating, collapsible = false }: { title: string; lines?: string[] | null; updating?: boolean; collapsible?: boolean }) {
-  // 01/12/2026 (Elton): o relatorio da semana anterior na tela TREINOS pode ser recolhido (comeca aberto).
-  const [collapsed, setCollapsed] = useState(false);
+  // 01/12/2026 (Elton): o relatorio da semana anterior na tela TREINOS pode ser recolhido.
+  // 30/12/2026 (Elton): comeca RECOLHIDO; o texto atrapalhava ver o treino. A aluna abre quando quiser.
+  const [collapsed, setCollapsed] = useState(collapsible);
   const hasLines = Boolean(lines && lines.length > 0);
   if (!hasLines && !updating) return null;
   const hidden = collapsible && collapsed;
