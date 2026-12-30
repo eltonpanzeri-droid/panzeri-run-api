@@ -561,7 +561,7 @@ function WeeklyPainCharts({ w }: { w: WeeklySeries }) {
   return (
     <div className="obwGrid2">
       <WeeklyCard title="Evolução semanal · treinos com dor a cada 100 treinos" subtitle={sub} weeks={weeks} lines={weeklyLines(w, [...keys, 'total'], (p) => p.painPer100)} unit="/100 treinos" />
-      <WeeklyCard title="Evolução semanal · pontos de intensidade a cada 100 treinos" subtitle={`Soma das notas de dor (1–10) do feedback ÷ treinos × 100. ${sub}`} weeks={weeks} lines={weeklyLines(w, [...keys, 'total'], (p) => p.levelPointsPer100)} unit="pts/100 treinos" />
+      <WeeklyCard title="Evolução semanal · nota média por treino (0 a 10)" subtitle={`Soma das notas de dor (1–10) do feedback ÷ todos os treinos. Treino sem dor vale 0. ${sub}`} weeks={weeks} lines={weeklyLines(w, [...keys, 'total'], (p) => (p.levelPointsPer100 == null ? null : p.levelPointsPer100 / 100))} unit="nota 0–10" digits={2} />
       <WeeklyCard title="Evolução semanal · corridas com dor por 1.000 km" subtitle={`Só corrida (prescrita + extra). ${sub}`} weeks={weeks}
         lines={[...weeklyLines(w, ['corridas'], (p) => p.painPer1000Km), { key: 'relatar', label: 'Relatar dor: relatos por 1.000 km (exposição)', color: '#eb6834', values: w.relatar.map((p) => p.reportsPer1000Km) }]} unit="/1.000 km" digits={2} />
       <WeeklyCard title="Evolução semanal · intensidade média dos treinos com dor (1–10)" subtitle={sub} weeks={weeks} lines={weeklyLines(w, keys, (p) => p.meanLevelAmongPain)} unit="nota 1–10" digits={1} />

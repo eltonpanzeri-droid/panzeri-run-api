@@ -1,4 +1,5 @@
 import { HistorySummaryService } from '../history-summary/history-summary.service';
+import { extraSessionMeasureError } from './extra-session-limits';
 import { SEVERE_PAIN_ABOVE, severePainAlert } from '../pain-reports/severe-pain-alert';
 import { scheduleContextForPrompt } from '../common/schedule-context';
 import { keepLinksAsStudentDecision } from '../activity-execution/executed-date-move';
@@ -3037,6 +3038,9 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
     if (scheduledDate >= tomorrow) {
       throw new BadRequestException('Treinos extras so podem ser registrados para hoje ou datas passadas.');
     }
+    // 30/12/2026: sem validação, 3.280 km e 2.201 min entraram (era 3,28 km em 22:01). Mesmos limites do feedback comum.
+    const measureError = extraSessionMeasureError(input.distanceKm, input.durationMin);
+    if (measureError) throw new BadRequestException(measureError);
 
     // 01/12/2026: sem programa ATIVO (semana ainda nao gerada), o treino extra fica ligado ao programa mais recente — o programa e' so' o dono da linha; a tela mostra o extra pela DATA. Sem nenhum programa na vida: mensagem clara.
     const activePlan = (await this.prisma.trainingPlan.findFirst({ where: { userId, status: 'active' }, orderBy: { createdAt: 'desc' } }))

@@ -169,7 +169,7 @@ export function PainDashboard({ ins }: { ins: DashInsights }) {
 
       <div className="obwKpiRow">
         <article className="obwKpi"><span className="obwKpiIcon red"><Target size={18} /></span><div><small>Taxa de dor geral</small><Hint text="De cada 100 treinos registrados, quantos tiveram dor marcada no feedback. Soma todas as modalidades." /><strong>{nf(tot?.painPer100Trainings, 1)}<em> /100 treinos</em></strong><p>{nf(tot?.painTrainings)} treinos com dor em {nf(tot?.trainings)}</p></div></article>
-        <article className="obwKpi"><span className="obwKpiIcon amber"><Zap size={18} /></span><div><small>Pontos de intensidade</small><Hint text="Soma das notas de dor (1 a 10) dividida pelos treinos, vezes 100. Treino sem dor vale 0. Pesa a dor pela intensidade e não só pela quantidade." /><strong>{nf(tot?.levelPointsPer100Trainings, 1)}<em> pts/100 treinos</em></strong><p>soma das notas de dor do feedback</p></div></article>
+        <article className="obwKpi"><span className="obwKpiIcon amber"><Zap size={18} /></span><div><small>Nota média por treino (0 a 10)</small><Hint text="Soma das notas de dor (1 a 10) dividida por todos os treinos. Treino sem dor vale 0, então a média cai quando a dor fica rara ou leve. Vai de 0 a 10." /><strong>{nf(tot?.levelPointsPer100Trainings == null ? null : tot.levelPointsPer100Trainings / 100, 2)}<em> de 10</em></strong><p>treino sem dor vale 0</p></div></article>
         <article className="obwKpi"><span className="obwKpiIcon green"><TrendingDown size={18} /></span><div><small>Variação (4 sem. x 4 sem. anteriores)</small><Hint text="Compara a taxa de dor das últimas 4 semanas com a das 4 semanas anteriores. Seta para baixo é melhora, com menos dor. Precisa de pelo menos 8 semanas completas." /><strong><Delta v={vTot.deltaPct} suffix="%" /></strong><p>{vTot.now != null ? `${nf(vTot.now, 1)} agora vs ${nf(vTot.before, 1)} antes (por 100)` : 'precisa de 8 semanas no período'}</p></div></article>
         <article className="obwKpi"><span className="obwKpiIcon blue"><Layers size={18} /></span><div><small>Treinos analisados</small><Hint text="Total de treinos de todas as modalidades que entram nesta tela no período escolhido." /><strong>{nf(tot?.trainings)}</strong><p>todas as modalidades do período</p></div></article>
       </div>
@@ -186,7 +186,7 @@ export function PainDashboard({ ins }: { ins: DashInsights }) {
               <div><small>Treinos</small><strong>{nf(d.trainings)}</strong></div>
               <div><small>Com dor</small><strong>{nf(d.painTrainings)}</strong></div>
               <div><small>Taxa /100</small><strong>{nf(d.painPer100Trainings, 1)}</strong><Delta v={v.deltaPP} suffix=" p.p." /></div>
-              <div><small>Pontos /100</small><strong>{nf(d.levelPointsPer100Trainings, 1)}</strong></div>
+              <div><small>Nota média (0 a 10)</small><strong>{nf(d.levelPointsPer100Trainings == null ? null : d.levelPointsPer100Trainings / 100, 2)}</strong></div>
               {sel === 'corridas' ? <div><small>Por 1.000 km</small><strong>{nf(d.painPer1000Km, 1)}</strong></div> : null}
               <div><small>Intens. média (1–10)</small><strong>{nf(d.meanLevelAmongPain, 2)}</strong></div>
             </div>
@@ -196,9 +196,9 @@ export function PainDashboard({ ins }: { ins: DashInsights }) {
           <h4>Evolução (acumulada) · {options.find((o) => o.key === sel)?.label} <small>histórico desde o início do período</small><Hint text="Como a taxa de dor da modalidade escolhida mudou semana a semana. Cada ponto usa o histórico desde o início do período, por isso a linha é suave. Para ver a variação de cada semana use a aba Evolução da dor." /></h4>
           <WeeklyChart weeks={weeks} area unit="" lines={[
             { key: 'taxa', label: 'Taxa de dor (por 100 treinos)', color, values: pointsOf(sel).map((p) => p.painPer100) },
-            { key: 'pts', label: 'Pontos de intensidade (por 100)', color: '#e8a317', dashed: true, values: pointsOf(sel).map((p) => p.levelPointsPer100) },
+            { key: 'pts', label: 'Soma das notas a cada 100 treinos', color: '#e8a317', dashed: true, values: pointsOf(sel).map((p) => p.levelPointsPer100) },
           ]} />
-          <Legend lines={[{ key: 'taxa', label: 'Taxa de dor (por 100 treinos)', color }, { key: 'pts', label: 'Pontos de intensidade (por 100)', color: '#e8a317' }]} />
+          <Legend lines={[{ key: 'taxa', label: 'Taxa de dor (por 100 treinos)', color }, { key: 'pts', label: 'Soma das notas a cada 100 treinos', color: '#e8a317' }]} />
         </section>
       </div>
 
@@ -208,8 +208,8 @@ export function PainDashboard({ ins }: { ins: DashInsights }) {
           <CompareBars digits={1} rows={compKeys.map((k) => ({ key: k, label: SEG_SHORT[k], value: dataOf(k)?.painPer100Trainings ?? null, color: SEG_COLOR[k] }))} />
         </section>
         <section className="obwPanel">
-          <h4>Pontos de intensidade <small>por 100 treinos</small><Hint text="Compara as atividades pelo peso da dor: soma das notas dividida pelos treinos, vezes 100." /></h4>
-          <CompareBars digits={1} rows={compKeys.map((k) => ({ key: k, label: SEG_SHORT[k], value: dataOf(k)?.levelPointsPer100Trainings ?? null, color: SEG_COLOR[k] }))} />
+          <h4>Nota média por treino <small>0 a 10, treino sem dor vale 0</small><Hint text="Compara as atividades pelo peso da dor: soma das notas de dor dividida por todos os treinos da atividade. Vai de 0 a 10." /></h4>
+          <CompareBars digits={2} rows={compKeys.map((k) => { const v = dataOf(k)?.levelPointsPer100Trainings; return { key: k, label: SEG_SHORT[k], value: v == null ? null : v / 100, color: SEG_COLOR[k] }; })} />
         </section>
         <section className="obwPanel">
           <h4>Distribuição por nível <small>{options.find((o) => o.key === sel)?.label}</small><Hint text="Divide os treinos com dor da modalidade escolhida em dor leve, moderada ou forte, conforme a nota que a aluna deu." /></h4>

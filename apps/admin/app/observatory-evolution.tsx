@@ -25,12 +25,14 @@ const PAL = ['#e5484d', '#2f7de1', '#e8a317', '#8b5cf6', '#16a34a', '#0ea5e9', '
 const SEGMENTS = ['corrida', 'extra_corrida', 'fortalecimento', 'musculacao', 'extra_geral', 'outras'];
 const has = (s: EvoSeries) => s.weekly.some((v) => v != null);
 const find = (list: EvoSeries[] | undefined, key: string) => list?.find((s) => s.key === key);
+// Pontos por 100 treinos viram nota média por treino (0 a 10): o mesmo número dividido por 100.
+const per100ToNote = (s: EvoSeries | undefined): EvoSeries | undefined => (s ? { ...s, weekly: s.weekly.map((v) => (v == null ? null : v / 100)), cumulative: s.cumulative.map((v) => (v == null ? null : v / 100)) } : undefined);
 const fmt = (v: number) => nf(v, 1);
 
 const BY_OPTIONS: Array<[EvolutionBy, string]> = [['all', 'Todas as alunas juntas'], ['km', 'Por faixa de km por semana'], ['pace', 'Por faixa de pace']];
 const COMPARE: Array<{ id: string; label: string; unit: string; of: (g: EvoGroup) => EvoSeries | undefined }> = [
   { id: 'pain', label: 'Treinos com dor a cada 100 treinos', unit: 'por 100 treinos', of: (g) => find(g.feedback?.painPer100, 'total') },
-  { id: 'points', label: 'Intensidade a cada 100 treinos', unit: 'pontos por 100 treinos', of: (g) => find(g.feedback?.levelPointsPer100, 'total') },
+  { id: 'points', label: 'Nota média por treino (0 a 10)', unit: 'nota 0 a 10', of: (g) => per100ToNote(find(g.feedback?.levelPointsPer100, 'total')) },
   { id: 'mean', label: 'Nota média nos treinos com dor', unit: 'nota de 1 a 10', of: (g) => find(g.feedback?.meanLevelAmongPain, 'total') },
   { id: 'km', label: 'Treinos com dor a cada 1.000 km', unit: 'por 1.000 km', of: (g) => find(g.feedback?.painPer1000Km, 'corridas') },
   { id: 'relatar', label: 'Relatos do Relatar dor a cada 100 treinos', unit: 'por 100 treinos', of: (g) => find(g.relatar?.per100, 'total') },
@@ -122,7 +124,7 @@ export function EvolutionTab({ evo, onChangeBy, loading }: { evo: PainEvolution;
 
               <h3 className="evoSub">Intensidade da dor</h3>
               <div className="evoGrid">
-                {chart('Intensidade a cada 100 treinos, com ou sem dor', [line(find(group.feedback.levelPointsPer100, 'total')!, '#e8a317', 'Pontos de intensidade por 100 treinos')], 'pontos', 'Soma das notas de dor dividida por todos os treinos, inclusive os sem dor, vezes 100. Cai quando a dor fica rara ou mais leve.')}
+                {chart('Nota média por treino, com ou sem dor (0 a 10)', [line(per100ToNote(find(group.feedback.levelPointsPer100, 'total'))!, '#e8a317', 'Nota média por treino')], 'nota 0 a 10', 'Soma das notas de dor dividida por todos os treinos, inclusive os sem dor, que valem 0. Cai quando a dor fica rara ou mais leve. Nunca passa de 10.')}
                 {chart('Intensidade média só dos treinos com dor', [line(find(group.feedback.meanLevelAmongPain, 'total')!, '#8b5cf6', 'Nota média (1 a 10)')], 'nota', 'Só entram os treinos em que a aluna marcou dor. Mostra se, quando dói, está doendo mais ou menos.')}
               </div>
 
