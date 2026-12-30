@@ -101,15 +101,22 @@ figure.card-screen.phone figcaption{padding:12px 4px 0;font-weight:700;font-size
 .method-image-pair img{max-height:320px;object-position:top}
 .technical-responsible{margin-top:20px;padding:14px 18px;border-left:3px solid var(--green);background:rgba(177,247,0,.07);border-radius:0 12px 12px 0;font-size:.92rem;color:#c5cfe0}
 .technical-responsible b{color:#fff}
-.pricing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:48px;align-items:center}
-.pricing>*{margin:0}
+.pricing-intro{max-width:720px;margin:0 auto 36px;text-align:center}
+.pricing-intro .includes{max-width:560px;margin:24px auto 0;text-align:left}
 .includes{list-style:none;padding:0}
 .includes li{padding:11px 0;border-bottom:1px solid var(--line)}
 .includes li:before{content:'✓';font-weight:900;color:var(--blue);margin-right:10px}
-.price-card{background:var(--navy);color:#fff;border-radius:28px;padding:34px 24px;text-align:center}
+.price-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch;margin:0 0 36px}
+.price-card{position:relative;background:var(--navy);color:#fff;border-radius:28px;padding:34px 22px;text-align:center;display:flex;flex-direction:column}
+.price-card-featured{border:2px solid var(--green)}
+.plan-badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--green);color:var(--navy);font-size:.68rem;font-weight:900;letter-spacing:.04em;padding:5px 14px;border-radius:999px;white-space:nowrap}
 .plan-label{font-size:.72rem;font-weight:800;letter-spacing:.14em;color:var(--green)}
-.price{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:12px 0 20px}
-.price strong{font-size:4.2rem;line-height:1;letter-spacing:-.06em}
+.price{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:12px 0 4px}
+.price strong{font-size:2.6rem;line-height:1;letter-spacing:-.04em}
+.price-total{font-size:.82rem;opacity:.78;margin:0 0 4px}
+.price-savings{font-size:.78rem;font-weight:800;color:var(--green);margin:0 0 14px}
+.plan-trial{display:block;margin-top:auto;padding-top:14px;font-size:.78rem;opacity:.85}
+.pricing-cta{text-align:center}
 .faq-list{max-width:900px}
 .faq details{border-top:1px solid var(--line);padding:20px 0}
 .faq summary{cursor:pointer;font-weight:800}
@@ -127,7 +134,9 @@ figure.card-screen.phone figcaption{padding:12px 4px 0;font-weight:700;font-size
 body.modal-open{overflow:hidden}
 @media(max-width:900px){
 .topbar nav{display:none}
-.hero,.method,.pricing,.split,.screen-pair{grid-template-columns:minmax(0,1fr)}
+.hero,.method,.split,.screen-pair{grid-template-columns:minmax(0,1fr)}
+.price-cards{grid-template-columns:minmax(0,1fr)}
+.price-card-featured{order:-1}
 .method-image-pair{grid-template-columns:1fr 1fr}
 .method-image-pair img{max-height:220px;object-position:top}
 .steps{grid-template-columns:minmax(0,1fr)}

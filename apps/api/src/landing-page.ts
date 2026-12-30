@@ -1,4 +1,4 @@
-import { CHECKOUT_URL, WEB_PRICE } from './landing/data';
+import { CHECKOUT_URL, PLANS, TRIAL_DAYS, WEB_PRICE } from './landing/data';
 import { styles } from './landing/styles';
 import { script } from './landing/script';
 
@@ -15,11 +15,25 @@ const storeButtons = () => `<div class="store-actions">
   <a class="store-badge store-apple" href="https://apps.apple.com/br/app/panzeri-run/id6805618958" data-store="apple" data-track="store_apple_click" target="_blank" rel="noopener" aria-label="Baixar Panzeri Run na App Store"><img src="/landing2-assets/selo-app-store.svg" alt="Baixe na App Store" width="120" height="40"></a>
 </div>`;
 
-const priceLine = `<small class="cta-price">${WEB_PRICE} por mês. Cancele quando quiser.</small>`;
+const priceLine = `<small class="cta-price">${TRIAL_DAYS} dias grátis, depois ${WEB_PRICE} por mês (ou menos, no semestral e no anual). Cancele quando quiser, inclusive durante o teste.</small>`;
 // CTA no meio da página: só o botão fixo que abre o seletor de loja (sem selos ali no meio).
-const cta = (phrase: string) => `<div class="cta"><p class="cta-phrase">${phrase}</p><a class="button" href="#assinar" data-scroll-cta data-track="section_cta_click">Começar agora · ${WEB_PRICE}/mês</a>${priceLine}</div>`;
+const cta = (phrase: string) => `<div class="cta"><p class="cta-phrase">${phrase}</p><a class="button" href="#assinar" data-scroll-cta data-track="section_cta_click">Começar agora · ${TRIAL_DAYS} dias grátis</a>${priceLine}</div>`;
 // CTA final: aqui sim, com os selos das lojas (é o fim da página).
 const ctaFinal = (phrase: string) => `<div class="cta"><p class="cta-phrase">${phrase}</p>${storeButtons()}${priceLine}</div>`;
+
+const priceCard = (plan: (typeof PLANS)[number]) => {
+  const monthlyValue = ('monthly' in plan ? plan.monthly : plan.price).replace('R$', '').trim();
+  const totalLine = 'monthly' in plan && plan.monthly
+    ? `<p class="price-total">${plan.price} a cada ${plan.period}</p><p class="price-savings">Economize ${plan.savingsPercent}% vs. o mensal</p>`
+    : `<p class="price-total">Cobrado todo mês</p>`;
+  return `<article class="price-card${'featured' in plan && plan.featured ? ' price-card-featured' : ''}">
+    ${'badge' in plan && plan.badge ? `<span class="plan-badge">${plan.badge}</span>` : ''}
+    <span class="plan-label">${plan.label.toUpperCase()}</span>
+    <div class="price"><small>R$</small><strong>${monthlyValue}</strong><span>/mês</span></div>
+    ${totalLine}
+    <small class="plan-trial">${TRIAL_DAYS} dias grátis antes da 1ª cobrança</small>
+  </article>`;
+};
 
 const chat = (file: string, alt: string, caption: string) =>
   `<figure class="card card-chat"><img src="/landing2-assets/relato-${file}.jpg" alt="${alt}" loading="lazy"><figcaption>${caption}</figcaption></figure>`;
@@ -87,7 +101,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
       <a href="#tour">Demonstração</a>
       <a href="#assinar">Preço</a>
     </nav>
-    <a class="button button-small" href="#assinar" data-scroll-cta data-track="header_cta_click">Começar agora</a>
+    <a class="button button-small" href="#assinar" data-scroll-cta data-track="header_cta_click">${TRIAL_DAYS} dias grátis</a>
   </header>
 
   <main id="conteudo">
@@ -263,15 +277,19 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </section>
 
     <section class="pricing light" id="assinar" data-track-view="pricing_view">
-      <div>
-        <span class="eyebrow">O QUE VOCÊ RECEBE</span>
-        <h2>Tudo para começar, continuar e chegar lá.</h2>
+      <div class="pricing-intro">
+        <span class="eyebrow">ESCOLHA SEU PLANO</span>
+        <h2>${TRIAL_DAYS} dias grátis em qualquer plano.</h2>
+        <p>É o dobro do prazo que a lei garante (7 dias) pra você desistir de uma compra online sem pagar nada. Enquanto isso, você usa o Panzeri Run de verdade: treina, recebe o programa ajustado à sua semana e só decide depois de sentir a diferença. Cancele quando quiser, inclusive dentro dos ${TRIAL_DAYS} dias, sem custo.</p>
         <ul class="includes"><li>O Panzeri Run prescreve seu treino: pace, distância e duração de cada parte, volume da sessão e da semana</li><li>Nova semana ajustada ao que você treinou e contou</li><li>Gravação do treino pelo celular, com aviso de ritmo</li><li>Corrida, musculação e fortalecimento</li><li>Integração com relógios e importação do seu histórico</li><li>Evolução, marcas, conquistas e figurinhas para compartilhar</li></ul>
       </div>
-      <article class="price-card"><span class="plan-label">PANZERI RUN</span><div class="price"><small>R$</small><strong>${WEB_PRICE.replace('R$', '').trim()}</strong><span>/mês</span></div>
+      <div class="price-cards">
+        ${PLANS.map(priceCard).join('')}
+      </div>
+      <div class="pricing-cta">
         ${storeButtons()}
-        <small class="cta-price">Cancele quando quiser. Consulte os termos da assinatura.</small>
-      </article>
+        <small class="cta-price">Depois dos ${TRIAL_DAYS} dias grátis, a cobrança começa no plano escolhido. Cancele quando quiser, nas assinaturas da sua conta Google ou Apple.</small>
+      </div>
     </section>
 
     <section class="faq light">
@@ -283,7 +301,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <details><summary>Posso trazer meus treinos antigos?</summary><p>Sim. A gente até recomenda. Os treinos antigos de outros aplicativos são analisados pra compor seu histórico e entender melhor como você está.</p></details>
         <details><summary>Se eu sentir dor, o que acontece?</summary><p>Você conta pra gente. A gente faz perguntas, ajusta o programa de acordo com o que você consegue fazer e orienta como seguir treinando pra melhorar essa dor. Também orientamos quando for necessário buscar uma avaliação mais específica e personalizada.</p></details>
         <details><summary>Posso treinar para diferentes distâncias?</summary><p>Sim. Desde os primeiros quilômetros até 5 km, 10 km, meia maratona, maratona e até ultramaratona, conforme suas condições.</p></details>
-        <details><summary>Quanto custa e como cancelo?</summary><p>${WEB_PRICE} por mês. Você pode cancelar quando quiser; se assinou pela loja, é nas assinaturas da sua conta Google ou Apple.</p></details>
+        <details><summary>Quanto custa e como cancelo?</summary><p>Mensal ${PLANS[0].price}, semestral ${PLANS[1].price} (${PLANS[1].monthly}/mês) ou anual ${PLANS[2].price} (${PLANS[2].monthly}/mês). Todo plano tem ${TRIAL_DAYS} dias grátis antes da primeira cobrança. Você pode cancelar quando quiser, inclusive durante o teste; se assinou pela loja, é nas assinaturas da sua conta Google ou Apple.</p></details>
       </div>
     </section>
 
@@ -294,7 +312,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     </section>
   </main>
 
-  <div class="sticky-cta"><a class="button button-wide" href="#assinar" data-scroll-cta data-track="sticky_cta_click">Começar agora · ${WEB_PRICE}/mês</a></div>
+  <div class="sticky-cta"><a class="button button-wide" href="#assinar" data-scroll-cta data-track="sticky_cta_click">Começar agora · ${TRIAL_DAYS} dias grátis</a></div>
 
   <div class="store-modal" id="store-modal" hidden>
     <div class="store-modal-backdrop" data-modal-close></div>

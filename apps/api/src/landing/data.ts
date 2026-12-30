@@ -1,6 +1,31 @@
 // Web checkout is generated per account by the existing app; never link to another user's invoice.
 export const CHECKOUT_URL = 'https://panzerirun.eltonpanzeripersonal.com.br';
-export const WEB_PRICE = 'R$ 19,90';
+// Preços novos válidos desde 30/12/2026, só para quem assina a partir de agora (decisão do treinador).
+// Quem já assinava antes continua em R$ 19,90 — isso é tratado nas lojas e no Asaas, não aqui na landing.
+export const TRIAL_DAYS = 14;
+export const PLANS = [
+  { id: 'mensal', label: 'Mensal', price: 'R$ 67,90', period: 'mês' },
+  {
+    id: 'semestral',
+    label: 'Semestral',
+    price: 'R$ 289,90',
+    period: '6 meses',
+    monthly: 'R$ 48,32',
+    savingsPercent: 29,
+  },
+  {
+    id: 'anual',
+    label: 'Anual',
+    price: 'R$ 514,90',
+    period: '12 meses',
+    monthly: 'R$ 42,91',
+    savingsPercent: 37,
+    featured: true,
+    badge: 'MELHOR CUSTO-BENEFÍCIO',
+  },
+] as const;
+// Preço mensal de referência, usado nos CTAs genéricos da página (header, sticky, FAQ).
+export const WEB_PRICE = PLANS[0].price;
 export const results = [
   [
     21,
