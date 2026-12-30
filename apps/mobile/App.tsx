@@ -85,7 +85,7 @@ import { FeelingsDetailScreen } from './home/FeelingsDetailScreen';
 import { EvolutionObjectiveSections } from './home/EvolutionObjective';
 import { EvolutionHub, ProgressFocus } from './home/EvolutionHub';
 import { mondayOf } from './home/bestMarks';
-import { registerAppScroll, reportAppScrollOffset, scrollAppToWindowY } from './src/appScroll';
+import { registerAppScroll, reportAppScrollOffset, scrollAppToWindowY, subscribeAppScrollLocked } from './src/appScroll';
 import { formatRaceWhere, formatTimeInputText, normalizeStartTime, validateRaceLocation } from './src/targetRace/raceLocation';
 import { FEEDBACK_BADGE_TEXT, feedbackBadge, type FeedbackBadgeState } from './src/feedbackStatus';
 import { availableSheetHeight } from './src/keyboardLayout';
@@ -1538,6 +1538,8 @@ const reassessmentQuestions: InterviewQuestion[] = [
 ];
 
 function AppInner() {
+  const [appScrollLocked, setAppScrollLockedState] = useState(false);
+  useEffect(() => subscribeAppScrollLocked(setAppScrollLockedState), []);
   const [screen, setScreen] = useState<Screen>('login');
   const [isRestoringSession, setIsRestoringSession] = useState(true);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -1938,7 +1940,7 @@ function AppInner() {
               setOpenZones(false);
             }}
           />
-          <ScrollView ref={registerAppScroll} onScroll={(event) => reportAppScrollOffset(event.nativeEvent.contentOffset.y)} scrollEventThrottle={32} contentContainerStyle={[styles.appContent, { paddingBottom: 96 + safeAreaInsets.bottom }]}>
+          <ScrollView ref={registerAppScroll} scrollEnabled={!appScrollLocked} onScroll={(event) => reportAppScrollOffset(event.nativeEvent.contentOffset.y)} scrollEventThrottle={32} contentContainerStyle={[styles.appContent, { paddingBottom: 96 + safeAreaInsets.bottom }]}>
             {exerciseResponsibilityRequired ? (
               <ExerciseResponsibility
                 accessToken={accessToken}

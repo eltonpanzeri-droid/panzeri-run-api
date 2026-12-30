@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Platform, Text, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { dayAtY } from './weekDrag';
+import { setAppScrollLocked } from './appScroll';
 
 type Measurable = { measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => void };
 
@@ -79,6 +80,13 @@ export function DraggableSessionCard({ enabled, color, dayRefs, canDrop, onDragS
       onPanResponderTerminate: finish,
     });
   }, [dayRefs, translateY]);
+
+  // Enquanto o treino esta preso ao dedo, a tela principal nao rola (30/12/2026): era isso que fazia a tela "fugir" durante o arrasto.
+  useEffect(() => {
+    if (!dragging) return undefined;
+    setAppScrollLocked(true);
+    return () => setAppScrollLocked(false);
+  }, [dragging]);
 
   // Cartao desmontado ou que deixou de poder mover durante a espera: o temporizador nao pode disparar depois (o destaque ficaria preso).
   useEffect(() => () => {

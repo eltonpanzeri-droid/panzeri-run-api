@@ -848,3 +848,5 @@ Perfil `production`, sem envio automático às lojas, commit `89e9af1` (`app.jso
 - Plano proposto: botão "Apresentação do app" no menu (abre só quando a pessoa toca) e, possivelmente, um cartão de convite na primeira abertura de cada aparelho ou navegador ("Ver agora" ou "Depois"), nunca tocando sozinho. **Em aberto: botão com convite ou só o botão** (Elton ainda não respondeu).
 - Técnico: o app não tem player de vídeo instalado (conferido em 30/12); adicionar um (expo-video) exige build novo nas lojas. Hospedar o arquivo no servidor, não dentro do app, para trocar o vídeo sem build. No PWA vale depois do deploy do web (quem já instalou pode precisar reinstalar).
 - Falta: o vídeo pronto de Elton (sugestão: MP4, vertical, até uns 30 MB) e a resposta sobre o convite na primeira abertura.
+
+- **Arrastar treino sem a tela fugir (30/12/2026):** travar a rolagem da tela principal durante o arrasto (já no PWA; entra nas lojas no próximo build). Pendente: decidir o que fazer quando a conciliação com o relógio devolve o treino ao dia da atividade.

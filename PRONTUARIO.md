@@ -5734,3 +5734,8 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 ### 30/12/2026 · Decisão: sem vendas novas pelo Asaas
 - Elton decidiu que o Asaas não vende mais para ninguém novo. Fica só a manutenção dos alunos antigos que já o usam. A página de vendas e os anúncios mandam só para as lojas (Apple e Google Play), onde estão os 3 planos e o teste de 14 dias.
 - Nenhuma trava foi feita no código para impedir compra nova pelo checkout do site. Só será feita se Elton ordenar.
+
+### 30/12/2026 · Arrastar treino: tela não rolava mais junto com o dedo (parte 1) e achado sobre "confirma mas não muda"
+- **Relato de Elton:** ao segurar para arrastar o treino a tela se move sem controle; ao soltar no dia certo e confirmar, a data não muda de fato.
+- **Correção 1 (celular e PWA):** `DraggableSessionCard` agora trava a rolagem da tela principal (`setAppScrollLocked` em `src/appScroll.ts`, lido pelo `ScrollView` do `AppInner`) enquanto o treino está preso ao dedo. Teste novo em `apps/api/test/week-drag.spec.ts`. PWA publicado; lojas só no próximo build (FILA).
+- **Achado (FATO, leitura do banco):** a mudança de dia feita pela aluna chega ao servidor e é gravada (`dateChanges` com `by: student`). Nas mesmas sessões aparecem movimentos `by: activity` devolvendo o treino ao dia em que a atividade do relógio foi feita (regra de 04/12: o treino fica no dia em que a aluna fez). **Hipótese (não provada):** o "não muda de fato" é a conciliação com o relógio devolvendo o treino ao dia da atividade logo depois do arrasto. Falta Elton dizer qual treino ele arrastou e se havia atividade do relógio nesse dia.

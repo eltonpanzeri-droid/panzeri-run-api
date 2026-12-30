@@ -1,3 +1,4 @@
+import { setAppScrollLocked, subscribeAppScrollLocked } from '../../mobile/src/appScroll';
 import { canMoveTo, dayAtY } from '../../mobile/src/weekDrag';
 import { declaredExecutionDay, sessionWeekday } from '../src/activity-execution/executed-date-move';
 
@@ -42,5 +43,19 @@ describe('Data realizada do formulario', () => {
     expect(declaredExecutionDay({ ...form, completedAt: '2026-12-05T12:00:00.000Z', chosen: true })).toBeNull();
     expect(declaredExecutionDay({ ...form, status: 'missed', completedAt: '2026-12-03T12:00:00.000Z' })).toBeNull();
     expect(declaredExecutionDay({ ...form, isExtra: true, completedAt: '2026-12-03T12:00:00.000Z' })).toBeNull();
+  });
+});
+
+describe('trava da rolagem enquanto arrasta o treino', () => {
+  it('avisa quem escuta so quando o estado muda e para de avisar depois de sair', () => {
+    const seen: boolean[] = [];
+    const stop = subscribeAppScrollLocked((locked) => seen.push(locked));
+    setAppScrollLocked(true);
+    setAppScrollLocked(true);
+    setAppScrollLocked(false);
+    stop();
+    setAppScrollLocked(true);
+    setAppScrollLocked(false);
+    expect(seen).toEqual([true, false]);
   });
 });

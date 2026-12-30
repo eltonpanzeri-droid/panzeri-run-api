@@ -6,6 +6,21 @@ import type { ScrollView } from 'react-native';
 let scrollView: ScrollView | null = null;
 let offsetY = 0;
 
+// Trava da rolagem da tela principal enquanto a aluna arrasta um treino (30/12/2026): sem isso a tela rolava junto com o dedo e o treino nao acompanhava o movimento.
+let scrollLocked = false;
+const lockListeners = new Set<(locked: boolean) => void>();
+
+export function setAppScrollLocked(locked: boolean) {
+  if (locked === scrollLocked) return;
+  scrollLocked = locked;
+  lockListeners.forEach((listener) => listener(locked));
+}
+
+export function subscribeAppScrollLocked(listener: (locked: boolean) => void): () => void {
+  lockListeners.add(listener);
+  return () => { lockListeners.delete(listener); };
+}
+
 export function registerAppScroll(ref: ScrollView | null) {
   scrollView = ref;
 }
