@@ -6,6 +6,10 @@ import {
 } from './observatory-core';
 import { REGION_GROUP_LABEL } from './observatory-facts';
 import type { ObsFacts, ObsFilters, ObsParticipant, ObsPainReport, ObsRow, ObsScheduled, ObsTraining, TrainingSegment } from './observatory.types';
+import { computePainEvolution, pairSeriesOver, seriesOver, weeksOf, type EvoSeries, type PainEvolution } from './observatory-evolution';
+import { RUN_SEGMENTS, SEGMENT_IDS, SEGMENT_LABEL, segmentOf } from './observatory-segments';
+
+export { SEGMENT_IDS, SEGMENT_LABEL };
 
 // Observatorio Panzeri Run — ANALISE AMPLIADA (26/11/2026, ordem de Elton). Funcoes puras sobre os fatos ja' deduplicados; so' agregados protegidos, nunca nome, e-mail ou id.
 // REGRAS DE LEITURA (valem para tudo aqui):
@@ -14,11 +18,6 @@ import type { ObsFacts, ObsFilters, ObsParticipant, ObsPainReport, ObsRow, ObsSc
 //    divididos pelo volume de X no mesmo periodo): nao diz que o relato veio de X.
 //  - Estatistica descritiva: associacao nao e' causa; fase do ciclo e' estimativa a partir do que a aluna registrou.
 
-export const SEGMENT_IDS: TrainingSegment[] = ['corrida', 'extra_corrida', 'fortalecimento', 'musculacao', 'extra_geral', 'outras'];
-export const SEGMENT_LABEL: Record<TrainingSegment, string> = {
-  corrida: 'Corrida (prescrita)', extra_corrida: 'Corrida extra', fortalecimento: 'Fortalecimento para corredores', musculacao: 'Musculação', extra_geral: 'Extras de outras modalidades', outras: 'Outras modalidades (prescritas)',
-};
-const RUN_SEGMENTS = new Set<TrainingSegment>(['corrida', 'extra_corrida']);
 
 type Pace = { label: string; secondsPerKm: number; runs: number } | null;
 export interface RelatarExposure {
@@ -43,6 +42,8 @@ export interface CycleRow {
 export interface CycleLocationCell { reports: number; meanNote: number | null; reportsPer100Trainings: number | null; notePointsPer100Trainings: number | null }
 export interface CycleGroup {
   phases: Array<{ phase: PhaseId; label: string; row: ObsRow<CycleRow> }>;
+  // Evolucao semana a semana de cada fase (uma linha por fase): treinos, treinos com dor a cada 100 treinos e relatos do Relatar dor a cada 100 treinos.
+  weekly: { weeks: string[]; trainings: EvoSeries[]; painPer100: EvoSeries[]; reportsPer100: EvoSeries[] };
   locations: Array<{ key: string; label: string; suppressed: boolean; cells: Record<PhaseId, CycleLocationCell | null> }>;
 }
 
@@ -64,6 +65,7 @@ export interface WeeklySeries {
 export interface Insights {
   scopeNote: string;
   weekly: WeeklySeries;
+  evolution: PainEvolution;
   segments: { rows: Array<ObsRow<SegmentRow>>; runsCombined: SegmentRow | null; total: SegmentRow | null };
   runsByDistance: { rows: Array<ObsRow<DistanceRow>>; runsWithoutDistance: number };
   weeklyVolume: { weeks: { from: string; to: string }; minWeeks: number; studentsWithRuns: number | null; rows: Array<ObsRow<{ students: number }>>; note: string };
@@ -83,6 +85,7 @@ export interface Insights {
     participantsWithCycle: number;
     participantsWithEstimatedPhases: number;
     trainingsOutsideCycle: number;
+    all: CycleGroup;
     natural: CycleGroup;
     hormonal: CycleGroup;
   };
@@ -90,7 +93,6 @@ export interface Insights {
 
 const people = (items: Array<{ participant: string }>) => new Set(items.map((i) => i.participant)).size;
 const per = (count: number, base: number, factor: number) => (base > 0 ? round2((count / base) * factor) : null);
-const segmentOf = (t: ObsTraining): TrainingSegment => t.segment ?? (t.group === 'corrida' ? 'corrida' : t.group === 'forca' ? 'musculacao' : 'outras');
 const regionLabel = (key: string) => REGION_GROUP_LABEL[key] ?? key;
 const sideLabel = (key: string) => { const [g, side] = key.split(':'); return `${regionLabel(g)} · ${side}`; };
 
@@ -217,10 +219,11 @@ export function computeInsights(input: { facts: ObsFacts; scope: Set<string>; ru
   // Adesao: programados ate' ONTEM, dentro do periodo (hoje ainda esta em andamento); registrado = feedback feito/ajustado ou atividade vinculada. Sem registro nao prova que nao fez.
   const phasedScheduled = (facts.scheduled ?? []).filter((s) => scope.has(s.participant) && inPeriod(s.day) && s.day < f.today).map((s) => ({ s, phase: phaseOf(s.participant, s.day) }));
   const exposure = new Map<string, number>(); // `${participant}|${phase}` -> dias
-  for (const p of withCycle) for (const day of days) { const ph = phaseOf(p, day); if (ph) exposure.set(`${p}|${ph}`, (exposure.get(`${p}|${ph}`) ?? 0) + 1); }
+  for (const p of withCycle) for (const day of days) { const entry = participants.get(p)?.entryDate; if (entry && day < entry) continue; const ph = phaseOf(p, day); if (ph) exposure.set(`${p}|${ph}`, (exposure.get(`${p}|${ph}`) ?? 0) + 1); }
 
-  const buildGroup = (hormonalGroup: boolean): CycleGroup => {
-    const members = withCycle.filter((p) => (participants.get(p)!.cycle!.hormonal === true) === hormonalGroup);
+  const cycleWeeks = weeksOf(f);
+  const buildGroup = (hormonalGroup: boolean | null): CycleGroup => {
+    const members = withCycle.filter((p) => hormonalGroup == null || (participants.get(p)!.cycle!.hormonal === true) === hormonalGroup);
     const memberSet = new Set(members);
     const trainingsIn = (phase: PhaseId) => phasedTrainings.filter((x) => x.phase === phase && memberSet.has(x.t.participant)).map((x) => x.t);
     const reportsIn = (phase: PhaseId) => phasedReports.filter((x) => x.phase === phase && memberSet.has(x.r.participant)).map((x) => x.r);
@@ -264,7 +267,13 @@ export function computeInsights(input: { facts: ObsFacts; scope: Set<string>; ru
       }
       return { key, label: regionLabel(key), suppressed, cells };
     }).sort((a, b) => (b.cells.menstruacao?.reports ?? 0) + (b.cells.folicular?.reports ?? 0) + (b.cells.ovulatoria?.reports ?? 0) + (b.cells.lutea?.reports ?? 0) - ((a.cells.menstruacao?.reports ?? 0) + (a.cells.folicular?.reports ?? 0) + (a.cells.ovulatoria?.reports ?? 0) + (a.cells.lutea?.reports ?? 0)));
-    return { phases: PHASE_IDS.map((phase, i) => ({ phase, label: PHASE_LABEL[phase], row: protectedRows[i] })), locations };
+    const weekly = {
+      weeks: cycleWeeks,
+      trainings: PHASE_IDS.map((phase, i) => seriesOver(cycleWeeks, protectedRows[i].suppressed ? [] : trainingsIn(phase), phase, PHASE_LABEL[phase], (items) => items.length)),
+      painPer100: PHASE_IDS.map((phase, i) => seriesOver(cycleWeeks, protectedRows[i].suppressed ? [] : trainingsIn(phase), phase, PHASE_LABEL[phase], (items) => painLevelMetrics(items).painPer100Trainings)),
+      reportsPer100: PHASE_IDS.map((phase, i) => pairSeriesOver(cycleWeeks, protectedRows[i].suppressed ? [] : trainingsIn(phase), protectedRows[i].suppressed ? [] : reportsIn(phase), phase, PHASE_LABEL[phase], (t, r) => per(r.length, t.length, 100))),
+    };
+    return { phases: PHASE_IDS.map((phase, i) => ({ phase, label: PHASE_LABEL[phase], row: protectedRows[i] })), weekly, locations };
   };
 
   // ───────── 6) evolucao semanal ─────────
@@ -307,6 +316,7 @@ export function computeInsights(input: { facts: ObsFacts; scope: Set<string>; ru
 
   return {
     weekly: { segments: weeklySegments, relatar: weeklyRelatar },
+    evolution: computePainEvolution({ trainings, reports, participants, filters: f }),
     scopeNote: 'Participantes com corrida nas semanas incluídas pelos filtros; força e outras modalidades dentro do período. A dor do treino vem do feedback do treino (sem dor ou nota de 1 a 10; respostas anteriores a 30/11/2026 foram convertidas: leve 3, moderada 5, forte 8). Treino registrado sem relato vale zero; a cobertura do feedback aparece à parte.',
     segments: { rows: segmentRows.rows, runsCombined: segmentRows.totalAllowed && runs.length > 0 ? segmentData(runs, true) : null, total: segmentRows.totalAllowed ? segmentData(trainings, false) : null },
     runsByDistance: { rows: distanceRows.rows, runsWithoutDistance: runs.length - runsWithKm.length },
@@ -330,7 +340,7 @@ export function computeInsights(input: { facts: ObsFacts; scope: Set<string>; ru
         'Descritivo: diferença entre fases não prova causa. Fases com poucos dias ou poucas alunas têm números pouco firmes.',
       ],
       participantsWithCycle: withCycle.length, participantsWithEstimatedPhases: estimated, trainingsOutsideCycle: outside,
-      natural: buildGroup(false), hormonal: buildGroup(true),
+      all: buildGroup(null), natural: buildGroup(false), hormonal: buildGroup(true),
     },
   };
 }

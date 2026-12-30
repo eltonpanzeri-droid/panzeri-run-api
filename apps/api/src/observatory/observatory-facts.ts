@@ -23,7 +23,8 @@ export interface RawSession { userId: string; scheduledDate: Date; modality: str
 export interface RawUser { id: string; birthDate: Date | null; sex: string | null }
 export interface RawCycleLog { userId: string; cycleStartDate: Date; cycleEndDate: Date | null }
 export interface RawMenstrualProfile { userId: string; cycleLengthDays: number | null; periodLengthDays: number | null; usesHormonalContraceptive: boolean | null }
-export interface RawRows { users: RawUser[]; activities: RawActivity[]; completions: RawCompletion[]; links: RawLink[]; pains: RawPain[]; cycleLogs?: RawCycleLog[]; menstrualProfiles?: RawMenstrualProfile[]; sessions?: RawSession[] }
+// entryDates: userId -> dia (YYYY-MM-DD) do primeiro treino PRESCRITO. Quando informado, usuario sem entrada nunca recebeu programa: nada dele entra.
+export interface RawRows { entryDates?: Map<string, string>; users: RawUser[]; activities: RawActivity[]; completions: RawCompletion[]; links: RawLink[]; pains: RawPain[]; cycleLogs?: RawCycleLog[]; menstrualProfiles?: RawMenstrualProfile[]; sessions?: RawSession[] }
 
 const spDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
@@ -85,11 +86,17 @@ export async function buildFactsFromRows(
   const inWindow = (day: string) => day >= window.since && day <= window.to;
 
   // ── 1) atividades importadas: procedencia, identidade, observacao canonica ──
+  // Corte pela ENTRADA no Panzeri Run (ordem de Elton, 30/12/2026): historico importado (arquivo, backfill do relogio, Apple Saude, Polar) de ANTES do primeiro treino prescrito nao serve para esta analise.
+  const entryOf = (userId: string): string | null => (rows.entryDates ? rows.entryDates.get(userId) ?? '9999-12-31' : null);
+  const beforeEntry = (userId: string, day: string) => { const entry = entryOf(userId); return entry != null && day < entry; };
+  let preEntry = 0;
   const usable: RawActivity[] = [];
   for (const a of rows.activities) {
     if (isStravaProvenance(a.provider, a.providerMetrics)) { quality.stravaExcludedEvents += 1; continue; }
+    if (beforeEntry(a.userId, localCalendarDate(a.startedAt, a.utcOffsetMinutes))) { preEntry += 1; continue; }
     usable.push(a);
   }
+  quality.preEntryExcludedEvents = preEntry;
   const blocked = new Set<string>(); // ids de observacoes excluidas (Strava/ambiguas): a completion vinculada a elas NAO pode virar "treino manual"
   for (const a of rows.activities) if (isStravaProvenance(a.provider, a.providerMetrics)) blocked.add(a.id);
   const picks = await pickCanonicalPerEvent(usable, loadActivitiesByIds);
@@ -123,6 +130,7 @@ export async function buildFactsFromRows(
   const otherCompletions: RawCompletion[] = [];
   for (const c of rows.completions) {
     if (c.status !== 'done' && c.status !== 'adjusted') continue;
+    if (beforeEntry(c.userId, spDay(c.completedAt))) { quality.preEntryExcludedEvents = (quality.preEntryExcludedEvents ?? 0) + 1; continue; }
     const group = modalityGroup(c.session?.modality);
     const linkedActivity = c.sessionId ? linkBySession.get(c.sessionId) : undefined;
     const eventKey = linkedActivity ? eventOfActivity.get(linkedActivity) : undefined;
@@ -254,7 +262,8 @@ export async function buildFactsFromRows(
       const logs = logsByUser.get(u.id) ?? [];
       const profile = profileByUser.get(u.id) ?? null;
       const cycles = logs.length > 0 ? buildPhasedCycles(logs.map((l) => ({ start: l.cycleStartDate, end: l.cycleEndDate })), profile) : [];
-      return { key: u.id, birthDate: u.birthDate ? u.birthDate.toISOString().slice(0, 10) : null, sex: u.sex, ...(cycles.length > 0 ? { cycle: { cycles, hormonal: profile?.usesHormonalContraceptive ?? null } } : {}) };
+      const entry = entryOf(u.id);
+      return { key: u.id, birthDate: u.birthDate ? u.birthDate.toISOString().slice(0, 10) : null, sex: u.sex, ...(entry != null ? { entryDate: entry === '9999-12-31' ? null : entry } : {}), ...(cycles.length > 0 ? { cycle: { cycles, hormonal: profile?.usesHormonalContraceptive ?? null } } : {}) };
     });
   return { dataset: 'real', dataAsOf: new Date().toISOString(), participants, runEvents, strengthEvents, trainings, painReports, scheduled, quality };
 }

@@ -112,7 +112,7 @@ describe('faixas de distancia da corrida (ate 5, 5-10, ... 35-42,195, acima)', (
   });
 });
 
-const filters = (over: Partial<ObsFilters> = {}): ObsFilters => ({ from: '2026-08-03', to: '2026-10-25', today: '2026-10-26', volumeBands: [], ageBands: [], strengthBands: [], sexes: [], mode: 'cross', groupBy: 'volume', includeZeroWeeks: false, minParticipants: 1, ...over });
+const filters = (over: Partial<ObsFilters> = {}): ObsFilters => ({ from: '2026-08-03', to: '2026-10-25', today: '2026-10-26', volumeBands: [], ageBands: [], strengthBands: [], sexes: [], mode: 'cross', groupBy: 'volume', includeZeroWeeks: false, minParticipants: 1, evolutionBy: 'all', ...over });
 const MONDAY0 = Date.UTC(2026, 7, 3); // segunda 03/08/2026
 const dayOf = (week: number, plus = 0) => new Date(MONDAY0 + (week * 7 + plus) * 86_400_000).toISOString().slice(0, 10);
 const runsOf = (key: string, weekList: number[], km: number, extra = false): ObsRunEvent[] => weekList.map((w) => ({

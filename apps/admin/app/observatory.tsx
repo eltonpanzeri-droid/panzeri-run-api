@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Activity, BarChart3, CalendarDays, Gauge, HeartPulse, Info, ShieldCheck, SlidersHorizontal, TriangleAlert, Users } from 'lucide-react';
-import { Card, ChipGroup, Columns, Empty, HBars, Kpi, SheetFrame, nf } from './viz';
+import { Activity, BarChart3, CalendarDays, Gauge, HeartPulse, Info, ShieldCheck, SlidersHorizontal, TrendingUp, TriangleAlert, Users } from 'lucide-react';
+import { Card as VizCard, ChipGroup, Columns, Empty, HBars, Kpi as VizKpi, SheetFrame, nf } from './viz';
+import { EvolutionTab } from './observatory-evolution';
+import type { EvolutionBy, PainEvolution } from './observatory-evolution';
+import { HelpBody, HelpButton, helpFor } from './observatory-help';
 import type { HItem, Option } from './viz';
 import { Legend, PainDashboard, SEG_COLOR, SEG_SHORT, WeeklyChart } from './observatory-weekly';
 import type { WeeklyLine } from './observatory-weekly';
@@ -38,13 +41,15 @@ type CycleRow = {
   adherence: { all: AdherenceCell; bySegment: Partial<Record<string, AdherenceCell>> };
 };
 type CycleLocationCell = { reports: number; meanNote: number | null; reportsPer100Trainings: number | null; notePointsPer100Trainings: number | null };
-type CycleGroup = { phases: Array<{ phase: string; label: string; row: Row<CycleRow> }>; locations: Array<{ key: string; label: string; suppressed: boolean; cells: Record<string, CycleLocationCell | null> }> };
+type CycleGroup = { phases: Array<{ phase: string; label: string; row: Row<CycleRow> }>; weekly: { weeks: string[]; trainings: EvoSeriesLike[]; painPer100: EvoSeriesLike[]; reportsPer100: EvoSeriesLike[] }; locations: Array<{ key: string; label: string; suppressed: boolean; cells: Record<string, CycleLocationCell | null> }> };
 type WeeklyPoint = { week: string; weekNumber: number; suppressed: boolean; trainings: number | null; painTrainings: number | null; painPer100: number | null; levelPointsPer100: number | null; meanLevelAmongPain: number | null; km: number | null; painPer1000Km: number | null; levelPointsPer1000Km: number | null };
 type WeeklyRelatarPoint = { week: string; weekNumber: number; suppressed: boolean; reports: number | null; meanNote: number | null; notePoints: number | null; reportsPer100Trainings: number | null; reportsPer1000Km: number | null; notePointsPer1000Km: number | null };
 type WeeklySeries = { segments: Array<{ key: string; label: string; points: WeeklyPoint[] }>; relatar: WeeklyRelatarPoint[] };
+type EvoSeriesLike = { key: string; label: string; weekly: Array<number | null>; cumulative: Array<number | null> };
 type Insights = {
   scopeNote: string;
   weekly: WeeklySeries;
+  evolution: PainEvolution;
   segments: { rows: Array<Row<SegmentRow>>; runsCombined: SegmentRow | null; total: SegmentRow | null };
   runsByDistance: { rows: Array<Row<{ runs: number; extraRuns: number; km: number; participants: number; pace: Pace; participantsWithPace: number | null; pain: PainLevelMetrics }>>; runsWithoutDistance: number };
   weeklyVolume: { weeks: { from: string; to: string }; minWeeks: number; studentsWithRuns: number | null; rows: Array<Row<{ students: number }>>; note: string };
@@ -55,7 +60,7 @@ type Insights = {
     sides: Array<Row<{ reports: number; meanNote: number | null }>>;
     locationBySegment: Array<{ key: string; label: string; suppressed: boolean; cells: Partial<Record<string, { reportsPer100: number | null; notePointsPer100: number | null }>> }>;
   };
-  cycle: { notes: string[]; participantsWithCycle: number; participantsWithEstimatedPhases: number; trainingsOutsideCycle: number; natural: CycleGroup; hormonal: CycleGroup };
+  cycle: { notes: string[]; participantsWithCycle: number; participantsWithEstimatedPhases: number; trainingsOutsideCycle: number; all: CycleGroup; natural: CycleGroup; hormonal: CycleGroup };
 };
 type CohortSeriesPoint = { week: string; weekNumber: number; participants: number | null; avgKm: number | null; paceSecondsPerKm: number | null; paceLabel: string | null; suppressed: boolean };
 type Result = {
@@ -87,10 +92,10 @@ type Result = {
 type Status = { enabled: boolean; dataset: 'synthetic' | 'real'; reason?: string };
 type Mode = 'cross' | 'cohort';
 type GroupBy = 'volume' | 'age' | 'strength' | 'sex' | 'priorVolume' | 'priorStrength';
-type Tab = 'panorama' | 'treino' | 'dor' | 'tipos' | 'relatar' | 'ciclo' | 'qualidade';
+type Tab = 'panorama' | 'treino' | 'dor' | 'evolucao' | 'tipos' | 'relatar' | 'ciclo' | 'qualidade';
 
 interface Filters {
-  from: string; to: string; volumeBands: string[]; ageBands: string[]; strengthBands: string[]; sexes: string[]; mode: Mode; groupBy: GroupBy; includeZeroWeeks: boolean;
+  from: string; to: string; volumeBands: string[]; ageBands: string[]; strengthBands: string[]; sexes: string[]; mode: Mode; groupBy: GroupBy; includeZeroWeeks: boolean; evolutionBy: EvolutionBy;
 }
 
 // ───────── opções dos filtros (mesmas faixas do contrato da API) ─────────
@@ -111,7 +116,7 @@ const dmy = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.s
 const dm = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 // 28/11/2026: a pergunta de dor do feedback passou a ser Nao/Sim + nota 1-10. O dado anterior (leve/moderado/forte) e' convertido (3/5/8); 30/11/2026 e' uma segunda-feira.
 const PAIN_SCALE_START = '2026-11-30';
-const emptyFilters = (): Filters => ({ from: '2026-08-01', to: localToday(), volumeBands: [], ageBands: [], strengthBands: [], sexes: [], mode: 'cross', groupBy: 'volume', includeZeroWeeks: true });
+const emptyFilters = (): Filters => ({ from: '2026-08-01', to: localToday(), volumeBands: [], ageBands: [], strengthBands: [], sexes: [], mode: 'cross', groupBy: 'volume', includeZeroWeeks: true, evolutionBy: 'all' });
 const paceText = (seconds: number | null | undefined) => (seconds == null ? '—' : `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}/km`);
 const signed = (value: number | null | undefined) => (value == null ? '—' : `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value)} s/km`);
 
@@ -119,7 +124,7 @@ function toQuery(f: Filters): string {
   const params = new URLSearchParams();
   const put = (key: string, value: string | string[]) => { const text = Array.isArray(value) ? value.join(',') : value; if (text) params.set(key, text); };
   put('from', f.from); put('to', f.to); put('volumeBands', f.volumeBands); put('ageBands', f.ageBands); put('strengthBands', f.strengthBands); put('sexes', f.sexes);
-  put('mode', f.mode); put('groupBy', f.groupBy); if (!f.includeZeroWeeks) params.set('includeZeroWeeks', 'false');
+  put('mode', f.mode); put('groupBy', f.groupBy); put('evolutionBy', f.evolutionBy); if (!f.includeZeroWeeks) params.set('includeZeroWeeks', 'false');
   return params.toString();
 }
 
@@ -129,9 +134,16 @@ function Hidden({ row, min }: { row: { suppressed: boolean; complementary: boole
 }
 // O tamanho de um grupo suprimido tambem nao e' mostrado (so' "< N"): o numero exato revelaria o tamanho da celula pequena.
 const pcount = (row: { participants: number | null; suppressed: boolean }, min: number) => (row.suppressed || row.participants == null ? `< ${min}` : nf(row.participants));
-const Table = ({ caption, head, children }: { caption: string; head: string[]; children: React.ReactNode }) => (
-  <div className="eqTableWrap"><table className="eqTable obsTable"><caption>{caption}</caption><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>
-);
+// Cartões e indicadores buscam a explicação (setinha) pelo título; tabelas, pela legenda.
+const Card = (props: React.ComponentProps<typeof VizCard>) => <VizCard {...props} help={props.help ?? helpFor(props.title)} />;
+const Kpi = (props: React.ComponentProps<typeof VizKpi>) => <VizKpi {...props} help={props.help ?? helpFor(props.label)} />;
+const Table = ({ caption, head, children }: { caption: string; head: string[]; children: React.ReactNode }) => {
+  const [open, setOpen] = useState(false);
+  const help = helpFor(caption);
+  return (
+    <div className="eqTableWrap"><table className="eqTable obsTable"><caption>{caption}{help ? <HelpButton open={open} onToggle={() => setOpen((v) => !v)} /> : null}{help ? <HelpBody text={help} open={open} /> : null}</caption><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>
+  );
+};
 
 function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: Array<[T, string]>; onChange: (next: T) => void; label: string }) {
   return <div className="eqSeg obsSeg" role="group" aria-label={label}>{options.map(([id, text]) => <button key={id} type="button" className={value === id ? 'on' : ''} aria-pressed={value === id} onClick={() => onChange(id)}>{text}</button>)}</div>;
@@ -312,7 +324,7 @@ export default function Observatory({ accessToken, apiUrl }: { accessToken: stri
   }));
   const cohortSuppressedPoints = (r?.pace.cohort.groups ?? []).reduce((s, g) => s + (g.data?.series.filter((p) => p.suppressed).length ?? 0), 0);
 
-  const tabs: Array<[Tab, string, React.ReactNode]> = [['panorama', 'Panorama', <BarChart3 key="a" size={15} />], ['treino', 'Treinamento', <Activity key="b" size={15} />], ['dor', 'Dor e recuperação', <HeartPulse key="c" size={15} />], ['tipos', 'Dor por tipo de treino', <Gauge key="e" size={15} />], ['relatar', 'Relatar dor', <HeartPulse key="f" size={15} />], ['ciclo', 'Ciclo menstrual', <CalendarDays key="g" size={15} />], ['qualidade', 'Qualidade dos dados', <ShieldCheck key="d" size={15} />]];
+  const tabs: Array<[Tab, string, React.ReactNode]> = [['panorama', 'Panorama', <BarChart3 key="a" size={15} />], ['treino', 'Treinamento', <Activity key="b" size={15} />], ['dor', 'Dor e recuperação', <HeartPulse key="c" size={15} />], ['evolucao', 'Evolução da dor', <TrendingUp key="h" size={15} />], ['tipos', 'Dor por tipo de treino', <Gauge key="e" size={15} />], ['relatar', 'Relatar dor', <HeartPulse key="f" size={15} />], ['ciclo', 'Ciclo menstrual', <CalendarDays key="g" size={15} />], ['qualidade', 'Qualidade dos dados', <ShieldCheck key="d" size={15} />]];
 
   const painTable = (caption: string, rows: Array<Row<PainMetrics>>, withBins: boolean) => (
     <Table caption={caption} head={['Grupo', 'Participantes', 'Treinos', 'Km', 'Treinos com dor', 'Treinos com dor / 1.000 km', ...(withBins ? ['Leve /1.000 km', 'Moderada /1.000 km', 'Forte /1.000 km', 'Cobertura de feedback'] : [])]}>
@@ -480,6 +492,7 @@ export default function Observatory({ accessToken, apiUrl }: { accessToken: stri
             </>
           ) : null}
 
+          {tab === 'evolucao' && r.insights ? <EvolutionTab evo={r.insights.evolution} loading={state === 'loading'} onChangeBy={(by) => commit({ ...applied, evolutionBy: by })} /> : null}
           {!r.overview.belowMinimum && tab === 'tipos' && r.insights ? <TiposTab ins={r.insights} min={min} /> : null}
           {!r.overview.belowMinimum && tab === 'relatar' && r.insights ? <RelatarTab ins={r.insights} min={min} /> : null}
           {!r.overview.belowMinimum && tab === 'ciclo' && r.insights ? <CicloTab ins={r.insights} min={min} /> : null}
@@ -652,9 +665,28 @@ function RelatarTab({ ins, min }: { ins: Insights; min: number }) {
 }
 
 // Fases do ciclo: dor, "Relatar dor", adesão, km e local.
+const PHASE_COLOR: Record<string, string> = { menstruacao: '#e5484d', folicular: '#16a34a', ovulatoria: '#e8a317', lutea: '#8b5cf6' };
+const WHO_OPTIONS: Array<['all' | 'natural' | 'hormonal', string]> = [['all', 'Todas juntas'], ['natural', 'Ciclo natural'], ['hormonal', 'Com anticoncepcional hormonal']];
 function CicloTab({ ins, min }: { ins: Insights; min: number }) {
   const c = ins.cycle;
+  const [who, setWho] = useState<'all' | 'natural' | 'hormonal'>('all');
+  const [view, setView] = useState<'weekly' | 'cumulative'>('weekly');
   const hidden = (row: { suppressed: boolean; complementary: boolean }, cols: number) => <td colSpan={cols}><Hidden row={row} min={min} /></td>;
+  const cg = c[who];
+  const whoTitle = who === 'all' ? 'Todas as alunas com ciclo registrado' : who === 'natural' ? 'Ciclo natural (sem anticoncepcional hormonal)' : 'Com anticoncepcional hormonal (fase só estimada)';
+  const phaseBars = (title: string, subtitle: string, group: CycleGroup, of: (d: CycleRow) => number | null, suffix: string) => (
+    <Card title={title} subtitle={subtitle} help={`Cada barra é uma fase do ciclo. ${subtitle}. Barra maior significa número maior naquela fase. Fase com poucas alunas fica oculta.`}>
+      <HBars items={group.phases.filter((p) => !p.row.suppressed && p.row.data).map((p) => ({ key: p.phase, label: p.label, sub: `${nf(p.row.data!.participants)} aluna(s)`, value: of(p.row.data!) ?? 0, display: of(p.row.data!) == null ? '—' : `${nf(of(p.row.data!), 1)}${suffix ? ` ${suffix}` : ''}` }))} empty="Sem alunas nesta fase" />
+    </Card>
+  );
+  const phaseLines = (title: string, series: EvoSeriesLike[], unit: string) => {
+    const lines: WeeklyLine[] = series.map((s) => ({ key: s.key, label: s.label, color: PHASE_COLOR[s.key] ?? '#64748b', values: view === 'weekly' ? s.weekly : s.cumulative })).filter((l) => l.values.some((v) => v != null));
+    return (
+      <Card title={title} help="Uma linha por fase do ciclo. Cada ponto é uma semana. Passe o mouse ou o dedo sobre o gráfico para ver o valor de cada fase naquela semana. Lacuna significa que a fase não teve dado na semana.">
+        {lines.length === 0 ? <Empty title="Sem pontos para mostrar" text="Nenhuma fase tem dado no período." /> : <><WeeklyChart weeks={cg.weekly.weeks} lines={lines} format={(v) => nf(v, 1)} unit={unit} /><Legend lines={lines} /></>}
+      </Card>
+    );
+  };
   const block = (title: string, group: CycleGroup) => (
     <>
       <h3 className="eqH4">{title}</h3>
@@ -683,8 +715,23 @@ function CicloTab({ ins, min }: { ins: Insights; min: number }) {
         <ul className="obsPending">{c.notes.map((n) => <li key={n}><span>{n}</span></li>)}</ul>
         <p className="eqFine">{nf(c.participantsWithCycle)} aluna(s) com ciclo registrado; {nf(c.participantsWithEstimatedPhases)} com fase estimada em parte do histórico; {nf(c.trainingsOutsideCycle)} treino(s) fora de qualquer ciclo registrado.</p>
       </Card>
-      {block('Ciclo natural (sem anticoncepcional hormonal)', c.natural)}
-      {block('Com anticoncepcional hormonal (fase só estimada)', c.hormonal)}
+      <Card wide title="Gráficos do ciclo" help="Escolha quem entra nos gráficos. “Todas juntas” soma as alunas que usam e as que não usam anticoncepcional hormonal. Para quem usa, a fase é só uma estimativa, porque o hormônio muda o ciclo natural.">
+        <div className="evoBar"><span>Quem entra</span><div className="evoChips" role="tablist">{WHO_OPTIONS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={who === id} className={who === id ? 'on' : ''} onClick={() => setWho(id)}>{label}</button>)}</div></div>
+        <p className="evoNote">{who === 'all' ? 'Todas as alunas com ciclo registrado, com ou sem anticoncepcional hormonal.' : who === 'natural' ? 'Só alunas sem anticoncepcional hormonal.' : 'Só alunas com anticoncepcional hormonal. A fase é só estimada.'}</p>
+      </Card>
+      <div className="evoGrid">
+        {phaseBars('Treinos com dor a cada 100 treinos, por fase', 'Dor marcada no feedback do treino', cg, (d) => d.pain.painPer100Trainings, '')}
+        {phaseBars('Relatos do Relatar dor a cada 100 treinos, por fase', 'Relatos avulsos sobre os treinos da fase', cg, (d) => d.relatar.reportsPer100Trainings, '')}
+        {phaseBars('Adesão por fase', 'Treinos registrados ÷ programados', cg, (d) => d.adherence.all.ratePct, '%')}
+        {phaseBars('Km por aluna por semana, por fase', 'Km de corrida ÷ dias das alunas na fase × 7', cg, (d) => d.kmPerParticipantWeek, 'km')}
+      </div>
+      <div className="evoBar"><span>Mostrar a evolução</span><div className="evoChips" role="tablist">{([['weekly', 'Semana a semana'], ['cumulative', 'Acumulado desde o início']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{label}</button>)}</div></div>
+      <div className="evoGrid">
+        {phaseLines('Evolução: treinos com dor a cada 100 treinos', cg.weekly.painPer100, 'por 100 treinos')}
+        {phaseLines('Evolução: relatos do Relatar dor a cada 100 treinos', cg.weekly.reportsPer100, 'por 100 treinos')}
+        {phaseLines('Evolução: quantidade de treinos por fase', cg.weekly.trainings, 'treinos')}
+      </div>
+      <details className="obsDetails"><summary>Ver as tabelas completas · {who === 'all' ? 'todas as alunas' : who === 'natural' ? 'ciclo natural' : 'com anticoncepcional hormonal'}</summary>{block(whoTitle, cg)}</details>
     </>
   );
 }
@@ -700,6 +747,7 @@ function QualityTab({ r }: { r: Result }) {
     ['Excluídos: identidade física ambígua', q.ambiguousIdentityEvents, 'ficam fora dos totais principais até a identidade ser resolvida'],
     ['Incluídos, mas com identidade não avaliada', q.unevaluatedIdentityEvents, 'dados legados sem avaliação de identidade; entram sinalizados'],
     ['Treinos manuais que repetiam atividade importada', q.duplicateManualEvents, 'descartados para não contar o mesmo treino duas vezes'],
+    ['Anteriores à entrada no Panzeri Run', q.preEntryExcludedEvents ?? 0, 'histórico importado de relógio, arquivo ou aplicativo de antes do primeiro treino prescrito: fora de todas as análises'],
     ['Conflitos: relato de dor no treino marcado “sem dor”', q.painConflicts, 'prevalece o relato de dor'],
     ['Participantes fora por causa dos filtros', q.participantsExcludedByFilters, 'efeito dos filtros escolhidos'],
   ];

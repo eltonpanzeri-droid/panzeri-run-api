@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { AGE_BANDS, STRENGTH_BANDS, VOLUME_BANDS, addDays, weekStartOf } from './observatory-core';
-import type { ObsFilters, ObsGroupBy } from './observatory.types';
+import type { ObsEvolutionBy, ObsFilters, ObsGroupBy } from './observatory.types';
 
 // Observatorio (24/10/2026) — leitura e validacao dos filtros (query string). Piso provisorio de 5 participantes distintos por celula divulgada.
 // 05/11/2026 (ordem de Elton, sem discussao): NADA fica oculto por ter uma ou poucas alunas. O piso passa a 1 (so' nao mostra grupo vazio).
@@ -32,6 +32,7 @@ export function parseObservatoryFilters(query: Record<string, string | undefined
   const groupBy = (query.groupBy as ObsGroupBy | undefined) ?? 'volume';
   if (!GROUPS.includes(groupBy)) throw new BadRequestException('Agrupamento inválido.');
   const mode = query.mode === 'cohort' ? 'cohort' : 'cross';
+  const evolutionBy: ObsEvolutionBy = query.evolutionBy === 'km' || query.evolutionBy === 'pace' ? query.evolutionBy : 'all';
   const minRaw = query.minParticipants === undefined ? DEFAULT_MIN_PARTICIPANTS : Number(query.minParticipants);
   // o piso nunca pode ser reduzido pelo cliente abaixo do padrao configurado (so' aumentado)
   const minParticipants = Number.isFinite(minRaw) ? Math.max(DEFAULT_MIN_PARTICIPANTS, Math.floor(minRaw)) : DEFAULT_MIN_PARTICIPANTS;
@@ -41,6 +42,6 @@ export function parseObservatoryFilters(query: Record<string, string | undefined
     ageBands: known(list(query.ageBands), [...AGE_BANDS.map((b) => b.id), 'unk'], 'Faixa etária'),
     strengthBands: known(list(query.strengthBands), STRENGTH_BANDS.map((b) => b.id), 'Faixa de força'),
     sexes: known(list(query.sexes), ['F', 'M', 'other', 'unknown'], 'Sexo'),
-    mode, groupBy, includeZeroWeeks: query.includeZeroWeeks !== 'false', minParticipants,
+    mode, groupBy, includeZeroWeeks: query.includeZeroWeeks !== 'false', minParticipants, evolutionBy,
   };
 }

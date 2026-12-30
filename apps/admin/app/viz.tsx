@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { BarChart3, ChevronLeft, ChevronRight, SearchX, X } from 'lucide-react';
+import { HelpBody, HelpButton } from './observatory-help';
 
 // Primitivas visuais compartilhadas pelas telas analiticas do painel (Inteligencia de Equipamentos e Observatorio Panzeri Run). Extraidas de equipment-intelligence.tsx em 24/10/2026 SEM mudar
 // aparencia nem comportamento (mesmas classes eq* em styles.css). HTML/SVG puro, sem dependencia nova. Rotulos e valores entram sempre como TEXTO (nunca innerHTML).
@@ -10,22 +11,25 @@ export type Option = { value: string; label: string; students: number };
 export const nf = (value: number | null | undefined, digits = 0) => (value == null ? '—' : value.toLocaleString('pt-BR', { maximumFractionDigits: digits }));
 export const SINGULAR: Record<string, string> = { alunas: 'aluna', corridas: 'corrida' };
 
-export function Kpi({ icon, label, value, hint, delta, digits = 0, suffix }: { icon: React.ReactNode; label: string; value: number | null; hint?: string; delta?: number | null; digits?: number; suffix?: string }) {
+export function Kpi({ icon, label, value, hint, delta, digits = 0, suffix, help }: { icon: React.ReactNode; label: string; value: number | null; hint?: string; delta?: number | null; digits?: number; suffix?: string; help?: string }) {
+  const [helpOpen, setHelpOpen] = useState(false);
   return (
     <article className="eqKpi">
       <span className="eqKpiIcon" aria-hidden="true">{icon}</span>
-      <small>{label}</small>
+      <small>{label}{help ? <HelpButton open={helpOpen} onToggle={() => setHelpOpen((v) => !v)} /> : null}</small>
       <strong>{nf(value, digits)}{value != null && suffix ? <small className="eqKpiSuffix"> {suffix}</small> : null}</strong>
       {delta != null && delta !== 0 ? <span className="eqDelta" title="Diferença para o período anterior de mesma duração">{delta > 0 ? '▲' : '▼'} {nf(Math.abs(delta))} vs. período anterior</span> : delta === 0 ? <span className="eqDelta">= igual ao período anterior</span> : null}
       {hint ? <em>{hint}</em> : null}
+      {help ? <HelpBody text={help} open={helpOpen} /> : null}
     </article>
   );
 }
 
-export function Card({ title, subtitle, action, children, wide }: { title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode; wide?: boolean }) {
+export function Card({ title, subtitle, action, children, wide, help }: { title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode; wide?: boolean; help?: string }) {
+  const [helpOpen, setHelpOpen] = useState(false);
   return (
     <section className={`eqCard${wide ? ' wide' : ''}`}>
-      <header><div><h3>{title}</h3>{subtitle ? <p>{subtitle}</p> : null}</div>{action}</header>
+      <header><div><h3>{title}{help ? <HelpButton open={helpOpen} onToggle={() => setHelpOpen((v) => !v)} /> : null}</h3>{subtitle ? <p>{subtitle}</p> : null}{help ? <HelpBody text={help} open={helpOpen} /> : null}</div>{action}</header>
       {children}
     </section>
   );

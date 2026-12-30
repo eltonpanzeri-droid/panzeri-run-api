@@ -16,6 +16,8 @@ export interface ObsParticipant {
   cycle?: { cycles: PhasedCycle[]; hormonal: boolean | null };
   birthDate: string | null; // YYYY-MM-DD
   sex: string | null;
+  // Dia (YYYY-MM-DD) do primeiro treino PRESCRITO a ela no Panzeri Run. Nada anterior a este dia entra na analise (historico importado de relogio ou arquivo nao e' dado do Panzeri Run). Ausente = sem corte (dados sinteticos).
+  entryDate?: string | null;
 }
 
 // Um treino de corrida elegivel (um evento fisico deduplicado) — a unidade da dor por treino.
@@ -82,6 +84,7 @@ export interface ObsQuality {
   duplicateManualEvents: number; // treino manual que repete uma atividade importada do mesmo dia
   painReportsWithoutTraining?: number; // DESCONTINUADO (26/11/2026): o "Relatar dor" deixou de ser colado a treino; fica a parte
   painConflicts: number; // relato de dor no mesmo treino em que a aluna marcou "sem dor"
+  preEntryExcludedEvents?: number; // atividades e registros anteriores a entrada da aluna no Panzeri Run (ou de quem nunca recebeu treino prescrito): fora da analise
 }
 
 export interface ObsFacts {
@@ -98,6 +101,8 @@ export interface ObsFacts {
 
 export type ObsMode = 'cross' | 'cohort';
 export type ObsGroupBy = 'volume' | 'age' | 'strength' | 'sex' | 'priorVolume' | 'priorStrength';
+// Como a aba "Evolucao da dor" separa as alunas: todas juntas, por faixa de km semanal ou por faixa de pace medio.
+export type ObsEvolutionBy = 'all' | 'km' | 'pace';
 
 export interface ObsFilters {
   from: string;
@@ -111,6 +116,7 @@ export interface ObsFilters {
   groupBy: ObsGroupBy;
   includeZeroWeeks: boolean;
   minParticipants: number;
+  evolutionBy: ObsEvolutionBy;
 }
 
 export interface PainMetrics {

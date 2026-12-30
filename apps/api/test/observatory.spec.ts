@@ -155,7 +155,7 @@ describe('Bloco B — dor (zero operacional, por 1.000 km, faixas exclusivas)', 
 });
 
 const today = '2026-10-24';
-const baseFilters = (over: Partial<ObsFilters> = {}): ObsFilters => ({ from: '2026-04-27', to: today, today, volumeBands: [], ageBands: [], strengthBands: [], sexes: [], mode: 'cross', groupBy: 'volume', includeZeroWeeks: false, minParticipants: 5, ...over });
+const baseFilters = (over: Partial<ObsFilters> = {}): ObsFilters => ({ from: '2026-04-27', to: today, today, volumeBands: [], ageBands: [], strengthBands: [], sexes: [], mode: 'cross', groupBy: 'volume', includeZeroWeeks: false, minParticipants: 5, evolutionBy: 'all', ...over });
 const factsOf = (events: ObsRunEvent[], participants = new Set(events.map((e) => e.participant))): ObsFacts => ({
   dataset: 'synthetic', dataAsOf: new Date().toISOString(), participants: [...participants].map((key) => ({ key, birthDate: '1985-01-01', sex: 'F' })), runEvents: events, strengthEvents: [],
   quality: { stravaExcludedEvents: 0, ambiguousIdentityEvents: 0, unevaluatedIdentityEvents: 0, invalidDistanceEvents: 0, duplicateManualEvents: 0, painConflicts: 0 },

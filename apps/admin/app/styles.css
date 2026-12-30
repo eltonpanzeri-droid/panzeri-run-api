@@ -3422,3 +3422,27 @@ h3 {
 .watchBadge.failing { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
 .watchDetails { margin-bottom: 14px; }
 .watchDetails > summary { cursor: pointer; font-weight: 700; }
+
+/* Observatório: setinha de explicação (30/12/2026) */
+.obsHelpBtn { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--muted); cursor: pointer; vertical-align: middle; flex: none; }
+.obsHelpBtn svg { transition: transform 0.15s; }
+.obsHelpBtn[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.obsHelpBtn[aria-expanded="true"] svg { transform: rotate(90deg); }
+.obsHelpBtn:hover, .obsHelpBtn:focus-visible { color: var(--ink); border-color: var(--ink); }
+.obsHelpBtn[aria-expanded="true"]:hover { color: #fff; }
+.obsHelpBody { margin: 8px 0 4px; padding: 9px 11px; border-left: 3px solid #B1F700; border-radius: 0 8px 8px 0; background: var(--panel); color: var(--ink); font-size: 12.5px; font-weight: 400; line-height: 1.5; letter-spacing: 0; text-align: left; white-space: normal; text-transform: none; }
+.eqTable caption .obsHelpBody { display: block; }
+
+/* Observatório: aba "Evolução da dor" e ciclo em gráficos */
+.evoBar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 12px; }
+.evoBar > span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.evoRead { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 12.5px; line-height: 1.5; color: var(--ink); }
+.evoRead b { font-weight: 700; }
+.evoGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .evoGrid { grid-template-columns: minmax(0, 1fr); } }
+.evoChips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.evoChips button { padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.evoChips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.evoChips button:disabled { opacity: 0.5; cursor: wait; }
+.evoSub { margin: 18px 0 8px; font-size: 13.5px; }
+.evoNote { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }

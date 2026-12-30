@@ -71,12 +71,16 @@ export class ObservatoryService {
     const cycleLogs = allCycleLogs.filter((row) => allowed.has(row.userId));
     const menstrualProfiles = allProfiles.filter((row) => allowed.has(row.userId));
     const sessions = allSessions.filter((row) => allowed.has(row.userId)).map((row) => ({ userId: row.userId, scheduledDate: row.scheduledDate, modality: row.modality, origin: row.origin, completionStatus: row.completion?.status ?? null, linked: row.executionLinks.length > 0 }));
+    // Entrada no Panzeri Run = dia do primeiro treino PRESCRITO (agente ou treinador). Extras do aluno ou do relogio nao contam: podem ser copias de historico importado.
+    const entryRows = await this.prisma.trainingSession.groupBy({ by: ['userId'], where: { OR: [{ origin: null }, { origin: { in: ['agent', 'coach_manual'] } }] }, _min: { scheduledDate: true } });
+    const entryDates = new Map<string, string>();
+    for (const row of entryRows) if (allowed.has(row.userId) && row._min.scheduledDate) entryDates.set(row.userId, row._min.scheduledDate.toISOString().slice(0, 10));
     const sessionIds = [...new Set(completions.map((c) => c.sessionId).filter((id): id is string => Boolean(id)))];
     const links = sessionIds.length > 0
       ? await this.prisma.sessionExecutionLink.findMany({ where: { status: 'active', trainingSessionId: { in: sessionIds } }, orderBy: { createdAt: 'asc' }, select: { trainingSessionId: true, activityLogId: true } })
       : [];
     return buildFactsFromRows(
-      { users, activities: activities as RawActivity[], completions: completions as RawCompletion[], links, pains, cycleLogs, menstrualProfiles, sessions },
+      { entryDates, users, activities: activities as RawActivity[], completions: completions as RawCompletion[], links, pains, cycleLogs, menstrualProfiles, sessions },
       (ids) => this.prisma.activityLog.findMany({ where: { id: { in: ids } }, select: ACTIVITY_SELECT }) as Promise<RawActivity[]>,
       { since, to },
     );
