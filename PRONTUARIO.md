@@ -5730,3 +5730,7 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - **Pendente:** (1) ativar as 3 ofertas; (2) Elton avisar o Léo para trocar a divulgação; (3) olhar nas próximas 24 h o primeiro aviso de compra no Telegram e a tela de planos com uma conta real; (4) Asaas segue congelado.
 
 - **30/12/2026 13:08 · Google: as 3 ofertas de teste de 14 dias ficaram ATIVAS** (`teste-14-dias`, `teste-14-dias-mes`, `teste-14-dias-6m`), junto com os 3 planos básicos. Lançamento dos preços novos completo nos dois lados. Faltam: Elton avisar o Léo e conferir o primeiro aviso de compra no Telegram.
+
+### 30/12/2026 · Decisão: sem vendas novas pelo Asaas
+- Elton decidiu que o Asaas não vende mais para ninguém novo. Fica só a manutenção dos alunos antigos que já o usam. A página de vendas e os anúncios mandam só para as lojas (Apple e Google Play), onde estão os 3 planos e o teste de 14 dias.
+- Nenhuma trava foi feita no código para impedir compra nova pelo checkout do site. Só será feita se Elton ordenar.
