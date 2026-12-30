@@ -842,3 +842,9 @@ Perfil `production`, sem envio automático às lojas, commit `89e9af1` (`app.jso
 - Textos: faixas de ritmo "5:35–5:50" viraram "5:35 a 5:50" (sem travessão).
 - **Pendente de verificação visual:** ninguém olhou as figurinhas novas rodando; conferir no PWA depois do deploy do web e no TestFlight.
 - **Feedback do treino que "voltou como não feito" (Elton, 28 e 29/12):** ainda sem causa confirmada. O rascunho das respostas fica gravado no aparelho e só é apagado quando o servidor aceita; se a gravação falha (sem conexão, ou erro 409 "responda se a atividade importada corresponde a este treino"), as respostas continuam marcadas e o treino aparece como não feito. Hipótese principal: a primeira gravação foi recusada ou interrompida e a mensagem passou despercebida. Proposta: aviso fixo "Suas respostas ainda não foram enviadas" quando houver rascunho sem registro no servidor. Aguardando ordem de Elton.
+
+### VÍDEO DE BOAS-VINDAS (decisão de Elton, 30/12/2026), depende de build novo
+- Elton vai criar um vídeo curto de boas-vindas (1 a 2 minutos, tom acolhedor), útil agora que há 14 dias de teste grátis.
+- Plano proposto: botão "Apresentação do app" no menu (abre só quando a pessoa toca) e, possivelmente, um cartão de convite na primeira abertura de cada aparelho ou navegador ("Ver agora" ou "Depois"), nunca tocando sozinho. **Em aberto: botão com convite ou só o botão** (Elton ainda não respondeu).
+- Técnico: o app não tem player de vídeo instalado (conferido em 30/12); adicionar um (expo-video) exige build novo nas lojas. Hospedar o arquivo no servidor, não dentro do app, para trocar o vídeo sem build. No PWA vale depois do deploy do web (quem já instalou pode precisar reinstalar).
+- Falta: o vídeo pronto de Elton (sugestão: MP4, vertical, até uns 30 MB) e a resposta sobre o convite na primeira abertura.
