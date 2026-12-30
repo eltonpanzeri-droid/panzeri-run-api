@@ -5697,3 +5697,5 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - **Não verificado:** o painel não foi aberto no navegador com dado real; não conferi no servidor se `OBSERVATORY_REAL_DATA` está ligado; a definição das faixas de pace (p1 até 5:00 ... p7 acima de 7:30) e a entrada pelo primeiro treino prescrito são escolhas minhas, fáceis de mudar.
 - **Painel é local:** atualizar rodando o bat do painel; a API sobe pelo deploy.
 - **Regra registrada:** chave do EasyPanel liberada para consulta de logs e banco (leitura) e para deploy; CLAUDE.md atualizado (substitui "deploy é do Elton").
+
+- **Deploy 30/12/2026:** API `panzeri-run-api` com o commit 4a8fad0 (Observatório). Conferido no histórico de implantações do EasyPanel (print de Elton): duas implantações verdes, a primeira tentativa interrompida pela seguinte (a chamada deu timeout no cliente, mas chegou ao servidor); `/health` 200. Falta Elton rodar o bat do painel local para ver as telas novas.
