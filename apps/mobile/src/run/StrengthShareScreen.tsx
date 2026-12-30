@@ -247,7 +247,7 @@ const MiniStrengthCard = React.forwardRef<View, { template: MiniTemplate; clear:
   if (template === 'miniStack') {
     return (
       <View ref={ref} collapsable={false} style={[frame, { alignItems: 'center', gap: 12 }]}>
-        {brand}
+        <View style={styles.miniHeadRow}><Ionicons name={icon} size={26} color="#FFFFFF" />{brand}</View>
         {stats.map((stat) => <View key={stat.label} style={{ alignItems: 'center' }}><Text style={[styles.miniLabel, muted]}>{stat.label}</Text><Text style={[styles.miniValueBig, shadow]}>{stat.value}</Text></View>)}
       </View>
     );
