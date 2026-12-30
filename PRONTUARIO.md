@@ -5728,3 +5728,5 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - **Google Play:** os 3 planos básicos de `panzeri_run_planos` (anual, mes-a-mes, semestral-6m) foram ATIVADOS por volta das 13:05. As 3 ofertas de teste de 14 dias estavam ainda em Rascunho às 13:06; Elton deve ativá-las (sem elas o aluno novo paga já, sem teste). O plano antigo `panzeri_run_mensal` (R$19,90) segue ativo para os atuais.
 - **Verificado só na tela:** preço do anual R$514,90 e renovações (1 ano, 1 mês, 6 meses). NÃO verificado: preços do semestral e da mensalidade e os critérios das ofertas (só quem nunca teve assinatura).
 - **Pendente:** (1) ativar as 3 ofertas; (2) Elton avisar o Léo para trocar a divulgação; (3) olhar nas próximas 24 h o primeiro aviso de compra no Telegram e a tela de planos com uma conta real; (4) Asaas segue congelado.
+
+- **30/12/2026 13:08 · Google: as 3 ofertas de teste de 14 dias ficaram ATIVAS** (`teste-14-dias`, `teste-14-dias-mes`, `teste-14-dias-6m`), junto com os 3 planos básicos. Lançamento dos preços novos completo nos dois lados. Faltam: Elton avisar o Léo e conferir o primeiro aviso de compra no Telegram.
