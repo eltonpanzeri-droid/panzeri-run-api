@@ -157,7 +157,10 @@ export function StrengthShareScreen({ title, dateLabel, exercises, durationMin: 
             </View>
             <Text style={[styles.cardDate, clear && styles.onClearMuted]}>{dateLabel}</Text>
           </View>
-          <Text style={[styles.kind, shadow]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{kind === 'runner' ? 'FORTALECIMENTO' : 'MUSCULAÇÃO'}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Ionicons name={kind === 'runner' ? 'fitness' : 'barbell'} size={30} color={LIME} />
+            <Text style={[styles.kind, shadow, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{kind === 'runner' ? 'FORTALECIMENTO' : 'MUSCULAÇÃO'}</Text>
+          </View>
           <Text style={[styles.title, clear && styles.onClearMuted]} numberOfLines={2}>{title}</Text>
           {template === 'list' ? (
             <View style={{ gap: 8 }}>
