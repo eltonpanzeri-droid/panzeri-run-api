@@ -5722,3 +5722,9 @@ Proposta: candidatos só da versão válida; um candidato com registro vincula s
 - E-mail "Review completed" da Apple: versão 1.0.9 para iOS e as assinaturas Mensalidade (`panzeri_run_mes_a_mes`), Anual (`panzeri_run_anual`) e Semestral (`panzeri_run_semestral`) aceitas, elegíveis para distribuição. Envio 29/12, aprovação 30/12/2026.
 - A versão é de lançamento MANUAL: ainda não está na loja até Elton liberar. Pode levar até 24 h após o lançamento para os itens ficarem públicos.
 - **Pendente, na ordem decidida:** (1) Elton lança a 1.0.9 no App Store Connect; (2) ativa os planos novos no Google Play (hoje em rascunho); (3) Elton avisa o Léo para trocar a divulgação com os preços novos; (4) registrar a data aqui. Asaas segue congelado.
+
+### 30/12/2026 · Lançamento dos preços novos: iPhone liberado e Google com planos ativos
+- **iPhone:** a 1.0.9 foi liberada por Elton no App Store Connect e aparece como "Pronto para distribuição" (print das 13:07). Pode levar até 24 h para os itens ficarem públicos.
+- **Google Play:** os 3 planos básicos de `panzeri_run_planos` (anual, mes-a-mes, semestral-6m) foram ATIVADOS por volta das 13:05. As 3 ofertas de teste de 14 dias estavam ainda em Rascunho às 13:06; Elton deve ativá-las (sem elas o aluno novo paga já, sem teste). O plano antigo `panzeri_run_mensal` (R$19,90) segue ativo para os atuais.
+- **Verificado só na tela:** preço do anual R$514,90 e renovações (1 ano, 1 mês, 6 meses). NÃO verificado: preços do semestral e da mensalidade e os critérios das ofertas (só quem nunca teve assinatura).
+- **Pendente:** (1) ativar as 3 ofertas; (2) Elton avisar o Léo para trocar a divulgação; (3) olhar nas próximas 24 h o primeiro aviso de compra no Telegram e a tela de planos com uma conta real; (4) Asaas segue congelado.
