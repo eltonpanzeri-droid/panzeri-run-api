@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   miniPillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },
   miniPill: { borderRadius: 20, paddingVertical: 6, paddingHorizontal: 12, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   miniPillDark: { backgroundColor: NAVY },
-  miniPillClear: { backgroundColor: 'rgba(6,18,43,0.55)' },
+  miniPillClear: { backgroundColor: 'transparent' },
   miniPillText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
   page: { flex: 1, backgroundColor: NAVY },
   pageContent: { padding: 16, gap: 14, alignItems: 'center' },
