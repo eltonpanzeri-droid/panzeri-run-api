@@ -1788,6 +1788,12 @@ model ActivityLog {
   // Escolha da ALUNA (21/11/2026): quando o evento fisico tem uma gravacao do proprio Panzeri Run, ela vale por padrao; se a aluna escolher a observacao de OUTRA fonte (ex.: o relogio) como a que vale, esta
   // coluna marca a observacao escolhida (data da escolha). So' uma observacao por evento carrega a marca; limpar a marca devolve o padrao. Nunca altera os dados da observacao nem a identidade do evento.
   studentCanonicalChoiceAt DateTime?
+  // Modalidade escolhida pela ALUNA e confirmacao (31/12/2026). 'sport' passa a valer a escolha (as contas leem 'sport'); 'providerSport' guarda o que a plataforma mandou;
+  // um gatilho no banco (activity_log_keep_student_sport) impede que um reenvio da plataforma desfaca a escolha. 'studentConfirmedAt' e' so' a conferencia da aluna, sem efeito nas contas.
+  studentSport       String?
+  studentSportAt     DateTime?
+  providerSport      String?
+  studentConfirmedAt DateTime?
 
   executionLinks SessionExecutionLink[]
   samples        RawActivitySample[]

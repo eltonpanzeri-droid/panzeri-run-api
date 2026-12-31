@@ -32,7 +32,7 @@ export interface WeekShare {
   warnings: { withoutDuration: number; withoutKcal: number };
 }
 
-export interface ShareActivity { id: string; sport: string | null; providerMetrics: unknown; caloriesKcal: number | null; attribution: string | null; avgHeartRateBpm?: number | null; maxHeartRateBpm?: number | null }
+export interface ShareActivity { id: string; sport: string | null; studentSport?: string | null; providerMetrics: unknown; caloriesKcal: number | null; attribution: string | null; avgHeartRateBpm?: number | null; maxHeartRateBpm?: number | null }
 
 const LABEL: Partial<Record<ShareSportKey, string>> = { conditioning: 'Fortalecimento', other: 'Outros', bike: 'Ciclismo', tennis: 'Tênis / beach tênis' };
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -41,7 +41,7 @@ export function shareSportOf(modality: string, activity: ShareActivity | null): 
   const canonical = canonicalModality(modality) ?? modality;
   if (canonical === 'fortalecimento_corredores') return { key: 'conditioning', label: 'Fortalecimento' };
   // o relógio distingue o esporte (CrossFit, tênis, futebol...); sem atividade vale a modalidade do treino
-  const source = activity ? { sport: activity.sport, providerMetrics: activity.providerMetrics } : { sport: canonical };
+  const source = activity ? { sport: activity.sport, studentSport: activity.studentSport ?? null, providerMetrics: activity.providerMetrics } : { sport: canonical };
   const key: ShareSportKey = sportKey(source) ?? sportKey({ sport: canonical }) ?? 'other';
   return { key, label: LABEL[key] ?? sportLabel(source)?.label ?? sportLabel({ sport: canonical })?.label ?? 'Outros' };
 }

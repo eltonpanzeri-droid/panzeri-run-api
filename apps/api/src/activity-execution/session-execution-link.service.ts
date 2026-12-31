@@ -219,7 +219,7 @@ export interface WeekReconciliation {
   // Nome e icone do esporte e, quando for o caso, a atividade que o aluno declarou fazer por conta propria (13/12/2026).
   sportByActivityId?: Record<string, { label: string; icon: string; own: string | null }>;
   // Cadencia e calorias para o cartao da atividade extra (16/12/2026).
-  metricsByActivityId?: Record<string, { cadenceAvg: number | null; caloriesKcal: number | null }>;
+  metricsByActivityId?: Record<string, { cadenceAvg: number | null; caloriesKcal: number | null; studentSport: string | null; studentConfirmedAt: Date | null }>;
 }
 
 function toActivitySummary(activity: {
@@ -440,7 +440,7 @@ export class SessionExecutionLinkService {
       const day = new Date(`${localCalendarDate(a.startedAt, a.utcOffsetMinutes)}T00:00:00Z`).getUTCDay();
       return [[a.id, { ...sport, own: declaredActivityFor(a, schedule, day) }]];
     }));
-    const metricsByActivityId = Object.fromEntries(activities.map((a) => [a.id, { cadenceAvg: a.cadenceAvg ?? null, caloriesKcal: (a as { caloriesKcal?: number | null }).caloriesKcal ?? null }]));
+    const metricsByActivityId = Object.fromEntries(activities.map((a) => [a.id, { cadenceAvg: a.cadenceAvg ?? null, caloriesKcal: (a as { caloriesKcal?: number | null }).caloriesKcal ?? null, studentSport: a.studentSport ?? null, studentConfirmedAt: a.studentConfirmedAt ?? null }]));
     return { metricsByActivityId, sportByActivityId, activeLinkBySessionId, alternativeActivities, pendingActivities, bikeKindByActivityId: Object.fromEntries(activities.flatMap((a) => { const kind = bikeKind(a); return kind ? [[a.id, kind]] : []; })), beachTennisActivityIds: activities.filter(isBeachTennis).map((a) => a.id) };
   }
 
@@ -998,6 +998,16 @@ export class SessionExecutionLinkService {
     const results: EventReconciliationResult[] = [];
     for (const id of activityIds) results.push(await this.reconcileEvent(id));
     return results;
+  }
+
+  // Esporte escolhido pela aluna (31/12/2026): o treino extra ja' criado para a atividade passa a ter a nova modalidade (a atividade e o treino extra tem de concordar).
+  async syncExtraSessionModality(userId: string, activityLogId: string, modality: string) {
+    const session = await this.findMaterializedSessionForActivities(userId, new Set([activityLogId]));
+    if (!session) return false;
+    const structure = (session.structure && typeof session.structure === 'object' ? session.structure : {}) as Record<string, unknown>;
+    const title = /\(extra · /.test(session.title ?? '') ? `${modality} (extra · ${String(structure.provider ?? '')})`.replace(' · )', ')') : session.title;
+    await this.prisma.trainingSession.update({ where: { id: session.id }, data: { modality, title, structure: { ...structure, modality } as Prisma.InputJsonObject } });
+    return true;
   }
 
   private async findMaterializedSessionForActivities(userId: string, activityLogIds: Set<string>) {

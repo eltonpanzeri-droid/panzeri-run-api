@@ -4,6 +4,7 @@ import { CurrentUser, CurrentUserPayload } from '../common/current-user';
 import { SessionExecutionLinkService } from './session-execution-link.service';
 import { ActivityDetailService } from './activity-detail.service';
 import { IdentityConfirmationService } from './identity-confirmation.service';
+import { StudentActivityMarkService } from './student-activity-mark.service';
 import type { ExclusionMode, ExclusionReason } from './activity-exclusion';
 
 // Visualizacao Prescrito x Realizado (02/10/2026) — endpoints do aluno sobre reconciliacao. Nunca
@@ -17,6 +18,7 @@ export class ActivityExecutionController {
     private readonly sessionExecutionLinkService: SessionExecutionLinkService,
     private readonly activityDetailService: ActivityDetailService,
     private readonly identityConfirmation: IdentityConfirmationService,
+    private readonly studentMarks: StudentActivityMarkService,
   ) {}
 
   // Atividades para confirmar (10/2026): so' o que o sistema NAO conseguiu decidir sozinho (identidade ambigua), pares recentes que o aluno pode
@@ -97,6 +99,18 @@ export class ActivityExecutionController {
   @Post(':activityLogId/exclude')
   exclude(@CurrentUser() user: CurrentUserPayload, @Param('activityLogId') activityLogId: string, @Body() body: { mode?: unknown; reason?: unknown }) {
     return this.sessionExecutionLinkService.excludeActivity({ userId: user.sub, activityLogId, mode: body?.mode as ExclusionMode, reason: body?.reason as ExclusionReason, actor: { role: 'student', id: user.sub } });
+  }
+
+  // Escolher qual esporte foi a atividade (31/12/2026): body { sport: 'strength' | ... | null }; null volta ao que a plataforma mandou. So' as proprias atividades.
+  @Post(':activityLogId/sport')
+  setSport(@CurrentUser() user: CurrentUserPayload, @Param('activityLogId') activityLogId: string, @Body('sport') sport: unknown) {
+    return this.studentMarks.setSport(user.sub, activityLogId, sport ?? null);
+  }
+
+  // "Confirmar atividade" (31/12/2026): a aluna diz que o card esta certo. So' guarda a data; nao muda nenhuma conta.
+  @Post(':activityLogId/confirm')
+  confirmActivity(@CurrentUser() user: CurrentUserPayload, @Param('activityLogId') activityLogId: string) {
+    return this.studentMarks.confirm(user.sub, activityLogId);
   }
 
   @Post(':activityLogId/restore')

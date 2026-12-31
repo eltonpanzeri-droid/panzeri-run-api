@@ -596,12 +596,12 @@ export class EvolutionMetricService {
     // ai-scope: nao-ia (figurinhas que o proprio aluno compartilha; nada vai a IA)
     const logs = totals.total.activityLogIds.length === 0 ? [] : await this.prisma.activityLog.findMany({
       where: { userId, id: { in: totals.total.activityLogIds } },
-      select: { id: true, sport: true, provider: true, providerMetrics: true, caloriesKcal: true, avgHeartRateBpm: true, maxHeartRateBpm: true },
+      select: { id: true, sport: true, studentSport: true, provider: true, providerMetrics: true, caloriesKcal: true, avgHeartRateBpm: true, maxHeartRateBpm: true },
     });
     return buildWeekShare({
       totals,
       week,
-      activities: logs.map((log) => ({ id: log.id, sport: log.sport, providerMetrics: log.providerMetrics, caloriesKcal: log.caloriesKcal, avgHeartRateBpm: log.avgHeartRateBpm, maxHeartRateBpm: log.maxHeartRateBpm, attribution: attributionFor(log.provider, log.providerMetrics) })),
+      activities: logs.map((log) => ({ id: log.id, sport: log.sport, studentSport: log.studentSport, providerMetrics: log.providerMetrics, caloriesKcal: log.caloriesKcal, avgHeartRateBpm: log.avgHeartRateBpm, maxHeartRateBpm: log.maxHeartRateBpm, attribution: attributionFor(log.provider, log.providerMetrics) })),
       prescribed: prescribed.map((s) => ({ modality: s.modality, done: statusOf(s) === 'feita' })),
       volume: closedWeeksKm(kmByDate(sessions, activities, statusOf), currentWeekStart),
     });
@@ -635,7 +635,7 @@ export class EvolutionMetricService {
     // ai-scope: nao-ia (figurinhas que o proprio aluno compartilha; nada vai a IA)
     const logs = totals.total.activityLogIds.length === 0 ? [] : await this.prisma.activityLog.findMany({
       where: { userId, id: { in: totals.total.activityLogIds } },
-      select: { id: true, sport: true, provider: true, providerMetrics: true, caloriesKcal: true, avgHeartRateBpm: true, maxHeartRateBpm: true },
+      select: { id: true, sport: true, studentSport: true, provider: true, providerMetrics: true, caloriesKcal: true, avgHeartRateBpm: true, maxHeartRateBpm: true },
     });
     const singleWeek = starts.length === 1 && from === starts[0];
     const volume = singleWeek
@@ -644,7 +644,7 @@ export class EvolutionMetricService {
     return buildWeekShare({
       totals,
       week: window,
-      activities: logs.map((log) => ({ id: log.id, sport: log.sport, providerMetrics: log.providerMetrics, caloriesKcal: log.caloriesKcal, avgHeartRateBpm: log.avgHeartRateBpm, maxHeartRateBpm: log.maxHeartRateBpm, attribution: attributionFor(log.provider, log.providerMetrics) })),
+      activities: logs.map((log) => ({ id: log.id, sport: log.sport, studentSport: log.studentSport, providerMetrics: log.providerMetrics, caloriesKcal: log.caloriesKcal, avgHeartRateBpm: log.avgHeartRateBpm, maxHeartRateBpm: log.maxHeartRateBpm, attribution: attributionFor(log.provider, log.providerMetrics) })),
       prescribed: prescribed.map((s) => ({ modality: s.modality, done: statusOf(s) === 'feita' })),
       volume: volume.weeks,
       volumeUnit: volume.unit,

@@ -38,10 +38,21 @@ const BY_NAME: Array<[RegExp, SportKey]> = [
 ];
 const BY_MODALITY: Record<string, SportKey> = { corrida: 'run', esteira: 'run', caminhada: 'walk', bike: 'bike', natacao: 'swim', forca: 'strength', funcional: 'functional' };
 
-type LogLike = { sport?: string | null; providerMetrics?: unknown };
+export const isSportKey = (value: unknown): value is SportKey => typeof value === 'string' && Object.prototype.hasOwnProperty.call(SPORTS, value);
+
+// Esportes que a aluna pode escolher para uma atividade (31/12/2026), na ordem da lista do aplicativo.
+export const STUDENT_SPORT_OPTIONS: Array<{ key: SportKey; label: string; icon: string }> = (Object.keys(SPORTS) as SportKey[]).map((key) => ({ key, ...SPORTS[key] }));
+
+// Valor grosso da coluna ActivityLog.sport para a escolha da aluna (as contas leem essa coluna). Esporte sem modalidade propria no sistema vale 'outra'.
+const COARSE_BY_SPORT: Partial<Record<SportKey, string>> = { run: 'corrida', walk: 'caminhada', bike: 'bike', swim: 'natacao', strength: 'forca', functional: 'funcional', crossfit: 'funcional' };
+export const coarseSportFor = (key: SportKey): string => COARSE_BY_SPORT[key] ?? 'outra';
+
+type LogLike = { sport?: string | null; providerMetrics?: unknown; studentSport?: string | null };
 const asRecord = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
 export function sportKey(log: LogLike): SportKey | null {
+  // Escolha da aluna (31/12/2026): vale mais que o que a plataforma disse.
+  if (isSportKey(log.studentSport)) return log.studentSport;
   const metrics = asRecord(log.providerMetrics);
   const apple = asRecord(metrics.activityType);
   const names = [...sportNames(metrics), apple.name].filter((name): name is string => typeof name === 'string');

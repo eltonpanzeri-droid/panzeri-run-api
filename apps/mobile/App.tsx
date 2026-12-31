@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { formatNumberBr } from './src/formatBr';
+import { STUDENT_SPORTS } from './src/studentSports';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearCompletionDraft, persistCompletionDraft, restoreCompletionDrafts } from './src/completionDraftsStorage';
 import { StatusBar } from 'expo-status-bar';
@@ -368,6 +369,8 @@ interface RealizedActivity {
 interface AlternativeActivity {
   activityLogId: string | null;
   provider: string | null;
+  studentSport?: string | null;
+  studentConfirmedAt?: string | null;
   bikeKind?: 'road' | 'indoor' | 'mountain' | null;
   beachTennis?: boolean;
   sport?: { label: string; icon: string; own: string | null } | null;
@@ -12183,7 +12186,7 @@ const activityChip = StyleSheet.create({
   text: { fontSize: 13, fontWeight: '800' },
 });
 
-function ActivityLinkControls({ activityLogId, linked, accessToken, onChanged }: { activityLogId: string; linked: boolean; accessToken: string; onChanged: () => void }) {
+function ActivityLinkControls({ activityLogId, linked, accessToken, onChanged, confirmedAt }: { activityLogId: string; linked: boolean; accessToken: string; onChanged: () => void; confirmedAt?: string | null }) {
   const [options, setOptions] = React.useState<LinkOption[] | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [message, setMessage] = React.useState('');
@@ -12218,7 +12221,7 @@ function ActivityLinkControls({ activityLogId, linked, accessToken, onChanged }:
     }
   }
 
-  async function post(path: 'unlink' | 'classify', body: Record<string, unknown>) {
+  async function post(path: 'unlink' | 'classify' | 'confirm', body: Record<string, unknown>) {
     setBusy(true);
     setMessage('');
     try {
@@ -12390,6 +12393,18 @@ function ActivityLinkControls({ activityLogId, linked, accessToken, onChanged }:
             <Pressable style={[activityChip.base, { borderColor: '#84B800', backgroundColor: '#F1FBD6' }, busy && styles.disabledButton]} disabled={busy} onPress={() => post('classify', { kind: 'daily' })} accessibilityRole="button">
               <Ionicons name="repeat-outline" size={15} color="#4D6B00" />
               <Text style={[activityChip.text, { color: '#4D6B00' }]}>É rotina do dia a dia</Text>
+            </Pressable>
+          )}
+          {/* "Confirmar atividade" (31/12/2026): a aluna diz que o card esta certo. So' registra; nao muda nenhuma conta. */}
+          {confirmedAt === undefined ? null : confirmedAt ? (
+            <View style={[activityChip.base, { borderColor: '#84B800', backgroundColor: '#F1FBD6' }]}>
+              <Ionicons name="checkmark-circle" size={15} color="#4D6B00" />
+              <Text style={[activityChip.text, { color: '#4D6B00' }]}>Atividade confirmada</Text>
+            </View>
+          ) : (
+            <Pressable style={[activityChip.base, { borderColor: '#132A54', backgroundColor: '#FFFFFF' }, busy && styles.disabledButton]} disabled={busy} onPress={() => post('confirm', {})} accessibilityRole="button">
+              <Ionicons name="checkmark-circle-outline" size={15} color="#132A54" />
+              <Text style={[activityChip.text, { color: '#132A54' }]}>Confirmar atividade</Text>
             </Pressable>
           )}
           <Pressable style={[activityChip.base, { borderColor: '#E7B4B4', backgroundColor: '#FFF5F5' }, busy && styles.disabledButton]} disabled={busy} onPress={() => { setMessage(''); setRemoval({ mode: 'ignored', reason: 'same_workout_registered' }); }} accessibilityRole="button">
@@ -12666,6 +12681,28 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
   const [error, setError] = React.useState('');
   // Conciliacao (30/10/2026): com treino prescrito plausivel no mesmo dia, a API pergunta antes de criar um segundo feedback.
   const [question, setQuestion] = React.useState<Array<{ id: string; title: string; isoDate: string; hasFeedback: boolean }> | null>(null);
+  const [sportMenuOpen, setSportMenuOpen] = React.useState(false);
+
+  // Escolha do esporte (31/12/2026): vale nas contas; a tela recarrega e o icone do calendario acompanha.
+  async function chooseSport(sport: string | null) {
+    if (!activity.activityLogId) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      const response = await fetch(`${API_URL}/me/activity-reconciliation/${activity.activityLogId}/sport`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sport }),
+      });
+      if (!response.ok) throw new Error();
+      setSportMenuOpen(false);
+      onMaterialized();
+    } catch {
+      setError('Não foi possível agora. Tente novamente em instantes.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function registerFeedback(force = false) {
     if (!activity.activityLogId) return;
@@ -12720,7 +12757,30 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
           <Ionicons name={iconForModality(activity.modality ?? 'outra')} size={18} color="#475569" />
           <Text style={styles.sessionTitle}>{alternativeTitle(activity)}</Text>
         </View>
-        <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>{activity.sport?.own ? `${activity.sport.own}: você já faz` : 'Atividade alternativa'}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>{activity.sport?.own ? `${activity.sport.own}: você já faz` : 'Atividade alternativa'}</Text>
+          {activity.activityLogId ? (
+            <Pressable onPress={() => setSportMenuOpen((open) => !open)} disabled={submitting} accessibilityRole="button" accessibilityLabel="Escolher qual foi a atividade" hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, borderWidth: 1, borderColor: '#94a3b8', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 }}>
+              <Text style={{ fontSize: 11, color: '#334155', fontWeight: '700' }}>Qual foi?</Text>
+              <Ionicons name={sportMenuOpen ? 'chevron-up' : 'chevron-down'} size={13} color="#334155" />
+            </Pressable>
+          ) : null}
+        </View>
+        {sportMenuOpen ? (
+          <View style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DBDFE6', borderRadius: 10, padding: 8, gap: 2, marginVertical: 4 }}>
+            <Text style={{ fontSize: 12, color: '#475569', paddingHorizontal: 6, paddingBottom: 4 }}>Escolha a que mais combina com o que você fez:</Text>
+            {STUDENT_SPORTS.map((option) => (
+              <Pressable key={option.key} onPress={() => void chooseSport(option.key)} disabled={submitting} accessibilityRole="button" style={{ paddingVertical: 8, paddingHorizontal: 8, borderRadius: 8, backgroundColor: activity.studentSport === option.key ? '#E6EBF5' : 'transparent' }}>
+                <Text style={{ fontSize: 14, color: '#06122B', fontWeight: activity.studentSport === option.key ? '800' : '500' }}>{option.label}{activity.studentSport === option.key ? '  ✓' : ''}</Text>
+              </Pressable>
+            ))}
+            {activity.studentSport ? (
+              <Pressable onPress={() => void chooseSport(null)} disabled={submitting} accessibilityRole="button" style={{ paddingVertical: 8, paddingHorizontal: 8 }}>
+                <Text style={{ fontSize: 13, color: '#64748b' }}>Voltar ao que o relógio informou</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
         {/* 18/12/2026 (pedido de Elton): cada dado da atividade ganha icone e mais espaco; so' aparece o que veio. */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 }}>
           {([
@@ -12763,7 +12823,7 @@ function AlternativeActivityCard({ activity, accessToken, onMaterialized, highli
           </Pressable>
         )}
         {activity.activityLogId ? <ActivityDetailButton activityLogId={activity.activityLogId} accessToken={accessToken} share={activity.bikeKind || activity.beachTennis || activity.modality === 'funcional' || activity.modality === 'natacao' || activity.modality === 'corrida' || activity.modality === 'esteira' || (activity.distanceKm != null && activity.distanceKm > 0 && activity.modality !== 'forca' && activity.modality !== 'fortalecimento_corredores') ? { kind: 'run' } : activity.modality === 'forca' || activity.modality === 'fortalecimento_corredores' ? { kind: 'strength', title: alternativeTitle(activity), dateLabel: activity.isoDate.split('-').reverse().join('/'), durationMin: activity.durationMin, informedMin: null, exercises: [], runner: activity.modality === 'fortalecimento_corredores' } : null} /> : null}
-        {activity.activityLogId ? <ActivityLinkControls activityLogId={activity.activityLogId} linked={false} accessToken={accessToken} onChanged={onMaterialized} /> : null}
+        {activity.activityLogId ? <ActivityLinkControls activityLogId={activity.activityLogId} linked={false} accessToken={accessToken} onChanged={onMaterialized} confirmedAt={activity.studentConfirmedAt ?? null} /> : null}
         {error ? <Text style={{ fontSize: 12, color: '#b91c1c' }}>{error}</Text> : null}
       </View>
     </View>
@@ -14334,6 +14394,8 @@ function iconForModality(modality: string): keyof typeof Ionicons.glyphMap {
   if (modality === 'funcional') return 'barbell';
   if (modality === 'bike') return 'bicycle';
   if (modality === 'natacao') return 'water';
+  // Atividade sem modalidade conhecida nao pode parecer caminhada (31/12/2026): icone neutro.
+  if (modality === 'outra') return 'fitness';
   return 'walk';
 }
 
