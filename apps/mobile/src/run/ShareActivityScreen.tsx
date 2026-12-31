@@ -435,6 +435,8 @@ const ReportCard = React.forwardRef<View, { route: RouteData; variant: Variant; 
 
 // Duracoes do replay (31/12/2026, Elton): provas longas ficam ruins em 15 ou 30 segundos, entao ha' opcoes maiores. Tudo no replay depende so' de `seconds`.
 const REPLAY_SECONDS_OPTIONS = [15, 30, 45, 60, 90, 120];
+// Largada (31/12/2026, Elton): o replay fica 1 segundo parado no ponto de largada antes de comecar a andar, para nao cortar o inicio da corrida.
+const REPLAY_LEAD_IN_MS = 1000;
 
 // Replay: o trajeto se desenha do inicio ao fim na duracao escolhida (15 a 120 segundos), com a posicao andando. A aluna grava a tela para postar como video. O credito do fabricante fica sempre visivel.
 function Replay({ route, calories, onClose, top, bottom }: { route: RouteData; calories: number | null; onClose: () => void; top: number; bottom: number }) {
@@ -461,9 +463,10 @@ function Replay({ route, calories, onClose, top, bottom }: { route: RouteData; c
 
   useEffect(() => {
     if (!running) return undefined;
-    const startedAt = Date.now() - fractionRef.current * seconds * 1000; // continua de onde parou
+    const leadIn = fractionRef.current === 0 ? REPLAY_LEAD_IN_MS : 0; // so' no inicio; ao continuar de uma pausa nao espera
+    const startedAt = Date.now() + leadIn - fractionRef.current * seconds * 1000; // continua de onde parou
     const timer = setInterval(() => {
-      const f = Math.min(1, (Date.now() - startedAt) / (seconds * 1000));
+      const f = Math.min(1, Math.max(0, (Date.now() - startedAt) / (seconds * 1000)));
       fractionRef.current = f;
       setFraction(f);
       if (f >= 1) { clearInterval(timer); setRunning(false); }
@@ -479,7 +482,7 @@ function Replay({ route, calories, onClose, top, bottom }: { route: RouteData; c
   const live = replayStats(route, fraction);
   // camera atualizada a cada ~0,4 s (nao a cada 50 ms): mais suave e mais leve no aparelho. Mira onde o corredor ESTARA' ao fim do movimento.
   const steps = seconds * 2.5;
-  const steppedFraction = Math.min(1, (Math.floor(fraction * steps) + 1) / steps);
+  const steppedFraction = fraction === 0 ? 0 : Math.min(1, (Math.floor(fraction * steps) + 1) / steps); // na largada a camera fica no ponto de partida
   const camera = view !== 'top' && (running || paused) ? replayCamera(route.points, steppedFraction) : null;
   if (camera?.heading != null) lastHeading.current = camera.heading;
   const camera3d = useMemo(
@@ -488,7 +491,7 @@ function Replay({ route, calories, onClose, top, bottom }: { route: RouteData; c
   );
   // De cima, o boneco vira para o lado em que esta' indo; em 3D a camera ja' acompanha a direcao.
   const heading = view === 'top' ? replayCamera(route.points, fraction)?.heading : null;
-  const runner = position && fraction > 0 && fraction < 1 ? { lat: position.lat, lon: position.lon, frame: fraction * seconds * 8, flip: heading != null && heading > 180 } : null;
+  const runner = position && fraction < 1 && (fraction > 0 || running) ? { lat: position.lat, lon: position.lon, frame: fraction * seconds * 8, flip: heading != null && heading > 180 } : null;
   const showLive = fraction > 0 && fraction < 1;
   const mapHeight = Math.max(240, Math.min(420, windowHeight - top - bottom - 500));
   const paceText = (sec: number | null) => (sec == null ? '--' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}/km`);

@@ -859,3 +859,5 @@ Perfil `production`, sem envio automático às lojas, commit `89e9af1` (`app.jso
 - **Figurinha "sem fundo" com retângulo branco no Instagram (30/12/2026):** o PNG sai transparente (verificado só no código). Hipótese: o Instagram pinta de branco o que é transparente quando entra pela galeria. Soluções: botão "Copiar figurinha" no PWA e, nas lojas, envio direto como adesivo do Instagram (biblioteca nova, exige build). Aguardando Elton dizer como colocou a figurinha no Instagram.
 
 - 31/12/2026: replay do mapinha ganha as durações 45, 60, 90 e 120 segundos (além de 15 e 30), para provas longas. Feito no código (PWA); entra nos builds das lojas junto com o resto. Botões quebram de linha em celular estreito. Não testado em aparelho real.
+
+- 31/12/2026: replay do mapinha fica 1 segundo parado no ponto de largada antes de andar (o corredor já aparece na largada e a câmera 3D começa no ponto de partida). Feito no código (PWA); entra nos builds das lojas. Não testado em aparelho real; a causa exata do corte do início não foi reproduzida.
