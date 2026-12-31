@@ -433,9 +433,12 @@ const ReportCard = React.forwardRef<View, { route: RouteData; variant: Variant; 
   );
 });
 
-// Replay: o trajeto se desenha do inicio ao fim em 15 ou 30 segundos, com a posicao andando. A aluna grava a tela para postar como video. O credito do fabricante fica sempre visivel.
+// Duracoes do replay (31/12/2026, Elton): provas longas ficam ruins em 15 ou 30 segundos, entao ha' opcoes maiores. Tudo no replay depende so' de `seconds`.
+const REPLAY_SECONDS_OPTIONS = [15, 30, 45, 60, 90, 120];
+
+// Replay: o trajeto se desenha do inicio ao fim na duracao escolhida (15 a 120 segundos), com a posicao andando. A aluna grava a tela para postar como video. O credito do fabricante fica sempre visivel.
 function Replay({ route, calories, onClose, top, bottom }: { route: RouteData; calories: number | null; onClose: () => void; top: number; bottom: number }) {
-  const [seconds, setSeconds] = useState<15 | 30>(15);
+  const [seconds, setSeconds] = useState<number>(15);
   const [fraction, setFraction] = useState(0);
   const [running, setRunning] = useState(false);
   // Vista 3D (01/12/2026): so' onde ha' mapa nativo (iPhone; no Android depende da chave do Google Maps). Satelite com relevo: so' iPhone. Padrao: de cima.
@@ -540,9 +543,10 @@ function Replay({ route, calories, onClose, top, bottom }: { route: RouteData; c
           ) : null}
           {!paused ? (
             <>
-              <View style={styles.row}>
-                <Pressable style={[styles.chip, seconds === 15 && styles.chipOn]} onPress={() => setSeconds(15)}><Text style={[styles.chipText, seconds === 15 && styles.chipTextOn]}>15 SEG</Text></Pressable>
-                <Pressable style={[styles.chip, seconds === 30 && styles.chipOn]} onPress={() => setSeconds(30)}><Text style={[styles.chipText, seconds === 30 && styles.chipTextOn]}>30 SEG</Text></Pressable>
+              <View style={styles.secondsRow}>
+                {REPLAY_SECONDS_OPTIONS.map((option) => (
+                  <Pressable key={option} style={[styles.chip, seconds === option && styles.chipOn]} onPress={() => setSeconds(option)}><Text style={[styles.chipText, seconds === option && styles.chipTextOn]}>{option} SEG</Text></Pressable>
+                ))}
               </View>
               <Pressable style={styles.primary} onPress={restart}><Text style={styles.primaryText}>{fraction >= 1 ? 'Ver de novo' : 'Iniciar replay'}</Text></Pressable>
               <Text style={styles.hint}>Para postar como vídeo, grave a tela do celular e toque em Iniciar replay. Durante o replay, toque na tela para pausar, reiniciar ou voltar.</Text>
@@ -562,6 +566,7 @@ const styles = StyleSheet.create({
   white: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', textAlign: 'center' },
   hint: { color: '#94A3B8', fontSize: 12, textAlign: 'center' },
   row: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
+  secondsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   wrap: { flexWrap: 'wrap', gap: 8, alignSelf: 'stretch' },
   chip: { borderWidth: 1, borderColor: '#475569', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 16 },
   chipOn: { backgroundColor: ROUTE_COLOR, borderColor: ROUTE_COLOR },
