@@ -7017,7 +7017,7 @@ function HistorySessionCard({ session }: { session: CalendarSession }) {
             {execution.avgPaceSecondsKm ? ` | ${paceLabel(execution.avgPaceSecondsKm)}` : ''}
             {execution.avgHeartRateBpm ? ` | ${execution.avgHeartRateBpm} bpm` : ''}
           </span>
-          {!session.hasFeedback ? <span>A aluna ainda nao respondeu o feedback deste treino.</span> : null}
+          {!session.hasFeedback ? <span>A aluna ainda nao respondeu o feedback deste treino.</span> : session.feedbackSkipped ? <span>A aluna confirmou o treino e preferiu pular o feedback.</span> : null}
         </div>
       ) : null}
       {session.hasFeedback || !execution ? <SessionExecutionPanel session={asPlanSession} /> : null}

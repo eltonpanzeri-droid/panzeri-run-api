@@ -55,6 +55,11 @@ export class UpsertWorkoutCompletionDto {
   @IsBoolean()
   completedDateChosen?: boolean;
 
+  // "Confirmar treino e pular feedback" (31/12/2026): a aluna confirma que fez e prefere nao responder as perguntas. So vale com status 'done'.
+  @IsOptional()
+  @IsBoolean()
+  skipFeedback?: boolean;
+
   @IsOptional()
   @IsNumber()
   @Min(1)

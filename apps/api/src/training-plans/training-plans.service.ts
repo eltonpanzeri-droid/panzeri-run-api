@@ -165,6 +165,7 @@ const GENERATION_ATTEMPT_COOLDOWN_MS = 601_000; // 10 min e 1 s depois da tentat
 interface RawWorkoutCompletion {
   status: string;
   completedAt: Date;
+  feedbackSkippedAt?: Date | null;
   durationMin: number | null;
   distanceKm: number | null;
   avgPaceSecondsKm: number | null;
@@ -3261,7 +3262,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
         completedDistanceKm,
         isExtra,
         executionStatus: executionRealized ? 'realized' : null,
-        feedbackPending: executionRealized && (s.completion == null || s.completion.perceivedEffort == null),
+        feedbackPending: executionRealized && (s.completion == null || (s.completion.perceivedEffort == null && s.completion.feedbackSkippedAt == null)),
         isAlternativeActivity: false,
       });
     }
@@ -3547,6 +3548,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
       emotionalExperienceDuring: completion.emotionalExperienceDuring,
       mentalStateChangePrePost: completion.mentalStateChangePrePost,
       feedbackVersion: completion.feedbackVersion,
+      feedbackSkippedAt: completion.feedbackSkippedAt ?? null,
       avgHeartRate: completion.avgHeartRate,
       maxHeartRate: completion.maxHeartRate,
       shoeId: completion.shoeUsage?.shoeId ?? null,
@@ -3827,7 +3829,7 @@ O treino NAO foi atualizado — verifique a chave da IA e tente novamente pelo p
               maxHeartRateBpm: session.completion?.maxHeartRate ?? null,
               ...((structureObj?.activityLogId && reconciliation.metricsByActivityId?.[structureObj.activityLogId]) || {}),
               sessionId: session.id,
-              hasFeedback: session.completion?.perceivedEffort != null,
+              hasFeedback: session.completion?.perceivedEffort != null || session.completion?.feedbackSkippedAt != null,
               completion: this.mapCompletion(session.completion),
             };
           }),

@@ -38,6 +38,7 @@ export interface CalendarSession {
   status: CalendarStatus;
   executedByDevice: boolean;
   hasFeedback: boolean;
+  feedbackSkipped?: boolean;
   execution: CalendarExecution | null;
   completionStatus: string;
   completedAt?: string | null;

@@ -863,3 +863,5 @@ Perfil `production`, sem envio automático às lojas, commit `89e9af1` (`app.jso
 - 31/12/2026: replay do mapinha fica 1 segundo parado no ponto de largada antes de andar (o corredor já aparece na largada e a câmera 3D começa no ponto de partida). Feito no código (PWA); entra nos builds das lojas. Não testado em aparelho real; a causa exata do corte do início não foi reproduzida.
 
 - 31/12/2026: menu "Qual foi?" (esporte escolhido pela aluna) e botão "Confirmar atividade" no card da atividade alternativa; ícone neutro para atividade sem modalidade. Código pronto (PWA depois do deploy da API); entra nos builds das lojas. Depende da migração 20261231190000.
+
+- 31/12/2026: botão "Confirmar treino e pular feedback" (formulário do treino) e pop-up "Seu feedback melhora seu programa". Código pronto; PWA depois do deploy da API (migração 20261231200000). Entra nos builds das lojas.

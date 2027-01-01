@@ -939,6 +939,8 @@ model WorkoutCompletion {
   // v2 = estrutura de 24/09/2026 (16 perguntas, blocos Sono/Estado antes/Resposta ao treino) —
   // ver tabela mantida/adaptada/substituida/nova completa em GLOSSARIO_METRICAS.md.
   feedbackVersion Int @default(1)
+  // "Confirmar treino e pular feedback" (31/12/2026): a aluna confirmou que fez e preferiu nao responder. Campos de resposta ficam vazios (nunca zero). NULL = nao pulou.
+  feedbackSkippedAt DateTime?
 
   notes   String?
   details Json?

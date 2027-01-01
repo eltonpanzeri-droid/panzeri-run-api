@@ -20,6 +20,7 @@ export const EVOLUTION_MESSAGES: Array<{ title: string; body: string }> = [
 ];
 
 export const FEATURE_MESSAGES: Array<{ title: string; body: string }> = [
+  { title: 'Seu feedback melhora seu programa', body: 'Seu programa de treino fica muito melhor ajustado quando você responde o feedback depois de cada treino. Leva menos de um minuto.' },
   { title: 'Suas medalhas', body: 'Cada conquista fica guardada nas suas medalhas. Abra a tela de medalhas para ver o que você já conquistou.' },
   { title: 'Compartilhe seu treino', body: 'Depois de registrar um treino, você pode criar um cartão para compartilhar com os amigos.' },
   { title: 'Conheça suas zonas de intensidade', body: 'As zonas mostram em que intensidade cada treino deve ser feito. Elas ficam na tela inicial.' },

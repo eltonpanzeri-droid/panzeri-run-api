@@ -44,6 +44,8 @@ export type CalendarSession = ReturnType<typeof mapHistorySession> & {
   // Atividade do relogio vinculada (execucao objetiva) e se o aluno respondeu o feedback: duas coisas diferentes, nunca confundidas.
   executedByDevice: boolean;
   hasFeedback: boolean;
+  // Confirmou o treino e preferiu pular o feedback (31/12/2026): diferente de "ainda nao respondeu".
+  feedbackSkipped: boolean;
   execution: CalendarExecution | null;
 };
 
@@ -89,7 +91,7 @@ interface SessionLike {
   scheduledDate: Date;
   origin?: string | null;
   structure?: unknown;
-  completion: { status?: string | null; perceivedEffort?: number | null } | null;
+  completion: { status?: string | null; perceivedEffort?: number | null; feedbackSkippedAt?: Date | null } | null;
   executionLinks?: Array<{ activityLog: CalendarLinkedActivity }>;
   // o resto do registro e' consumido por mapHistorySession
   [key: string]: unknown;
@@ -183,6 +185,7 @@ export function buildStudentCalendar<Summary>(input: {
         status: statusOf(session, hasActiveLink, dateIso, today),
         executedByDevice: hasActiveLink,
         hasFeedback: session.completion != null,
+        feedbackSkipped: session.completion?.feedbackSkippedAt != null,
         execution: executionOf(links, canonicalById),
       });
     }

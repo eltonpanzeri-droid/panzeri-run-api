@@ -148,3 +148,77 @@ describe('executionVsPrescribedLabel', () => {
     expect(executionVsPrescribedLabel(5)).toBe('Fez bem mais que o prescrito');
   });
 });
+
+// 31/12/2026 (ordem de Elton): "Confirmar treino e pular feedback". O treino conta como feito, as respostas ficam VAZIAS (nunca zero) e o pulo fica registrado em feedbackSkippedAt.
+describe('WorkoutCompletionsService.upsert: pular o feedback', () => {
+  function build(previous: Record<string, unknown> | null = null) {
+    const session = { id: 'session-1', userId: 'user-1', scheduledDate: new Date('2026-12-30T00:00:00.000Z'), title: 'Corrida leve', modality: 'corrida', routineMismatchNote: null };
+    const prisma = {
+      trainingSession: { findFirst: jest.fn().mockResolvedValue(session) },
+      workoutCompletion: {
+        findUnique: jest.fn().mockResolvedValue(previous),
+        upsert: jest.fn().mockImplementation(({ create }: any) => Promise.resolve({ id: 'completion-1', ...create })),
+      },
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-1', name: 'Aluna Teste', studentCode: 1 }), findMany: jest.fn().mockResolvedValue([]) },
+      userNotification: { createMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      nightlySleepLog: { upsert: jest.fn() },
+      stressCheckin: { findFirst: jest.fn().mockResolvedValue(null), update: jest.fn(), create: jest.fn() },
+    };
+    const telegram = { notifyCoach: jest.fn().mockResolvedValue(undefined) };
+    const service = new WorkoutCompletionsService(prisma as never, { get: jest.fn().mockReturnValue('') } as never, { recordEvent: jest.fn().mockResolvedValue(undefined) } as never, telegram as never, { linkFirstObservationIfPending: jest.fn().mockResolvedValue(undefined) } as never, { record: jest.fn() } as never, { evaluateForUser: jest.fn().mockResolvedValue([]) } as never, { setUsage: jest.fn() } as never);
+    return { service, prisma, telegram };
+  }
+  const skipDto = { sessionId: 'session-1', status: 'done' as const, skipFeedback: true };
+
+  it('confirma o treino sem nenhuma resposta: nada e inventado e o pulo fica registrado', async () => {
+    const { service, prisma } = build();
+    await expect(service.upsert('user-1', { ...skipDto } as never)).resolves.toBeTruthy();
+    const { create } = prisma.workoutCompletion.upsert.mock.calls[0][0];
+    expect(create.status).toBe('done');
+    expect(create.feedbackSkippedAt).toBeInstanceOf(Date);
+    for (const field of ['perceivedEffort', 'painFlag', 'painIntensity', 'preSleepQuality', 'sleepDurationCategory', 'preStressLevel', 'postPhysicalFatigue', 'satisfactionElaboracao', 'executionBehavior']) {
+      expect(create[field]).toBeUndefined();
+    }
+    expect(prisma.nightlySleepLog.upsert).not.toHaveBeenCalled();
+  });
+
+  it('avisa o treinador no Telegram quando a aluna pula o feedback (uma vez so)', async () => {
+    const { service, telegram } = build();
+    await service.upsert('user-1', { ...skipDto } as never);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(telegram.notifyCoach).toHaveBeenCalledTimes(1);
+    const text = String(telegram.notifyCoach.mock.calls[0][0]);
+    expect(text).toContain('Feedback pulado');
+    expect(text).toContain('Aluna Teste');
+    expect(text).toContain('preferiu pular o feedback');
+  });
+
+  it('nao avisa quando o pulo chega sobre um feedback que ja estava respondido', async () => {
+    const { service, telegram } = build({ id: 'c1', perceivedEffort: 7, painIntensity: null, completedAt: new Date('2026-12-30T12:00:00Z'), stressCheckinId: null });
+    await service.upsert('user-1', { ...skipDto } as never);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(telegram.notifyCoach).not.toHaveBeenCalled();
+  });
+
+  it('sem a marca de pular, o feedback continua obrigatorio como antes', async () => {
+    const { service } = build();
+    await expect(service.upsert('user-1', { sessionId: 'session-1', status: 'done' } as never)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('pular so vale para "fiz como planejado": com ajustes ou nao feito, as regras de sempre continuam', async () => {
+    const { service } = build();
+    await expect(service.upsert('user-1', { sessionId: 'session-1', status: 'adjusted', skipFeedback: true } as never)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('pular nao apaga um feedback que a aluna ja tinha respondido de verdade', async () => {
+    const { service, prisma } = build({ id: 'c1', perceivedEffort: 7, painIntensity: null, completedAt: new Date('2026-12-30T12:00:00Z'), stressCheckinId: null });
+    await service.upsert('user-1', { ...skipDto } as never);
+    expect(prisma.workoutCompletion.upsert.mock.calls[0][0].update.feedbackSkippedAt).toBeUndefined();
+  });
+
+  it('responder de verdade depois limpa a marca de pulo', async () => {
+    const { service, prisma } = build({ id: 'c1', perceivedEffort: null, feedbackSkippedAt: new Date(), painIntensity: null, completedAt: new Date('2026-12-30T12:00:00Z'), stressCheckinId: null });
+    await service.upsert('user-1', { sessionId: 'session-1', status: 'done', perceivedEffort: 6, satisfactionElaboracao: 'gostei', satisfactionCapacidade: 'ok', painFlag: 'none' } as never);
+    expect(prisma.workoutCompletion.upsert.mock.calls[0][0].update.feedbackSkippedAt).toBeNull();
+  });
+});

@@ -102,7 +102,9 @@ export class WorkoutCompletionsService {
       throw new BadRequestException('Selecao de tenis so e valida para corrida.');
     }
 
-    if (dto.status === 'done' && !dto.perceivedEffort) {
+    // Pular o feedback (31/12/2026): confirma o treino como feito, sem perguntas. Nada e inventado: o que nao foi respondido fica vazio (nunca zero) e a data do pulo fica em feedbackSkippedAt.
+    const skippingFeedback = dto.skipFeedback === true && dto.status === 'done';
+    if (dto.status === 'done' && !dto.perceivedEffort && !skippingFeedback) {
       throw new BadRequestException('Informe o esforco percebido de 1 a 10.');
     }
 
@@ -174,7 +176,7 @@ export class WorkoutCompletionsService {
     // (na v2 quem cobre isso e' postPhysicalFatigue, ja validado acima). Atividade alternativa
     // tambem fica de fora de satisfactionElaboracao — "elaboracao do treino" se refere a' qualidade
     // da prescricao do treinador, que nao existe aqui.
-    if ((dto.status === 'done' || dto.status === 'adjusted') &&
+    if (!skippingFeedback && (dto.status === 'done' || dto.status === 'adjusted') &&
         ((!isAlternativeSession && !dto.satisfactionElaboracao) || (!isV2Client && !dto.satisfactionCapacidade) || (isV1Client && !isV2Client && !dto.postWorkoutFeeling))) {
       throw new BadRequestException('Preencha todas as perguntas do bloco "Como foi o treino".');
     }
@@ -183,7 +185,7 @@ export class WorkoutCompletionsService {
     if (normalizedPain.error) throw new BadRequestException(normalizedPain.error);
     dto.painFlag = normalizedPain.painFlag ?? undefined;
     const painIntensityToSave = normalizedPain.painFlag == null ? undefined : normalizedPain.painIntensity;
-    if ((dto.status === 'done' || dto.status === 'adjusted') && !dto.painFlag) {
+    if (!skippingFeedback && (dto.status === 'done' || dto.status === 'adjusted') && !dto.painFlag) {
       throw new BadRequestException('Informe se sentiu dor ou desconforto no treino.');
     }
     if (dto.painFlag && dto.painFlag !== 'none' && !dto.painTiming) {
@@ -273,6 +275,7 @@ export class WorkoutCompletionsService {
         emotionalExperienceDuring: dto.emotionalExperienceDuring,
         mentalStateChangePrePost: dto.mentalStateChangePrePost,
         feedbackVersion: isV3Client ? 3 : isV2Client ? 2 : 1,
+        feedbackSkippedAt: skippingFeedback ? new Date() : null,
         notes: dto.notes,
         details,
         source: 'manual',
@@ -314,6 +317,8 @@ export class WorkoutCompletionsService {
         // versao — nunca rebaixa uma sessao que ja era v2/v3 de volta so' porque o campo veio
         // undefined (ex.: reenvio parcial de um campo isolado).
         ...(isV3Client ? { feedbackVersion: 3 } : isV2Client ? { feedbackVersion: 2 } : {}),
+        // Pulou agora e ainda nao havia resposta real: grava a data. Respondeu de verdade depois: limpa. Em qualquer outro caso nao mexe.
+        feedbackSkippedAt: skippingFeedback ? (previous?.perceivedEffort == null ? new Date() : undefined) : (dto.perceivedEffort != null ? null : undefined),
         notes: dto.notes,
         details,
         source: 'manual',
@@ -462,6 +467,7 @@ export class WorkoutCompletionsService {
         `⚠️ Desvio: ${session.routineMismatchNote}`,
         `Status: Aluno ${statusLabel} este treino.`,
       ];
+      if (skippingFeedback) linhas.push('📝 A aluna confirmou o treino e preferiu pular o feedback.');
       if (execParts.length) linhas.push(`⏱ ${execParts.join(' | ')}`);
       if (preLines.length) {
         linhas.push('');
@@ -477,6 +483,19 @@ export class WorkoutCompletionsService {
       linhas.push(dto.notes?.trim() ? `💬 ${dto.notes.trim()}` : `💬 Sem comentario escrito.`);
 
       await this.telegram.notifyCoach(linhas.join('\n')).catch(() => undefined);
+    }
+
+    // Pulou o feedback (31/12/2026, pedido de Elton): o treinador sempre e avisado no Telegram. Quando o treino ja gerou o aviso longo acima (fora da rotina), a linha de pulo esta la dentro; senao vai este aviso curto.
+    if (skippingFeedback && !session.routineMismatchNote && previous?.perceivedEffort == null) {
+      void (async () => {
+        const student = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true, studentCode: true } });
+        await this.telegram.notifyCoach([
+          '⏭ Feedback pulado.',
+          `👤 ${student?.name ?? 'desconhecido'} (Cod. ${student ? formatStudentCode(student.studentCode) : '?'})`,
+          `🗓 ${session.title} (${session.modality}) | ${weekdayAbrev} ${dataFormatada}`,
+          '📝 A aluna confirmou o treino e preferiu pular o feedback.',
+        ].join('\n'));
+      })().catch(() => undefined);
     }
 
     const missedReasons = Array.isArray((details as Record<string, unknown>).missedReasons)

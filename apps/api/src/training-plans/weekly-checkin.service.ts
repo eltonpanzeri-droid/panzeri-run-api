@@ -95,11 +95,11 @@ export class WeeklyCheckInService {
         scheduledDate: { gte: plan.startDate, lt: weekEnd },
         OR: [{ executionLinks: { some: { status: 'active' } } }, { origin: 'device_extra' }],
       },
-      select: { id: true, title: true, scheduledDate: true, origin: true, structure: true, completion: { select: { perceivedEffort: true } } },
+      select: { id: true, title: true, scheduledDate: true, origin: true, structure: true, completion: { select: { perceivedEffort: true, feedbackSkippedAt: true } } },
       orderBy: { scheduledDate: 'asc' },
     });
     const pending: Array<{ sessionId: string | null; title: string; isoDate: string; activityLogId?: string }> = sessions
-      .filter((s) => !s.completion || s.completion.perceivedEffort == null)
+      .filter((s) => !s.completion || (s.completion.perceivedEffort == null && s.completion.feedbackSkippedAt == null))
       .map((s) => ({ sessionId: s.id, title: s.title, isoDate: s.scheduledDate.toISOString().slice(0, 10) }));
 
     const materializedActivityIds = new Set(

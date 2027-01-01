@@ -304,6 +304,7 @@ interface WeekPlanSession {
 // por tras pode ser sintetica.
 interface WorkoutCompletionPayload {
   status: CompletionDraft['status'];
+  feedbackSkippedAt?: string | null;
   completedAt?: string | null;
   durationMin?: number | null;
   distanceKm?: number | null;
@@ -5417,7 +5418,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
     }));
   }
 
-  async function saveCompletion(session: WeekPlanSession) {
+  async function saveCompletion(session: WeekPlanSession, opts?: { skip?: boolean }) {
     const draft = getSessionDraft(session);
     const body = {
       sessionId: session.id,
@@ -5482,6 +5483,15 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
         : undefined,
     };
 
+    // "Confirmar treino e pular feedback" (31/12/2026): manda so' a confirmacao e o que a aluna ja informou de execucao. Nenhuma resposta de sono, estresse, esforco ou dor
+    // e' enviada (o servidor deixa vazio, nunca zero). Mandar so' parte das respostas faria o servidor exigir o resto.
+    const skipping = opts?.skip === true;
+    const payload = skipping
+      ? {
+        sessionId: session.id, status: 'done' as const, completedAt: body.completedAt, completedDateChosen: body.completedDateChosen,
+        durationMin: body.durationMin, distanceKm: body.distanceKm, avgPaceSecondsKm: body.avgPaceSecondsKm, skipFeedback: true,
+      }
+      : body;
     setStatus('');
     setCompletionMessages((current) => ({ ...current, [session.id]: 'Salvando...' }));
     try {
@@ -5491,7 +5501,7 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
@@ -5501,10 +5511,13 @@ function Week({ accessToken, initialWeekOffset, onOpenInterview, onOpenTest, onO
         return false;
       }
 
-      setCompletionMessages((current) => ({ ...current, [session.id]: 'Treino registrado com sucesso! Seu treinador ja pode acompanhar seu progresso.' }));
+      setCompletionMessages((current) => ({ ...current, [session.id]: skipping ? 'Treino confirmado! Quando quiser, você pode responder o feedback.' : 'Treino registrado com sucesso! Seu treinador ja pode acompanhar seu progresso.' }));
+      const savedCompletion: WorkoutCompletionPayload = skipping
+        ? { status: 'done', completedAt: body.completedAt ?? null, durationMin: body.durationMin ?? null, distanceKm: body.distanceKm ?? null, avgPaceSecondsKm: body.avgPaceSecondsKm ?? null, feedbackSkippedAt: new Date().toISOString() }
+        : body;
       setPlan((current) => current ? {
         ...current,
-        sessions: current.sessions.map((item) => item.id === session.id ? { ...item, completion: body } : item),
+        sessions: current.sessions.map((item) => item.id === session.id ? { ...item, completion: savedCompletion } : item),
       } : current);
       dirtyDraftIds.current.delete(session.id);
       void clearCompletionDraft(session.id);
@@ -5946,6 +5959,7 @@ ${message}`)) void runCancelCompletion(session);
                           draft={getSessionDraft(session)}
                           onChange={(patch) => updateCompletionDraft(session, patch)}
                           onSave={() => saveCompletion(session)}
+                          onSkipFeedback={() => saveCompletion(session, { skip: true })}
                           onCancelFeedback={session.isAlternative ? undefined : () => cancelCompletion(session)}
                           message={completionMessages[session.id]}
                           onOpenPainReport={onOpenPainReport}
@@ -13603,6 +13617,7 @@ function CompletionForm({
   draft,
   onChange,
   onSave,
+  onSkipFeedback,
   onCancelFeedback,
   message,
   onOpenPainReport,
@@ -13615,6 +13630,8 @@ function CompletionForm({
   draft: CompletionDraft;
   onChange: (patch: Partial<CompletionDraft>) => void;
   onSave: () => Promise<boolean>;
+  // "Confirmar treino e pular feedback" (31/12/2026): confirma o treino como feito, sem as perguntas.
+  onSkipFeedback?: () => Promise<boolean>;
   // Cancelar o feedback (22/11/2026): so' quando o treino tem registro salvo e nao e' atividade extra.
   onCancelFeedback?: () => void;
   message?: string;
@@ -13651,6 +13668,17 @@ function CompletionForm({
   }
 
   const locked = isSavedOnServer && !isEditing;
+  const feedbackWasSkipped = Boolean(session.completion?.feedbackSkippedAt);
+  async function handleSkipFeedback() {
+    if (!onSkipFeedback) return;
+    setIsSubmitting(true);
+    try {
+      const success = await onSkipFeedback();
+      if (success) setIsEditing(false);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
   // Sessoes extras de corrida tem structure.type === 'extra', nao 'run' — checar modality tb
   const isRun = session.structure?.type === 'run' || session.modality === 'corrida' || session.modality === 'esteira';
   const isAerobic = session.structure?.type === 'aerobic';
@@ -13863,7 +13891,7 @@ function CompletionForm({
           <Ionicons name="checkmark-circle" size={15} color="#132A54" />
           <Text style={styles.completionRegisteredText}>
             {draft.status === 'done' ? (isExtraSession(session) ? 'Treino extra' : 'Feito como planejado') : draft.status === 'adjusted' ? 'Fiz, mas mudei o treino' : 'Nao feito'}
-            {draft.completedDate ? ` em ${draft.completedDate}` : ''}, treinador pode acompanhar.
+            {draft.completedDate ? ` em ${draft.completedDate}` : ''}{feedbackWasSkipped ? ', feedback pulado.' : ', treinador pode acompanhar.'}
           </Text>
         </View>
       )}
@@ -13922,6 +13950,22 @@ function CompletionForm({
 
             {/* Divisor entre secoes */}
             <View style={{ height: 1, backgroundColor: '#E2DDD5', marginVertical: 16 }} />
+
+            {/* "Confirmar treino e pular feedback" (31/12/2026, pedido de Elton): fica em cima do bloco Sono. O semanal continua obrigatorio. */}
+            {!isSavedOnServer && draft.status === 'done' && onSkipFeedback ? (
+              <View style={{ marginBottom: 14 }}>
+                <Pressable
+                  style={[styles.secondaryOutlineButton, isSubmitting && styles.disabledButton]}
+                  disabled={isSubmitting}
+                  onPress={() => void handleSkipFeedback()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirmar treino e pular feedback"
+                >
+                  <Text style={styles.secondaryButtonText}>Confirmar treino e pular feedback</Text>
+                </Pressable>
+                <Text style={[styles.formHint, { marginTop: 6 }]}>Seu programa de treino fica muito melhor ajustado quando você responde o feedback depois de cada treino. Se puder, responda abaixo.</Text>
+              </View>
+            ) : null}
 
             {/* 24/09/2026 — Feedback v2: 16 perguntas reestruturadas em 3 blocos (Sono / Estado
                 antes do treino / Resposta ao treino). Rolagem unica numerada (nao paginado). */}
@@ -14181,7 +14225,7 @@ function CompletionForm({
       {locked ? (
         <>
           <Pressable style={styles.secondaryButton} onPress={() => { setIsEditing(true); }}>
-            <Text style={styles.secondaryButtonText}>Alterar feedback</Text>
+            <Text style={styles.secondaryButtonText}>{feedbackWasSkipped ? 'Responder o feedback agora' : 'Alterar feedback'}</Text>
           </Pressable>
           {isSavedOnServer && onCancelFeedback ? (
             <Pressable style={[styles.secondaryButton, { marginTop: 8 }]} onPress={onCancelFeedback} accessibilityRole="button">

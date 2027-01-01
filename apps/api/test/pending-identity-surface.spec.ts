@@ -10,7 +10,7 @@ const mobile = (file: string) => readFileSync(join(__dirname, '..', '..', 'mobil
 
 describe('rotas do aluno', () => {
   const identityConfirmation = { pendingForStudent: jest.fn(async () => []), resolveAsStudent: jest.fn(async () => ({ status: 'resolved' })) };
-  const controller = new ActivityExecutionController({} as never, {} as never, identityConfirmation as never);
+  const controller = new ActivityExecutionController({} as never, {} as never, identityConfirmation as never, {} as never);
 
   it('GET pending-identity e POST pending-identity/resolve existem, atras do guard JWT da classe', () => {
     expect(Reflect.getMetadata('path', ActivityExecutionController.prototype.pendingIdentity)).toBe('pending-identity');
