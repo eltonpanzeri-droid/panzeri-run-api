@@ -135,8 +135,8 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <li><b>4</b><div><h3>Analisamos</h3><p>Cruzamos o que você sentiu, suas dores, seu sono e o que realmente conseguiu entregar com os dados de ritmo e frequência cardíaca, se você usa relógio.</p></div></li>
         <li><b>5</b><div><h3>Próxima semana</h3><p>Avançar, manter ou reduzir, olhando o conjunto da sua semana, não um treino isolado. O ciclo continua: você entra, conta, treina, relata, a gente ajusta, de novo e de novo, sempre o programa seguindo você, nunca o contrário.</p></div></li>
       </ol>
-      ${video('orientacao-semana', 'Elton pediu uma semana mais leve pro Réveillon, contou o motivo, e o Panzeri Run ajustou o programa.')}
-      <p class="section-note">Você quer ser desafiada a evoluir com segurança, não aprisionada por um programa que não entende sua vida. A rotina muda sem avisar, e às vezes o treino precisa mudar de dia com ela. No Panzeri Run, mover ou desvincular um treino dentro da semana não é só uma função prática: muda também como o seu corpo responde àquele treino, e o programa leva esse efeito em conta já na prescrição da semana seguinte.</p>
+      ${video('orientacao-semana', 'Elton pediu uma semana mais leve pro Réveillon, contou o motivo e o Panzeri Run ajustou o programa.')}
+      <p class="section-note">Você quer ser desafiada a evoluir com segurança, não aprisionada por um programa que não entende sua vida. A rotina muda sem avisar e às vezes o treino precisa mudar de dia com ela. No Panzeri Run, mover ou desvincular um treino dentro da semana não é só uma função prática: muda também como o seu corpo responde àquele treino e o programa leva esse efeito em conta já na prescrição da semana seguinte.</p>
       ${video('mover-treino-semana', 'Veja como mover ou desvincular um treino dentro da semana, sem perder o fio da sua evolução.')}
       ${cta('Tenha um programa de treino que escuta você.')}
     </section>
@@ -184,7 +184,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         </div>
         <div class="box">
           <h3>Já treinava? Traga sua história.</h3>
-          <p>Você pode importar os treinos que registrou em outros aplicativos. Você não perde nada do que já viveu: aquela evolução continua com você, e vira mais informação pra entendermos do que você é capaz.</p>
+          <p>Você pode importar os treinos que registrou em outros aplicativos. Você não perde nada do que já viveu: aquela evolução continua com você e vira mais informação pra entendermos do que você é capaz.</p>
         </div>
         ${video('aviso-relogio', 'O aviso de programa novo chegando no relógio.')}
       </div>
@@ -244,7 +244,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <span class="eyebrow">METODOLOGIA PANZERI</span>
         <h2>A ciência do esporte aplicada à sua vida.</h2>
         <p>A metodologia de Elton Panzeri, baseada na ciência, somada à capacidade de análise da inteligência artificial para montar o programa de cada corredor. Já com rotina de performance e dúvida se ainda dá pra melhorar? Essa é a nossa capacidade analítica de alta precisão, com o que há de mais avançado na literatura científica do esporte como pano de fundo.</p>
-        <p>A inteligência artificial hoje está ao alcance de qualquer pessoa, assim como a ciência do esporte sempre esteve. A diferença nunca foi o acesso ao conhecimento, e sim quem ensina esse olhar. No Panzeri Run, a metodologia de Elton orienta essa análise, dentro de um sistema pensado pra isso. Ela é aplicada aos seus dados de treino. Não um chat qualquer, onde seus dados viram só mais uma conversa solta.</p>
+        <p>A inteligência artificial hoje está ao alcance de qualquer pessoa, assim como a ciência do esporte sempre esteve. A diferença nunca foi o acesso ao conhecimento, mas sim quem ensina esse olhar. No Panzeri Run, a metodologia de Elton orienta essa análise, dentro de um sistema pensado pra isso. Ela é aplicada aos seus dados de treino. Não um chat qualquer, onde seus dados viram só mais uma conversa solta.</p>
         <ul class="creds"><li>Educação Física pela UFMG</li><li>Pós-graduação em Terapia Cognitivo-Comportamental e Neurociência do Comportamento</li><li>Psicologia Positiva e Coaching</li></ul>
         <p class="technical-responsible"><b>Responsável técnico:</b> Elton Panzeri, profissional de Educação Física, CREF 014965-G/MG.</p>
       </div>
@@ -264,7 +264,7 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     <section class="light">
       <div class="box intensity-box">
         <h3>Medo de se machucar?</h3>
-        <p>Se sentir dor, você conta pra gente. Fazemos perguntas e ajustamos o programa de acordo com o que você consegue fazer. Também orientamos como seguir treinando para melhorar essa dor e quando for necessário buscar uma avaliação mais específica e personalizada. O programa respeita sua individualidade e os dados reais do seu treino, evoluindo com segurança. Mesmo assim, todo programa de treino pode gerar alguma dor, e o Panzeri Run está preparado para isso: a metodologia certa para ajudar você a treinar da melhor forma possível, incluindo exercícios de fortalecimento específicos para cada caso.</p>
+        <p>Se sentir dor, você conta pra gente. Fazemos perguntas e ajustamos o programa de acordo com o que você consegue fazer. Também orientamos como seguir treinando para melhorar essa dor e quando for necessário buscar uma avaliação mais específica e personalizada. O programa respeita sua individualidade e os dados reais do seu treino, evoluindo com segurança. Mesmo assim, todo programa de treino pode gerar alguma dor e o Panzeri Run está preparado para isso: a metodologia certa para ajudar você a treinar da melhor forma possível, incluindo exercícios de fortalecimento específicos para cada caso.</p>
         <figure class="card-screen phone"><div class="phone-frame"><img src="/landing2-assets/app-relatar-dor.png" alt="Tela do Panzeri Run perguntando onde dói, depois de um treino" loading="lazy"></div><figcaption>Você conta onde dói, porque a gente quer cuidar de você.</figcaption></figure>
         ${rail('O que dizem sobre o acompanhamento', [
           chat('humanizada', 'Aluna elogiando a consultoria muito humanizada', '“Sua consultoria muito humanizada.”'),
