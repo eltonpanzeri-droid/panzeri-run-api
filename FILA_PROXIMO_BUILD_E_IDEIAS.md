@@ -865,3 +865,40 @@ Perfil `production`, sem envio automático às lojas, commit `89e9af1` (`app.jso
 - 31/12/2026: menu "Qual foi?" (esporte escolhido pela aluna) e botão "Confirmar atividade" no card da atividade alternativa; ícone neutro para atividade sem modalidade. Código pronto (PWA depois do deploy da API); entra nos builds das lojas. Depende da migração 20261231190000.
 
 - 31/12/2026: botão "Confirmar treino e pular feedback" (formulário do treino) e pop-up "Seu feedback melhora seu programa". Código pronto; PWA depois do deploy da API (migração 20261231200000). Entra nos builds das lojas.
+
+## PAINEL CONSOLIDADO (01/01/2027): o que já está pronto para o próximo build e o que falta analisar
+Base: build 1.0.9 (Android versionCode 26, iPhone 27, commit 89e9af1). Tudo abaixo está na main depois dele, nada foi para as lojas. Nenhum build novo foi gerado e nenhum será sem ordem de Elton. Antes de disparar, mandar a lista item a item.
+
+### A. PRONTO NO CÓDIGO, ENTRA NO PRÓXIMO BUILD DAS LOJAS (o PWA vale com o deploy)
+1. Questionário de retorno: X no canto e botão "Responder mais tarde" visível (28/12, ad3cbf5).
+2. Planos visíveis direto em Plano e faturamento (iPhone) e cartão "Sua rotina mudou" legível (28/12, 797f2e6).
+3. Tela de Avisos: caixinhas, selecionar todos, excluir selecionados, excluir todos, X e arrastar mais tolerante (28/12, 6903dc7).
+4. Figurinhas de ritmo: ritmo por km correto, modo Sem fundo realmente transparente, calorias e FC, Feito x Prescrito mais claro, Gráfico do ritmo removido do seletor (29/12, a3a243e).
+5. Rotina aceita hora cheia (14) e o erro diz qual campo falta (30/12, 50dde6f).
+6. Arrastar treino trava a rolagem da tela enquanto o dedo segura (30/12, e467cff).
+7. Relatório da semana anterior começa recolhido na tela Treinos (30/12, 03fa0ee).
+8. Ícone de musculação na figurinha mini em lista e na frente da palavra MUSCULAÇÃO (30/12, 6d6fab3 e 326b4e3).
+9. Replay do mapa: durações 45, 60, 90 e 120 s e 1 s parado na largada (31/12, 139896e e a2f9c04).
+10. Figurinha mini em pílulas sem fundo transparente de verdade (31/12, 00316ab).
+11. Aluna escolhe o esporte da atividade ("Qual foi?") e confirma o card ("Confirmar atividade"); ícone neutro para atividade sem modalidade (31/12, 8f9e9b9). Exige a migração 20261231190000 no deploy da API.
+12. "Confirmar treino e pular feedback" acima do card Sono, pop-up "Seu feedback melhora seu programa" e aviso no Telegram quando a aluna pula (01/01, 1a816e2). Exige a migração 20261231200000 no deploy da API. O check-in semanal continua obrigatório.
+
+### B. DEPENDE DE DECISÃO OU DE MATERIAL DE ELTON ANTES DE ENTRAR
+- Vídeo de boas-vindas e botão "Apresentação do app": falta o vídeo pronto (MP4 vertical, até uns 30 MB) e a resposta sobre o convite na primeira abertura. Exige player novo (expo-video), logo build novo.
+- Envio da figurinha como adesivo direto do Instagram (biblioteca nova, exige build): aguarda Elton dizer como colocou a figurinha no Instagram.
+
+### C. PENDENTE DE DEPLOY (não é build das lojas)
+- API: migrações 20261231190000 (esporte escolhido) e 20261231200000 (feedback pulado). Rodam no start do container. Nenhuma foi testada em Postgres real (não há banco local). Aguardando autorização de Elton.
+- PWA (panzeri-run-app): novo deploy depois da API para os itens 11 e 12 aparecerem no navegador. Conferir se os deploys anteriores do web (replay, pílulas) terminaram.
+
+### D. PARA ANALISAR (nada decidido, nada alterado)
+1. Feedback que "voltou como não feito": causa não confirmada. Hipótese: a primeira gravação falhou (sem conexão ou erro 409 da atividade importada) e o rascunho ficou marcado. Proposta: aviso fixo enquanto houver gravação pendente.
+2. Dor em treino com feedback pulado: o campo fica vazio (desconhecido, nunca "sem dor"). Conferir se o check-in semanal cobre dor desses dias.
+3. Taxa de pulo do feedback: medir no Observatório depois de algumas semanas.
+4. Arrastar treino: decidir o que fazer quando a conciliação com o relógio devolve o treino ao dia da atividade.
+5. Treinos curtos de 8 a 9 min contados como corridas separadas e as caminhadas do histórico de 2026 sem modalidade: só corrigir com ordem expressa de Elton.
+6. Menu "Qual foi?": existe só no card da atividade alternativa, ainda não nos cards de treino vinculado. Decidir se estende.
+7. Migrações e botões novos nunca foram vistos em aparelho real (só código, tipagem e testes).
+8. Rascunho não ligado, não commitado: `pattern-signal.ts`, `pattern-text.ts` e `pattern-signal.spec.ts` (regra de padrões de volume). Só entra com ordem de Elton.
+9. Preços novos: Elton ainda precisa avisar o Léo para mudar página de vendas e anúncios. Asaas segue congelado (sem vendas novas, só manutenção dos antigos).
+10. Frase "depois vc me lembra de fazer isso" (mensagem sobre replay e figurinhas, 31/12) nunca foi esclarecida. Perguntar a Elton o que era.
