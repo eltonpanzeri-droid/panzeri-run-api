@@ -25,6 +25,8 @@ section>*{max-width:1120px;margin-left:auto;margin-right:auto;min-width:0}
 .dark .eyebrow,.dark-2 .eyebrow{color:var(--green)}
 .heading p{max-width:760px;font-size:1.08rem;color:var(--muted)}
 .dark .heading p{color:#c5cfe0}.dark .heading b{color:#fff}
+.section-note{max-width:760px;margin:40px auto 24px;font-size:1.05rem;color:var(--muted)}
+.dark .section-note,.dark-2 .section-note{color:#c5cfe0}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center;padding-top:116px}
 .hero>*{margin:0}
 .lead{font-size:1.2rem;color:#d3dbea}

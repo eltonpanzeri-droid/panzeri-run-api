@@ -136,6 +136,8 @@ export const LANDING_PAGE_HTML = `<!doctype html>
         <li><b>5</b><div><h3>Próxima semana</h3><p>Avançar, manter ou reduzir, olhando o conjunto da sua semana, não um treino isolado. O ciclo continua: você entra, conta, treina, relata, a gente ajusta, de novo e de novo, sempre o programa seguindo você, nunca o contrário.</p></div></li>
       </ol>
       ${video('orientacao-semana', 'Elton pediu uma semana mais leve pro Réveillon, contou o motivo, e o Panzeri Run ajustou o programa.')}
+      <p class="section-note">Você quer ser desafiada a evoluir com segurança, não aprisionada por um programa que não entende sua vida. A rotina muda sem avisar, e às vezes o treino precisa mudar de dia com ela. No Panzeri Run, mover ou desvincular um treino dentro da semana não é só uma função prática: muda também como o seu corpo responde àquele treino, e o programa leva esse efeito em conta já na prescrição da semana seguinte.</p>
+      ${video('mover-treino-semana', 'Veja como mover ou desvincular um treino dentro da semana, sem perder o fio da sua evolução.')}
       ${cta('Tenha um programa de treino que escuta você.')}
     </section>
 
